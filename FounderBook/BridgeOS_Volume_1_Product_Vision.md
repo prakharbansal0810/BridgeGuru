@@ -138,17 +138,25 @@ We should be precise about this, because the obvious answer is the wrong one. **
 
 Four things do.
 
-**The knowledge network.** A governed corpus of validated Bridge expertise, attributed to named experts and improved by every lesson taught, takes years and community trust to assemble. Money alone does not shorten that. It is also what makes the marketplace worth joining, because it is what drafts an instructor's lessons.
+**The knowledge network.** A governed corpus of validated Bridge expertise, attributed to named experts and improved by every lesson taught, takes years and community trust to assemble. Money alone does not shorten that. It is also what makes the marketplace worth joining, because it is what drafts an instructor's teaching.
 
-**The Learning Twin™.** A continuously refined model of each learner — what they understand, where they consistently err, how fast they consolidate, what they are ready for next. Its accuracy is a function of accumulated interaction history, so it strengthens with time on platform and cannot be transferred to a competitor.
+**The Learning Twin™.** A continuously refined model of each learner — what they understand, where they consistently err, how fast they consolidate, what they are ready for next. Its accuracy is a function of accumulated interaction history, so it strengthens every month a learner stays and cannot be transferred, purchased or reconstructed by a competitor.
 
-**Instructor dependence through genuine usefulness.** An instructor whose lesson preparation, student records, scheduling and income all live in one place does not casually move. This is earned, not engineered, and it is the single most important thing to get right in year one.
+**Instructor dependence through genuine usefulness.** A coach whose preparation, students, income, published material and professional standing all live in one place does not casually move. This is earned, not engineered, and it is the single most important thing to get right in year one.
 
-**Accumulated record.** Over years, a player's history of lessons, partnerships, systems and results becomes something they will not abandon. This is a real switching cost, but a slow one — we should not count on it for several years, and we should not design as though we can.
+**Accumulated record.** Over years, a player's history of lessons, partnerships, systems and results becomes something they will not abandon. A real switching cost, but a slow one — we should not count on it for several years, and we should not design as though we can.
 
-Note what is *not* on this list: the AI itself. Model access is a commodity. Our advantage is what we let the model reason over, and our willingness to make it say "I don't know."
+**On the AI, precisely.** It would be glib to say the AI is not part of the moat, and it would be wrong — the Learning Twin is AI, and it appears above. The accurate position is narrower and more useful:
 
-Three further capabilities — the **Mastery Engine**, **Partnership Intelligence** and the **Evaluation Engine** — are part of the long-term design and are described where they belong in Sections 4 and 5. They are deliberately scheduled rather than claimed: the scope and horizons section states which horizon each sits on.
+> **Model access is a commodity. What we let a model reason over, and what a model learns about one particular learner over years, are not.**
+
+Frontier models improve monthly and are available to anyone with an API key. Nothing there is ours. What is ours is the combination of three things that only work together: **governed knowledge** the model resolves to rather than recalling; a **reasoning layer** that traverses that knowledge by prerequisite, exception and contradiction rather than ranking flat text, and that declines when grounding is insufficient (7.9); and **personalisation** built from a learner's own accumulated decision history.
+
+Each is replicable alone. A competitor can license a model, build a graph, or write a recommender. The combination requires the corpus and the history, and those take years — which is why the sequence in this document builds them first.
+
+The corollary matters as much: **better models help us and do not threaten us.** They make our explanations clearer without altering what the platform believes about Bridge, because that never lived in the weights (7.11).
+
+Three further capabilities — the **Mastery Engine**, **Evaluation Engine** and **Partnership Intelligence** — are genuine long-term assets that require evidence we do not yet have. Section 12 records what each accrues, over what timescale, and when it becomes real.
 
 ---
 
@@ -401,9 +409,9 @@ Principles that never kill anything are decoration. Three worked examples of the
 
 ---
 
-# 3.4 The Learner's Journey
+# 3.4 The Learning Loop
 
-BridgeOS is designed around a lifelong loop rather than a course with an end. The journey returns the player to practice repeatedly and eventually turns them into a source of knowledge for the next generation.
+BridgeOS is designed around a lifelong loop rather than a course with an end. We call it the **Learning Loop**, and it is the shape of the whole product: a learner returns to practice repeatedly, and eventually becomes a source of knowledge for the people behind them.
 
 ```mermaid
 flowchart LR
@@ -428,7 +436,11 @@ flowchart LR
 
 Two edges carry the strategic weight. **Improve → Practise** is what brings a learner back without artificial incentives. **Contribute → Knowledge Network → Learn** is what makes the platform better for everyone each time an experienced player explains something well.
 
-Most of this loop is years away. The first release builds only Discover → Learn → Practise → Play, which is the segment where players are currently lost (2.6).
+The final edge is the one that matters most and takes longest: **Mentor → Discover**. A learner who becomes a teacher is how this game survives, and it is why the contributor pipeline is treated as infrastructure rather than as a nice outcome (4.9).
+
+Most of this loop is years away. The first release builds only **Discover → Learn → Practise → Play**, which is the segment where players are currently lost (2.7). The rest is designed for, sequenced in Section 9, and not claimed as present.
+
+*Named for clarity, not trademarked. The reasoning is in 12.4: a memorable concept does not require a mark, and marks on unbuilt systems cost credibility.*
 
 ---
 
@@ -457,6 +469,41 @@ graph TD
 ```
 
 Each participant contributes data, experience or expertise that strengthens the ecosystem for the others. But the diagram describes a destination, not a starting point: the first release involves two of these groups only — students and instructors — and the sequencing by which the rest join is set out in 6.8.
+---
+# 3.6 The Flywheel
+
+The ecosystem diagram shows who participates. This shows why participation compounds — and it is the mechanism that makes BridgeOS a platform rather than a collection of features.
+
+```mermaid
+flowchart LR
+    K["<b>Better knowledge</b><br/><i>canonical corpus,<br/>expert contributions</i>"] --> D["<b>Better session drafts</b>"]
+    D --> I["<b>Instructors join<br/>and stay</b>"]
+    I --> T["<b>Better teaching</b>"]
+    T --> L["<b>Learners improve<br/>and complete</b>"]
+    L --> R["<b>Parents refer<br/>other parents</b>"]
+    R --> M["<b>More learners</b>"]
+    M --> E["<b>More earnings<br/>per instructor</b>"]
+    E --> I
+    L --> EV["<b>Evidence</b><br/><i>which explanations<br/>actually work</i>"]
+    EV --> K
+    I --> C["<b>Instructors contribute<br/>and extend</b>"]
+    C --> K
+
+    classDef key fill:#1f2937,stroke:#111827,color:#ffffff
+    class K key
+```
+
+Three loops turn at different speeds, and it is worth being clear about which is which.
+
+**The fast loop — weeks.** More learners means higher instructor earnings, which attracts and retains instructors, which allows more cohorts. This is ordinary marketplace liquidity and it is what the first year is about.
+
+**The medium loop — months.** Learners who improve produce parents who can describe the improvement, and parents who can describe it refer others. This is the growth engine, it costs nothing, and the whole unit economic model depends on it (8.5).
+
+**The slow loop — years.** Every taught session produces evidence about which explanations work and where understanding breaks. That evidence improves the corpus, which improves every future draft for every instructor. Instructors contribute material of their own, attributed and royalty-bearing, and the corpus grows through them rather than through us commissioning it.
+
+**The slow loop is the moat.** The first two are replicable by any competent competitor with capital — they are marketplace mechanics and word of mouth. The third cannot be bought, because it requires years of real teaching to real learners, and it makes the platform better for everyone each time it turns (12.2).
+
+**Where it can seize.** Every loop passes through one node: **session drafts that instructors actually use.** If coaches reject the drafts, instructors do not stay, evidence is not generated, contributions do not happen, and the flywheel is a diagram rather than a mechanism. This is why draft acceptance is the primary metric in the MVP (6.10) and a kill criterion if it fails (9.9).
 
 ---
 
@@ -584,15 +631,21 @@ Detail in Section 5. First-release scope is deliberately modest: a dozen skill d
 
 ---
 
-# 4.9 Later Capabilities
+## Where the next instructors come from
 
-These are real and belong in the long-term design. They are described here at the scale they deserve today, with the horizon each genuinely sits on. Nothing in this list is in the first release.
+Fifteen coaches teaching three cohorts each is the shape of break-even (8.6). Beyond that, instructor supply becomes the constraint on everything — and in a game with roughly 14,000 registered players nationally (2.1), there is no large pool of qualified coaches waiting to be discovered.
 
-**Instructor Qualification Profile** — a qualitative profile of an instructor generated by the platform from observed evidence rather than from learner opinion. It draws on Learning Twin progression across a coach's cohorts, improvement measured against comparable starting points, cohort completion and repeat enrolment, how many learners are still playing months later, and — as corroboration only — tournament results.
+So the platform must manufacture them, and it has an obvious source: **its own learners.**
 
-This is the eventual answer to instructor discovery, and it is better than any rating system because it measures teaching rather than likeability (8.8). Three constraints are designed in from the start. Comparison must be **like-for-like**, since a coach taking absolute beginners will show slower absolute progress than one taking improvers, which requires diagnostic baselines stored from the first cohort. Small samples must be **displayed as ranges with counts**, never as scores with false precision. And **tournament results are corroboration, not a headline** — Bridge results are noisy enough that a pair can play well and place badly, and they exist only for the minority who compete.
+A player who completes three terms, plays regularly, and shows the temperament for it assists on a beginner cohort — sitting in, taking the rotation, answering questions in the group. If that works, they run a cohort of their own with an experienced coach reviewing their first term.
 
-The same evidence has a second use that is arguably larger: it is what makes an institutional case to a school or federation. Measured improvement curves across a cohort are a sales document; a star average is not. *Phase 3 — but the underlying data is captured from the MVP, because it cannot be reconstructed later.*
+This is a genuine advantage rather than a compromise. Someone two years past being a beginner remembers what was confusing; someone thirty years past it frequently does not. And the hardest part of starting to teach — knowing what to cover, in what order, with what examples — is precisely what the platform supplies (7.10). We lower the barrier to becoming an instructor, which is the thing standing between this game and a generation of teachers.
+
+It also closes the loop the whole document describes: a learner becomes a player, becomes a partner, becomes a teacher, becomes a contributor to the corpus that taught them (3.4).
+
+**Quality control is explicit, not implied.** Assisted first, reviewed first term, and the same evidence-based profile as any other instructor (4.9). A new coach with a thin record is shown as new rather than unrated. Their cohorts are watched closely, and this is a reason to start them early rather than an argument against starting them at all.
+
+*Informal from Phase 2; structured assessment and certification in Phase 3.*
 
 ---
 
@@ -611,6 +664,155 @@ The same evidence has a second use that is arguably larger: it is what makes an 
 **Community and contribution** — discussion attached to concepts, study groups, expert Q&A, and the governance workflow in 7.5. Dependent on having a community to host. *Phase 2.*
 
 **Tournaments and federation integration** — registration, results, rankings, talent identification. We must supply players before we can offer data about them (6.8). *Phase 3.*
+
+---
+
+# 4.9 Later Capabilities
+
+These are real, designed for, and deliberately absent from the first release. Each is described at the scope it eventually reaches, with the horizon it genuinely sits on and what it depends on. Nothing here is speculative; everything here is dated.
+
+---
+
+## Convention Intelligence
+
+Bridge partnerships run on agreed systems, and documenting them is universally disliked and universally necessary. This is one of the platform's strongest differentiators for competitive players.
+
+**Creation and generation.** Build a convention card from a guided interview rather than a blank form. For a cohort finishing its first term, the card is generated from what they were actually taught — a graduation artefact marking the point at which a learner acquires agreements of their own.
+
+**Upload and import.** Ingest an existing system: an ACBL or WBF card, a partnership's own document, a scanned or photographed card.
+
+**Plain-language explanation.** Any convention on any card explained at the reader's level, grounded in the Knowledge Network so the explanation is verified rather than generated (7.9).
+
+**AI summarisation.** A twelve-page system reduced to the twenty agreements that will actually come up, and to the five most likely to be forgotten under pressure.
+
+**Side-by-side comparison.** Two systems aligned, differences highlighted, gaps identified — the agreements a new partnership has not yet made and does not know it is missing.
+
+**Collaborative editing.** Both partners editing one living document, with change history, so a system evolves rather than being rewritten each season.
+
+**Partnership-ready documentation.** Tournament-compliant cards in the required format, plus a one-page reference for the partnership's own use.
+
+**Opponent card analysis.** Reading an unfamiliar card and surfacing what matters before a match. Genuinely harder than it looks — cards are idiosyncratic, regionally variable and frequently handwritten — and dependent on instructors supplying parsed examples.
+
+*Horizon: generation and explanation, MVP (as the week-twelve artefact). Upload, comparison, collaborative editing and summarisation, Phase 2. Opponent analysis, Phase 3.*
+
+---
+
+## Partner Desk
+
+A filtered directory of players available for events — not a matching algorithm. The player judges; the platform hosts the listing and the transaction (8.7).
+
+Filters on location and time zone, playing standard, event type, availability, system preferences and rate. Public profiles with the privacy controls to decide what is visible to whom.
+
+Requires enough listed players in one region that a filter returns results. **It launches into density or not at all** — an empty search costs a reputation we would need to relaunch.
+
+*Horizon: Phase 2.*
+
+---
+
+## Partnership Intelligence
+
+Distinct from the Partner Desk, and considerably more ambitious.
+
+**Compatibility analysis** — complementary rather than merely similar styles; a cautious bidder and an aggressive one may be a better pair than two of either.
+**Convention alignment** — where two players' systems agree, differ, and where the gaps will cost them.
+**Partnership performance history** — how a pair's results develop over time, and against which kinds of field.
+**Communication analysis** — where a partnership's auctions break down, drawn from played hands rather than opinion.
+**Transnational partner search** — for national selections and international events, where compatible partners are genuinely hard to find and the network is thin. This is where the capability is most valuable and least served today.
+**Tournament-specific matching** — a partner for one event, with the preparation to make it work.
+**Shared preparation** — a joint learning plan, agreed system revisions, and practice targeted at the pair's known weaknesses rather than each player's individually.
+
+Requires thousands of players and years of partnership history to be more than noise. Cohorts supply partners structurally in the meantime (6.3), which is why deferring costs nothing.
+
+*Horizon: Phase 3. Recorded as a strategic asset in Section 12.*
+
+---
+
+## Tournament Services
+
+**Global event discovery** — a single searchable calendar across clubs, regions and federations, which does not currently exist anywhere in usable form.
+**Registration, fees and team formation.**
+**Results publication and historical performance** — a player's full record, retained rather than scattered across the sites of whoever ran each event.
+**Ranking history** — progression over time rather than a current number.
+**Public profile and privacy controls** — a player decides what is visible: results, partnerships, teaching history, contributions.
+**Federation integration roadmap** — official events appearing in the same calendar, results flowing to official records, and the platform serving as a youth pipeline (6.8).
+
+Federations are interested in players, not software. We earn this conversation by producing players first.
+
+*Horizon: event listing Phase 2 (free, as an instructor-relationship tool); the remainder Phase 3.*
+
+---
+
+## Instructor Content Marketplace
+
+Teaching material authored by instructors, attributed to them, usable by other instructors, earning its author a royalty each time it is taught (8.4). The author keeps the majority of every transaction.
+
+Requires a canonical foundation for instructors to extend. An instructor adapting a draft is doing something natural; an instructor facing a blank page is doing our work for us.
+
+*Horizon: Phase 2.*
+
+---
+
+## Instructor Qualification Profile
+
+A qualitative profile generated from observed evidence rather than learner opinion: Learning Twin progression across a coach's cohorts, improvement measured against comparable starting points, completion and repeat enrolment, learners still playing months later, and — as corroboration only — tournament results.
+
+Three constraints designed in from the start. Comparison must be **like-for-like**, since a coach taking absolute beginners shows slower absolute progress than one taking improvers, which requires diagnostic baselines stored from cohort one. Small samples are **displayed as ranges with counts**, never as scores with false precision. And **tournament results corroborate rather than headline** — Bridge results are noisy enough that a pair can play well and place badly.
+
+The same evidence has a second and larger use: it is what makes the institutional case to a school or federation. Measured improvement curves are a sales document; a star average is not.
+
+*Horizon: Phase 3 — but the underlying data is captured from the MVP, because it cannot be reconstructed later (9.4).*
+
+---
+
+## The Contributor Pipeline
+
+Learners become instructors. A player who completes three terms and shows aptitude assists on a beginner cohort, then runs one.
+
+This is not a courtesy to keen students. Break-even requires fifteen coaches running three cohorts each (8.6), and instructor supply is the binding constraint on growth. A platform that manufactures its own instructors from its own learners solves that constraint endogenously — and someone two years past being a beginner often explains to beginners better than someone thirty years past it (6.4).
+
+*Horizon: informal from Phase 2, structured with assessment and certification in Phase 3.*
+
+---
+
+## Digital Bridge Passport™
+
+Not a transcript. **A Bridge autobiography** — the record of one person's entire life in the game, held in one place for the first time.
+
+It accumulates:
+
+- **Learning** — the diagnostic they started from, terms completed, instructors who taught them, concepts mastered and when
+- **Playing** — sessions, tournaments, results, the arc of their standard over years
+- **Partnerships** — who they played with, how long, the systems they agreed, how the pairing developed
+- **Conventions** — every card they built, revised and retired, as a record of how their thinking changed
+- **Contributions** — material authored, corrections accepted into the Knowledge Network, questions that improved an explanation for everyone
+- **Teaching** — once they begin coaching, the learners they took and where those learners reached
+- **Standing** — domain reputation earned, endorsements, recognition
+
+Today this history does not exist anywhere. It is scattered across the sites of whichever organisation ran each event, in a coach's notebook, in a partnership's memory, and most of it is simply lost. A player who has been serious for thirty years cannot produce an account of their own development.
+
+**Why it matters commercially.** It is a genuine switching cost — but a slow one, and we should be honest that it protects nothing in year one. Its value compounds, which means it is worth building early and worth claiming late.
+
+**Why it matters beyond that.** The Passport is what makes a player's life in the game legible: to a federation selecting a squad, to an academy assessing a coach, to a partner deciding whether to commit a season — and to the player themselves, at sixty, looking at where they started.
+
+**Privacy is the player's.** They decide what is visible and to whom: results, partnerships, teaching history, contributions, or none of it. A record held about someone without their control over it is surveillance, not a passport.
+
+*Horizon: Phase 2 as a record; Phase 3 as a portable credential a federation or academy would accept.*
+
+---
+
+## Community and Contribution
+
+Discussion attached to concepts rather than scattered in a forum, study groups, expert question-and-answer, and the governance lifecycle in 7.5. Dependent on having a community to host.
+
+*Horizon: Phase 2.*
+
+---
+
+## Academy and Institutional
+
+Batch and faculty administration, cohort management across multiple instructors, reporting, and school programme delivery with outcome evidence attached.
+
+*Horizon: Phase 3.*
 
 ---
 
@@ -654,6 +856,36 @@ Every capability, with the horizon it belongs to. Anything not marked MVP is del
 # 4.12 Standards
 
 Every capability is API-first, independently testable, observable, secure by default, and readable by the Intelligence layer without special-casing. Capabilities are long-lived assets; interfaces are one way of exposing them and are expected to be replaced.
+
+---
+
+# 4.13 Capability Reuse
+
+Capability-first architecture is only worth the discipline if capabilities genuinely serve multiple journeys. This matrix is the test — and the check on whether any of them is really a single-purpose feature wearing a capability's name.
+
+| Capability | Learner | Parent | Instructor | Academy | Club | Federation |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|
+| Identity and roles | ● | ● | ● | ● | ● | ● |
+| Knowledge Network | ● | | ● | ● | | ● |
+| Reasoning Layer | ● | ● | ● | ● | | |
+| Learning Twin | ● | ● | ● | ● | | ● |
+| Deal Player | ● | ● | ● | ● | | |
+| Marketplace and cohorts | ● | ● | ● | ● | | |
+| Instructor Workspace | | | ● | ● | | |
+| Evaluation | ● | ● | ● | ● | | ● |
+| Commerce | ● | ● | ● | ● | ● | |
+| Events | ● | | ● | ● | ● | ● |
+| Passport | ● | ● | ● | | | ● |
+
+Read the rows for reuse and the columns for how a persona is served.
+
+**Some examples of the same capability doing different work.** The Learning Twin drives practice selection for a learner, produces the monthly account a parent receives (6.5), tells an instructor who is stalling before they say so, and eventually generates the qualification profile that helps a federation identify talent (4.9). One model, four consumers, no duplicated logic.
+
+The Evaluation capability measures correctness for us, draft acceptance for instructor development, learner improvement for the parent report, and the outcome evidence that eventually underwrites an institutional sale (7.13).
+
+**The honest exceptions.** The Instructor Workspace serves instructors and the academies that employ them, and nobody else. Events serve clubs and federations far more than learners. Neither is a failure — some capabilities are genuinely single-audience — but naming them prevents us pretending the architecture is more general than it is.
+
+**The test for anything new:** if a proposed capability fills only one cell and depends on no asset, it is a feature. Build it if it earns its keep, but do not describe it as platform architecture.
 
 ---
 
@@ -934,7 +1166,64 @@ Everything in this section depends on it. If experienced coaches reject the mate
 
 ---
 
-# 6.5 The Demand Side
+# 6.5 The Parent
+
+Section 2 argues that BridgeOS competes for a slot in a household's enrichment budget. That makes the parent the customer, and until now this document has described a product for their child.
+
+Three things follow, all of them MVP scope.
+
+## The parent has a different problem from the learner
+
+The learner wants to get good at Bridge. The parent wants to know they made a reasonable decision with ₹9,000 and a term of their child's Saturdays.
+
+Those are answered by different things. A child comes home enthusiastic or they do not, and enthusiasm is a poor signal in week four of anything hard. What a parent lacks — with the chess academy and the coding class equally — is evidence. Nobody in the category supplies it, which makes it cheap for us to be the only one who does.
+
+## Combating the stigma directly
+
+For many Indian families "cards" implies gambling or idle entertainment (2.4). This is not a branding problem to be solved by tone; it is an objection that arrives in the first conversation, often from a grandparent rather than the parent, and it needs answering explicitly.
+
+The platform therefore says plainly, in the places a parent looks first:
+
+- Bridge is a **recognised mind sport**, played at the Asian Games, governed in India by a federation recognised under the Ministry of Sports.
+- There is **no gambling, no wagering and no chance-based reward** anywhere in the product — a commitment made easier by our having no gamification at all (1.8).
+- What the game develops: reasoning under uncertainty, inference from limited information, partnership communication, and the discipline of judging decisions by what was knowable rather than by how they turned out.
+- The comparison a parent is actually making — **why this rather than another term of chess** — is answered directly rather than avoided. Bridge is the only one of the three common enrichment choices that is played in partnership, which is the whole difference.
+
+We do not overstate the research. Evidence on Bridge and academic attainment is thin, studies are small, and proper work is only now underway. We say what the game demands, not what it has been proven to cause. A parent who later discovers we oversold it is a parent who tells the group.
+
+## What a parent actually receives
+
+**At enrolment** — what their child will be able to do at the end of twelve weeks, stated concretely: bid and play a full hand, understand an opening bid and its responses, defend a contract with a partner, and sit at a real table.
+
+**Monthly, three or four sentences.** Not hours logged, not lessons completed, not a percentage. Plain language describing what changed:
+
+> *In week five Ananya was guessing when to draw trumps. She now works it out from the auction and gets it right about four times in five. She still finds defensive signalling difficult — that is normal at this stage and it is what her instructor is working on next.*
+
+Underneath, **one deal they can replay**, annotated. A parent who watches thirteen tricks unfold with an explanation understands what their money bought in a way no progress bar achieves.
+
+**At the end of term** — what the child can now do, what comes next, and whether the instructor recommends another term. Including, when it is the honest answer, that they should not continue.
+
+## Why this is a growth mechanism, not a courtesy
+
+Growth is referral-led and the unit economics depend on it (8.5). **Parents are the referrers**, and a parent can only refer what they can describe.
+
+"He seems to enjoy it" does not move another family. "She can play a full hand now, and she works out the trump situation from the bidding" does — because it is specific, it is credible, and it sounds like the thing they are already paying a chess academy for.
+
+This is why monthly reporting is written in language a parent can repeat rather than in language that demonstrates our sophistication. The report is not a feature. It is the referral engine, and it is worth more than any advertising we could buy at this stage.
+
+## What we do not do
+
+**No dashboards of activity metrics.** Time spent and sessions completed measure compliance, not learning, and displaying them invites a parent to enforce compliance.
+
+**No comparison against other children.** Ranking eleven-year-olds against their cohort produces pressure and tells the parent nothing useful about their own child.
+
+**No alerts engineered to prompt intervention.** A parent nudged weekly to check on progress becomes a parent policing practice, which is the fastest way to make a child stop enjoying something.
+
+**No marketing inside the learning experience.** The child's screen is for learning. Communication with the payer happens through the parent's own channel.
+
+---
+
+# 6.6 The Demand Side
 
 Learners do not arrive knowing which instructor they want, because they do not yet know what they need to learn.
 
@@ -946,7 +1235,7 @@ Acquisition is concentrated rather than broad: parents of school-age children in
 
 ---
 
-# 6.6 Liquidity
+# 6.7 Liquidity
 
 ```mermaid
 flowchart LR
@@ -969,7 +1258,7 @@ The loop turns on one node. If instructors do not use the prepared material, not
 
 ---
 
-# 6.7 Focus Before Reach
+# 6.8 Focus Before Reach
 
 Online delivery means we *could* teach anyone, anywhere, from the first day. We deliberately will not.
 
@@ -985,7 +1274,7 @@ Concentration also permits things that do not scale and should not yet: instruct
 
 ---
 
-# 6.8 The Wider Ecosystem
+# 6.9 The Wider Ecosystem
 
 Four groups eventually participate, listed at the horizon each genuinely belongs to.
 
@@ -1001,7 +1290,7 @@ The sequencing principle: **we earn the right to serve each group by first suppl
 
 ---
 
-# 6.9 What We Are Not Building
+# 6.10 What We Are Not Building
 
 **No open instructor sign-up.** Curated supply in one city beats an empty directory in twenty. Self-service listing opens when demand exceeds what we can match by hand, and not before.
 
@@ -1025,7 +1314,7 @@ The test any revenue line must pass: **would we still be earning this in week tw
 
 ---
 
-# 6.10 How We Judge It
+# 6.11 How We Judge It
 
 Four measures, in order of importance:
 
@@ -1115,48 +1404,140 @@ Two properties matter more than completeness. Entries **state their own scope**:
 
 ---
 
-# 7.5 Evidence and Governance
+# 7.5 Governance and the Knowledge Lifecycle
 
-Popularity does not establish truth. A knowledge base governed by voting drifts towards whatever is most agreeable rather than most correct.
+Popularity does not establish truth. A knowledge base governed by voting drifts towards whatever is most agreeable rather than most correct, and in a game where the agreeable answer is frequently the beginner's answer, that failure is fatal to the asset.
 
-Material moves between layers on evidence: learner success rates following an explanation, assessment outcomes, frequency and pattern of misunderstanding, instructor adoption and adaptation behaviour, expert review, citation quality, and results at the table where available.
+Knowledge therefore moves between layers through a defined lifecycle with named stages, explicit criteria and accountable reviewers.
+
+## The lifecycle
 
 ```mermaid
 flowchart LR
-    C["Canonical<br/>Foundation"] --> D["Lesson draft"]
-    D --> I["Instructor<br/>adapts and teaches"]
-    I --> L["Learners<br/>attempt and err"]
-    L --> E["Evidence<br/><i>where understanding breaks</i>"]
-    E --> R["Expert review"]
-    R -->|revision accepted| C
-    E -.->|recurring confusion flags<br/>a weak explanation| D
+    CK["<b>Canonical<br/>Knowledge</b>"] --> IE["<b>Instructor<br/>Extension</b>"]
+    IE --> CF["<b>Community<br/>Feedback</b>"]
+    CF --> EV["<b>Evidence<br/>Review</b>"]
+    EV --> ER["<b>Expert<br/>Review</b>"]
+    ER --> KC{"<b>Knowledge<br/>Council</b>"}
+    KC -->|approved| AK["<b>Approved<br/>Knowledge</b>"]
+    KC -->|rejected| RJ["Returned<br/>with reasons"]
+    AK --> CK
+    RJ -.-> IE
 
     classDef base fill:#1f2937,stroke:#111827,color:#ffffff
-    class C base
+    classDef gate fill:#f3f4f6,stroke:#6b7280,color:#374151
+    class CK,AK base
+    class KC gate
 ```
 
-Promotion into the Canonical Foundation requires expert review however strong the evidence appears. So does demotion — marking guidance contested or superseded. **Evidence proposes; experts dispose.**
+**Canonical Knowledge** — the reviewed foundation. Small, stable, versioned, cited.
 
-Contributors accumulate reputation **within domains** rather than as a single score: declarer play, bidding theory, defence, conventions, junior coaching. A recognised authority on defensive signalling does not thereby acquire standing on teaching eight-year-olds. Reputation weights a contribution in review but never bypasses review — no standing permits a canonical change without a second expert.
+**Instructor Extension** — a coach adapts a concept: a clearer explanation, a better example, a sequencing change, a regional framing. Private by default and theirs (6.4). Nothing enters the pipeline without the author choosing to submit it.
 
-**The cold start is real and should be named.** On day one there is no learner evidence and no reputation history. The founding corpus is authored and reviewed by a small hand-picked group, and reputation is assigned rather than earned. The governance model above is what the network grows into over two to three years, not what launches. Section 7.14 states what actually ships.
+**Community Feedback** — where a submitted extension is used, discussed and questioned by other instructors and learners. Signal, not authority.
+
+**Evidence Review** — the mechanical stage. Did learners taught from this version demonstrate the concept better than those taught from the incumbent? Was confusion less frequent? Did instructors adopt it without further adaptation? Automated, and it produces a recommendation rather than a decision.
+
+**Expert Review** — at least two recognised contributors with standing in the relevant domain assess correctness, scope and whether the evidence means what it appears to mean. Reviewers are named to each other and to the author.
+
+**Knowledge Council** — the accountable body for changes to canonical knowledge. Three to five recognised players and teachers, terms fixed, decisions recorded with reasons. It rules on promotion, demotion, and cases where evidence and expert opinion diverge.
+
+**Approved Knowledge** returns to the canonical layer as a new version. Every lesson citing the concept picks up the revision; nothing silently changes underneath a learner mid-term.
+
+**Rejections return to the author with reasons.** A contributor who is turned down without explanation does not contribute again, and contribution is how the asset grows.
+
+## What each stage may and may not do
+
+| Stage | May | May not |
+|---|---|---|
+| Instructor Extension | Adapt, extend, qualify | Overwrite canonical knowledge |
+| Community Feedback | Flag confusion, propose, discuss | Promote anything by weight of opinion |
+| Evidence Review | Recommend on measured outcomes | Approve without expert sign-off |
+| Expert Review | Endorse, reject, request revision | Bypass a second reviewer |
+| Knowledge Council | Approve, demote, arbitrate | Alter authorship or remove attribution |
+
+**Evidence proposes; experts dispose.** No volume of favourable data promotes a change without expert review, and no reviewer's standing permits a canonical change without a second.
+
+## What actually runs at each stage of the company
+
+The lifecycle above is the target state and would be theatre at launch — there is no community to feed back and no evidence to weigh.
+
+**MVP.** Canonical knowledge authored by two or three coaches, reviewed by each other. No submissions, no council, no promotion machinery. Version control and attribution operate from day one because retrofitting them is painful.
+
+**Phase 2.** Instructor extensions and submission open. Community feedback captured. Expert review by a small named group. Evidence review begins producing recommendations once there are enough taught sessions for the numbers to mean anything.
+
+**Phase 3.** The Knowledge Council convenes with fixed terms and published decisions. Domain reputation weights review assignment. The full lifecycle operates as drawn.
+
+Stating this honestly matters more than appearing sophisticated. A governance framework described as live when it is aspirational is the kind of claim that gets discovered.
+
+## Reputation
+
+Contributors accumulate standing **within domains** — declarer play, bidding theory, defence, conventions, junior coaching — rather than as a single score. An authority on defensive signalling does not thereby acquire standing on teaching eight-year-olds.
+
+Standing is earned through accepted contributions, expert endorsement, and evidence that learners taught from the material improved. It is not earned through volume of posting. It weights review assignment and the consideration a submission receives; it never bypasses review.
+
+At launch, standing is assigned rather than earned — a founding group of recognised players and coaches seeds the system. This is an honest bootstrap, not a permanent feature.
 
 ---
 
 # 7.6 Where Experts Disagree
 
-Bridge frequently has more than one defensible answer, and pretending otherwise makes a platform less trustworthy, not more. Where legitimate alternatives exist, BridgeOS records them as alternatives, each with the conditions favouring it, the trade-offs, and the experts associated with each position.
+Bridge frequently has more than one defensible answer. A platform that manufactures consensus is less trustworthy than one that does not, because every experienced player who meets a false certainty stops believing the rest.
 
-| Question | Common approach | Credible alternative | What decides it |
-|---|---|---|---|
-| 1NT opening range | 15–17 (strong notrump) | 12–14 (weak notrump) | System family, vulnerability at matchpoints, partnership experience |
-| Weak two openings | Natural weak two | Multi 2♦ | Partnership agreement, and whether the event's regulations permit it |
-| Opening lead from length | Fourth highest | Third and fifth best | Partnership agreement; the second carries more count information, the first is simpler to read |
+The question is not whether to show disagreement. It is how to show it without leaving a beginner paralysed.
 
-A learner is shown *why* experts disagree rather than asked to memorise one side. This is also a differentiator: a single-answer platform is easy to build and quietly wrong, and every experienced player who meets one stops trusting it.
+## The three categories
+
+Every apparent conflict is sorted into one of three, and they are handled differently.
+
+**Settled.** One position is correct and the other is a common error. A learner is taught the correct one, with the error named as a misconception. Not every disagreement is legitimate, and treating a mistake as a valid alternative is its own failure.
+
+**Contextual.** Both positions are correct under conditions that can be stated. Most genuine Bridge disagreement is here. The learner is taught the default for their system and level, told a credible alternative exists, and shown what decides between them.
+
+**Open.** Strong players genuinely differ and no evidence resolves it. Both are presented with their advocates named. Beginners see the default only, with the disagreement available rather than imposed.
+
+## How a conflict is resolved into a category
+
+```mermaid
+flowchart TD
+    C["Two positions in<br/>the corpus conflict"] --> Q1{"Does one violate<br/>established theory<br/>or the Laws?"}
+    Q1 -->|yes| S["<b>Settled</b><br/><i>other recorded as<br/>a misconception</i>"]
+    Q1 -->|no| Q2{"Can the conditions<br/>favouring each<br/>be stated?"}
+    Q2 -->|yes| CX["<b>Contextual</b><br/><i>both retained,<br/>conditions attached</i>"]
+    Q2 -->|no| Q3{"Does outcome<br/>evidence separate<br/>them?"}
+    Q3 -->|yes| CX
+    Q3 -->|no| O["<b>Open</b><br/><i>both retained,<br/>advocates named</i>"]
+
+    classDef out fill:#1f2937,stroke:#111827,color:#ffffff
+    class S,CX,O out
+```
+
+**What counts as evidence, in order of weight.** Established theory and the Laws of the game. Results data where a sufficient sample exists. Learner outcomes — whether people taught one way subsequently played better. Expert endorsement, weighted by domain standing. Frequency of adoption, which is the weakest input and never decisive.
+
+**Who decides.** Expert reviewers propose a category; the Knowledge Council rules where they cannot agree (7.5). A position is never removed for being unpopular — only for being wrong, and then it is retained as a documented misconception rather than deleted.
+
+## What is stored
+
+Each contested concept holds: the default and why it is the default; each credible alternative; the conditions favouring each; the trade-offs; the evidence behind each position and its strength; the experts associated with each; and the revision history of the disagreement itself.
+
+| Question | Default | Credible alternative | Category | What decides it |
+|---|---|---|---|---|
+| 1NT opening range | 15–17 | 12–14 (weak notrump) | Contextual | System family, vulnerability at matchpoints, partnership experience |
+| Weak two openings | Natural weak two | Multi 2♦ | Contextual | Partnership agreement, and whether the event's regulations permit it |
+| Opening lead from length | Fourth highest | Third and fifth best | Open | Partnership agreement; the second carries more count information, the first is simpler to read |
+| Responding to a takeout double | Bid your best suit | Pass with length in their suit | Settled | Passing is correct only with genuine trump length; otherwise it is an error |
+
+## What the learner sees
+
+**A beginner sees one answer** — the default for their system — taught properly, with a marker that alternatives exist. Presenting a novice with three defensible options teaches indecision.
+
+**An improver sees the alternative** when they reach the point where it matters, framed as a decision their partnership will eventually make.
+
+**A competitive player sees the full picture**, including who advocates what and why, because at that level the disagreement *is* the content.
+
+The Learning Twin decides which of the three a given learner is (5.4). This is what a static text cannot do: the same governed concept, surfaced at three depths, without maintaining three versions of it.
 
 ---
-
 # 7.7 How It Is Built
 
 The Knowledge Network is implemented as a **property graph with governance, evidence and version history layered over it**. Concepts are nodes; prerequisites, refinements, exceptions, contradictions and alternatives are typed edges. Retrieval combines graph traversal with semantic search, so a query returns not only the matching concept but its prerequisites and known exceptions.
@@ -1209,10 +1590,72 @@ flowchart TD
 The model appears twice — once to understand the question, once to express the answer — and never in between. What is *true* is decided entirely in the retrieval step, against governed knowledge.
 
 The branch that matters most is the grounding check. Most AI products have no equivalent, which is exactly why they fabricate.
+---
+# 7.9 The Reasoning Layer
+
+Between the model and the Knowledge Network sits the component that does the actual work. It is worth naming and specifying, because it is where BridgeOS differs from a conventional retrieval pipeline — and because "we use RAG" and "we built this" describe two quite different systems.
+
+```mermaid
+flowchart TD
+    Q["Learner or instructor request"] --> P["<b>Interpret</b><br/><i>model parses intent</i>"]
+    P --> CTX["<b>Assemble context</b><br/>Learning Twin™ state,<br/>partnership agreements,<br/>lesson history"]
+    CTX --> RET["<b>Traverse</b><br/><i>typed graph edges +<br/>semantic search</i>"]
+    RET --> CHK{"Sufficient<br/>grounding?"}
+    CHK -->|no| REF["<b>Decline and explain</b><br/><i>offer nearest covered topic<br/>or route to an instructor</i>"]
+    CHK -->|yes| GEN["<b>Generate</b><br/><i>model writes from retrieved<br/>concepts only, at the<br/>learner's level</i>"]
+    GEN --> VAL{"Provenance<br/>complete?"}
+    VAL -->|no| REJ["<b>Reject before display</b>"]
+    VAL -->|yes| OUT["<b>Response</b><br/><i>with concepts, authors, evidence</i>"]
+    OUT -.->|logged as evidence| CTX
+
+    classDef plat fill:#1f2937,stroke:#111827,color:#ffffff
+    classDef stop fill:#f3f4f6,stroke:#9ca3af,color:#374151
+    class RET plat
+    class REF,REJ stop
+```
+
+The model appears twice — once to understand the question, once to express the answer — and never in between. **What is true is decided entirely in the traversal step, against governed knowledge.**
+
+## What this does that standard retrieval does not
+
+Four things, and they are the difference between a demo and a product a Bridge expert will trust.
+
+**It traverses typed edges rather than ranking text.** A conventional pipeline embeds documents, finds the nearest chunks and hands them to a model. The Knowledge Network is a graph with meaningful relationships — *prerequisite of*, *exception to*, *contradicts*, *refines*, *alternative to* — so a query about a convention returns the convention, the concepts it assumes, the situations where it does not apply, and the recognised alternatives (7.7). A learner asking about Stayman gets the answer plus the fact that it presumes a balanced opening and breaks down over interference. Chunk retrieval cannot produce that because the relationship was never stored.
+
+**It knows the boundary of its own knowledge.** Canonical coverage is explicit (7.4), so the system distinguishes a question it has verified knowledge for from one it does not, and declines the second. Most AI products have no equivalent step, which is precisely why they fabricate. **The ability to refuse is a feature of the architecture, not a instruction in a prompt.**
+
+**It pins versions.** Retrieval resolves to a specific revision of a concept, so a canonical correction propagates deliberately rather than leaving two learners with contradictory answers in the same week (7.12).
+
+**It validates before display.** A response without complete provenance — concept, author, evidence — fails validation and is never shown. This is a gate in the pipeline, not a hope about model behaviour.
+
+## Why it is not trademarked
+
+It is a well-engineered reasoning layer over a governed graph. It is not a scientific breakthrough, and claiming otherwise would not survive a technical conversation with anyone who has built one.
+
+**The defensibility is upstream of it.** Any competent team could build this layer in a quarter. What they could not build in a quarter is the corpus it traverses — verified, attributed, edge-typed, and improved by the measured outcomes of real teaching (12.2). The reasoning layer is how the asset is delivered. The asset is the corpus.
 
 ---
 
 # 7.10 What the Model May and May Not Do
+
+| The model does | The model never does |
+|---|---|
+| Parse what the user is asking | Decide what is correct in Bridge |
+| Rank candidate concepts within retrieved results | Introduce a convention not in the Knowledge Network |
+| Explain a retrieved concept at the right level | Resolve a genuine expert disagreement |
+| Generate exercises in the style of existing ones | Change a learner's assessed level |
+| Summarise across concepts | Answer outside canonical coverage |
+| Draft a session from canonical material | Publish anything without provenance |
+
+The right-hand column is not a set of restrictions enforced by prompting. Each is a system boundary: traversal returns only what exists, generation is constrained to retrieved material, and responses lacking provenance fail validation before reaching a user (7.9).
+
+**In the instructor workflow specifically**, the assistant assembles a draft from canonical concepts in prerequisite order, with constructed deals and decision points. It may rephrase, reorder, adjust difficulty and vary examples. It may not introduce Bridge content absent from the Knowledge Network, and every draft carries its source concepts so the instructor can check what it drew on.
+
+Canonical drafts for the same topic and level are **generated once and cached**, not regenerated per request — which matters for cost and for consistency, and means the expensive path runs only for personalisation.
+
+---
+
+# 7.11 What the Model May and May Not Do
 
 | The model does | The model never does |
 |---|---|
@@ -1229,7 +1672,7 @@ The right-hand column is not a set of restrictions enforced by prompting. Each i
 
 ---
 
-# 7.11 Why We Do Not Train Our Own Model
+# 7.12 Why We Do Not Train Our Own Model
 
 The question arises in every technical conversation, so the answer belongs here.
 
@@ -1243,7 +1686,7 @@ We would revisit this only if inference cost on lesson drafting became the bindi
 
 ---
 
-# 7.12 Failure Modes and Guardrails
+# 7.13 Failure Modes and Guardrails
 
 Naming how a system fails is more useful than asserting that it works.
 
@@ -1261,7 +1704,7 @@ The last row should worry us most. It is the only failure that kills the busines
 
 ---
 
-# 7.13 How We Know It Works
+# 7.14 How We Know It Works
 
 Claims about AI quality are worthless without measurement. The **Evaluation Engine** is the internal instrumentation that produces it — not a user-facing feature, but something that must exist from the first release.
 
@@ -1277,7 +1720,7 @@ The first two are available immediately. The last two need volume, and we should
 
 ---
 
-# 7.14 What Ships First
+# 7.15 What Ships First
 
 Everything above describes maturity. The first release builds a deliberately small fraction, because the Knowledge Network is on the critical path for the marketplace — without lesson drafts, instructors have no reason to join (6.4).
 
@@ -1302,7 +1745,7 @@ The test for the MVP corpus is narrow and practical: **does an experienced instr
 
 ---
 
-# 7.15 Why This Is the Moat
+# 7.16 Why This Is the Moat
 
 Model access is a commodity and becoming more so. Anyone can build a Bridge chatbot this quarter. What they cannot assemble quickly is a body of Bridge knowledge that is verified, attributed to people the community respects, organised for machine reasoning, and demonstrably improving from the outcomes of real lessons.
 
@@ -2098,5 +2541,177 @@ We are doing the thing nobody has done: making the game reachable for someone st
 If we do it well, two things follow. There will be people playing Bridge in fifty years who would not otherwise have started. And there will be a demonstrated method for teaching a hard discipline to mastery — governed knowledge, adapted practice, real teachers amplified rather than replaced — that can be pointed at whatever needs it next.
 
 That is the company. Everything in the preceding ten sections is how.
+
+---
+
+# Section 12 – Intellectual Property & Strategic Assets
+
+> *"A feature is something a competitor can build. An asset is something they would have to have started building three years ago."*
+
+---
+
+# 12.1 Why This Distinction Matters
+
+BridgeOS contains two kinds of thing, and conflating them is the most common way a product document loses a technical reader.
+
+**Strategic assets** accrue value over years, cannot be bought or accelerated with capital, and are the reason a better-funded competitor arriving later does not simply win. They are what an acquirer would be buying.
+
+**Product capabilities** are how those assets reach a user. They are well-understood engineering, they can be rebuilt by a competent team in months, and they are valuable because of what sits behind them rather than in themselves.
+
+An instructor marketplace is a capability. The corpus that makes its lesson drafts worth using is an asset. Both matter; only one is defensible.
+
+This section separates them explicitly, states what each asset accrues and over what timescale, and records our position on trademarks.
+
+---
+
+# 12.2 The Five Strategic Assets
+
+| Asset | What it accrues | Timescale | Status |
+|---|---|---|---|
+| **Bridge Knowledge Network™** | Governed, attributed, evidence-tested Bridge expertise | 3–10 years | **Building from week one** |
+| **Learning Twin™** | Per-learner cognitive model from accumulated decision history | 1–5 years per learner | **Building from week one** |
+| **Mastery Engine** | Recommendation policy proven against measured outcomes | 2–5 years | Policy exists in MVP; proving takes years |
+| **Evaluation Engine** | Longitudinal evidence linking teaching to learner improvement | 2–7 years | Instrumentation from MVP; evidence accrues |
+| **Partnership Intelligence** | Partnership performance history across a player base | 5–10 years | Phase 3 |
+
+---
+
+## Bridge Knowledge Network™
+
+**What it is.** A governed body of Bridge knowledge — canonical concepts, expert contributions, instructor extensions, community observation — structured as a typed graph with attribution, evidence, versioning and governance (Section 7).
+
+**Why it is defensible.** Not because knowledge graphs are hard; they are not. Because assembling one that recognised experts have validated, that instructors teach from without rewriting, and that improves from the measured outcomes of real lessons, requires years and — more importantly — standing in a community that grants trust slowly and withdraws it once.
+
+**What compounds.** Every accepted contribution improves the drafts every instructor receives. Every taught session produces evidence about which explanations work. Every improvement propagates instantly to everyone citing it.
+
+**Trademark: registered.** This is the primary asset and the mark should be secured early.
+
+---
+
+## Learning Twin™
+
+**What it is.** A continuously refined model of one learner: understanding, error patterns, consolidation rate, readiness, confidence, goals. Distinguishes *not yet taught* from *taught and not retained* from *understood but not applied* (5.4).
+
+**Why it is defensible.** Accuracy is a function of accumulated interaction history. It cannot be transferred, purchased or reconstructed — a competitor acquiring the learner acquires none of the model. This is the clearest switching cost in the platform and it strengthens every month a learner stays.
+
+**What compounds.** Individually, personalisation accuracy. In aggregate, the evidence that tells the Knowledge Network which explanations fail and the Evaluation Engine which teaching works.
+
+**Trademark: registered.**
+
+---
+
+## Mastery Engine
+
+**What it is.** The recommendation policy operating over the Learning Twin — selecting the next deal or concept by expected improvement rather than syllabus position (5.5).
+
+**Why it is an asset rather than a feature.** The policy itself is ordinary. What is not ordinary is a policy tuned against years of evidence about which interventions actually produced improvement in which learners. That tuning is the asset, and it cannot exist before the evidence does.
+
+**Trademark: deferred.** The policy ships in the MVP; the asset does not exist until it has been proven. We register when there is something to protect.
+
+---
+
+## Evaluation Engine
+
+**What it is.** The instrumentation measuring correctness, refusal quality, instructor draft acceptance, and — over time — whether learners taught from a given explanation by a given instructor demonstrably improved (7.13).
+
+**Why it becomes an asset.** Longitudinal evidence linking teaching method to learner outcome is rare in any discipline and nonexistent in Bridge. It eventually underwrites three things nothing else can: the instructor qualification profile (4.9), evidence-driven promotion of knowledge (7.5), and the institutional case to a school or federation.
+
+**Trademark: deferred.** Nobody buys a product for its evaluation harness, and branding one signals inexperience. It ships from day one because it is necessary, not because it is marketable.
+
+---
+
+## Partnership Intelligence
+
+**What it is.** Compatibility and performance analysis across partnerships: complementary styles, convention alignment, communication patterns, historical results.
+
+**Why it is genuinely defensible — later.** Partnership history is the one dataset no Bridge platform holds, because no platform has tracked pairs longitudinally through learning and competition. With enough of it, this is a capability nobody can replicate. With 365 learners it is pattern-matching on noise.
+
+**Trademark: deferred to Phase 3.** Cohorts supply partners structurally in the meantime (6.3), which is why deferring costs us nothing.
+
+---
+
+# 12.3 Product Capabilities
+
+These deliver the assets to users. Each is buildable by a competent team; each is valuable because of what sits behind it.
+
+| Capability | Depends on | Horizon |
+|---|---|---|
+| **Marketplace** — instructor discovery, cohort enrolment, booking | Nothing | MVP |
+| **Instructor Workspace** — drafting, students, scheduling, earnings | Knowledge Network | MVP |
+| **Deal Player** — animated play, decision points, annotation | Knowledge Network, DDS | MVP |
+| **Diagnostic** — assessment producing a level and a recommendation | Knowledge Network, Learning Twin | MVP |
+| **Reasoning Layer** — grounded retrieval, generation, provenance | Knowledge Network | MVP |
+| **Parent View** — progress, outcomes, reporting | Learning Twin, Evaluation | MVP |
+| **Content Marketplace** — instructor material, attributed, royalty-earning | Knowledge Network | Phase 2 |
+| **Convention Intelligence** — creation, comparison, explanation | Knowledge Network | Phase 2–3 |
+| **Partner Desk** — filtered directory and engagement | Nothing | Phase 2 |
+| **Events** — listing, registration, results | Nothing | Phase 2 |
+| **Digital Bridge Passport™** — lifelong record | All assets | Phase 2–3 |
+| **Academy administration** | Marketplace | Phase 3 |
+| **Tournament services** | Events, Passport | Phase 3 |
+
+**Digital Bridge Passport™ is the one capability carrying a mark.** It is user-facing, it is the name a learner sees for a decade, and it is distinctive enough to defend — unlike descriptive compounds such as "Bridge Marketplace," which would not survive a challenge and should not be attempted.
+
+---
+
+# 12.4 Trademark Position
+
+**Registered now:** BridgeOS, Bridge Knowledge Network™, Learning Twin™, Digital Bridge Passport™.
+
+**Registered when each ships and is proven:** Mastery Engine, Evaluation Engine, Partnership Intelligence, Convention Intelligence.
+
+**Not pursued:** descriptive compounds for ordinary capabilities — marketplace, reasoning layer, instructor workspace, learning loop. These are named for clarity, not claimed as property.
+
+**The reasoning, stated plainly.** Trademarks are inexpensive to write and expensive to defend. At pre-revenue, a reader's assessment of a founder moves inversely with the ratio of trademarks to shipped systems. Four marks on things being built now says we know which assets matter. Thirteen marks on things not yet begun says the opposite, whatever the underlying thinking is worth.
+
+Naming and trademarking are separate acts. Every capability in this document is named. Four are claimed.
+
+---
+
+# 12.5 Other Protectable Assets
+
+Intellectual property is not only marks.
+
+**The corpus itself** is copyrightable work, and authorship must be unambiguous from the first commission. Contributor agreements specify: the contributor retains authorship and attribution in perpetuity; BridgeOS holds a licence to use, adapt and distribute within the platform; the contributor may republish their own work elsewhere. This is deliberately generous — a restrictive agreement would end expert contribution before it started, and contribution is how the asset grows (7.5).
+
+**Instructor teaching material** belongs to the instructor. Private by default, exportable on request, never repurposed without permission, royalty-bearing when shared (6.4). This is a commitment, not a licensing position, and breaking it once would be sufficient to end the platform's standing in the community.
+
+**Learner data** is held in trust, never sold, never used to train external models (7.11). Where the learner is a minor, held under the consent architecture in 10.9.
+
+**What we deliberately do not own:** the game, its conventions, its literature, or any expert's reasoning. We organise and attribute; we do not appropriate.
+
+---
+
+# 12.6 The Position, Summarised
+
+Two assets are being built from week one and everything else waits on them. **The Bridge Knowledge Network is what makes the platform worth using. The Learning Twin is what makes leaving expensive.**
+
+Three further assets — the Mastery Engine, Evaluation Engine and Partnership Intelligence — are real, are designed for, and require evidence that does not yet exist. They are named here so they are not forgotten and dated so they are not oversold.
+
+Everything else in this document is a product capability: necessary, well understood, and copyable. That is not a weakness. It is the reason to be precise about which two things deserve the next eighteen months.
+
+---
+
+# 12.7 Future Packaging: BridgeOS Suites
+
+Recorded here so it is not lost, and dated so it is not started early.
+
+At sufficient scale, BridgeOS naturally separates into product suites addressing distinct buyers:
+
+| Suite | Buyer | Composed of |
+|---|---|---|
+| **Learn** | Learners and parents | Diagnostic, cohorts, deal practice, Learning Twin, Passport |
+| **Coach** | Instructors | Workspace, drafting, students, earnings, content marketplace |
+| **Academy** | Academies and schools | Batch administration, faculty, cohort management, outcome reporting |
+| **Play** | Competitive players | Partner Desk, Convention Intelligence, partnership preparation |
+| **Events** | Clubs, organisers, federations | Discovery, registration, results, rankings, federation integration |
+
+The architecture already supports this. Suites are packaging of the capabilities in 4.13, not new construction — which is the point of building capabilities rather than features, and the test of whether we actually did.
+
+**Why not now.** Suite branding is overhead for a company with one product and one engineer. It requires separate positioning, pricing, documentation and sales motion for each, and it invites a small team to build breadth before depth. A five-suite platform serving nobody well is a more common outcome than a five-suite platform serving five buyers well.
+
+**When.** Phase 3, and only once at least two of these buyers are being served properly by capabilities that already exist. The trigger is a second buyer type generating meaningful revenue — not a strategic decision to become a suite company.
+
+**What we do now instead.** Keep capability boundaries clean enough that suites remain a packaging exercise rather than a rebuild (4.13). That costs nothing today and preserves the option.
 
 ---
