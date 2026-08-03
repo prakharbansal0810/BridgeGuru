@@ -33,31 +33,27 @@ This document sets out why that is worth doing, how the product works, what it c
 - **Section 9** — Roadmap & Execution
 - **Section 10** — Risks, Assumptions & Critical Success Factors
 
-**Part IV — Founder Vision**
+**Part IV — Founder Vision & Assets**
 
 - **Section 11** — Founder Manifesto & Twenty-Year Vision
-
----
-
-## Companion volumes
-
-**Volume 2 — Technical Specification.** Domain models, data architecture, API surfaces, deployment, security and engineering standards. Not yet written; the material from the original Section 11 moves here.
+- **Section 12** — Intellectual Property & Strategic Assets
 
 ---
 
 ## What changed in version 2.0
 
-The original draft ran to fifteen sections. This version is eleven, and the reductions were deliberate:
+The original draft ran to fifteen sections. This version is twelve, and the changes were deliberate:
 
-- **Two trademarked assets, not five.** The Bridge Knowledge Network™ and Learning Twin™ are built from week one. The Mastery Engine, Partnership Intelligence and Evaluation Engine are real capabilities placed on explicit horizons rather than presented as finished systems.
+- **Four registered marks, five named strategic assets.** BridgeOS, the Bridge Knowledge Network™, Learning Twin™ and Digital Bridge Passport™ carry marks now; the Mastery Engine, Evaluation Engine and Partnership Intelligence are registered when each ships and is proven (12.4).
 - **Cohorts, not commission.** The original lesson-commission model required roughly 13% of every Bridge player in India to be in continuous paid tuition to break even. Selling twelve-week programmes to cohorts of four to eight moves break-even to 365 concurrent learners.
 - **Online only.** No physical venue, which decouples cohort formation from geography.
-- **Nine revenue streams became two** at launch, with the rest sequenced.
-- **Market figures are researched rather than asserted**, including the unflattering ones.
+- **Two revenue lines at launch**, with six more sequenced and modelled at zero (8.2).
+- **Market figures researched rather than asserted**, including the unflattering ones.
 - **Technical stack selection moved to Volume 2.**
+
 ---
 
-# Section 1 – Executive Summary
+# Section 1 – Executive Summary & Founder Vision
 
 > *"We are not building a better Bridge application. We are building the knowledge infrastructure Bridge never had, and using it to teach a generation that would otherwise never find the game."*
 
@@ -102,6 +98,18 @@ These are not five problems. They are one problem observed from five positions: 
 # 1.4 Three Layers: BridgeOS, the Bridge Knowledge Network™, MasteryOS
 
 BridgeOS is best understood as three things stacked, built in this order and on very different timescales.
+
+```mermaid
+flowchart BT
+    L2["<b>Layer 2 — Bridge Knowledge Network™</b><br/><i>The asset. Governed, attributed, versioned knowledge.<br/>Built slowly; cannot be copied.</i>"]
+    L1["<b>Layer 1 — BridgeOS</b><br/><i>The product. Discover, learn, practise, teach, play.<br/>Ships now, earns revenue, proves the thesis.</i>"]
+    L3["<b>Layer 3 — MasteryOS</b><br/><i>The long-term platform. Any structured discipline.<br/>Earns the right to exist only if BridgeOS works.</i>"]
+
+    L2 -->|"powers"| L1 -->|"proves the method for"| L3
+
+    classDef asset fill:#1f2937,stroke:#111827,color:#ffffff
+    class L2 asset
+```
 
 **Layer 1 — BridgeOS. The product.**
 The application people use to discover, learn, practise, teach and play Bridge. This is what ships, what earns revenue and what proves the thesis.
@@ -339,7 +347,7 @@ Naming the conditions for failure is more useful than asserting confidence.
 
 **Parents will not substitute.** If Indian families treat the enrichment slot as already filled by chess and coding, and Bridge cannot displace either, the category thesis fails. This is testable within one term.
 
-**Instructors will not change how they prepare.** If experienced coaches reject generated lesson drafts and continue preparing from scratch, our supply-side advantage evaporates and we become a directory (6.6).
+**Instructors will not change how they prepare.** If experienced coaches reject generated lesson drafts and continue preparing from scratch, our supply-side advantage evaporates and we become a directory (6.7).
 
 **Cohorts do not form partnerships.** If learners complete a term and still have nobody to play with, the third drop-off persists and retention will not hold.
 
@@ -503,7 +511,7 @@ Three loops turn at different speeds, and it is worth being clear about which is
 
 **The slow loop is the moat.** The first two are replicable by any competent competitor with capital — they are marketplace mechanics and word of mouth. The third cannot be bought, because it requires years of real teaching to real learners, and it makes the platform better for everyone each time it turns (12.2).
 
-**Where it can seize.** Every loop passes through one node: **session drafts that instructors actually use.** If coaches reject the drafts, instructors do not stay, evidence is not generated, contributions do not happen, and the flywheel is a diagram rather than a mechanism. This is why draft acceptance is the primary metric in the MVP (6.10) and a kill criterion if it fails (9.9).
+**Where it can seize.** Every loop passes through one node: **session drafts that instructors actually use.** If coaches reject the drafts, instructors do not stay, evidence is not generated, contributions do not happen, and the flywheel is a diagram rather than a mechanism. This is why draft acceptance is the primary metric in the MVP (6.11) and a kill criterion if it fails (9.9).
 
 ---
 
@@ -663,7 +671,7 @@ It also closes the loop the whole document describes: a learner becomes a player
 
 **Community and contribution** — discussion attached to concepts, study groups, expert Q&A, and the governance workflow in 7.5. Dependent on having a community to host. *Phase 2.*
 
-**Tournaments and federation integration** — registration, results, rankings, talent identification. We must supply players before we can offer data about them (6.8). *Phase 3.*
+**Tournaments and federation integration** — registration, results, rankings, talent identification. We must supply players before we can offer data about them (6.9). *Phase 3.*
 
 ---
 
@@ -734,7 +742,7 @@ Requires thousands of players and years of partnership history to be more than n
 **Results publication and historical performance** — a player's full record, retained rather than scattered across the sites of whoever ran each event.
 **Ranking history** — progression over time rather than a current number.
 **Public profile and privacy controls** — a player decides what is visible: results, partnerships, teaching history, contributions.
-**Federation integration roadmap** — official events appearing in the same calendar, results flowing to official records, and the platform serving as a youth pipeline (6.8).
+**Federation integration roadmap** — official events appearing in the same calendar, results flowing to official records, and the platform serving as a youth pipeline (6.9).
 
 Federations are interested in players, not software. We earn this conversation by producing players first.
 
@@ -977,7 +985,7 @@ The Twin models the learner rather than recording their activity. It tracks conc
 
 Crucially, it distinguishes **not yet taught** from **taught and not retained** from **understood in isolation but not applied**. These require completely different responses, and a platform that cannot tell them apart will reteach material a learner already knows while leaving the actual gap untouched.
 
-At first release the Twin holds roughly a dozen skill dimensions, seeded by the diagnostic (6.5) and updated from every decision point in every deal. It becomes genuinely predictive only after months of use, and we should not claim otherwise.
+At first release the Twin holds roughly a dozen skill dimensions, seeded by the diagnostic (6.6) and updated from every decision point in every deal. It becomes genuinely predictive only after months of use, and we should not claim otherwise.
 
 ---
 
@@ -1152,9 +1160,9 @@ Manual and personal. Twelve to fifteen coaches in one network, approached indivi
 
 Two groups are worth pursuing deliberately. **Established coaches** bring credibility and existing students. **Strong club players and experienced juniors who have never taught** are cheaper, closer in memory to being a beginner, and frequently better at explaining to one — and this platform lowers the barrier for them specifically, since the hardest part of starting to teach is not knowing what to cover. Their cohorts want observing early, and that is a reason to start them rather than an argument against.
 
-Instructor supply is **global from the first day** even though demand is concentrated in one market (6.7). Online delivery means a coach in Kolkata or Pondicherry teaches into the same pool as one in Mumbai, and there is no reason to restrict supply geographically when only demand needs focus.
+Instructor supply is **global from the first day** even though demand is concentrated in one market (6.8). Online delivery means a coach in Kolkata or Pondicherry teaches into the same pool as one in Mumbai, and there is no reason to restrict supply geographically when only demand needs focus.
 
-Open self-service sign-up arrives when demand exceeds what we can match by hand — not before (6.9).
+Open self-service sign-up arrives when demand exceeds what we can match by hand — not before (6.10).
 
 ---
 
@@ -1566,31 +1574,6 @@ Every capability in BridgeOS sits in exactly one of three layers. Clean boundari
 The rule that keeps this honest: **Bridge expertise lives only in the Platform layer.** Not in prompts, not fine-tuned into weights, not hard-coded in the interface. If a piece of Bridge knowledge is not in the Knowledge Network, the platform does not know it.
 
 ---
-
-# 7.9 How a Request Is Answered
-
-```mermaid
-flowchart TD
-    Q["Learner or instructor request"] --> P["<b>Interpret</b><br/><i>model parses intent</i>"]
-    P --> CTX["<b>Assemble context</b><br/>Learning Twin™ state,<br/>partnership agreements,<br/>lesson history"]
-    CTX --> RET["<b>Retrieve</b><br/><i>graph traversal + semantic search<br/>over the Knowledge Network</i>"]
-    RET --> CHK{"Sufficient<br/>grounding?"}
-    CHK -->|no| REF["<b>Decline and explain</b><br/><i>offer the nearest covered topic<br/>or route to an instructor</i>"]
-    CHK -->|yes| GEN["<b>Generate</b><br/><i>model writes from retrieved<br/>concepts only, at the<br/>learner's level</i>"]
-    GEN --> CITE["<b>Attach provenance</b><br/><i>concepts, authors, evidence</i>"]
-    CITE --> OUT["Response"]
-    OUT -.->|logged as evidence| CTX
-
-    classDef plat fill:#1f2937,stroke:#111827,color:#ffffff
-    classDef stop fill:#f3f4f6,stroke:#9ca3af,color:#374151
-    class RET plat
-    class REF stop
-```
-
-The model appears twice — once to understand the question, once to express the answer — and never in between. What is *true* is decided entirely in the retrieval step, against governed knowledge.
-
-The branch that matters most is the grounding check. Most AI products have no equivalent, which is exactly why they fabricate.
----
 # 7.9 The Reasoning Layer
 
 Between the model and the Knowledge Network sits the component that does the actual work. It is worth naming and specifying, because it is where BridgeOS differs from a conventional retrieval pipeline — and because "we use RAG" and "we built this" describe two quite different systems.
@@ -1655,24 +1638,7 @@ Canonical drafts for the same topic and level are **generated once and cached**,
 
 ---
 
-# 7.11 What the Model May and May Not Do
-
-| The model does | The model never does |
-|---|---|
-| Parse what the user is asking | Decide what is correct in Bridge |
-| Retrieve and rank candidate concepts | Introduce a convention not in the Knowledge Network |
-| Explain a retrieved concept at the right level | Resolve a genuine expert disagreement |
-| Generate exercises in the style of existing ones | Change a learner's assessed level |
-| Summarise across concepts | Answer outside canonical coverage |
-| Draft a lesson from canonical material | Publish anything without provenance |
-
-The right-hand column is not a set of restrictions enforced by prompting. Each is a system boundary: retrieval returns only what exists, generation is constrained to retrieved material, and responses lacking provenance fail validation before display.
-
-**In the instructor workflow specifically**, the assistant assembles a draft from canonical concepts in prerequisite order with worked hands and exercises. It may rephrase, reorder, adjust difficulty and vary examples. It may not introduce Bridge content absent from the Knowledge Network, and every draft carries its source concepts so the instructor can check what it drew on. Canonical drafts for the same topic and level are **generated once and cached**, not regenerated per request — which matters for both cost and consistency, and means the expensive path runs only for personalisation.
-
----
-
-# 7.12 Why We Do Not Train Our Own Model
+# 7.11 Why We Do Not Train Our Own Model
 
 The question arises in every technical conversation, so the answer belongs here.
 
@@ -1686,7 +1652,7 @@ We would revisit this only if inference cost on lesson drafting became the bindi
 
 ---
 
-# 7.13 Failure Modes and Guardrails
+# 7.12 Failure Modes and Guardrails
 
 Naming how a system fails is more useful than asserting that it works.
 
@@ -1704,7 +1670,7 @@ The last row should worry us most. It is the only failure that kills the busines
 
 ---
 
-# 7.14 How We Know It Works
+# 7.13 How We Know It Works
 
 Claims about AI quality are worthless without measurement. The **Evaluation Engine** is the internal instrumentation that produces it — not a user-facing feature, but something that must exist from the first release.
 
@@ -1720,7 +1686,7 @@ The first two are available immediately. The last two need volume, and we should
 
 ---
 
-# 7.15 What Ships First
+# 7.14 What Ships First
 
 Everything above describes maturity. The first release builds a deliberately small fraction, because the Knowledge Network is on the critical path for the marketplace — without lesson drafts, instructors have no reason to join (6.4).
 
@@ -1745,7 +1711,7 @@ The test for the MVP corpus is narrow and practical: **does an experienced instr
 
 ---
 
-# 7.16 Why This Is the Moat
+# 7.15 Why This Is the Moat
 
 Model access is a commodity and becoming more so. Anyone can build a Bridge chatbot this quarter. What they cannot assemble quickly is a body of Bridge knowledge that is verified, attributed to people the community respects, organised for machine reasoning, and demonstrably improving from the outcomes of real lessons.
 
@@ -1789,7 +1755,7 @@ This produces a business with several revenue lines rather than one. Each is ind
 
 **On content royalties specifically.** The platform takes the smaller share by design — **the instructor who authored the material keeps 80–85% of every royalty transaction.** We are not trying to extract value from instructor work. We are trying to make BridgeOS the place where a coach's best thinking accumulates income attached to their name (6.4), which is a retention mechanism first and a revenue line a distant second. If this line ever becomes material to our margin, the split is wrong.
 
-**What every line has in common.** Each is a share of a transaction the platform enables *and continues to host* — never a fee for an introduction (6.9). This is what makes the business durable: an instructor earning from teaching, from royalties and from partner engagements has three reasons to stay rather than one, and leaving costs all three at once.
+**What every line has in common.** Each is a share of a transaction the platform enables *and continues to host* — never a fee for an introduction (6.10). This is what makes the business durable: an instructor earning from teaching, from royalties and from partner engagements has three reasons to stay rather than one, and leaving costs all three at once.
 
 **Advertising is excluded permanently** (11.5). Sponsorship and institutional partnership are the acceptable forms of third-party revenue.
 
@@ -1855,6 +1821,20 @@ Per cohort learner, per month:
 **Lifetime value** at 2.2 terms is ₹3,960 revenue, ~₹3,230 contribution. Against ₹500 CAC that is a ratio above 6, entirely dependent on referral holding.
 
 **AI cost must stay small.** Canonical drafts are generated once per topic and level and cached (7.10). Deals come from constrained solvers, not from a language model. Inference is confined to explanation and adaptation. Above ₹150 per learner per month, the architecture is wrong.
+
+```mermaid
+flowchart LR
+    P["Parent pays<br/><b>₹3,000 / month</b><br/><i>₹9,000 per term</i>"] --> S{Split}
+    S -->|"80%"| I["<b>Instructor</b><br/>₹2,400<br/><i>6× private-lesson rate<br/>at full cohort</i>"]
+    S -->|"20%"| PL["<b>Platform</b><br/>₹600"]
+    PL --> C1["Payment processing<br/>(₹71)"]
+    PL --> C2["AI + infrastructure<br/>(₹40)"]
+    PL --> CT["<b>Contribution</b><br/>₹489 / learner / month"]
+    CT --> BE["<b>× 365 learners</b><br/>covers ₹1.78L monthly cost<br/>= break-even"]
+
+    classDef key fill:#1f2937,stroke:#111827,color:#ffffff
+    class CT,BE key
+```
 
 ---
 
@@ -2175,7 +2155,7 @@ AI-assisted development makes most of the build tractable for one engineer. **Th
 
 It therefore starts in **week one of Horizon 0**, before the landing page, and continues through everything else.
 
-The second constraint is **coach availability**. Fifteen coaches teaching three cohorts each is the shape of break-even. If the network yields eight rather than fifteen, break-even roughly doubles in time. Recruit continuously from Horizon 0 onward, and use international relationships for corpus contribution rather than teaching (6.7).
+The second constraint is **coach availability**. Fifteen coaches teaching three cohorts each is the shape of break-even. If the network yields eight rather than fifteen, break-even roughly doubles in time. Recruit continuously from Horizon 0 onward, and use international relationships for corpus contribution rather than teaching (6.8).
 
 ---
 
@@ -2405,8 +2385,8 @@ Recorded so they are not relitigated without new information.
 - **We do not train our own model**; language is rented, expertise is owned (7.11).
 - **We do not build a playing platform**; graduating learners move to established ones (5.7).
 - **We do not write our own solver or deal generator**; DDS and Dealer exist (9.4).
-- **Curated instructor supply**, not open sign-up, until demand exceeds manual matching (6.9).
-- **One demand market first**, instructor supply global (6.7).
+- **Curated instructor supply**, not open sign-up, until demand exceeds manual matching (6.10).
+- **One demand market first**, instructor supply global (6.8).
 
 ---
 
@@ -2562,6 +2542,31 @@ An instructor marketplace is a capability. The corpus that makes its lesson draf
 
 This section separates them explicitly, states what each asset accrues and over what timescale, and records our position on trademarks.
 
+```mermaid
+flowchart BT
+    subgraph A["<b>Strategic assets</b> — accrue over years; cannot be bought or accelerated"]
+        direction LR
+        KN["Bridge Knowledge<br/>Network™"]
+        LT["Learning<br/>Twin™"]
+        ME["Mastery<br/>Engine"]
+        EE["Evaluation<br/>Engine"]
+        PI["Partnership<br/>Intelligence"]
+    end
+    subgraph C["<b>Product capabilities</b> — deliver the assets; rebuildable in months"]
+        direction LR
+        MK["Marketplace<br/>+ cohorts"]
+        IW["Instructor<br/>Workspace"]
+        DP["Deal<br/>Player"]
+        RL["Reasoning<br/>Layer"]
+        PV["Parent<br/>View"]
+        OT["Partner Desk ·<br/>Events · Passport"]
+    end
+    A -->|"make these worth using"| C
+
+    classDef asset fill:#1f2937,stroke:#111827,color:#ffffff
+    class KN,LT asset
+```
+
 ---
 
 # 12.2 The Five Strategic Assets
@@ -2715,3 +2720,89 @@ The architecture already supports this. Suites are packaging of the capabilities
 **What we do now instead.** Keep capability boundaries clean enough that suites remain a packaging exercise rather than a rebuild (4.13). That costs nothing today and preserves the option.
 
 ---
+
+# Glossary
+
+Terms defined as this document uses them. Where a concept has a home section, it is cited. Trademark status follows the register in 12.4: only four marks are registered now; other named capabilities are registered when each ships.
+
+---
+
+## Strategic assets
+
+**Bridge Knowledge Network™** — The governed, versioned, attributed body of Bridge knowledge that every part of the platform resolves to. Structured as a typed graph, not a content library. The platform's primary long-term asset. (§7, §12.2)
+
+**Learning Twin™** — A continuously refined model of one learner: what they understand, where they consistently err, how fast they consolidate, what they are ready for next. Distinguishes *not yet taught* from *taught and not retained* from *understood but not applied*. Cannot be transferred to a competitor, which is why it is a switching cost. (§4.8, §5.4, §12.2)
+
+**Mastery Engine** — The recommendation policy operating over the Learning Twin, selecting the next deal or concept by expected improvement rather than syllabus position. A named strategic asset; not yet trademarked, because the asset is the policy *proven against years of outcome evidence*, which does not yet exist. (§5.5, §12.2)
+
+**Evaluation Engine** — The internal instrumentation measuring correctness, refusal quality, instructor draft acceptance and, over time, whether learners taught a given way actually improved. Not a user-facing feature. Named, not trademarked. (§7.13, §12.2)
+
+**Partnership Intelligence** — Compatibility and performance analysis across partnerships: complementary styles, convention alignment, historical results, transnational partner search. Requires years of partnership history to be more than noise; Phase 3. Distinct from the Partner Desk. (§4.9, §12.2)
+
+**Digital Bridge Passport™** — A player's Bridge autobiography rather than a transcript: learning, playing, partnerships, conventions, contributions, teaching and standing, held in one place across a lifetime. The player controls visibility. (§4.9, §12.3)
+
+---
+
+## Product capabilities and surfaces
+
+**Reasoning Layer** — The component between the model and the Knowledge Network. Traverses typed graph edges rather than ranking text chunks, knows the boundary of its own knowledge and can refuse, pins versions, and validates provenance before display. More than standard retrieval; named for clarity, not trademarked. (§7.9)
+
+**Deal Player** — The core teaching surface. Presents a generated, animated Bridge deal that stops at decision points, takes the learner's choice, and explains it against what was knowable. A teaching surface, not a game engine. (§5.3)
+
+**Instructor Workspace** — The instructor's operating environment: session drafting, student and cohort management, scheduling, earnings. The capability that determines whether the marketplace holds its supply. (§4.7)
+
+**Partner Desk** — A filtered directory of players available for events — location, standard, availability, rate. The player judges; the platform hosts the listing and the transaction. Not a matching algorithm. (§4.9, §8.7)
+
+**Convention Intelligence** — Creation, upload, explanation, summarisation, comparison and collaborative editing of partnership convention systems. Card generation ships in the MVP as the week-twelve artefact; the rest is Phase 2–3. (§4.9)
+
+**Contributor Pipeline** — The path by which a learner who completes several terms becomes an assistant coach, then an instructor. Solves instructor supply endogenously. (§4.9, §6.4)
+
+**BridgeOS Suites** — Future packaging of existing capabilities into buyer-facing bundles: Learn, Coach, Academy, Play, Events. Phase 3; a packaging exercise, not a rebuild. (§12.7)
+
+---
+
+## Core concepts
+
+**Learning Loop** — The lifelong cycle the product is shaped around: Discover → Learn → Practise → Play → Review → Improve → Partner → Compete → Contribute → Mentor. The MVP builds only Discover → Learn → Practise → Play. Named, not trademarked. (§3.4)
+
+**The Flywheel** — The mechanism by which participation compounds: better knowledge → better drafts → instructors stay → better teaching → learners improve → parents refer → more learners → more instructor earnings. Runs at three speeds; the slow, evidence-driven loop is the moat. (§3.6)
+
+**Cohort** — The default unit of teaching: four to eight learners taught online across a twelve-week term. Four is one table and the floor; eight is two tables and unlocks same-deal comparison. Supplies partners by construction, which is why no matching algorithm is needed. (§6.3)
+
+**Forming cohort** — A cohort open for enrolment. It confirms and schedules once four learners commit, accepts up to eight until the first session, and postpones or refunds below four rather than running badly. (§6.3)
+
+**Programme** — What the platform sells: a twelve-week term in a cohort, ₹9,000 per learner (₹3,000/month equivalent), platform share 20%. Sold instead of per-lesson commission specifically to resist disintermediation. (§8.1, §8.3)
+
+**Canonical Foundation** — The reviewed, versioned, cited base layer of the Knowledge Network. The platform's official position on Bridge. Deliberately the smallest layer. (§7.4)
+
+**Coverage** — The explicit record of which parts of the game the Knowledge Network has verified knowledge for. What makes principled refusal possible rather than aspirational. (§7.4)
+
+**Knowledge lifecycle** — The governed path a change follows: Canonical → Instructor Extension → Community Feedback → Evidence Review → Expert Review → Knowledge Council → Approved. Target state; the MVP runs on two hand-picked reviewers. (§7.5)
+
+**Knowledge Council** — The accountable body for changes to canonical knowledge. Convenes in Phase 3; does not exist at MVP. (§7.5)
+
+**Draft acceptance** — The proportion of generated session drafts an instructor teaches with light adaptation rather than rewriting from scratch. The primary supply-side metric; below 50% at MVP exit is a kill criterion. (§6.11, §9.9)
+
+---
+
+## Delivery and method
+
+**Horizon** — A stage of build defined by the question it answers, not the features it ships. Horizon 0 validates the category; Horizon 1 teaches manually; Horizon 2 builds the MVP; Horizon 3 reaches break-even; Horizon 4 expands. (§9)
+
+**Phase** — A capability's place in the roadmap. *MVP* ships first; *Phase 2* follows validation; *Phase 3* is platform expansion. Every capability in §4.9 carries one. Horizons describe time; phases describe scope.
+
+**Kill criterion** — A pre-committed condition under which the plan stops rather than persists — e.g. fewer than ten paid deposits after Horizon 0. (§9.9)
+
+**Break-even** — 365 concurrent cohort learners, on programme revenue alone: roughly 45–60 running cohorts, three to four per instructor across fifteen coaches. The six ancillary revenue lines are modelled at zero. (§8.6)
+
+**MasteryOS** — The long-term platform: the same method — governed knowledge, adapted practice, instructors amplified — applied to structured disciplines beyond Bridge. Earns the right to exist only if BridgeOS works. (§1.4, §11.3)
+
+---
+
+## External tools referenced
+
+**DDS (Double Dummy Solver)** — Bo Haglund's open-source library (Apache 2.0) that computes, for a deal with all four hands visible, exactly how many tricks each side can take. Establishes what was *possible*; the Knowledge Network establishes what was *knowable*, and feedback is given on the second. Used, not rebuilt. (§5.3, §9.4)
+
+**Dealer / Deal** — Established tools for generating deals to stated constraints (e.g. opener 15–17 balanced, responder with a five-card major). Used to produce teaching deals on demand. (§5.3, §9.4)
+
+**DPDP Act 2023** — India's Digital Personal Data Protection Act, which requires verifiable parental consent for users under 18 and shapes the platform's account model and data retention. (§10.9)
