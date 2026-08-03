@@ -1,0 +1,979 @@
+
+Code: 
+import React, { useState, useRef } from "react";
+import {
+User, Users, Search, Star, Check, X, LogOut, MessageCircle, Send,
+GraduationCap, Award, Clock, ChevronRight, Sparkles, Mail, Lock,
+ArrowLeft, Inbox, Handshake, CircleDollarSign
+} from "lucide-react";
+
+/* ---------------------------------------------------------
+PALETTE / TOKENS
+Felt green table as the chrome, cream "cards" as surfaces —
+the whole UI is staged like objects laid on a bridge table.
+--------------------------------------------------------- */
+const C = {
+felt: "#0E3B2E",
+feltLight: "#154A39",
+feltLine: "#2A6551",
+cream: "#F6F1E4",
+creamDim: "#EDE6D2",
+ink: "#1B1B18",
+inkSoft: "#5B5849",
+gold: "#C9A24B",
+goldDeep: "#9C7A2E",
+burgundy: "#8C2F39",
+navy: "#1F3A5F",
+};
+
+const FONT_IMPORT = `
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+.bh-display { font-family: 'Fraunces', serif; }
+.bh-body { font-family: 'Inter', sans-serif; }
+`;
+
+const LEVELS = ["beginner", "intermediate", "advanced"];
+const LEVEL_LABEL = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
+
+/* ---------------------------------------------------------
+SEED DATA — gives the marketplace something to search
+--------------------------------------------------------- */
+const SEED_INSTRUCTORS = [
+{ id: "i1", role: "instructor", name: "Eleanor Whitfield", email: "eleanor@bridge.com", password: "demo",
+studentsTrained: 145, price: 35, yearsExperience: 18, prefersLevels: ["beginner", "intermediate"],
+offersDemo: true, rating: 4.9, numRatings: 62,
+bio: "Former club champion who loves guiding new players through their first conventions." },
+{ id: "i2", role: "instructor", name: "Marcus Chen", email: "marcus@bridge.com", password: "demo",
+studentsTrained: 89, price: 0, yearsExperience: 9, prefersLevels: ["beginner"],
+offersDemo: true, rating: 4.7, numRatings: 31,
+bio: "Volunteer teacher on a mission to make bridge accessible — all lessons are free." },
+{ id: "i3", role: "instructor", name: "Priya Raman", email: "priya@bridge.com", password: "demo",
+studentsTrained: 210, price: 60, yearsExperience: 25, prefersLevels: ["advanced", "intermediate"],
+offersDemo: false, rating: 5.0, numRatings: 98,
+bio: "Regional tournament director specializing in competitive bidding systems." },
+{ id: "i4", role: "instructor", name: "Tom Baxter", email: "tom@bridge.com", password: "demo",
+studentsTrained: 52, price: 20, yearsExperience: 30, prefersLevels: ["beginner", "intermediate", "advanced"],
+offersDemo: true, rating: 4.6, numRatings: 40,
+bio: "Retired professor who has taught bridge for three decades. Patient at every level." },
+{ id: "i5", role: "instructor", name: "Sofia Alvarez", email: "sofia@bridge.com", password: "demo",
+studentsTrained: 67, price: 45, yearsExperience: 12, prefersLevels: ["intermediate", "advanced"],
+offersDemo: true, rating: 4.8, numRatings: 54,
+bio: "Coaches competitive partnerships preparing for regional tournaments." },
+];
+
+const SEED_STUDENTS = [
+{ id: "s1", role: "student", name: "Hana Kobayashi", email: "hana@student.com", password: "demo",
+level: "beginner", yearsPlaying: 0, style: "casual" },
+{ id: "s2", role: "student", name: "David Okafor", email: "david@student.com", password: "demo",
+level: "intermediate", yearsPlaying: 3, style: "competitive" },
+{ id: "s3", role: "student", name: "Grace Lin", email: "grace@student.com", password: "demo",
+level: "advanced", yearsPlaying: 10, style: "competitive" },
+{ id: "s4", role: "student", name: "Robert Fischer", email: "robert@student.com", password: "demo",
+level: "beginner", yearsPlaying: 0, style: "casual" },
+];
+
+const SEED_REQUESTS = [
+{ id: "r-seed-1", direction: "student_to_instructor", studentId: "s2", instructorId: "i1",
+type: "training", status: "accepted" },
+];
+
+const SEED_MESSAGES = {
+"s2_i1": [
+{ sender: "i1", text: "Welcome David! Excited to start working on your Stayman convention.", time: "Mon 9:02am" },
+{ sender: "s2", text: "Thanks Eleanor, looking forward to our first session.", time: "Mon 9:15am" },
+],
+};
+
+/* ---------------------------------------------------------
+SMALL UI PRIMITIVES
+--------------------------------------------------------- */
+function SuitGlyph({ suit, size = 16, color }) {
+const glyphs = { spade: " INCLUDEPICTURE "https://fonts.gstatic.com/s/e/notoemoji/17.0/2660/72.png" \* MERGEFORMATINET ", heart: " INCLUDEPICTURE "https://fonts.gstatic.com/s/e/notoemoji/17.0/2665/72.png" \* MERGEFORMATINET ", diamond: " INCLUDEPICTURE "https://fonts.gstatic.com/s/e/notoemoji/17.0/2666/72.png" \* MERGEFORMATINET ", club: " INCLUDEPICTURE "https://fonts.gstatic.com/s/e/notoemoji/17.0/2663/72.png" \* MERGEFORMATINET " };
+return <span style={{ color, fontSize: size, lineHeight: 1 }}>{glyphs[suit]}</span>;
+}
+
+function Card({ children, style, className = "" }) {
+return (
+<div
+className={`rounded-lg ${className}`}
+style={{ background: C.cream, border: `1px solid ${C.creamDim}`, boxShadow: "0 6px 18px rgba(0,0,0,0.18)", ...style }}
+>
+{children}
+</div>
+);
+}
+
+function PrimaryButton({ children, onClick, disabled, style, type = "button" }) {
+return (
+<button
+type={type}
+onClick={onClick}
+disabled={disabled}
+className="px-4 py-2 rounded-md font-semibold text-sm transition-opacity"
+style={{
+background: disabled ? "#B7AE94" : C.felt,
+color: C.cream,
+opacity: disabled ? 0.7 : 1,
+cursor: disabled ? "not-allowed" : "pointer",
+...style,
+}}
+>
+{children}
+</button>
+);
+}
+
+function GhostButton({ children, onClick, style }) {
+return (
+<button
+onClick={onClick}
+className="px-4 py-2 rounded-md font-semibold text-sm border transition-colors"
+style={{ borderColor: C.felt, color: C.felt, background: "transparent", ...style }}
+>
+{children}
+</button>
+);
+}
+
+function Pill({ children, tone = "navy" }) {
+const bg = tone === "navy" ? C.navy : tone === "gold" ? C.goldDeep : C.burgundy;
+return (
+<span
+className="px-2 py-0.5 rounded-full text-xs font-semibold inline-block"
+style={{ background: bg, color: C.cream, letterSpacing: "0.02em" }}
+>
+{children}
+</span>
+);
+}
+
+function Stars({ rating }) {
+const full = Math.round(rating);
+return (
+<span style={{ color: C.gold }}>
+{Array.from({ length: 5 }).map((_, i) => (
+<Star key={i} size={14} fill={i < full ? C.gold : "none"} style={{ display: "inline", marginRight: 1 }} />
+))}
+</span>
+);
+}
+
+function Field({ label, children }) {
+return (
+<label className="block mb-4">
+<span className="block text-xs font-semibold mb-1 bh-body" style={{ color: C.inkSoft, letterSpacing: "0.04em", textTransform: "uppercase" }}>
+{label}
+</span>
+{children}
+</label>
+);
+}
+
+const inputStyle = {
+width: "100%",
+padding: "10px 12px",
+borderRadius: 8,
+border: `1px solid ${C.creamDim}`,
+background: "#FFFFFF",
+color: C.ink,
+outline: "none",
+};
+
+/* ---------------------------------------------------------
+AUTH SCREEN
+--------------------------------------------------------- */
+function AuthScreen({ onLogin, onSignup, users }) {
+const [mode, setMode] = useState("login"); // login | signup
+const [signupRole, setSignupRole] = useState(null);
+const [error, setError] = useState("");
+
+const [loginEmail, setLoginEmail] = useState("");
+const [loginPassword, setLoginPassword] = useState("");
+
+const [form, setForm] = useState({
+name: "", email: "", password: "",
+level: "beginner", yearsPlaying: "0", style: "casual",
+studentsTrained: "0", price: "0", isFree: false, yearsExperience: "0",
+prefersLevels: [], offersDemo: true, bio: "",
+});
+
+function set(k, v) { setForm((f) => ({ ...f, [k]: v })); }
+function toggleLevel(lv) {
+setForm((f) => ({
+...f,
+prefersLevels: f.prefersLevels.includes(lv) ? f.prefersLevels.filter((l) => l !== lv) : [...f.prefersLevels, lv],
+}));
+}
+
+function submitLogin(e) {
+e.preventDefault();
+const u = users.find((u) => u.email.toLowerCase() === loginEmail.trim().toLowerCase() && u.password === loginPassword);
+if (!u) { setError("No account matches that email and password. Try a seed account (e.g. eleanor@bridge.com / demo) or sign up."); return; }
+setError("");
+onLogin(u.id);
+}
+
+function submitSignup(e) {
+e.preventDefault();
+if (!form.name.trim() || !form.email.trim() || !form.password.trim()) { setError("Fill in your name, email, and password."); return; }
+if (users.some((u) => u.email.toLowerCase() === form.email.trim().toLowerCase())) { setError("That email is already registered. Try logging in instead."); return; }
+if (signupRole === "instructor" && form.prefersLevels.length === 0) { setError("Pick at least one level you'd like to teach."); return; }
+setError("");
+onSignup(signupRole, form);
+}
+
+return (
+<div className="min-h-screen w-full flex items-center justify-center p-4 bh-body" style={{ background: `radial-gradient(circle at 50% 0%, ${C.feltLight}, ${C.felt} 70%)` }}>
+<style>{FONT_IMPORT}</style>
+<div className="w-full" style={{ maxWidth: 880 }}>
+<div className="text-center mb-8">
+<div className="flex items-center justify-center gap-2 mb-2">
+<SuitGlyph suit="spade" color={C.cream} size={26} />
+<SuitGlyph suit="heart" color={C.burgundy} size={26} />
+<SuitGlyph suit="diamond" color={C.burgundy} size={26} />
+<SuitGlyph suit="club" color={C.cream} size={26} />
+</div>
+<h1 className="bh-display" style={{ color: C.cream, fontSize: 40, fontWeight: 600 }}>Trick &amp; Table</h1>
+<p style={{ color: C.creamDim }}>Learn contract bridge, one hand at a time.</p>
+</div>
+
+<Card style={{ padding: 28 }}>
+<div className="flex mb-6 rounded-md overflow-hidden" style={{ border: `1px solid ${C.creamDim}` }}>
+{["login", "signup"].map((m) => (
+<button
+key={m}
+onClick={() => { setMode(m); setError(""); setSignupRole(null); }}
+className="flex-1 py-2 text-sm font-semibold bh-body"
+style={{ background: mode === m ? C.felt : "transparent", color: mode === m ? C.cream : C.inkSoft }}
+>
+{m === "login" ? "Log in" : "Sign up"}
+</button>
+))}
+</div>
+
+{error && (
+<div className="mb-4 px-3 py-2 rounded-md text-sm" style={{ background: "#F3DEDE", color: C.burgundy }}>{error}</div>
+)}
+
+{mode === "login" && (
+<form onSubmit={submitLogin}>
+<Field label="Email">
+<div className="relative">
+<Mail size={16} style={{ position: "absolute", left: 10, top: 12, color: C.inkSoft }} />
+<input style={{ ...inputStyle, paddingLeft: 34 }} value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder="you@example.com" />
+</div>
+</Field>
+<Field label="Password">
+<div className="relative">
+<Lock size={16} style={{ position: "absolute", left: 10, top: 12, color: C.inkSoft }} />
+<input type="password" style={{ ...inputStyle, paddingLeft: 34 }} value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="••••••••" />
+</div>
+</Field>
+<PrimaryButton type="submit" style={{ width: "100%", padding: "12px 0" }}>Log in</PrimaryButton>
+<p className="text-xs mt-4" style={{ color: C.inkSoft }}>
+Demo accounts: <b>eleanor@bridge.com</b> (instructor) or <b>david@student.com</b> (student), password <b>demo</b>.
+</p>
+</form>
+)}
+
+{mode === "signup" && signupRole === null && (
+<div>
+<p className="text-sm mb-4" style={{ color: C.inkSoft }}>First, how would you like to use Trick &amp; Table?</p>
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<button
+onClick={() => setSignupRole("student")}
+className="text-left p-5 rounded-lg transition-transform hover:-translate-y-0.5"
+style={{ background: C.felt, color: C.cream, border: `1px solid ${C.feltLine}` }}
+>
+<SuitGlyph suit="heart" color={C.cream} size={22} />
+<div className="bh-display mt-2" style={{ fontSize: 22, fontWeight: 600 }}>I want to learn</div>
+<div className="text-sm mt-1" style={{ color: C.creamDim }}>Sign up as a student and find an instructor.</div>
+</button>
+<button
+onClick={() => setSignupRole("instructor")}
+className="text-left p-5 rounded-lg transition-transform hover:-translate-y-0.5"
+style={{ background: C.felt, color: C.cream, border: `1px solid ${C.feltLine}` }}
+>
+<SuitGlyph suit="club" color={C.cream} size={22} />
+<div className="bh-display mt-2" style={{ fontSize: 22, fontWeight: 600 }}>I want to teach</div>
+<div className="text-sm mt-1" style={{ color: C.creamDim }}>Sign up as an instructor and find students.</div>
+</button>
+</div>
+</div>
+)}
+
+{mode === "signup" && signupRole !== null && (
+<form onSubmit={submitSignup}>
+<button type="button" onClick={() => setSignupRole(null)} className="flex items-center gap-1 text-xs mb-4" style={{ color: C.inkSoft }}>
+<ArrowLeft size={14} /> change role
+</button>
+<Pill tone={signupRole === "student" ? "burgundy" : "navy"}>{signupRole === "student" ? "Signing up as student" : "Signing up as instructor"}</Pill>
+
+<div className="grid sm:grid-cols-2 gap-x-4 mt-4">
+<Field label="Full name"><input style={inputStyle} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Jane Doe" /></Field>
+<Field label="Email"><input style={inputStyle} value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="you@example.com" /></Field>
+</div>
+<Field label="Password"><input type="password" style={inputStyle} value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="Choose a password" /></Field>
+
+{signupRole === "student" && (
+<>
+<div className="grid sm:grid-cols-2 gap-x-4">
+<Field label="Your current level">
+<select style={inputStyle} value={form.level} onChange={(e) => set("level", e.target.value)}>
+{LEVELS.map((lv) => <option key={lv} value={lv}>{LEVEL_LABEL[lv]}</option>)}
+</select>
+</Field>
+<Field label="Years you've been playing">
+<input type="number" min="0" style={inputStyle} value={form.yearsPlaying} onChange={(e) => set("yearsPlaying", e.target.value)} />
+</Field>
+</div>
+<Field label="How do you want to play?">
+<div className="flex gap-3">
+{["casual", "competitive"].map((s) => (
+<button type="button" key={s} onClick={() => set("style", s)}
+className="flex-1 py-2 rounded-md text-sm font-semibold border"
+style={{ borderColor: C.felt, background: form.style === s ? C.felt : "transparent", color: form.style === s ? C.cream : C.felt }}>
+{s === "casual" ? "Casually, for fun" : "Competitively"}
+</button>
+))}
+</div>
+</Field>
+</>
+)}
+
+{signupRole === "instructor" && (
+<>
+<div className="grid sm:grid-cols-2 gap-x-4">
+<Field label="Students trained so far">
+<input type="number" min="0" style={inputStyle} value={form.studentsTrained} onChange={(e) => set("studentsTrained", e.target.value)} />
+</Field>
+<Field label="Years playing/teaching bridge">
+<input type="number" min="0" style={inputStyle} value={form.yearsExperience} onChange={(e) => set("yearsExperience", e.target.value)} />
+</Field>
+</div>
+<Field label="Price per class">
+<div className="flex items-center gap-3">
+<input type="number" min="0" disabled={form.isFree} style={{ ...inputStyle, opacity: form.isFree ? 0.5 : 1 }} value={form.price} onChange={(e) => set("price", e.target.value)} />
+<label className="flex items-center gap-1 text-sm whitespace-nowrap" style={{ color: C.inkSoft }}>
+<input type="checkbox" checked={form.isFree} onChange={(e) => set("isFree", e.target.checked)} /> Free classes
+</label>
+</div>
+</Field>
+<Field label="Which levels do you prefer teaching?">
+<div className="flex gap-2 flex-wrap">
+{LEVELS.map((lv) => (
+<button type="button" key={lv} onClick={() => toggleLevel(lv)}
+className="px-3 py-1.5 rounded-full text-sm font-semibold border"
+style={{ borderColor: C.felt, background: form.prefersLevels.includes(lv) ? C.felt : "transparent", color: form.prefersLevels.includes(lv) ? C.cream : C.felt }}>
+{LEVEL_LABEL[lv]}
+</button>
+))}
+</div>
+</Field>
+<Field label="">
+<label className="flex items-center gap-2 text-sm" style={{ color: C.inkSoft }}>
+<input type="checkbox" checked={form.offersDemo} onChange={(e) => set("offersDemo", e.target.checked)} />
+I'm happy to offer a free demo session
+</label>
+</Field>
+<Field label="Short bio (optional)">
+<textarea style={{ ...inputStyle, minHeight: 70 }} value={form.bio} onChange={(e) => set("bio", e.target.value)} placeholder="Tell students a bit about your teaching style..." />
+</Field>
+</>
+)}
+
+<PrimaryButton type="submit" style={{ width: "100%", padding: "12px 0", marginTop: 8 }}>Create account</PrimaryButton>
+</form>
+)}
+</Card>
+</div>
+</div>
+);
+}
+
+/* ---------------------------------------------------------
+SHARED DASHBOARD SHELL
+--------------------------------------------------------- */
+function Shell({ user, tabs, activeTab, setActiveTab, onLogout, children }) {
+return (
+<div className="min-h-screen bh-body" style={{ background: C.felt }}>
+<style>{FONT_IMPORT}</style>
+<header className="px-6 py-4 flex items-center justify-between" style={{ borderBottom: `1px solid ${C.feltLine}` }}>
+<div className="flex items-center gap-2">
+<SuitGlyph suit="spade" color={C.cream} size={20} />
+<span className="bh-display" style={{ color: C.cream, fontSize: 20, fontWeight: 600 }}>Trick &amp; Table</span>
+</div>
+<div className="flex items-center gap-4">
+<div className="text-right hidden sm:block">
+<div className="text-sm font-semibold" style={{ color: C.cream }}>{user.name}</div>
+<div className="text-xs" style={{ color: C.creamDim }}>{user.role === "student" ? LEVEL_LABEL[user.level] + " student" : "Instructor"}</div>
+</div>
+<button onClick={onLogout} className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-md" style={{ color: C.cream, border: `1px solid ${C.feltLine}` }}>
+<LogOut size={14} /> Log out
+</button>
+</div>
+</header>
+
+<nav className="px-6 flex gap-1 flex-wrap" style={{ background: C.feltLight }}>
+{tabs.map((t) => (
+<button
+key={t.key}
+onClick={() => setActiveTab(t.key)}
+className="px-4 py-3 text-sm font-semibold flex items-center gap-1.5"
+style={{
+color: activeTab === t.key ? C.gold : C.creamDim,
+borderBottom: activeTab === t.key ? `2px solid ${C.gold}` : "2px solid transparent",
+}}
+>
+{t.icon} {t.label}
+{t.badge ? (
+<span className="ml-1 rounded-full text-xs px-1.5" style={{ background: C.burgundy, color: C.cream }}>{t.badge}</span>
+) : null}
+</button>
+))}
+</nav>
+
+<main className="p-6" style={{ maxWidth: 1100, margin: "0 auto" }}>{children}</main>
+</div>
+);
+}
+
+/* ---------------------------------------------------------
+PORTAL (simple chat between a paired student & instructor)
+--------------------------------------------------------- */
+function Portal({ pairKey, otherName, messages, onSend, selfRole }) {
+const [text, setText] = useState("");
+const list = messages[pairKey] || [];
+return (
+<Card style={{ padding: 16 }}>
+<div className="flex items-center gap-2 mb-3">
+<MessageCircle size={16} color={C.felt} />
+<span className="font-semibold text-sm" style={{ color: C.ink }}>Portal with {otherName}</span>
+</div>
+<div className="rounded-md p-3 mb-3" style={{ background: C.creamDim, maxHeight: 220, overflowY: "auto" }}>
+{list.length === 0 && <div className="text-sm" style={{ color: C.inkSoft }}>No messages yet — say hello to get started.</div>}
+{list.map((m, i) => (
+<div key={i} className="mb-2" style={{ textAlign: m.sender === selfRole ? "right" : "left" }}>
+<span
+className="inline-block px-3 py-1.5 rounded-lg text-sm"
+style={{ background: m.sender === selfRole ? C.felt : "#FFFFFF", color: m.sender === selfRole ? C.cream : C.ink, maxWidth: "80%" }}
+>
+{m.text}
+</span>
+<div className="text-xs mt-0.5" style={{ color: C.inkSoft }}>{m.time}</div>
+</div>
+))}
+</div>
+<div className="flex gap-2">
+<input
+style={{ ...inputStyle, flex: 1 }}
+placeholder="Write a message..."
+value={text}
+onChange={(e) => setText(e.target.value)}
+onKeyDown={(e) => { if (e.key === "Enter" && text.trim()) { onSend(text.trim()); setText(""); } }}
+/>
+<PrimaryButton onClick={() => { if (text.trim()) { onSend(text.trim()); setText(""); } }}>
+<Send size={14} />
+</PrimaryButton>
+</div>
+</Card>
+);
+}
+
+/* ---------------------------------------------------------
+TEACHER / STUDENT CARDS (search results)
+--------------------------------------------------------- */
+function TeacherCard({ t, requestStatus, onRequest }) {
+return (
+<Card style={{ padding: 18 }} className="flex flex-col gap-2">
+<div className="flex items-start justify-between">
+<div>
+<div className="font-semibold" style={{ color: C.ink, fontSize: 17 }}>{t.name}</div>
+<div className="flex items-center gap-2 mt-0.5">
+<Stars rating={t.rating} />
+<span className="text-xs" style={{ color: C.inkSoft }}>{t.rating.toFixed(1)} ({t.numRatings} ratings)</span>
+</div>
+</div>
+<div className="text-right">
+<div className="font-bold flex items-center gap-1" style={{ color: C.navy }}>
+<CircleDollarSign size={16} /> {t.price === 0 ? "Free" : `$${t.price}/class`}
+</div>
+</div>
+</div>
+
+<p className="text-sm" style={{ color: C.inkSoft }}>{t.bio}</p>
+
+<div className="flex gap-3 text-xs" style={{ color: C.inkSoft }}>
+<span className="flex items-center gap-1"><Clock size={12} /> {t.yearsExperience} yrs experience</span>
+<span className="flex items-center gap-1"><GraduationCap size={12} /> {t.studentsTrained} students trained</span>
+</div>
+
+<div className="flex gap-1.5 flex-wrap mt-1">
+{t.prefersLevels.map((lv) => <Pill key={lv} tone="navy">{LEVEL_LABEL[lv]}</Pill>)}
+{t.offersDemo && <Pill tone="gold">Free demo available</Pill>}
+</div>
+
+<div className="flex gap-2 mt-2">
+{t.offersDemo && (
+<GhostButton
+style={{ opacity: requestStatus.demo ? 0.6 : 1 }}
+onClick={() => !requestStatus.demo && onRequest("demo")}
+>
+{requestStatus.demo ? `Demo: ${requestStatus.demo}` : "Request demo"}
+</GhostButton>
+)}
+<PrimaryButton
+disabled={!!requestStatus.training}
+onClick={() => onRequest("training")}
+>
+{requestStatus.training ? `Training: ${requestStatus.training}` : "Request training"}
+</PrimaryButton>
+</div>
+</Card>
+);
+}
+
+function StudentCard({ s, requestStatus, onInvite }) {
+return (
+<Card style={{ padding: 18 }} className="flex flex-col gap-2">
+<div className="flex items-start justify-between">
+<div>
+<div className="font-semibold" style={{ color: C.ink, fontSize: 17 }}>{s.name}</div>
+<div className="text-xs mt-0.5" style={{ color: C.inkSoft }}>{s.yearsPlaying} yrs playing · {s.style === "casual" ? "Casual" : "Competitive"}</div>
+</div>
+<Pill tone="burgundy">{LEVEL_LABEL[s.level]}</Pill>
+</div>
+<PrimaryButton
+disabled={!!requestStatus}
+onClick={() => onInvite()}
+>
+{requestStatus ? `Invitation: ${requestStatus}` : "Send invitation"}
+</PrimaryButton>
+</Card>
+);
+}
+
+/* ---------------------------------------------------------
+STUDENT DASHBOARD
+--------------------------------------------------------- */
+function StudentDashboard({ user, users, requests, messages, onLogout, actions }) {
+const [tab, setTab] = useState("overview");
+const [filterLevel, setFilterLevel] = useState(user.level);
+const [maxPrice, setMaxPrice] = useState("");
+const [demoOnly, setDemoOnly] = useState(false);
+
+const instructors = users.filter((u) => u.role === "instructor");
+const myOutgoing = requests.filter((r) => r.direction === "student_to_instructor" && r.studentId === user.id);
+const myIncoming = requests.filter((r) => r.direction === "instructor_to_student" && r.studentId === user.id);
+const pendingIncomingCount = myIncoming.filter((r) => r.status === "pending").length;
+
+const currentInstructorIds = new Set([
+...myOutgoing.filter((r) => r.status === "accepted").map((r) => r.instructorId),
+...myIncoming.filter((r) => r.status === "accepted").map((r) => r.instructorId),
+]);
+
+const results = instructors
+.filter((t) => t.prefersLevels.includes(filterLevel))
+.filter((t) => (maxPrice === "" ? true : t.price <= Number(maxPrice)))
+.filter((t) => (demoOnly ? t.offersDemo : true))
+.sort((a, b) => b.rating - a.rating);
+
+function statusFor(instructorId) {
+const demo = myOutgoing.find((r) => r.instructorId === instructorId && r.type === "demo");
+const training = myOutgoing.find((r) => r.instructorId === instructorId && r.type === "training");
+return { demo: demo ? demo.status : null, training: training ? training.status : null };
+}
+
+const tabs = [
+{ key: "overview", label: "Overview", icon: <Sparkles size={14} /> },
+{ key: "find", label: "Find Teachers", icon: <Search size={14} /> },
+{ key: "requests", label: "Requests", icon: <Inbox size={14} />, badge: pendingIncomingCount || null },
+{ key: "current", label: "Current Instructor", icon: <Handshake size={14} /> },
+{ key: "profile", label: "Profile", icon: <User size={14} /> },
+];
+
+return (
+<Shell user={user} tabs={tabs} activeTab={tab} setActiveTab={setTab} onLogout={onLogout}>
+{tab === "overview" && (
+<div>
+<h2 className="bh-display" style={{ color: C.cream, fontSize: 28, marginBottom: 4 }}>Welcome back, {user.name.split(" ")[0]}</h2>
+<p style={{ color: C.creamDim, marginBottom: 20 }}>{LEVEL_LABEL[user.level]} · {user.yearsPlaying} yrs playing · {user.style === "casual" ? "Playing casually" : "Playing competitively"}</p>
+<div className="grid sm:grid-cols-3 gap-4">
+<Card style={{ padding: 16 }}>
+<div className="text-xs" style={{ color: C.inkSoft }}>Active instructors</div>
+<div className="text-2xl font-bold" style={{ color: C.ink }}>{currentInstructorIds.size}</div>
+</Card>
+<Card style={{ padding: 16 }}>
+<div className="text-xs" style={{ color: C.inkSoft }}>Pending requests sent</div>
+<div className="text-2xl font-bold" style={{ color: C.ink }}>{myOutgoing.filter((r) => r.status === "pending").length}</div>
+</Card>
+<Card style={{ padding: 16 }}>
+<div className="text-xs" style={{ color: C.inkSoft }}>Invitations waiting on you</div>
+<div className="text-2xl font-bold" style={{ color: C.ink }}>{pendingIncomingCount}</div>
+</Card>
+</div>
+</div>
+)}
+
+{tab === "find" && (
+<div>
+<h2 className="bh-display" style={{ color: C.cream, fontSize: 24, marginBottom: 12 }}>Find Teachers</h2>
+<Card style={{ padding: 16, marginBottom: 16 }} className="flex flex-wrap gap-4 items-end">
+<Field label="Level to learn">
+<select style={inputStyle} value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)}>
+{LEVELS.map((lv) => <option key={lv} value={lv}>{LEVEL_LABEL[lv]}</option>)}
+</select>
+</Field>
+<Field label="Max price ($/class)">
+<input type="number" min="0" style={inputStyle} placeholder="Any" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
+</Field>
+<label className="flex items-center gap-2 text-sm mb-4" style={{ color: C.inkSoft }}>
+<input type="checkbox" checked={demoOnly} onChange={(e) => setDemoOnly(e.target.checked)} /> Offers free demo
+</label>
+</Card>
+<div className="grid sm:grid-cols-2 gap-4">
+{results.map((t) => (
+<TeacherCard key={t.id} t={t} requestStatus={statusFor(t.id)} onRequest={(type) => actions.sendStudentRequest(user.id, t.id, type)} />
+))}
+{results.length === 0 && <p style={{ color: C.creamDim }}>No teachers match those filters yet — try widening your search.</p>}
+</div>
+</div>
+)}
+
+{tab === "requests" && (
+<div>
+<h2 className="bh-display" style={{ color: C.cream, fontSize: 24, marginBottom: 12 }}>Requests</h2>
+
+{myIncoming.length > 0 && (
+<>
+<h3 className="text-sm font-semibold mb-2" style={{ color: C.gold }}>Invitations from instructors</h3>
+<div className="grid sm:grid-cols-2 gap-3 mb-6">
+{myIncoming.map((r) => {
+const t = users.find((u) => u.id === r.instructorId);
+return (
+<Card key={r.id} style={{ padding: 14 }}>
+<div className="font-semibold" style={{ color: C.ink }}>{t.name}</div>
+<div className="text-xs mb-2" style={{ color: C.inkSoft }}>invited you to train together</div>
+{r.status === "pending" ? (
+<div className="flex gap-2">
+<PrimaryButton onClick={() => actions.respond(r.id, "accepted")}><Check size={14} /> Accept</PrimaryButton>
+<GhostButton onClick={() => actions.respond(r.id, "declined")}><X size={14} /> Decline</GhostButton>
+</div>
+) : <Pill tone={r.status === "accepted" ? "gold" : "burgundy"}>{r.status}</Pill>}
+</Card>
+);
+})}
+</div>
+</>
+)}
+
+<h3 className="text-sm font-semibold mb-2" style={{ color: C.gold }}>Requests you've sent</h3>
+<div className="grid sm:grid-cols-2 gap-3">
+{myOutgoing.length === 0 && <p style={{ color: C.creamDim }}>You haven't requested any teachers yet.</p>}
+{myOutgoing.map((r) => {
+const t = users.find((u) => u.id === r.instructorId);
+return (
+<Card key={r.id} style={{ padding: 14 }}>
+<div className="font-semibold" style={{ color: C.ink }}>{t.name}</div>
+<div className="text-xs mb-2 capitalize" style={{ color: C.inkSoft }}>{r.type} request</div>
+<Pill tone={r.status === "accepted" ? "gold" : r.status === "declined" ? "burgundy" : "navy"}>{r.status}</Pill>
+</Card>
+);
+})}
+</div>
+</div>
+)}
+
+{tab === "current" && (
+<div>
+<h2 className="bh-display" style={{ color: C.cream, fontSize: 24, marginBottom: 12 }}>Current Instructor</h2>
+{currentInstructorIds.size === 0 && <p style={{ color: C.creamDim }}>No active instructor yet — accept or send a request to get started.</p>}
+<div className="grid gap-4">
+{[...currentInstructorIds].map((id) => {
+const t = users.find((u) => u.id === id);
+const pairKey = `${user.id}_${id}`;
+return (
+<div key={id}>
+<div className="mb-2 flex items-center gap-2">
+<span className="font-semibold" style={{ color: C.cream }}>{t.name}</span>
+<Stars rating={t.rating} />
+</div>
+<Portal pairKey={pairKey} otherName={t.name} messages={messages} selfRole={user.id} onSend={(text) => actions.sendMessage(pairKey, user.id, text)} />
+</div>
+);
+})}
+</div>
+</div>
+)}
+
+{tab === "profile" && (
+<div>
+<h2 className="bh-display" style={{ color: C.cream, fontSize: 24, marginBottom: 12 }}>Your Profile</h2>
+<Card style={{ padding: 20, maxWidth: 420 }}>
+<div className="text-lg font-semibold mb-1" style={{ color: C.ink }}>{user.name}</div>
+<div className="text-sm mb-3" style={{ color: C.inkSoft }}>{user.email}</div>
+<div className="grid grid-cols-2 gap-3 text-sm">
+<div><span style={{ color: C.inkSoft }}>Level</span><div className="font-semibold" style={{ color: C.ink }}>{LEVEL_LABEL[user.level]}</div></div>
+<div><span style={{ color: C.inkSoft }}>Years playing</span><div className="font-semibold" style={{ color: C.ink }}>{user.yearsPlaying}</div></div>
+<div><span style={{ color: C.inkSoft }}>Style</span><div className="font-semibold capitalize" style={{ color: C.ink }}>{user.style}</div></div>
+</div>
+</Card>
+</div>
+)}
+</Shell>
+);
+}
+
+/* ---------------------------------------------------------
+INSTRUCTOR DASHBOARD
+--------------------------------------------------------- */
+function InstructorDashboard({ user, users, requests, messages, onLogout, actions }) {
+const [tab, setTab] = useState("overview");
+const [filterLevel, setFilterLevel] = useState(user.prefersLevels[0] || "beginner");
+const [styleFilter, setStyleFilter] = useState("any");
+
+const students = users.filter((u) => u.role === "student");
+const myOutgoing = requests.filter((r) => r.direction === "instructor_to_student" && r.instructorId === user.id);
+const myIncoming = requests.filter((r) => r.direction === "student_to_instructor" && r.instructorId === user.id);
+const pendingIncomingCount = myIncoming.filter((r) => r.status === "pending").length;
+
+const currentStudentIds = new Set([
+...myOutgoing.filter((r) => r.status === "accepted").map((r) => r.studentId),
+...myIncoming.filter((r) => r.status === "accepted").map((r) => r.studentId),
+]);
+
+const results = students
+.filter((s) => s.level === filterLevel)
+.filter((s) => (styleFilter === "any" ? true : s.style === styleFilter));
+
+function statusFor(studentId) {
+const r = myOutgoing.find((r) => r.studentId === studentId);
+return r ? r.status : null;
+}
+
+const tabs = [
+{ key: "overview", label: "Overview", icon: <Sparkles size={14} /> },
+{ key: "find", label: "Find Students", icon: <Search size={14} /> },
+{ key: "requests", label: "Requests", icon: <Inbox size={14} />, badge: pendingIncomingCount || null },
+{ key: "current", label: "Current Students", icon: <Handshake size={14} /> },
+{ key: "profile", label: "Profile", icon: <User size={14} /> },
+];
+
+return (
+<Shell user={user} tabs={tabs} activeTab={tab} setActiveTab={setTab} onLogout={onLogout}>
+{tab === "overview" && (
+<div>
+<h2 className="bh-display" style={{ color: C.cream, fontSize: 28, marginBottom: 4 }}>Welcome back, {user.name.split(" ")[0]}</h2>
+<p style={{ color: C.creamDim, marginBottom: 20 }}>{user.yearsExperience} yrs experience · {user.studentsTrained} students trained · {user.price === 0 ? "Free classes" : `$${user.price}/class`}</p>
+<div className="grid sm:grid-cols-3 gap-4">
+<Card style={{ padding: 16 }}>
+<div className="text-xs" style={{ color: C.inkSoft }}>Active students</div>
+<div className="text-2xl font-bold" style={{ color: C.ink }}>{currentStudentIds.size}</div>
+</Card>
+<Card style={{ padding: 16 }}>
+<div className="text-xs" style={{ color: C.inkSoft }}>Invitations sent</div>
+<div className="text-2xl font-bold" style={{ color: C.ink }}>{myOutgoing.length}</div>
+</Card>
+<Card style={{ padding: 16 }}>
+<div className="text-xs" style={{ color: C.inkSoft }}>Requests waiting on you</div>
+<div className="text-2xl font-bold" style={{ color: C.ink }}>{pendingIncomingCount}</div>
+</Card>
+</div>
+</div>
+)}
+
+{tab === "find" && (
+<div>
+<h2 className="bh-display" style={{ color: C.cream, fontSize: 24, marginBottom: 12 }}>Find Students</h2>
+<Card style={{ padding: 16, marginBottom: 16 }} className="flex flex-wrap gap-4 items-end">
+<Field label="Student level">
+<select style={inputStyle} value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)}>
+{LEVELS.map((lv) => <option key={lv} value={lv}>{LEVEL_LABEL[lv]}</option>)}
+</select>
+</Field>
+<Field label="Playing style">
+<select style={inputStyle} value={styleFilter} onChange={(e) => setStyleFilter(e.target.value)}>
+<option value="any">Any</option>
+<option value="casual">Casual</option>
+<option value="competitive">Competitive</option>
+</select>
+</Field>
+</Card>
+<div className="grid sm:grid-cols-2 gap-4">
+{results.map((s) => (
+<StudentCard key={s.id} s={s} requestStatus={statusFor(s.id)} onInvite={() => actions.sendInstructorInvite(user.id, s.id)} />
+))}
+{results.length === 0 && <p style={{ color: C.creamDim }}>No students match those filters yet — try widening your search.</p>}
+</div>
+</div>
+)}
+
+{tab === "requests" && (
+<div>
+<h2 className="bh-display" style={{ color: C.cream, fontSize: 24, marginBottom: 12 }}>Requests</h2>
+
+{myIncoming.length > 0 && (
+<>
+<h3 className="text-sm font-semibold mb-2" style={{ color: C.gold }}>Requests from students</h3>
+<div className="grid sm:grid-cols-2 gap-3 mb-6">
+{myIncoming.map((r) => {
+const s = users.find((u) => u.id === r.studentId);
+return (
+<Card key={r.id} style={{ padding: 14 }}>
+<div className="font-semibold" style={{ color: C.ink }}>{s.name}</div>
+<div className="text-xs mb-2 capitalize" style={{ color: C.inkSoft }}>{r.type} request · {LEVEL_LABEL[s.level]}</div>
+{r.status === "pending" ? (
+<div className="flex gap-2">
+<PrimaryButton onClick={() => actions.respond(r.id, "accepted")}><Check size={14} /> Accept</PrimaryButton>
+<GhostButton onClick={() => actions.respond(r.id, "declined")}><X size={14} /> Decline</GhostButton>
+</div>
+) : <Pill tone={r.status === "accepted" ? "gold" : "burgundy"}>{r.status}</Pill>}
+</Card>
+);
+})}
+</div>
+</>
+)}
+
+<h3 className="text-sm font-semibold mb-2" style={{ color: C.gold }}>Invitations you've sent</h3>
+<div className="grid sm:grid-cols-2 gap-3">
+{myOutgoing.length === 0 && <p style={{ color: C.creamDim }}>You haven't invited any students yet.</p>}
+{myOutgoing.map((r) => {
+const s = users.find((u) => u.id === r.studentId);
+return (
+<Card key={r.id} style={{ padding: 14 }}>
+<div className="font-semibold" style={{ color: C.ink }}>{s.name}</div>
+<Pill tone={r.status === "accepted" ? "gold" : r.status === "declined" ? "burgundy" : "navy"}>{r.status}</Pill>
+</Card>
+);
+})}
+</div>
+</div>
+)}
+
+{tab === "current" && (
+<div>
+<h2 className="bh-display" style={{ color: C.cream, fontSize: 24, marginBottom: 12 }}>Current Students</h2>
+{currentStudentIds.size === 0 && <p style={{ color: C.creamDim }}>No active students yet — accept or send a request to get started.</p>}
+<div className="grid gap-4">
+{[...currentStudentIds].map((id) => {
+const s = users.find((u) => u.id === id);
+const pairKey = `${id}_${user.id}`;
+return (
+<div key={id}>
+<div className="mb-2 flex items-center gap-2">
+<span className="font-semibold" style={{ color: C.cream }}>{s.name}</span>
+<Pill tone="burgundy">{LEVEL_LABEL[s.level]}</Pill>
+</div>
+<Portal pairKey={pairKey} otherName={s.name} messages={messages} selfRole={user.id} onSend={(text) => actions.sendMessage(pairKey, user.id, text)} />
+</div>
+);
+})}
+</div>
+</div>
+)}
+
+{tab === "profile" && (
+<div>
+<h2 className="bh-display" style={{ color: C.cream, fontSize: 24, marginBottom: 12 }}>Your Profile</h2>
+<Card style={{ padding: 20, maxWidth: 460 }}>
+<div className="text-lg font-semibold mb-1" style={{ color: C.ink }}>{user.name}</div>
+<div className="text-sm mb-3" style={{ color: C.inkSoft }}>{user.email}</div>
+<div className="grid grid-cols-2 gap-3 text-sm mb-3">
+<div><span style={{ color: C.inkSoft }}>Experience</span><div className="font-semibold" style={{ color: C.ink }}>{user.yearsExperience} yrs</div></div>
+<div><span style={{ color: C.inkSoft }}>Students trained</span><div className="font-semibold" style={{ color: C.ink }}>{user.studentsTrained}</div></div>
+<div><span style={{ color: C.inkSoft }}>Price</span><div className="font-semibold" style={{ color: C.ink }}>{user.price === 0 ? "Free" : `$${user.price}/class`}</div></div>
+<div><span style={{ color: C.inkSoft }}>Rating</span><div className="font-semibold" style={{ color: C.ink }}><Stars rating={user.rating} /></div></div>
+</div>
+<div className="flex gap-1.5 flex-wrap">
+{user.prefersLevels.map((lv) => <Pill key={lv} tone="navy">{LEVEL_LABEL[lv]}</Pill>)}
+{user.offersDemo && <Pill tone="gold">Free demo available</Pill>}
+</div>
+{user.bio && <p className="text-sm mt-3" style={{ color: C.inkSoft }}>{user.bio}</p>}
+</Card>
+</div>
+)}
+</Shell>
+);
+}
+
+/* ---------------------------------------------------------
+ROOT APP
+--------------------------------------------------------- */
+export default function App() {
+const [users, setUsers] = useState([...SEED_INSTRUCTORS, ...SEED_STUDENTS]);
+const [requests, setRequests] = useState(SEED_REQUESTS);
+const [messages, setMessages] = useState(SEED_MESSAGES);
+const [currentUserId, setCurrentUserId] = useState(null);
+const idCounter = useRef(1);
+
+const currentUser = users.find((u) => u.id === currentUserId) || null;
+
+function nextId(prefix) { idCounter.current += 1; return `${prefix}${Date.now()}${idCounter.current}`; }
+
+function handleLogin(userId) { setCurrentUserId(userId); }
+
+function handleSignup(role, form) {
+const base = { id: nextId("u"), role, name: form.name.trim(), email: form.email.trim(), password: form.password };
+let newUser;
+if (role === "student") {
+newUser = { ...base, level: form.level, yearsPlaying: Number(form.yearsPlaying) || 0, style: form.style };
+} else {
+newUser = {
+...base,
+studentsTrained: Number(form.studentsTrained) || 0,
+price: form.isFree ? 0 : Number(form.price) || 0,
+yearsExperience: Number(form.yearsExperience) || 0,
+prefersLevels: form.prefersLevels,
+offersDemo: form.offersDemo,
+bio: form.bio.trim() || "New instructor on Trick & Table.",
+rating: 5.0,
+numRatings: 0,
+};
+}
+setUsers((u) => [...u, newUser]);
+setCurrentUserId(newUser.id);
+}
+
+function handleLogout() { setCurrentUserId(null); }
+
+const actions = {
+sendStudentRequest(studentId, instructorId, type) {
+setRequests((rs) => {
+if (rs.some((r) => r.direction === "student_to_instructor" && r.studentId === studentId && r.instructorId === instructorId && r.type === type)) return rs;
+return [...rs, { id: nextId("r"), direction: "student_to_instructor", studentId, instructorId, type, status: "pending" }];
+});
+},
+sendInstructorInvite(instructorId, studentId) {
+setRequests((rs) => {
+if (rs.some((r) => r.direction === "instructor_to_student" && r.studentId === studentId && r.instructorId === instructorId)) return rs;
+return [...rs, { id: nextId("r"), direction: "instructor_to_student", studentId, instructorId, type: "training", status: "pending" }];
+});
+},
+respond(requestId, status) {
+setRequests((rs) => rs.map((r) => (r.id === requestId ? { ...r, status } : r)));
+},
+sendMessage(pairKey, sender, text) {
+setMessages((m) => ({
+...m,
+[pairKey]: [...(m[pairKey] || []), { sender, text, time: "Just now" }],
+}));
+},
+};
+
+if (!currentUser) {
+return <AuthScreen onLogin={handleLogin} onSignup={handleSignup} users={users} />;
+}
+
+if (currentUser.role === "student") {
+return <StudentDashboard user={currentUser} users={users} requests={requests} messages={messages} onLogout={handleLogout} actions={actions} />;
+}
+return <InstructorDashboard user={currentUser} users={users} requests={requests} messages={messages} onLogout={handleLogout} actions={actions} />;
+}
+
+
+
+
+
+Prompt: 
+Can you code me an app that is Contract Bridge related. I want to create an app that will allow anyone to learn the game, for the first feature I would like a teacher and student to interact with one another, there should be a login/signup page which first checks whether you are a learner or instructor, which will open different pages based on the option you choose. If the student option is chosen, it will ask you whether you are a beginner, intermediate, or advanced player and ask you things like the number of years you have been playing for, and whether you want to learn casually or competitively. Then when the sign up details are completed, a student dashboard page will open. It will have multiple tabs. If instructor is chosen, it will ask you to enter details such as number of students already trained, price for classes/free, number of years playing/teaching bridge, preference on teaching students who are beginner/intermediate/advanced. It will then open an instructor dashboard. In the student dashboard there will be a feature called find teachers, which will search the best teachers for you based on the options you input, a beginner will get a list of teachers who want to teach beginners for example, the teachers entire profile, including number of years, overall rating, number of ratings, price will be given so that the student can make the most efficient choice. If you request for a demo if the teachers offers one or if you are interested in training with the instructor, you can click Request training/demo and an invitation for this request will be sent to the instructor, he can accept and then on another tab, students can access a page called current instructor which is a portal the instructor and student can interact with on the site. Similarly, instructors have a feature called find students where they can too find most relevant students based on their information. Same process follows with the invitation and everything. Do this for now

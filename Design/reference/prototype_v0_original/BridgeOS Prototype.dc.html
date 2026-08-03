@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/modernist-a772077d-ccd9-428e-85c3-3c239c0a8cb6/styles.css">
+<script src="_ds/modernist-a772077d-ccd9-428e-85c3-3c239c0a8cb6/_ds_bundle.js"></script>
+<style>
+@keyframes dealIn{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+body{margin:0;background:var(--color-bg)}
+a{color:var(--color-accent-700)}a:hover{color:var(--color-accent-800)}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:var(--font-body)">
+
+<div style="display:flex;align-items:center;gap:2px;background:#201e1d;padding:6px 24px;flex-wrap:wrap" data-screen-label="Prototype bar">
+<span style="font:600 11px ui-monospace,Menlo,monospace;color:#f3f2f2;margin-right:14px">BRIDGEOS · END-TO-END PROTOTYPE</span>
+<sc-for list="{{ protoTabs }}" as="tab" hint-placeholder-count="9">
+<button onClick="{{ tab.go }}" style="{{ tab.style }}" style-hover="color:#fff">{{ tab.label }}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{ showAppNav }}" hint-placeholder-val="{{ true }}">
+<nav class="nav" style="display:flex;align-items:center;gap:var(--space-6);padding:0 var(--space-6);border-bottom:2px solid var(--color-divider);background:var(--color-surface);height:60px" data-screen-label="App nav">
+  <span class="nav-brand" style="font-family:var(--font-heading);font-weight:700;font-size:18px;letter-spacing:-.02em">Bridge<span style="color:var(--color-accent)">OS</span></span>
+  <div style="display:flex;gap:var(--space-6);flex:1">
+    <sc-for list="{{ navLinks }}" as="lnk" hint-placeholder-count="4">
+      <a href="#" onClick="{{ lnk.go }}" style="{{ lnk.style }}" style-hover="color:var(--color-accent-700)">{{ lnk.label }}</a>
+    </sc-for>
+  </div>
+  <button onClick="{{ toggleRole }}" style="display:flex;align-items:center;gap:8px;border:2px solid var(--color-text);background:transparent;padding:6px 14px;font:600 12px var(--font-body);letter-spacing:.04em;cursor:pointer;color:var(--color-text)" style-hover="background:var(--color-accent-100)">
+    <span style="width:8px;height:8px;background:var(--color-accent)"></span>{{ roleLabel }} ▾
+  </button>
+</nav>
+</sc-if>
+
+<sc-if value="{{ isLanding }}" hint-placeholder-val="{{ true }}">
+<main style="flex:1" data-screen-label="Landing">
+  <header style="display:flex;justify-content:space-between;align-items:center;padding:14px var(--space-8);border-bottom:2px solid var(--color-divider);background:var(--color-surface)">
+    <span style="font-family:var(--font-heading);font-weight:700;font-size:18px;letter-spacing:-.02em">Bridge<span style="color:var(--color-accent)">OS</span></span>
+    <div style="display:flex;gap:var(--space-5);align-items:center">
+      <a href="#" onClick="{{ noopLink }}" style="font:600 13px var(--font-body);text-decoration:none;color:var(--color-neutral-600)">For instructors</a>
+      <a href="#" onClick="{{ noopLink }}" style="font:600 13px var(--font-body);text-decoration:none;color:var(--color-neutral-600)">Sign in</a>
+    </div>
+  </header>
+  <section style="padding:var(--space-9) var(--space-8) var(--space-8);border-bottom:2px solid var(--color-divider);background:var(--color-surface)">
+    <div style="font:600 11px var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-700)">Bridge, taught like a modern skill</div>
+    <h1 style="margin:12px 0 0;font:700 clamp(38px,5vw,64px)/1.03 var(--font-heading);letter-spacing:-.02em;max-width:820px;text-wrap:pretty">Find out how you actually play. Fifteen minutes, no signup.</h1>
+    <p style="margin:var(--space-4) 0 0;font:17px/1.6 var(--font-body);color:var(--color-neutral-700);max-width:560px;text-wrap:pretty">Seven real deals. You make the decisions a player makes; we tell you what your choices reveal — then match you to a live instructor cohort worth your time.</p>
+    <div style="display:flex;gap:14px;align-items:center;margin-top:var(--space-6)">
+      <button class="btn btn-primary" onClick="{{ goDiag }}" style="cursor:pointer;font-size:16px;padding:14px 22px">Start the free diagnostic →</button>
+      <span style="font:13px var(--font-body);color:var(--color-neutral-600)">Nothing asked for until you want to keep your result.</span>
+    </div>
+  </section>
+  <section style="display:grid;grid-template-columns:repeat(3,1fr);border-bottom:2px solid var(--color-divider)">
+    <div style="padding:var(--space-5) var(--space-8);border-right:2px solid var(--color-divider)"><div style="font:700 30px var(--font-heading)">7 deals</div><div style="font:13px var(--font-body);color:var(--color-neutral-600)">bid one, play one, defend one — the rest adapt to you</div></div>
+    <div style="padding:var(--space-5) var(--space-8);border-right:2px solid var(--color-divider)"><div style="font:700 30px var(--font-heading)">14 min</div><div style="font:13px var(--font-body);color:var(--color-neutral-600)">median time to a full skill picture</div></div>
+    <div style="padding:var(--space-5) var(--space-8)"><div style="font:700 30px var(--font-heading)">4–8</div><div style="font:13px var(--font-body);color:var(--color-neutral-600)">learners per live cohort, taught by a named instructor</div></div>
+  </section>
+</main>
+</sc-if>
+
+<sc-if value="{{ isDiag }}" hint-placeholder-val="{{ false }}">
+<main style="flex:1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);border-bottom:2px solid var(--color-divider)" data-screen-label="Diagnostic — deal player">
+  <section style="border-right:2px solid var(--color-divider);background:var(--color-surface);display:flex;flex-direction:column">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;padding:var(--space-4) var(--space-6);border-bottom:2px solid var(--color-divider)">
+      <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-600)">Free diagnostic — no signup</div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <sc-for list="{{ progressDots }}" as="d" hint-placeholder-count="7"><span style="{{ d.style }}"></span></sc-for>
+        <span style="font:600 12px var(--font-body);margin-left:8px;white-space:nowrap">Deal {{ dealNo }} of 7</span>
+      </div>
+    </div>
+    <div style="flex:1;display:grid;grid-template-rows:auto 1fr auto;padding:var(--space-6);gap:var(--space-4);min-height:520px">
+      <div style="justify-self:center;border:2px solid var(--color-text);padding:4px 18px;font:600 12px var(--font-body);letter-spacing:.1em">NORTH — partner</div>
+      <div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:var(--space-4)">
+        <div style="border:2px solid var(--color-neutral-300);padding:4px 10px;font:600 12px var(--font-body);letter-spacing:.1em;writing-mode:vertical-rl;transform:rotate(180deg);color:var(--color-neutral-600)">WEST</div>
+        <div style="justify-self:center;width:100%;max-width:420px">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);font:14px var(--font-body)">
+            <div style="border-bottom:2px solid var(--color-divider);padding:8px 10px;font:600 11px var(--font-body);letter-spacing:.1em;color:var(--color-neutral-600)">WEST</div>
+            <div style="border-bottom:2px solid var(--color-divider);padding:8px 10px;font:600 11px var(--font-body);letter-spacing:.1em;color:var(--color-neutral-600)">NORTH</div>
+            <div style="border-bottom:2px solid var(--color-divider);padding:8px 10px;font:600 11px var(--font-body);letter-spacing:.1em;color:var(--color-neutral-600)">EAST</div>
+            <div style="border-bottom:2px solid var(--color-divider);padding:8px 10px;font:600 11px var(--font-body);letter-spacing:.1em;color:var(--color-neutral-600)">YOU</div>
+            <sc-for list="{{ auction }}" as="row" hint-placeholder-count="1">
+              <div style="display:grid;grid-template-columns:subgrid;grid-column:1 / -1">
+                <div style="padding:10px;border-bottom:1px solid var(--color-neutral-200)">{{ row.w }}</div>
+                <div style="padding:10px;border-bottom:1px solid var(--color-neutral-200);font-weight:700">{{ row.n }}</div>
+                <div style="padding:10px;border-bottom:1px solid var(--color-neutral-200)">{{ row.e }}</div>
+                <div style="padding:10px;border-bottom:1px solid var(--color-neutral-200);color:var(--color-accent-700);font-weight:700">{{ row.s }}</div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="margin-top:10px;font:12px var(--font-body);color:var(--color-neutral-600)">Tap any bid to see what it promised.</div>
+        </div>
+        <div style="border:2px solid var(--color-neutral-300);padding:4px 10px;font:600 12px var(--font-body);letter-spacing:.1em;writing-mode:vertical-rl;color:var(--color-neutral-600)">EAST</div>
+      </div>
+      <div>
+        <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-600);margin-bottom:10px">Your hand — 8 points</div>
+        <div style="display:flex">
+          <sc-for list="{{ hand }}" as="c" hint-placeholder-count="13">
+            <div style="{{ c.style }}">
+              <span style="font:700 15px var(--font-heading)">{{ c.rank }}</span>
+              <span style="font-size:16px;line-height:1">{{ c.suit }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section style="background:var(--color-bg);display:flex;flex-direction:column">
+    <sc-if value="{{ isDecide }}" hint-placeholder-val="{{ true }}">
+      <div style="padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-4);animation:fadeUp .3s ease both">
+        <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent-700)">Decision point</div>
+        <h2 style="margin:0;font:700 26px/1.2 var(--font-heading);letter-spacing:-.01em;text-wrap:pretty">{{ promptText }}</h2>
+        <sc-if value="{{ coachHints }}" hint-placeholder-val="{{ true }}">
+          <div style="border-left:2px solid var(--color-divider);padding:10px 14px;font:14px/1.5 var(--font-body);color:var(--color-neutral-700);background:var(--color-neutral-100)">{{ hintText }}</div>
+        </sc-if>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:var(--space-2)">
+          <sc-for list="{{ options }}" as="opt" hint-placeholder-count="4">
+            <button onClick="{{ opt.pick }}" style="display:flex;justify-content:space-between;align-items:center;border:2px solid var(--color-text);background:var(--color-surface);padding:14px 16px;font:600 16px var(--font-body);text-align:left;cursor:pointer;color:var(--color-text)" style-hover="background:var(--color-accent-100);border-color:var(--color-accent)" style-active="background:var(--color-accent-200)">
+              <span>{{ opt.label }}</span><span style="color:var(--color-neutral-400)">→</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="font:12px var(--font-body);color:var(--color-neutral-600)">You commit first. Then we explain — that's the whole method.</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isFeedback }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-4);animation:fadeUp .35s ease both;flex:1">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="{{ verdictBadgeStyle }}">{{ verdictBadge }}</span>
+          <span style="font:600 13px var(--font-body);color:var(--color-neutral-600)">you chose {{ chosenLabel }}</span>
+        </div>
+        <h2 style="margin:0;font:700 28px/1.15 var(--font-heading);letter-spacing:-.01em">{{ verdictTitle }}</h2>
+        <p style="margin:0;font:16px/1.6 var(--font-body);color:var(--color-neutral-800);text-wrap:pretty">{{ verdictBody }}</p>
+        <div style="border-top:2px solid var(--color-divider);padding-top:var(--space-3)">
+          <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-600);margin-bottom:8px">What a stronger player would also infer</div>
+          <p style="margin:0;font:14px/1.6 var(--font-body);color:var(--color-neutral-700)">{{ inferText }}</p>
+        </div>
+        <div style="font:13px var(--font-body);color:var(--color-neutral-600);border-left:2px solid var(--color-accent);padding-left:12px">Judged on what you could know from the auction — never on how the cards happened to lie.</div>
+        <div style="display:flex;gap:12px;margin-top:auto">
+          <button class="btn btn-primary" onClick="{{ nextDeal }}" style="cursor:pointer">{{ nextLabel }}</button>
+          <button class="btn btn-secondary" onClick="{{ replay }}" style="cursor:pointer">Replay this one</button>
+        </div>
+      </div>
+    </sc-if>
+  </section>
+</main>
+</sc-if>
+
+<sc-if value="{{ isResult }}" hint-placeholder-val="{{ false }}">
+<main style="flex:1" data-screen-label="Diagnostic result">
+  <div style="background:var(--color-accent);padding:var(--space-8) var(--space-8) var(--space-6)">
+    <div style="font:600 11px var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:#fff;opacity:.85">Your diagnostic · 7 deals · 14 minutes</div>
+    <h1 style="margin:8px 0 0;font:700 clamp(34px,4.5vw,56px)/1.05 var(--font-heading);letter-spacing:-.02em;color:#fff;max-width:800px;text-wrap:pretty">You already play better than you think.</h1>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1.2fr;border-bottom:2px solid var(--color-divider)">
+    <section style="border-right:2px solid var(--color-divider);padding:var(--space-6) var(--space-8);background:var(--color-surface)">
+      <h2 style="margin:0 0 var(--space-4);font:700 20px var(--font-heading)">What we saw</h2>
+      <sc-for list="{{ skills }}" as="s" hint-placeholder-count="4">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--color-neutral-200)">
+          <div>
+            <div style="font:600 15px var(--font-body)">{{ s.name }}</div>
+            <div style="font:13px var(--font-body);color:var(--color-neutral-600)">{{ s.note }}</div>
+          </div>
+          <div style="display:flex;gap:5px">
+            <sc-for list="{{ s.dots }}" as="d" hint-placeholder-count="4"><span style="{{ d.style }}"></span></sc-for>
+          </div>
+        </div>
+      </sc-for>
+      <p style="font:13px/1.5 var(--font-body);color:var(--color-neutral-600);margin:var(--space-4) 0 0">No scores, no grades. These dots seed your Learning Twin — the model of what you understand that sharpens every time you play.</p>
+    </section>
+    <section style="padding:var(--space-6) var(--space-8)">
+      <h2 style="margin:0 0 var(--space-1);font:700 20px var(--font-heading)">Start with: responses &amp; rebids</h2>
+      <p style="margin:0 0 var(--space-4);font:14px/1.5 var(--font-body);color:var(--color-neutral-700)">The three instructors best suited to what we found. Cohorts of 4–8, taught live online, twelve weeks to your first real game.</p>
+      <div style="display:flex;flex-direction:column;gap:var(--space-3)">
+        <sc-for list="{{ cohorts }}" as="co" hint-placeholder-count="3">
+          <div class="card" style="display:grid;grid-template-columns:1fr auto;gap:4px;border:2px solid var(--color-text);background:var(--color-surface);padding:var(--space-4)" style-hover="border-color:var(--color-accent)">
+            <div>
+              <div style="font:700 16px var(--font-heading)">{{ co.name }}</div>
+              <div style="font:13px var(--font-body);color:var(--color-neutral-700)">{{ co.detail }}</div>
+              <div style="font:12px var(--font-body);color:var(--color-neutral-600);margin-top:4px">{{ co.proof }}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end">
+              <span class="tag tag-accent" style="font:600 11px var(--font-body)">{{ co.seats }}</span>
+              <button class="btn btn-secondary" onClick="{{ goCohort }}" style="cursor:pointer">View cohort</button>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="margin-top:var(--space-4);display:flex;gap:12px;align-items:center">
+        <button class="btn btn-primary" onClick="{{ goSignup }}" style="cursor:pointer">Save my result — create account</button>
+        <span style="font:13px var(--font-body);color:var(--color-neutral-600)">First time we ask for anything.</span>
+      </div>
+    </section>
+  </div>
+</main>
+</sc-if>
+
+<sc-if value="{{ isCohort }}" hint-placeholder-val="{{ false }}">
+<main style="flex:1;border-bottom:2px solid var(--color-divider)" data-screen-label="Cohort detail">
+  <div style="padding:var(--space-4) var(--space-8);border-bottom:2px solid var(--color-divider);background:var(--color-surface)">
+    <a href="#" onClick="{{ backToResult }}" style="font:600 13px var(--font-body);text-decoration:none">← Back to your result</a>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(320px,1fr)">
+    <section style="padding:var(--space-6) var(--space-8);border-right:2px solid var(--color-divider);background:var(--color-surface)">
+      <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent-700)">Beginner cohort · matched to your diagnostic</div>
+      <h1 style="margin:8px 0 4px;font:700 36px/1.1 var(--font-heading);letter-spacing:-.01em">Tuesday Beginners</h1>
+      <div style="font:15px var(--font-body);color:var(--color-neutral-700)">Meera S. · Tuesdays 6–7 pm IST · live online · starts 9 Sep</div>
+      <div style="display:flex;gap:var(--space-5);margin:var(--space-4) 0;padding:var(--space-3) 0;border-top:2px solid var(--color-divider);border-bottom:2px solid var(--color-divider)">
+        <div><div style="font:700 20px var(--font-heading)">4 cohorts</div><div style="font:12px var(--font-body);color:var(--color-neutral-600)">taught to completion</div></div>
+        <div><div style="font:700 20px var(--font-heading)">89%</div><div style="font:12px var(--font-body);color:var(--color-neutral-600)">finish the term</div></div>
+        <div><div style="font:700 20px var(--font-heading)">7 in 10</div><div style="font:12px var(--font-body);color:var(--color-neutral-600)">still playing at 6 months</div></div>
+      </div>
+      <h2 style="margin:0 0 var(--space-3);font:700 18px var(--font-heading)">Twelve weeks to a real table</h2>
+      <sc-for list="{{ syllabus }}" as="sy" hint-placeholder-count="4">
+        <div style="display:grid;grid-template-columns:110px 1fr;gap:var(--space-4);padding:12px 0;border-bottom:1px solid var(--color-neutral-200)">
+          <div style="font:600 12px var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--color-neutral-600)">{{ sy.weeks }}</div>
+          <div><div style="font:600 15px var(--font-body)">{{ sy.title }}</div><div style="font:13px/1.5 var(--font-body);color:var(--color-neutral-700)">{{ sy.note }}</div></div>
+        </div>
+      </sc-for>
+      <p style="font:13px/1.5 var(--font-body);color:var(--color-neutral-600);margin-top:var(--space-4)">Sessions adapt to the cohort — Meera sees what each of you finds hard and re-plans weekly. Week 12 is a supervised duplicate game at a real (online) table.</p>
+    </section>
+    <aside style="padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-4)">
+      <div style="border:2px solid var(--color-text);background:var(--color-surface);padding:var(--space-5)">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <span style="font:700 28px var(--font-heading)">₹9,000</span>
+          <span class="tag tag-accent" style="font:600 11px var(--font-body)">5 of 8 seats left</span>
+        </div>
+        <div style="font:13px var(--font-body);color:var(--color-neutral-600);margin:4px 0 var(--space-4)">12 weeks · all materials · unlimited practice deals between sessions</div>
+        <button class="btn btn-primary btn-block" onClick="{{ goSignup }}" style="cursor:pointer;width:100%">Reserve a seat →</button>
+        <div style="font:12px/1.5 var(--font-body);color:var(--color-neutral-600);margin-top:10px">Full refund before week 2. Under 18? A parent email is asked at signup — they get a monthly report, never a login.</div>
+      </div>
+      <div style="border:1px solid var(--color-neutral-300);padding:var(--space-4);background:var(--color-surface)">
+        <div style="font:600 13px var(--font-body)">Why this cohort for you</div>
+        <div style="font:13px/1.6 var(--font-body);color:var(--color-neutral-700);margin-top:4px">Your diagnostic showed solid bidding basics and shaky card-play timing. Meera's beginner arc spends weeks 4–6 exactly there.</div>
+      </div>
+    </aside>
+  </div>
+</main>
+</sc-if>
+
+<sc-if value="{{ isSignup }}" hint-placeholder-val="{{ false }}">
+<main style="flex:1;background:var(--color-bg);padding:var(--space-8) var(--space-4);border-bottom:2px solid var(--color-divider)" data-screen-label="Create account">
+  <div style="max-width:520px;margin:0 auto;background:var(--color-surface);border:2px solid var(--color-text)">
+    <div style="padding:var(--space-5) var(--space-6);border-bottom:2px solid var(--color-divider)">
+      <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent-700)">Step 1 of 2 · Create account</div>
+      <h1 style="margin:6px 0 0;font:700 26px/1.15 var(--font-heading);letter-spacing:-.01em">Keep your result. Hold your seat.</h1>
+      <p style="margin:8px 0 0;font:14px/1.5 var(--font-body);color:var(--color-neutral-700)">Your 7 diagnostic deals carry over — they seed your Learning Twin from day one of the cohort.</p>
+    </div>
+    <div style="padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-4)">
+      <div class="field"><label style="font:600 12px var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-600);display:block;margin-bottom:6px">Your name</label><input class="input" value="{{ fName }}" onChange="{{ setName }}" style="width:100%;box-sizing:border-box"></div>
+      <div style="display:grid;grid-template-columns:1fr 120px;gap:var(--space-3)">
+        <div class="field"><label style="font:600 12px var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-600);display:block;margin-bottom:6px">Email</label><input class="input" value="{{ fEmail }}" onChange="{{ setEmail }}" style="width:100%;box-sizing:border-box"></div>
+        <div class="field"><label style="font:600 12px var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-600);display:block;margin-bottom:6px">Age</label><input class="input" value="{{ fAge }}" onChange="{{ setAge }}" style="width:100%;box-sizing:border-box"></div>
+      </div>
+      <div class="field"><label style="font:600 12px var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-600);display:block;margin-bottom:6px">Parent's email — you're under 18</label><input class="input" value="{{ fParent }}" onChange="{{ setParent }}" style="width:100%;box-sizing:border-box"><div style="font:12px var(--font-body);color:var(--color-neutral-600);margin-top:6px">They get a monthly plain-language report. No login, no dashboard, no live tracking.</div></div>
+      <div class="field"><label style="font:600 12px var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-600);display:block;margin-bottom:6px">Password</label><input class="input" type="password" value="{{ fPass }}" onChange="{{ setPass }}" style="width:100%;box-sizing:border-box"></div>
+      <button class="btn btn-primary btn-block" onClick="{{ goPayment }}" style="cursor:pointer;width:100%">Create account &amp; continue →</button>
+      <div style="font:12px var(--font-body);color:var(--color-neutral-600)">Seat in Tuesday Beginners held for 20 minutes.</div>
+    </div>
+  </div>
+</main>
+</sc-if>
+
+<sc-if value="{{ isPayment }}" hint-placeholder-val="{{ false }}">
+<main style="flex:1;background:var(--color-bg);padding:var(--space-8) var(--space-4);border-bottom:2px solid var(--color-divider)" data-screen-label="Payment">
+  <div style="max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--color-text);background:var(--color-surface)">
+    <section style="padding:var(--space-6);border-right:2px solid var(--color-divider)">
+      <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent-700)">Step 2 of 2 · Payment</div>
+      <h1 style="margin:6px 0 var(--space-4);font:700 24px/1.15 var(--font-heading)">Tuesday Beginners</h1>
+      <div style="display:flex;flex-direction:column;gap:10px;font:14px var(--font-body)">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--color-neutral-600)">Instructor</span><span style="font-weight:600">Meera S.</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--color-neutral-600)">Schedule</span><span style="font-weight:600">Tue 6–7 pm · from 9 Sep</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--color-neutral-600)">Length</span><span style="font-weight:600">12 weeks</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--color-neutral-600)">Learner</span><span style="font-weight:600">{{ fName }}, {{ fAge }}</span></div>
+        <div style="display:flex;justify-content:space-between;border-top:2px solid var(--color-divider);padding-top:10px;font:700 18px var(--font-heading)"><span>Total</span><span>₹9,000</span></div>
+      </div>
+      <div style="font:12px/1.5 var(--font-body);color:var(--color-neutral-600);margin-top:var(--space-4);border-left:2px solid var(--color-accent);padding-left:10px">Full refund before week 2, no questions. After that, pro-rated.</div>
+    </section>
+    <section style="padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-3)">
+      <div style="font:600 12px var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-600)">Pay with</div>
+      <sc-for list="{{ payMethods }}" as="pm" hint-placeholder-count="2">
+        <button onClick="{{ pm.pick }}" style="{{ pm.style }}" style-hover="border-color:var(--color-accent)"><span>{{ pm.label }}</span><span style="{{ pm.dotStyle }}"></span></button>
+      </sc-for>
+      <sc-if value="{{ isUpi }}" hint-placeholder-val="{{ true }}">
+        <div class="field"><label style="font:600 12px var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-600);display:block;margin-bottom:6px">UPI ID</label><input class="input" value="{{ fUpi }}" onChange="{{ setUpi }}" style="width:100%;box-sizing:border-box"></div>
+      </sc-if>
+      <button class="btn btn-primary btn-block" onClick="{{ goConfirmed }}" style="cursor:pointer;width:100%;margin-top:auto">Pay ₹9,000</button>
+      <div style="font:12px var(--font-body);color:var(--color-neutral-600)">Payment held in escrow — Meera is paid per session taught.</div>
+    </section>
+  </div>
+</main>
+</sc-if>
+
+<sc-if value="{{ isConfirmed }}" hint-placeholder-val="{{ false }}">
+<main style="flex:1" data-screen-label="Enrolment confirmed">
+  <div style="background:var(--color-accent);padding:var(--space-9) var(--space-8)">
+    <div style="font:600 11px var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:#fff;opacity:.85">Enrolment confirmed · seat 4 of 8</div>
+    <h1 style="margin:10px 0 0;font:700 clamp(36px,5vw,60px)/1.05 var(--font-heading);letter-spacing:-.02em;color:#fff;max-width:760px;text-wrap:pretty">You're in, {{ fFirstName }}. First session: Tuesday 9 Sep, 6 pm.</h1>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);border-bottom:2px solid var(--color-divider);background:var(--color-surface)">
+    <div style="padding:var(--space-5) var(--space-6);border-right:2px solid var(--color-divider)">
+      <div style="font:600 12px var(--font-body);text-transform:uppercase;letter-spacing:.1em;color:var(--color-neutral-600)">Before week 1</div>
+      <div style="font:14px/1.6 var(--font-body);margin-top:6px">Calendar invite sent to {{ fEmail }}. Meera reviews your diagnostic this week — your first session already accounts for it.</div>
+    </div>
+    <div style="padding:var(--space-5) var(--space-6);border-right:2px solid var(--color-divider)">
+      <div style="font:600 12px var(--font-body);text-transform:uppercase;letter-spacing:.1em;color:var(--color-neutral-600)">Between sessions</div>
+      <div style="font:14px/1.6 var(--font-body);margin-top:6px">Practice deals appear here, tuned to what the cohort is learning. Ten minutes counts.</div>
+    </div>
+    <div style="padding:var(--space-5) var(--space-6)">
+      <div style="font:600 12px var(--font-body);text-transform:uppercase;letter-spacing:.1em;color:var(--color-neutral-600)">For your parent</div>
+      <div style="font:14px/1.6 var(--font-body);margin-top:6px">First monthly report reaches {{ fParent }} in early October — plain language, one replayable deal.</div>
+    </div>
+  </div>
+  <div style="padding:var(--space-5) var(--space-8);display:flex;gap:12px">
+    <button class="btn btn-primary" onClick="{{ goWork }}" style="cursor:pointer">Continue the scenario: Meera's workspace →</button>
+    <button class="btn btn-ghost" onClick="{{ goLanding }}" style="cursor:pointer">Restart flow</button>
+  </div>
+</main>
+</sc-if>
+
+<sc-if value="{{ isWork }}" hint-placeholder-val="{{ false }}">
+<main style="flex:1;display:grid;grid-template-columns:230px minmax(0,1fr) 280px;border-bottom:2px solid var(--color-divider)" data-screen-label="Instructor workspace">
+  <aside style="border-right:2px solid var(--color-divider);background:var(--color-surface);padding:var(--space-4)">
+    <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-600);margin-bottom:12px">My cohorts</div>
+    <div style="border:2px solid var(--color-accent);padding:12px;margin-bottom:10px;background:var(--color-accent-100)">
+      <div style="font:700 14px var(--font-heading)">Tuesday Beginners</div>
+      <div style="font:12px var(--font-body);color:var(--color-neutral-700)">Week 7 of 12 · 6 learners</div>
+      <div style="font:12px var(--font-body);color:var(--color-accent-700);margin-top:4px">{{ draftStatus }}</div>
+    </div>
+    <div style="border:2px solid var(--color-neutral-300);padding:12px;margin-bottom:10px" style-hover="border-color:var(--color-text)">
+      <div style="font:700 14px var(--font-heading)">Saturday Improvers</div>
+      <div style="font:12px var(--font-body);color:var(--color-neutral-700)">Week 3 of 12 · 8 learners</div>
+    </div>
+    <button class="btn btn-ghost" style="cursor:pointer;width:100%;text-align:left">+ Open next term</button>
+    <div style="border-top:2px solid var(--color-divider);margin-top:var(--space-4);padding-top:var(--space-3)">
+      <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-600)">This month</div>
+      <div style="font:700 22px var(--font-heading);margin-top:6px">₹43,200</div>
+      <div style="font:12px var(--font-body);color:var(--color-neutral-600)">next payout Friday</div>
+    </div>
+  </aside>
+  <section style="padding:var(--space-6) var(--space-6);display:flex;flex-direction:column;gap:var(--space-4)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:var(--space-4);flex-wrap:wrap">
+      <div>
+        <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-600)">Week 7 session draft · Tuesday Beginners</div>
+        <h1 style="margin:4px 0 0;font:700 30px/1.1 var(--font-heading);letter-spacing:-.01em">Hold-up play</h1>
+      </div>
+      <sc-if value="{{ isScheduled }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;align-items:center;gap:12px;border:2px solid var(--color-text);background:var(--color-neutral-100);padding:10px 16px">
+          <span style="font:700 13px var(--font-body)">✓ Scheduled — Tue 6:00 pm · prep sent to 6 learners</span>
+          <a href="#" onClick="{{ undoSchedule }}" style="font:600 13px var(--font-body)">Undo</a>
+        </div>
+      </sc-if>
+      <sc-if value="{{ notScheduled }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-primary" onClick="{{ teachAsIs }}" style="cursor:pointer">Teach as-is</button>
+          <button onClick="{{ startAdapt }}" style="{{ adaptBtnStyle }}" style-hover="background:var(--color-accent-100)">Adapt</button>
+          <button onClick="{{ startRebuild }}" style="{{ rebuildBtnStyle }}" style-hover="background:var(--color-accent-100)">Rebuild</button>
+        </div>
+      </sc-if>
+    </div>
+    <div style="border:2px solid var(--color-text);background:var(--color-surface);padding:var(--space-4);display:flex;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap">
+      <div style="font:15px/1.5 var(--font-body)"><b>Objective:</b> recognise when <i>not</i> to win the first trick.</div>
+      <div style="font:13px var(--font-body);color:var(--color-neutral-600)">55 min · 3 deals + review · retests week-2 responses inside harder hands</div>
+    </div>
+    <sc-if value="{{ isRebuild }}" hint-placeholder-val="{{ false }}">
+      <div style="border:2px dashed var(--color-neutral-400);padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-3);animation:fadeUp .25s ease both">
+        <div style="font:700 16px var(--font-heading)">Rebuild from the concept</div>
+        <div style="font:14px/1.5 var(--font-body);color:var(--color-neutral-700)">Start blank against <b>Hold-up play — v3</b>. Search the corpus, or let it suggest deals scored against your cohort's Learning Twins.</div>
+        <input class="input" placeholder="Search 1,240 deals tagged hold-up…" style="width:100%;box-sizing:border-box;max-width:420px">
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-secondary" onClick="{{ cancelMode }}" style="cursor:pointer">Suggest 3 deals for this cohort</button>
+          <button class="btn btn-ghost" onClick="{{ cancelMode }}" style="cursor:pointer">Keep the draft instead</button>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showDraft }}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-3)">
+        <sc-for list="{{ draftDeals }}" as="dd" hint-placeholder-count="3">
+          <div style="border:2px solid var(--color-neutral-300);background:var(--color-surface);padding:var(--space-4);display:flex;flex-direction:column;gap:8px" style-hover="border-color:var(--color-accent)">
+            <div style="display:flex;justify-content:space-between;align-items:baseline">
+              <span style="font:600 11px var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--color-accent-700)">Deal {{ dd.n }}</span>
+              <span style="font:12px var(--font-body);color:var(--color-neutral-500)">{{ dd.time }}</span>
+            </div>
+            <div style="font:700 16px var(--font-heading)">{{ dd.title }}</div>
+            <div style="font:13px/1.5 var(--font-body);color:var(--color-neutral-700)">{{ dd.note }}</div>
+            <div style="font:12px var(--font-body);color:var(--color-neutral-600);border-top:1px solid var(--color-neutral-200);padding-top:8px;margin-top:auto">decision point: {{ dd.dp }}</div>
+            <sc-if value="{{ isAdapt }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-secondary" style="cursor:pointer;font-size:12px;padding:6px 10px">Swap</button>
+                <button class="btn btn-ghost" style="cursor:pointer;font-size:12px;padding:6px 10px">Remove</button>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{ isAdapt }}" hint-placeholder-val="{{ false }}">
+        <div style="border:2px solid var(--color-accent);background:var(--color-accent-100);padding:var(--space-4);display:flex;justify-content:space-between;align-items:center;gap:var(--space-4);flex-wrap:wrap;animation:fadeUp .25s ease both">
+          <div style="font:14px/1.5 var(--font-body)"><b>12 alternates</b> ranked by fit to this cohort · swap keeps the objective and re-times the session automatically</div>
+          <button class="btn btn-primary" onClick="{{ cancelMode }}" style="cursor:pointer">Done adapting</button>
+        </div>
+      </sc-if>
+      <button style="border:2px dashed var(--color-neutral-400);background:transparent;padding:14px;font:600 14px var(--font-body);color:var(--color-neutral-600);cursor:pointer;text-align:left" style-hover="border-color:var(--color-accent);color:var(--color-accent-700)">+ Add my own deal — it becomes yours, attributed, royalty-earning if others teach it</button>
+    </sc-if>
+    <div style="font:13px var(--font-body);color:var(--color-neutral-600)">Every block is editable inline. Your edits flow back as evidence — the corpus learns what confuses real learners.</div>
+  </section>
+  <aside style="border-left:2px solid var(--color-divider);background:var(--color-surface);padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3)">
+    <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-600)">Drawn from</div>
+    <div style="border:1px solid var(--color-neutral-300);padding:12px">
+      <div style="font:600 14px var(--font-body)">Hold-up play — v3</div>
+      <div style="font:12px var(--font-body);color:var(--color-neutral-600)">Canonical · reviewed by R. Menon · updated 12 Jun</div>
+      <a href="#" onClick="{{ noopLink }}" style="font:12px var(--font-body)">view concept &amp; evidence →</a>
+    </div>
+    <div style="border:1px solid var(--color-accent-300);background:var(--color-accent-100);padding:12px">
+      <div style="font:600 13px var(--font-body);color:var(--color-accent-800)">Why this, why now</div>
+      <div style="font:13px/1.5 var(--font-body);color:var(--color-neutral-800);margin-top:4px">3 of your 6 learners keep winning trick one too early (Learning Twin, last 2 weeks). This session isolates it.</div>
+    </div>
+    <div style="border:1px solid var(--color-neutral-300);padding:12px">
+      <div style="font:600 13px var(--font-body)">Cohort pulse</div>
+      <div style="font:13px/1.6 var(--font-body);color:var(--color-neutral-700);margin-top:4px">Ananya · Dev · Sana stalling on hold-up<br>Partnerships formed: 2 of 3</div>
+      <sc-if value="{{ pulseNotSent }}" hint-placeholder-val="{{ true }}">
+        <button class="btn btn-secondary" onClick="{{ sendPulseDeal }}" style="cursor:pointer;margin-top:8px;font-size:13px">Send the cohort a deal that punishes it →</button>
+      </sc-if>
+      <sc-if value="{{ pulseSent }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:8px;font:600 13px var(--font-body);color:var(--color-accent-700);animation:fadeUp .25s ease both">✓ Sent — appears in tonight's practice for all 6</div>
+      </sc-if>
+    </div>
+    <a href="#" onClick="{{ noopLink }}" style="font:13px var(--font-body);margin-top:auto">Disagree with the canon? Flag it — attributed, versioned, reviewed.</a>
+  </aside>
+</main>
+</sc-if>
+
+<sc-if value="{{ isParent }}" hint-placeholder-val="{{ false }}">
+<main style="flex:1;background:var(--color-bg);padding:var(--space-8) var(--space-4)" data-screen-label="Parent monthly report">
+  <div style="max-width:720px;margin:0 auto;background:var(--color-surface);border:2px solid var(--color-text)">
+    <div style="padding:var(--space-6) var(--space-6);border-bottom:2px solid var(--color-divider);display:flex;justify-content:space-between;align-items:baseline">
+      <span style="font-family:var(--font-heading);font-weight:700;font-size:16px">Bridge<span style="color:var(--color-accent)">OS</span></span>
+      <span style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-600)">Monthly report · opened from your email — no login</span>
+    </div>
+    <div style="padding:var(--space-6)">
+      <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent-700)">Ananya · Tuesday Beginners · Month 2 of 3</div>
+      <h1 style="margin:10px 0 var(--space-4);font:700 30px/1.15 var(--font-heading);letter-spacing:-.01em;text-wrap:pretty">She now works out the trump situation from the bidding.</h1>
+      <p style="font:16px/1.7 var(--font-body);color:var(--color-neutral-800);margin:0 0 var(--space-4)">In week five Ananya was guessing when to draw trumps. She now works it out from the auction and gets it right about four times in five. She still finds defensive signalling difficult — that is normal at this stage, and it is what her instructor is working on next.</p>
+      <div style="border:2px solid var(--color-divider);padding:var(--space-4);display:grid;grid-template-columns:auto 1fr;gap:var(--space-4);align-items:center">
+        <div style="width:120px;height:88px;border:2px solid var(--color-text);display:grid;place-items:center;background:var(--color-neutral-100)">
+          <span style="font:700 26px var(--font-heading)">♠<span style="color:var(--color-accent)">♥</span>♣</span>
+        </div>
+        <div>
+          <div style="font:700 15px var(--font-heading)">Watch one deal she played this month</div>
+          <div style="font:13px/1.5 var(--font-body);color:var(--color-neutral-700);margin:4px 0 10px">Thirteen tricks, annotated — you'll see exactly where she read the trumps right.</div>
+          <button class="btn btn-primary" onClick="{{ openReplay }}" style="cursor:pointer">Replay the deal →</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4);margin-top:var(--space-4)">
+        <div style="border-top:2px solid var(--color-divider);padding-top:12px">
+          <div style="font:600 12px var(--font-body);text-transform:uppercase;letter-spacing:.1em;color:var(--color-neutral-600)">By end of term</div>
+          <div style="font:14px/1.6 var(--font-body);margin-top:4px">Bid and play a full hand · defend with a partner · sit at a real table (week 12 — a supervised duplicate game)</div>
+        </div>
+        <div style="border-top:2px solid var(--color-divider);padding-top:12px">
+          <div style="font:600 12px var(--font-body);text-transform:uppercase;letter-spacing:.1em;color:var(--color-neutral-600)">From her instructor</div>
+          <div style="font:14px/1.6 var(--font-body);margin-top:4px">"Ask her to explain a hold-up play to you this week. She can." — Meera S.</div>
+        </div>
+      </div>
+    </div>
+    <div style="padding:var(--space-4) var(--space-6);border-top:2px solid var(--color-divider);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <span style="font:13px var(--font-body);color:var(--color-neutral-600)">No hours logged, no rankings, no comparisons — on purpose.</span>
+      <a href="#" onClick="{{ noopLink }}" style="font:600 13px var(--font-body)">Share this report</a>
+    </div>
+  </div>
+
+  <sc-if value="{{ replayOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(32,30,29,.55);display:grid;place-items:center;z-index:50;padding:20px" data-screen-label="Deal replay dialog">
+      <div style="background:var(--color-surface);border:2px solid var(--color-text);max-width:560px;width:100%;box-shadow:var(--shadow-lg);animation:fadeUp .25s ease both">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:var(--space-4) var(--space-5);border-bottom:2px solid var(--color-divider)">
+          <div style="font:700 16px var(--font-heading)">4♠ by Ananya · played 22 July</div>
+          <button onClick="{{ closeReplay }}" style="border:2px solid var(--color-text);background:transparent;font:700 14px var(--font-body);width:32px;height:32px;cursor:pointer;color:var(--color-text)" style-hover="background:var(--color-accent-100)">✕</button>
+        </div>
+        <div style="padding:var(--space-5)">
+          <div style="font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent-700);margin-bottom:12px">{{ trickHead }}</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+            <sc-for list="{{ trickCards }}" as="tc" hint-placeholder-count="4">
+              <div style="{{ tc.cellStyle }}">
+                <div style="font:600 10px var(--font-body);letter-spacing:.1em;color:var(--color-neutral-600)">{{ tc.pos }}</div>
+                <div style="{{ tc.cardStyle }}">{{ tc.card }}</div>
+              </div>
+            </sc-for>
+          </div>
+          <p style="font:14px/1.6 var(--font-body);color:var(--color-neutral-800);margin:var(--space-4) 0 0;min-height:66px">{{ trickNote }}</p>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:var(--space-4) var(--space-5);border-top:2px solid var(--color-divider)">
+          <button class="btn btn-secondary" onClick="{{ prevTrick }}" style="cursor:pointer">← Previous</button>
+          <span style="font:600 12px var(--font-body);color:var(--color-neutral-600)">{{ trickCount }}</span>
+          <button class="btn btn-primary" onClick="{{ nextTrick }}" style="cursor:pointer">{{ nextTrickLabel }}</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</main>
+</sc-if>
+
+<footer style="padding:10px 24px;font:11px ui-monospace,Menlo,monospace;color:var(--color-neutral-500)">Fixed scenario: Ananya, 15 — free diagnostic → enrols with Meera S. → Meera preps week 7 → parent gets the monthly report. Static data throughout.</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;coachHints&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Diagnostic&quot;},&quot;animations&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Motion&quot;}}">
+class Component extends DCLogic {
+  state = { screen: 'landing', phase: 'decide', dealIdx: 0, chosen: null,
+    workMode: 'review', pulseSent: false, replayOpen: false, trickIdx: 0, payMethod: 'upi',
+    form: { name: 'Ananya R.', email: 'ananya.r04@gmail.com', age: '15', parent: 'priya.r@gmail.com', pass: 'holdupplay15', upi: 'priya.r@okhdfc' } };
+  deals = [
+    { no: 2, prompt: 'Partner opened 1♠. What do you say?',
+      hint: 'Count your points, then ask: how many spades do I hold for partner?',
+      auction: [{w:'pass', n:'1♠', e:'pass', s:'?'}],
+      options: ['Pass','2♠','3♠','2♥'], correct: '2♠',
+      title: 'The raise to 2♠ says it all in one bid.',
+      body: 'With three-card support and 6\u20139 points, raising partner\u2019s suit tells them exactly what you hold. Pass hides your support; 3♠ promises more than you have; 2♥ promises a five-card suit.',
+      infer: 'West passed twice with the auction live \u2014 the missing high cards are probably split between partner and East. That already narrows what partner can hold for the 1♠ opening.' },
+    { no: 3, prompt: 'You\u2019re declarer in 3NT. West leads the ♠K. Play from dummy?',
+      hint: 'You hold ♠A x x. How many times can they attack spades before you run out?',
+      auction: [{w:'pass', n:'1NT', e:'pass', s:'3NT'}],
+      options: ['Win the ♠A now','Hold up \u2014 play low','Ask partner'], correct: 'Hold up \u2014 play low',
+      title: 'Hold up. Let them win the trick you could take.',
+      body: 'Ducking the first spade breaks the link between the defenders\u2019 hands. When East later gains the lead, they may have no spade left to return \u2014 your ♠A was worth more on the third round than the first.',
+      infer: 'West\u2019s ♠K lead promises the ♠Q behind it. A stronger player is already counting West for five spades and planning which opponent is safe to lose the lead to.' }
+  ];
+  tricks = [
+    { head: 'Trick 1 · West leads', cards: [['WEST','♥K',1,0],['NORTH','♥3',0,0],['EAST','♥8',0,0],['ANANYA','♥A',0,1]],
+      note: 'A normal heart lead. Ananya wins the ace in hand \u2014 nothing clever yet, but she paused before playing. That pause is the habit.' },
+    { head: 'Trick 2 · the read', cards: [['WEST','♠5',0,0],['NORTH','♠Q',0,1],['EAST','♠7',0,0],['ANANYA','♠2',1,0]],
+      note: 'Before touching trumps she counted them from the bidding: East\u2019s pass over 1♠ made four trumps in one hand unlikely. She led low to the queen \u2014 the safe order.' },
+    { head: 'Trick 4 · trumps drawn', cards: [['WEST','♠9',0,0],['NORTH','♠A',0,1],['EAST','♦2',0,0],['ANANYA','♠4',1,0]],
+      note: 'Third round of trumps, exactly as she counted \u2014 East shows out and it costs nothing, because she expected it. This is the read the report describes.' },
+    { head: 'Trick 13 · the result', cards: [['WEST','♣9',0,0],['NORTH','♣2',0,0],['EAST','♣J',0,0],['ANANYA','♣Q',1,1]],
+      note: 'Ten tricks: 4♠ made. Judged on the decisions, not the luck \u2014 and every decision here was one she could explain afterwards.' }
+  ];
+  setField(k) { return (e) => { const v = e.target.value; this.setState(s => ({ form: { ...s.form, [k]: v } })); }; }
+  renderVals() {
+    const s = this.state, d = this.deals[s.dealIdx], f = s.form;
+    const go = (screen) => () => this.setState({ screen, phase: 'decide', chosen: null, replayOpen: false, trickIdx: 0 });
+    const tabs = [['landing','Landing'],['diag','Diagnostic'],['result','Result'],['cohort','Cohort'],['signup','Sign up'],['payment','Payment'],['confirmed','Enrolled'],['work','Instructor'],['parent','Parent']];
+    const right = d.correct === s.chosen;
+    const suitColor = (suit) => (suit === '♥' || suit === '♦') ? 'var(--color-accent)' : 'var(--color-text)';
+    const handCards = [['A','♠'],['K','♠'],['9','♠'],['6','♠'],['2','♠'],['9','♥'],['4','♥'],['Q','♦'],['10','♦'],['4','♦'],['3','♦'],['J','♣'],['8','♣']];
+    const anim = (this.props.animations ?? true);
+    const tk = this.tricks[s.trickIdx];
+    const modeBtn = (active) => 'border:2px solid var(--color-text);background:' + (active ? 'var(--color-text)' : 'transparent') + ';color:' + (active ? '#fff' : 'var(--color-text)') + ';padding:10px 18px;font:600 14px var(--font-body);cursor:pointer';
+    return {
+      isLanding: s.screen === 'landing',
+      showAppNav: s.screen !== 'parent' && s.screen !== 'landing',
+      isDiag: s.screen === 'diag', isResult: s.screen === 'result',
+      isCohort: s.screen === 'cohort', isSignup: s.screen === 'signup',
+      isPayment: s.screen === 'payment', isConfirmed: s.screen === 'confirmed',
+      isWork: s.screen === 'work', isParent: s.screen === 'parent',
+      isDecide: s.phase === 'decide', isFeedback: s.phase === 'feedback',
+      coachHints: this.props.coachHints ?? true,
+      goDiag: go('diag'), goCohort: go('cohort'), goSignup: go('signup'),
+      goPayment: go('payment'), goConfirmed: go('confirmed'), goWork: go('work'),
+      goLanding: go('landing'), backToResult: (e) => { e.preventDefault(); go('result')(); },
+      noopLink: (e) => e.preventDefault(),
+      protoTabs: tabs.map(([k, label]) => ({ label, go: go(k),
+        style: 'border:none;background:' + (s.screen === k ? '#3a3634' : 'transparent') + ';color:' + (s.screen === k ? '#fff' : '#a8a29e') + ';font:600 11px ui-monospace,Menlo,monospace;padding:5px 10px;cursor:pointer;letter-spacing:.05em' })),
+      navLinks: (s.screen === 'work'
+        ? ['My cohorts','Session drafts','My material','Payouts']
+        : ['Learn','Practice','My cohort','Find a coach']
+      ).map((label, i) => ({ label, go: (e) => e.preventDefault(),
+        style: 'text-decoration:none;font:600 14px var(--font-body);color:' + (i === 0 ? 'var(--color-text)' : 'var(--color-neutral-500)') + (i === 0 ? ';border-bottom:2px solid var(--color-accent);padding-bottom:2px' : '') })),
+      roleLabel: s.screen === 'work' ? 'Teaching' : 'Learning',
+      toggleRole: () => this.setState({ screen: s.screen === 'work' ? 'diag' : 'work' }),
+      dealNo: d.no,
+      progressDots: Array.from({length: 7}, (_, i) => ({
+        style: 'width:9px;height:9px;display:inline-block;' + (i < d.no ? 'background:var(--color-accent)' : 'border:1.5px solid var(--color-neutral-400)') })),
+      auction: d.auction,
+      hand: handCards.map(([rank, suit], i) => ({ rank, suit,
+        style: 'width:52px;height:74px;border:2px solid var(--color-text);background:var(--color-surface);margin-right:-14px;display:flex;flex-direction:column;align-items:flex-start;padding:5px 0 0 7px;gap:1px;color:' + suitColor(suit) + ';box-shadow:var(--shadow-sm);position:relative;z-index:' + i + (anim ? ';animation:dealIn .4s ease both;animation-delay:' + (i * 45) + 'ms' : '') })),
+      promptText: d.prompt, hintText: d.hint,
+      options: d.options.map((label) => ({ label, pick: () => this.setState({ chosen: label, phase: 'feedback' }) })),
+      chosenLabel: s.chosen || '',
+      verdictBadge: right ? 'RIGHT IDEA' : 'NOT QUITE',
+      verdictBadgeStyle: 'font:700 11px var(--font-body);letter-spacing:.1em;padding:4px 10px;color:#fff;background:' + (right ? 'var(--color-accent)' : 'var(--color-text)'),
+      verdictTitle: d.title, verdictBody: d.body, inferText: d.infer,
+      nextLabel: s.dealIdx < this.deals.length - 1 ? 'Next deal →' : 'See my result →',
+      nextDeal: () => { s.dealIdx < this.deals.length - 1
+        ? this.setState({ dealIdx: s.dealIdx + 1, phase: 'decide', chosen: null })
+        : this.setState({ screen: 'result' }); },
+      replay: () => this.setState({ phase: 'decide', chosen: null }),
+      skills: [
+        { name: 'Bidding basics', note: 'openings and simple responses \u2014 solid', f: 3 },
+        { name: 'Card play', note: 'you count winners; timing needs work', f: 2 },
+        { name: 'Defence', note: 'not yet taught \u2014 different from not retained', f: 1 },
+        { name: 'Partnership signals', note: 'not yet taught', f: 0 }
+      ].map((sk) => ({ ...sk, dots: Array.from({length: 4}, (_, i) => ({
+        style: 'width:11px;height:11px;display:inline-block;' + (i < sk.f ? 'background:var(--color-text)' : 'border:1.5px solid var(--color-neutral-400)') })) })),
+      cohorts: [
+        { name: 'Meera S. \u2014 Tuesday Beginners', detail: 'Tue 6\u20137 pm · starts 9 Sep · ₹9,000 / 12 weeks', proof: '4 cohorts taught · 89% finish the term · learners still playing at 6 months: 7 in 10', seats: '5 of 8 seats' },
+        { name: 'Arjun K. \u2014 Saturday Morning', detail: 'Sat 10\u201311 am · starts 13 Sep · ₹9,000 / 12 weeks', proof: '2 cohorts taught · strong with complete beginners', seats: '3 of 8 seats' },
+        { name: 'Ravi D. \u2014 Thursday Evening', detail: 'Thu 7\u20138 pm · starts 11 Sep · ₹9,000 / 12 weeks', proof: 'National-level player · first cohort \u2014 observed by us', seats: '6 of 8 seats' }
+      ],
+      syllabus: [
+        { weeks: 'Weeks 1\u20133', title: 'Bidding foundations', note: 'Openings, responses, raises \u2014 you bid real hands from session one.' },
+        { weeks: 'Weeks 4\u20136', title: 'Card play & timing', note: 'Counting winners, drawing trumps, when to hold up. Your weak spot, head-on.' },
+        { weeks: 'Weeks 7\u20139', title: 'Defence & signals', note: 'Leads, second-hand play, telling partner what you hold without a word.' },
+        { weeks: 'Weeks 10\u201312', title: 'The real game', note: 'Full deals under table conditions, then a supervised duplicate \u2014 your first result that counts.' }
+      ],
+      fName: f.name, fEmail: f.email, fAge: f.age, fParent: f.parent, fPass: f.pass, fUpi: f.upi,
+      fFirstName: (f.name || 'you').split(' ')[0],
+      setName: this.setField('name'), setEmail: this.setField('email'), setAge: this.setField('age'),
+      setParent: this.setField('parent'), setPass: this.setField('pass'), setUpi: this.setField('upi'),
+      isUpi: s.payMethod === 'upi',
+      payMethods: [['upi','UPI'],['card','Credit / debit card']].map(([k, label]) => ({ label,
+        pick: () => this.setState({ payMethod: k }),
+        style: 'display:flex;justify-content:space-between;align-items:center;border:2px solid ' + (s.payMethod === k ? 'var(--color-accent)' : 'var(--color-neutral-300)') + ';background:' + (s.payMethod === k ? 'var(--color-accent-100)' : 'var(--color-surface)') + ';padding:12px 14px;font:600 14px var(--font-body);cursor:pointer;text-align:left;color:var(--color-text)',
+        dotStyle: 'width:12px;height:12px;border:2px solid var(--color-text);' + (s.payMethod === k ? 'background:var(--color-accent)' : '') })),
+      draftStatus: s.workMode === 'scheduled' ? '✓ week 7 scheduled' : '● draft ready for review',
+      isScheduled: s.workMode === 'scheduled', notScheduled: s.workMode !== 'scheduled',
+      isAdapt: s.workMode === 'adapt', isRebuild: s.workMode === 'rebuild',
+      showDraft: s.workMode !== 'rebuild',
+      adaptBtnStyle: modeBtn(s.workMode === 'adapt'),
+      rebuildBtnStyle: modeBtn(s.workMode === 'rebuild'),
+      teachAsIs: () => this.setState({ workMode: 'scheduled' }),
+      startAdapt: () => this.setState({ workMode: s.workMode === 'adapt' ? 'review' : 'adapt' }),
+      startRebuild: () => this.setState({ workMode: s.workMode === 'rebuild' ? 'review' : 'rebuild' }),
+      undoSchedule: (e) => { e.preventDefault(); this.setState({ workMode: 'review' }); },
+      cancelMode: () => this.setState({ workMode: 'review' }),
+      pulseSent: s.pulseSent, pulseNotSent: !s.pulseSent,
+      sendPulseDeal: () => this.setState({ pulseSent: true }),
+      draftDeals: [
+        { n: 1, time: '10 min', title: 'Warm-up', note: 'A routine 2♠ raise \u2014 quietly retests week-2 responses inside a fresh hand.', dp: 'the raise' },
+        { n: 2, time: '20 min', title: 'Hold-up, introduced', note: '3NT where ducking the first spade is the whole hand. Narrate the count aloud.', dp: 'trick 1 from dummy' },
+        { n: 3, time: '15 min', title: 'The trap', note: 'Same shape \u2014 but winning early loses two tricks. Let them lose it, then compare.', dp: 'trick 1, again' }
+      ],
+      replayOpen: s.replayOpen,
+      openReplay: () => this.setState({ replayOpen: true, trickIdx: 0 }),
+      closeReplay: () => this.setState({ replayOpen: false }),
+      trickHead: tk.head, trickNote: tk.note,
+      trickCount: 'Step ' + (s.trickIdx + 1) + ' of ' + this.tricks.length,
+      trickCards: tk.cards.map(([pos, card, lead, win]) => ({ pos, card,
+        cellStyle: 'display:flex;flex-direction:column;gap:6px;align-items:center;padding:10px 6px;border:' + (win ? '2px solid var(--color-accent)' : '1px solid var(--color-neutral-300)') + (win ? ';background:var(--color-accent-100)' : ''),
+        cardStyle: 'font:700 20px var(--font-heading);color:' + ((card.includes('♥') || card.includes('♦')) ? 'var(--color-accent)' : 'var(--color-text)') + (lead ? ';text-decoration:underline;text-underline-offset:4px' : '') })),
+      prevTrick: () => this.setState({ trickIdx: Math.max(0, s.trickIdx - 1) }),
+      nextTrick: () => { s.trickIdx < this.tricks.length - 1
+        ? this.setState({ trickIdx: s.trickIdx + 1 })
+        : this.setState({ replayOpen: false }); },
+      nextTrickLabel: s.trickIdx < this.tricks.length - 1 ? 'Next →' : 'Close'
+    };
+  }
+}
+</script>
+</body>
+</html>

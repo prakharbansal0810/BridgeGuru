@@ -1,0 +1,1035 @@
+<title>BridgeOS &#8212; MVP Interface Architecture</title>
+
+<style>
+/* ============================================================
+   TOKENS
+   Palette derived from Bridge's own materials: the card red of
+   a heart/diamond pip, the black of print on a convention card,
+   the warm paper of a score pad. Accent is reserved for action
+   and active state only &#8212; semantic states never borrow it.
+   ============================================================ */
+:root{
+  --paper:#F5F3F0;
+  --surface:#FFFFFF;
+  --surface-2:#EFEDE9;
+  --ink:#17120E;
+  --ink-2:#5C544D;
+  --ink-3:#8A8079;
+  --rule:#DFD9D2;
+  --rule-strong:#BDB5AC;
+  --accent:#C42127;
+  --accent-hover:#A31B20;
+  --accent-wash:#FAEBEA;
+  --good:#2E6B4E;
+  --good-wash:#E7F0EA;
+  --warn:#9A6B12;
+  --warn-wash:#F6EEDC;
+
+  --fs-display:34px;
+  --fs-h1:23px;
+  --fs-h2:17px;
+  --fs-h3:14px;
+  --fs-body:14.5px;
+  --fs-small:13px;
+  --fs-mono:11.5px;
+
+  --sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+
+  --rail-w:236px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#141110; --surface:#1C1917; --surface-2:#232019;
+    --ink:#F2EEE9; --ink-2:#A79E95; --ink-3:#786F67;
+    --rule:#2F2A25; --rule-strong:#443D36;
+    --accent:#E8484E; --accent-hover:#F26A6F; --accent-wash:#2B1614;
+    --good:#5FAA84; --good-wash:#16241C;
+    --warn:#C99B45; --warn-wash:#2A2114;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141110; --surface:#1C1917; --surface-2:#232019;
+  --ink:#F2EEE9; --ink-2:#A79E95; --ink-3:#786F67;
+  --rule:#2F2A25; --rule-strong:#443D36;
+  --accent:#E8484E; --accent-hover:#F26A6F; --accent-wash:#2B1614;
+  --good:#5FAA84; --good-wash:#16241C;
+  --warn:#C99B45; --warn-wash:#2A2114;
+}
+:root[data-theme="light"]{
+  --paper:#F5F3F0; --surface:#FFFFFF; --surface-2:#EFEDE9;
+  --ink:#17120E; --ink-2:#5C544D; --ink-3:#8A8079;
+  --rule:#DFD9D2; --rule-strong:#BDB5AC;
+  --accent:#C42127; --accent-hover:#A31B20; --accent-wash:#FAEBEA;
+  --good:#2E6B4E; --good-wash:#E7F0EA;
+  --warn:#9A6B12; --warn-wash:#F6EEDC;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--sans); font-size:var(--fs-body); line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{margin:0; text-wrap:balance; letter-spacing:-0.022em; font-weight:700; line-height:1.16}
+p{margin:0}
+a{color:var(--accent); text-decoration:none}
+a:hover{color:var(--accent-hover); text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important}}
+
+/* ---------- utility type ---------- */
+.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
+.lab{
+  font-family:var(--mono); font-size:var(--fs-mono); letter-spacing:.09em;
+  text-transform:uppercase; color:var(--ink-3); font-weight:500;
+}
+.lab-ink{color:var(--ink-2)}
+.num{font-family:var(--mono); font-variant-numeric:tabular-nums}
+.muted{color:var(--ink-2)}
+.dim{color:var(--ink-3)}
+.small{font-size:var(--fs-small)}
+
+/* ============================================================
+   SHELL &#8212; exactly one navigation element on screen, ever.
+   ============================================================ */
+#app{display:flex; min-height:100vh; align-items:stretch}
+
+#rail{
+  width:var(--rail-w); flex:0 0 var(--rail-w);
+  border-right:1px solid var(--rule); background:var(--surface);
+  display:flex; flex-direction:column;
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+}
+.rail-brand{padding:var(--s5) var(--s5) var(--s4); border-bottom:1px solid var(--rule)}
+.rail-brand .bname{font-size:var(--fs-h2); font-weight:800; letter-spacing:-.03em}
+.rail-brand .bname i{font-style:normal; color:var(--accent)}
+.rail-brand .lab{margin-top:var(--s1); display:block; line-height:1.4}
+
+.rail-group{padding:var(--s4) var(--s3) var(--s3); border-bottom:1px solid var(--rule)}
+.rail-group > .lab{padding:0 var(--s3) var(--s2); display:block}
+.rail-link{
+  display:flex; align-items:center; gap:var(--s2);
+  padding:6px var(--s3); border-radius:2px; cursor:pointer;
+  color:var(--ink-2); font-size:var(--fs-small); font-weight:500;
+  border:none; background:none; width:100%; text-align:left;
+  font-family:var(--sans); line-height:1.4;
+}
+.rail-link:hover{background:var(--surface-2); color:var(--ink); text-decoration:none}
+.rail-link[aria-current="true"]{color:var(--ink); font-weight:700; background:var(--accent-wash)}
+.rail-link[aria-current="true"] .tick{background:var(--accent)}
+.tick{width:3px; height:13px; flex:0 0 3px; background:transparent; border-radius:1px}
+.rail-link .st{margin-left:auto; font-family:var(--mono); font-size:10px; color:var(--ink-3); letter-spacing:.06em}
+
+.rail-foot{margin-top:auto; padding:var(--s3); display:flex; flex-direction:column; gap:2px}
+.role-btn{
+  display:flex; align-items:baseline; gap:var(--s2); width:100%; text-align:left;
+  padding:6px var(--s3); border:none; background:none; cursor:pointer; border-radius:2px;
+  font-family:var(--sans); font-size:var(--fs-small); color:var(--ink-2);
+}
+.role-btn:hover{background:var(--surface-2)}
+.role-btn[aria-pressed="true"]{background:var(--ink); color:var(--paper)}
+.role-btn[aria-pressed="true"] .rsub{color:var(--paper); opacity:.62}
+.role-btn .rname{font-weight:600}
+.rsub{font-family:var(--mono); font-size:10px; letter-spacing:.05em; color:var(--ink-3); margin-left:auto}
+
+/* ---------- stage ---------- */
+#stage{flex:1; min-width:0; display:flex; flex-direction:column}
+.stage-inner{max-width:1180px; width:100%; padding:var(--s6) var(--s6) var(--s7)}
+.screen{display:none}
+.screen.on{display:block; animation:fade .22s ease both}
+@keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+
+.phead{border-bottom:2px solid var(--ink); padding-bottom:var(--s3); margin-bottom:var(--s5)}
+.phead .lab{display:block; margin-bottom:var(--s2)}
+.phead h1{font-size:var(--fs-h1)}
+.phead .sub{margin-top:var(--s2); color:var(--ink-2); max-width:66ch; font-size:var(--fs-small)}
+
+/* ---------- primitives ---------- */
+.panel{background:var(--surface); border:1px solid var(--rule); border-radius:2px}
+.panel-h{
+  padding:var(--s3) var(--s4); border-bottom:1px solid var(--rule);
+  display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap;
+}
+.panel-b{padding:var(--s4)}
+.panel-b + .panel-b{border-top:1px solid var(--rule)}
+
+.btn{
+  font-family:var(--sans); font-size:var(--fs-small); font-weight:600;
+  padding:8px 16px; border-radius:2px; cursor:pointer; border:1px solid var(--ink);
+  background:transparent; color:var(--ink); line-height:1.3;
+}
+.btn:hover{background:var(--surface-2); text-decoration:none}
+.btn-p{background:var(--accent); border-color:var(--accent); color:#fff}
+.btn-p:hover{background:var(--accent-hover); border-color:var(--accent-hover); color:#fff}
+.btn-q{border-color:var(--rule-strong); color:var(--ink-2)}
+.btn-sm{padding:5px 11px; font-size:12px}
+.btn-row{display:flex; gap:var(--s2); flex-wrap:wrap}
+
+.badge{
+  display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:2px;
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.07em; text-transform:uppercase;
+  font-weight:600; border:1px solid var(--rule-strong); color:var(--ink-2); white-space:nowrap;
+}
+.badge-a{background:var(--accent-wash); border-color:var(--accent); color:var(--accent)}
+.badge-g{background:var(--good-wash); border-color:var(--good); color:var(--good)}
+.badge-w{background:var(--warn-wash); border-color:var(--warn); color:var(--warn)}
+.badge-k{background:var(--ink); border-color:var(--ink); color:var(--paper)}
+.dot{width:6px; height:6px; border-radius:50%; background:currentColor; flex:0 0 6px}
+
+.grid{display:grid; gap:var(--s4)}
+.g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-side{grid-template-columns:minmax(0,1fr) 300px}
+.g-work{grid-template-columns:236px minmax(0,1fr) 292px}
+@media (max-width:1080px){.g-work,.g-side,.g-3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:720px){.g-2{grid-template-columns:minmax(0,1fr)}}
+
+.stack{display:flex; flex-direction:column; gap:var(--s4)}
+.stack-s{display:flex; flex-direction:column; gap:var(--s2)}
+.row{display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap}
+.spread{display:flex; align-items:center; justify-content:space-between; gap:var(--s3)}
+
+.metric{border-left:2px solid var(--ink); padding-left:var(--s3)}
+.metric .v{font-family:var(--mono); font-size:21px; font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.02em}
+.metric .k{display:block; margin-top:2px}
+
+.tablewrap{overflow-x:auto; border:1px solid var(--rule); border-radius:2px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; font-size:var(--fs-small)}
+th{
+  text-align:left; padding:var(--s2) var(--s3); border-bottom:1px solid var(--ink);
+  font-family:var(--mono); font-size:var(--fs-mono); letter-spacing:.08em;
+  text-transform:uppercase; color:var(--ink-2); font-weight:600; white-space:nowrap;
+}
+td{padding:var(--s2) var(--s3); border-bottom:1px solid var(--rule); vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:nowrap}
+
+.cite{
+  display:inline-block; font-family:var(--mono); font-size:10px; letter-spacing:.05em;
+  color:var(--ink-3); border:1px solid var(--rule); padding:1px 5px; border-radius:2px;
+  white-space:nowrap;
+}
+.note{border-left:2px solid var(--accent); background:var(--accent-wash); padding:var(--s3) var(--s4); border-radius:0 2px 2px 0}
+.note-k{border-left-color:var(--ink); background:var(--surface-2)}
+.note h4{font-size:var(--fs-h3); margin-bottom:var(--s1)}
+
+/* ---------- bridge-specific ---------- */
+.auction{font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:var(--fs-small); width:auto; min-width:260px}
+.auction th{padding:var(--s1) var(--s4) var(--s1) 0; border-bottom:1px solid var(--rule-strong)}
+.auction td{padding:5px var(--s4) 5px 0; border-bottom:none; font-size:14px}
+.suit-r{color:var(--accent); font-style:normal}
+.hand{display:flex; padding-left:16px}
+.pc{
+  width:44px; height:62px; flex:0 0 44px; margin-left:-16px;
+  border:1px solid var(--ink); background:var(--surface); border-radius:2px;
+  display:flex; flex-direction:column; align-items:flex-start; gap:0;
+  padding:4px 0 0 5px; font-family:var(--mono); line-height:1.05;
+  position:relative; transition:transform .15s ease;
+}
+.pc:hover{transform:translateY(-6px)}
+.pc .r{font-size:13px; font-weight:600}
+.pc .s{font-size:13px}
+.pc.red{color:var(--accent)}
+.dots{display:inline-flex; gap:3px; align-items:center}
+.dots i{width:9px; height:9px; display:block; border:1px solid var(--rule-strong); background:transparent}
+.dots i.f{background:var(--ink); border-color:var(--ink)}
+
+.opt{
+  display:flex; align-items:center; gap:var(--s3); width:100%; text-align:left;
+  padding:var(--s3) var(--s4); border:1px solid var(--rule-strong); background:var(--surface);
+  border-radius:2px; cursor:pointer; font-family:var(--sans); font-size:var(--fs-body);
+  color:var(--ink); font-weight:500;
+}
+.opt:hover{border-color:var(--ink); background:var(--surface-2)}
+.opt .arw{margin-left:auto; color:var(--ink-3); font-family:var(--mono)}
+.opt.sel{border-color:var(--ink); border-width:2px; background:var(--surface-2)}
+
+/* ---------- screen brief (undrawn screens) ---------- */
+.brief-meta{display:flex; gap:var(--s5); flex-wrap:wrap; margin-bottom:var(--s5)}
+.brief-meta > div{min-width:130px}
+
+/* ---------- IA map ---------- */
+.ia-col{border:1px solid var(--rule); border-radius:2px; background:var(--surface); overflow:hidden}
+.ia-col > header{padding:var(--s3) var(--s4); border-bottom:2px solid var(--ink); background:var(--surface-2)}
+.ia-col > header .c{font-family:var(--mono); font-size:10px; color:var(--ink-3); letter-spacing:.06em}
+.ia-item{
+  display:flex; gap:var(--s2); align-items:baseline; padding:7px var(--s4);
+  border-bottom:1px solid var(--rule); width:100%; text-align:left; background:none;
+  border-left:none; border-right:none; border-top:none; cursor:pointer;
+  font-family:var(--sans); font-size:var(--fs-small); color:var(--ink);
+}
+.ia-item:last-child{border-bottom:none}
+.ia-item:hover{background:var(--accent-wash); text-decoration:none}
+.ia-item .no{font-family:var(--mono); font-size:10px; color:var(--ink-3); flex:0 0 20px}
+.ia-item .st{margin-left:auto; font-family:var(--mono); font-size:9.5px; letter-spacing:.06em; text-transform:uppercase}
+.st-built{color:var(--good)}
+.st-brief{color:var(--ink-3)}
+
+/* ---------- swatches ---------- */
+.sw{display:flex; align-items:center; gap:var(--s3); padding:var(--s2) 0; border-bottom:1px solid var(--rule)}
+.sw:last-child{border-bottom:none}
+.sw b{width:34px; height:34px; flex:0 0 34px; border:1px solid var(--rule-strong); border-radius:2px}
+.type-spec{display:flex; align-items:baseline; gap:var(--s4); padding:var(--s3) 0; border-bottom:1px solid var(--rule); flex-wrap:wrap}
+.type-spec:last-child{border-bottom:none}
+.type-spec .meta{margin-left:auto}
+
+@media (max-width:860px){
+  #app{flex-direction:column}
+  #rail{width:100%; flex:none; height:auto; position:static; border-right:none; border-bottom:1px solid var(--rule)}
+  .rail-foot{margin-top:0}
+  .stage-inner{padding:var(--s5) var(--s4) var(--s6)}
+}
+</style>
+
+<div id="app">
+  <nav id="rail" aria-label="Primary">
+    <div class="rail-brand">
+      <div class="bname">Bridge<i>OS</i></div>
+      <span class="lab">MVP interface architecture<br>Stage 1 &#8212; shell, IA, system</span>
+    </div>
+
+    <div class="rail-group">
+      <span class="lab">Design brief</span>
+      <button class="rail-link" data-go="d.overview"><span class="tick"></span>Overview &amp; decisions</button>
+      <button class="rail-link" data-go="d.ia"><span class="tick"></span>Information architecture</button>
+      <button class="rail-link" data-go="d.system"><span class="tick"></span>Design system</button>
+    </div>
+
+    <div class="rail-group" id="roleNav">
+      <span class="lab" id="roleNavLabel">Instructor</span>
+      <div id="roleNavItems"></div>
+    </div>
+
+    <div class="rail-foot">
+      <span class="lab" style="padding:0 var(--s3) var(--s2); display:block">Viewing as</span>
+      <button class="role-btn" data-role="public"><span class="rname">Visitor</span><span class="rsub">pre-auth</span></button>
+      <button class="role-btn" data-role="learner"><span class="rname">Ananya, 15</span><span class="rsub">learner</span></button>
+      <button class="role-btn" data-role="guardian"><span class="rname">R. Iyer</span><span class="rsub">guardian</span></button>
+      <button class="role-btn" data-role="instructor"><span class="rname">Meera S.</span><span class="rsub">instructor</span></button>
+      <button class="role-btn" data-role="admin"><span class="rname">Ops</span><span class="rsub">admin</span></button>
+      <button class="role-btn" id="themeBtn" style="margin-top:var(--s2); border-top:1px solid var(--rule); border-radius:0; padding-top:10px">
+        <span class="rname">Theme</span><span class="rsub" id="themeLabel">auto</span>
+      </button>
+    </div>
+  </nav>
+
+  <div id="stage">
+    <div class="stage-inner">
+
+      <!-- ============ OVERVIEW ============ -->
+      <section class="screen" data-screen="d.overview">
+        <div class="phead">
+          <span class="lab">Design brief &#183; stage 1</span>
+          <h1>One shell, five audiences, thirty-six screens</h1>
+          <p class="sub">The prototype's problem was never visual. It stacked three navigation bars, none of which navigated &#8212; every real link was a no-op, and the only working control was a demo scene-selector. This rebuilds the skeleton first: a single navigation element, scoped to whoever is signed in, that holds every surface the specification actually requires.</p>
+        </div>
+
+        <div class="grid g-2" style="margin-bottom:var(--s6)">
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">What changed</span></div>
+            <div class="panel-b stack-s">
+              <div class="spread"><span>Navigation elements on screen</span><span class="num"><s class="dim">3</s> &nbsp;1</span></div>
+              <div class="spread"><span>Working navigation links</span><span class="num"><s class="dim">0</s> &nbsp;all</span></div>
+              <div class="spread"><span>Audiences with a nav model</span><span class="num"><s class="dim">2</s> &nbsp;5</span></div>
+              <div class="spread"><span>Largest display type</span><span class="num"><s class="dim">64px</s> &nbsp;34px</span></div>
+              <div class="spread"><span>Screens covered</span><span class="num"><s class="dim">9</s> &nbsp;36</span></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">Decisions taken</span></div>
+            <div class="panel-b stack-s small">
+              <div><b>Shell</b> &#8212; one persistent rail, scoped by role. Never a second nav element. <span class="cite">fixes D-2</span></div>
+              <div><b>Breakouts</b> &#8212; same deal played solo, then compared side by side. No four-player engine. <span class="cite">resolves A-2</span></div>
+              <div><b>Scope</b> &#8212; all five audiences including admin and corpus authoring. <span class="cite">V2 &#167;10.1</span></div>
+              <div><b>Visual</b> &#8212; disciplined modernist. No felt-table imagery on parent-facing surfaces. <span class="cite">V1 &#167;2.4</span></div>
+            </div>
+          </div>
+        </div>
+
+        <h2 style="font-size:var(--fs-h2); margin-bottom:var(--s3)">Why a left rail rather than a top bar</h2>
+        <div class="grid g-3" style="margin-bottom:var(--s6)">
+          <div class="panel"><div class="panel-b">
+            <span class="lab">Reason 01</span>
+            <h3 style="font-size:var(--fs-h3); margin:var(--s2) 0">It cannot overflow</h3>
+            <p class="small muted">A top bar has a width budget. The instructor has five destinations and admin has six; both would have pushed into an overflow menu &#8212; which is how the original ended up with three bars. A vertical rail has no such ceiling.</p>
+          </div></div>
+          <div class="panel"><div class="panel-b">
+            <span class="lab">Reason 02</span>
+            <h3 style="font-size:var(--fs-h3); margin:var(--s2) 0">Role composition becomes visible</h3>
+            <p class="small muted">V1 &#167;4.3 requires one identity holding several roles &#8212; a coach who is also a learner. The rail's foot makes that a permanent, honest control rather than a "Learning &#9662; / Teaching &#9662;" mode toggle with no state behind it.</p>
+          </div></div>
+          <div class="panel"><div class="panel-b">
+            <span class="lab">Reason 03</span>
+            <h3 style="font-size:var(--fs-h3); margin:var(--s2) 0">Density can differ by role</h3>
+            <p class="small muted">The child's rail carries three items because V1 &#167;6.5 says the child's screen is for learning. The instructor's carries five. Same component, different density &#8212; a top bar would have forced one answer on both.</p>
+          </div></div>
+        </div>
+
+        <div class="note" style="margin-bottom:var(--s6)">
+          <h4>Four blockers still need your ruling</h4>
+          <p class="small" style="margin-top:var(--s2)">The screens below are drawn against my recommended answer to each. Overrule any of them and I will redraw &#8212; none is baked into the shell.</p>
+          <div class="tablewrap" style="margin-top:var(--s3); background:transparent">
+            <table>
+              <tr><td style="width:56px"><span class="cite">A-1</span></td><td>Diagnostic runs before signup but writes <span class="mono">DiagnosticBaseline(learner_id)</span>. <b>Assumed:</b> anonymous session + claim token at the result screen, guardian completes the account.</td></tr>
+              <tr><td><span class="cite">A-2</span></td><td>Breakout play. <b>Ruled:</b> solo play, then compare.</td></tr>
+              <tr><td><span class="cite">A-3</span></td><td>&#8377;9,000 vs &#8377;9,500 instalment premium. <b>Assumed:</b> platform keeps the &#8377;500; instructor's 80% is of &#8377;9,000 either way.</td></tr>
+              <tr><td><span class="cite">A-4</span></td><td>Child hits a checkout they cannot use. <b>Assumed:</b> separate child-blocked state; <span class="mono">session_blocked_payment</span> routes to guardian only.</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <h2 style="font-size:var(--fs-h2); margin-bottom:var(--s3)">Rules the design system enforces</h2>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Rule</th><th>Because</th><th>Source</th></tr></thead>
+            <tbody>
+              <tr><td>No component may render a learner's surname, email, phone or address in any instructor surface</td><td>Removes off-platform contact risk mechanically; doubles as anti-disintermediation that never needs enforcing</td><td class="n">V2 &#167;8.3</td></tr>
+              <tr><td>No star rating component exists in the library</td><td>A star system pushes coaches toward likeability rather than teaching well</td><td class="n">V1 &#167;6.10, &#167;8.8</td></tr>
+              <tr><td>No streak, point, badge or activity-count component exists</td><td>Recognition reflects demonstrated ability only</td><td class="n">V1 &#167;1.8, &#167;11.5</td></tr>
+              <tr><td>No messaging component exists</td><td>A DM feature cannot leak what does not exist</td><td class="n">V2 &#167;8.4</td></tr>
+              <tr><td>Every generated claim carries visible provenance and its author's name</td><td>Attribution is permanent and visible to learners, not just to coaches</td><td class="n">V1 &#167;6.4, &#167;11.4</td></tr>
+              <tr><td>Every recommendation renders its reason inline</td><td>A learner should understand a recommendation rather than merely receive it</td><td class="n">V1 &#167;3.2, &#167;5.5</td></tr>
+              <tr><td>Feedback is worded against what was knowable, never against the result</td><td>Rewarding lucky outcomes teaches superstition</td><td class="n">V1 &#167;5.6, I-8</td></tr>
+              <tr><td>"Raise a concern" is present on every cohort surface</td><td>A stated route for a parent to raise a concern, published before the first paying cohort</td><td class="n">V1 &#167;10.9, V2 &#167;8.4</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ IA ============ -->
+      <section class="screen" data-screen="d.ia">
+        <div class="phead">
+          <span class="lab">Design brief &#183; information architecture</span>
+          <h1>The complete surface inventory</h1>
+          <p class="sub">Every screen the MVP specification requires, by audience, with the clause that mandates it. Three are built at full fidelity in this stage; the rest open a screen brief stating the job, the states it must handle, and any audit finding it resolves. Every item is clickable.</p>
+        </div>
+
+        <div class="row" style="margin-bottom:var(--s5)">
+          <div class="metric"><span class="v">36</span><span class="k lab">screens</span></div>
+          <div class="metric"><span class="v">5</span><span class="k lab">audiences</span></div>
+          <div class="metric"><span class="v">3</span><span class="k lab">built &#183; stage 1</span></div>
+          <div class="metric"><span class="v">4</span><span class="k lab">resolve a blocker</span></div>
+        </div>
+
+        <div class="grid g-2" id="iaMap"></div>
+      </section>
+
+      <!-- ============ SYSTEM ============ -->
+      <section class="screen" data-screen="d.system">
+        <div class="phead">
+          <span class="lab">Design brief &#183; design system</span>
+          <h1>A ruled ledger, not a card deck</h1>
+          <p class="sub">Surfaces are separated by hairlines and tinted grounds rather than rounded cards and shadows &#8212; the visual language of a convention card and a score pad. Monospace carries every label, metric and figure, because Bridge is a game of notation and the auction is already a monospaced grid.</p>
+        </div>
+
+        <div class="grid g-2" style="margin-bottom:var(--s6)">
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">Palette</span><span class="cite">one accent, reserved for action</span></div>
+            <div class="panel-b">
+              <div class="sw"><b style="background:#C42127"></b><div><div>Card red <span class="mono small dim">#C42127</span></div><div class="small dim">Primary action, active state, suit pips. Nothing else.</div></div></div>
+              <div class="sw"><b style="background:#17120E"></b><div><div>Ink <span class="mono small dim">#17120E</span></div><div class="small dim">Warm near-black. Also carries critical state, so red never means two things.</div></div></div>
+              <div class="sw"><b style="background:#F5F3F0"></b><div><div>Paper <span class="mono small dim">#F5F3F0</span></div><div class="small dim">Neutral biased a half-step toward the accent.</div></div></div>
+              <div class="sw"><b style="background:#DFD9D2"></b><div><div>Rule <span class="mono small dim">#DFD9D2</span></div><div class="small dim">Every boundary in the product is this hairline.</div></div></div>
+              <div class="sw"><b style="background:#2E6B4E"></b><div><div>Good <span class="mono small dim">#2E6B4E</span></div><div class="small dim">Semantic only &#8212; settled, verified, paid.</div></div></div>
+              <div class="sw"><b style="background:#9A6B12"></b><div><div>Warn <span class="mono small dim">#9A6B12</span></div><div class="small dim">Semantic only &#8212; forming, overdue, awaiting review.</div></div></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">Type scale</span><span class="cite">capped at 34px</span></div>
+            <div class="panel-b">
+              <div class="type-spec"><span style="font-size:34px; font-weight:800; letter-spacing:-.03em">Hold-up play</span><span class="meta lab">34 / 800</span></div>
+              <div class="type-spec"><span style="font-size:23px; font-weight:700; letter-spacing:-.022em">Week 7 session draft</span><span class="meta lab">23 / 700</span></div>
+              <div class="type-spec"><span style="font-size:17px; font-weight:700; letter-spacing:-.022em">Tuesday Beginners</span><span class="meta lab">17 / 700</span></div>
+              <div class="type-spec"><span style="font-size:14.5px">Body copy runs at 14.5 on 1.55, held near 65 characters.</span><span class="meta lab">14.5 / 400</span></div>
+              <div class="type-spec"><span class="lab" style="font-size:11.5px">Label &#183; uppercase &#183; tracked</span><span class="meta lab">11.5 mono</span></div>
+              <div class="type-spec"><span class="num" style="font-size:21px; font-weight:600">&#8377;43,200</span><span class="meta lab">tabular</span></div>
+            </div>
+          </div>
+        </div>
+
+        <h2 style="font-size:var(--fs-h2); margin-bottom:var(--s3)">Components</h2>
+        <div class="grid g-2" style="margin-bottom:var(--s6)">
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">State</span></div>
+            <div class="panel-b stack">
+              <div class="row">
+                <span class="badge badge-g"><i class="dot"></i>Confirmed</span>
+                <span class="badge badge-w"><i class="dot"></i>Forming 3 / 4</span>
+                <span class="badge badge-a"><i class="dot"></i>Draft ready</span>
+                <span class="badge badge-k">Blocked</span>
+                <span class="badge">New instructor</span>
+              </div>
+              <p class="small muted">State is carried by form as well as colour &#8212; a filled dot, a rule weight, a solid ink ground &#8212; so nothing depends on hue alone. "New instructor" is the deliberate empty state from V1 &#167;8.8: below five completed cohorts a profile shows experience, never a score computed from noise.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">Action</span></div>
+            <div class="panel-b stack">
+              <div class="btn-row">
+                <button class="btn btn-p">Teach as-is</button>
+                <button class="btn">Adapt</button>
+                <button class="btn btn-q">Rebuild</button>
+              </div>
+              <p class="small muted">Exactly one primary action per screen. The three-way draft control is load-bearing: it is how <span class="mono">acceptance &#8712; {taught_as_is, light_edit, heavy_edit, rewrote}</span> gets captured, and draft acceptance is the primary supply-side metric and a kill criterion below 50%. <span class="cite">V2 &#167;3.6 &#183; V1 &#167;6.11</span></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g-2">
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">Auction grid</span><span class="cite">bridge primitive</span></div>
+            <div class="panel-b">
+              <table class="auction">
+                <thead><tr><th>West</th><th>North</th><th>East</th><th>South</th></tr></thead>
+                <tbody>
+                  <tr><td class="dim">Pass</td><td><b>1<i class="suit-r">&#9829;</i></b></td><td class="dim">Pass</td><td><b>1&#9824;</b></td></tr>
+                  <tr><td class="dim">Pass</td><td><b>2&#9824;</b></td><td class="dim">Pass</td><td style="color:var(--accent)"><b>?</b></td></tr>
+                </tbody>
+              </table>
+              <p class="small muted" style="margin-top:var(--s3)">Four fixed columns, tabular figures, red reserved for hearts and diamonds. The one place the accent appears without being an action &#8212; because on a card it never was one.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">Skill state</span><span class="cite">V1 &#167;5.4</span></div>
+            <div class="panel-b stack-s">
+              <div class="spread"><span class="small">Bidding basics</span><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
+              <div class="spread"><span class="small">Card play</span><span class="dots"><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+              <div class="spread"><span class="small">Defence <span class="dim">&#8212; not yet taught</span></span><span class="dots"><i></i><i></i><i></i><i></i></span></div>
+              <p class="small muted" style="margin-top:var(--s2)">Twelve stored dimensions roll up into four displayed groups. The empty row reads <i>not yet taught</i>, never 0% &#8212; the distinction V1 &#167;5.4 makes and, per audit B-2, the only one of the three the schema can currently support.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ INSTRUCTOR &#183; SESSION DRAFT ============ -->
+      <section class="screen" data-screen="i.draft">
+        <div class="phead">
+          <span class="lab">Instructor &#183; session drafts <span class="cite">built</span></span>
+          <h1>Week 7 draft &#8212; Tuesday Beginners</h1>
+          <p class="sub">The surface V2 &#167;10.1 says the entire build is judged on: five verified coaches adapting real drafts by week 8. Three columns &#8212; what I teach, what it says, where it came from &#8212; and one decision that captures the primary supply-side metric in a single tap.</p>
+        </div>
+
+        <div class="grid g-work">
+          <div class="stack">
+            <div class="panel">
+              <div class="panel-h"><span class="lab lab-ink">My cohorts</span></div>
+              <div style="padding:var(--s3) var(--s4); border-bottom:1px solid var(--rule); background:var(--accent-wash); border-left:2px solid var(--accent)">
+                <div style="font-weight:700; font-size:var(--fs-small)">Tuesday Beginners</div>
+                <div class="lab" style="margin-top:2px">Week 7 of 12 &#183; 6 learners</div>
+                <span class="badge badge-a" style="margin-top:var(--s2)"><i class="dot"></i>Draft ready</span>
+              </div>
+              <div style="padding:var(--s3) var(--s4); border-bottom:1px solid var(--rule)">
+                <div style="font-weight:600; font-size:var(--fs-small)">Saturday Improvers</div>
+                <div class="lab" style="margin-top:2px">Week 3 of 12 &#183; 8 learners</div>
+              </div>
+              <div style="padding:var(--s3) var(--s4)">
+                <div style="font-weight:600; font-size:var(--fs-small); color:var(--ink-2)">Sept Beginners</div>
+                <div class="lab" style="margin-top:2px">Forming &#183; starts 9 Sep</div>
+                <span class="badge badge-w" style="margin-top:var(--s2)"><i class="dot"></i>3 of 4 to confirm</span>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-b">
+                <span class="lab">This month</span>
+                <div class="metric" style="margin-top:var(--s2)"><span class="v">&#8377;43,200</span><span class="k lab">tranche 3 &#183; Friday</span></div>
+              </div>
+            </div>
+            <button class="btn btn-q btn-sm" data-go="i.cohorts" style="width:100%">Open next term &#8594;</button>
+          </div>
+
+          <div class="stack">
+            <div class="panel">
+              <div class="panel-h">
+                <span class="lab lab-ink">Canonical draft</span>
+                <span class="badge"><span class="mono">v3</span></span>
+                <span class="cite" style="margin-left:auto">55 min &#183; 3 deals + review</span>
+              </div>
+              <div class="panel-b">
+                <h2 style="font-size:26px; letter-spacing:-.03em; margin-bottom:var(--s3)">Hold-up play</h2>
+                <p style="margin-bottom:var(--s4); max-width:60ch"><b>Objective:</b> recognise when <i>not</i> to win the first trick &#8212; and be able to say why at the table, not just play it.</p>
+
+                <span class="lab">Do you teach this?</span>
+                <div class="btn-row" style="margin-top:var(--s2); margin-bottom:var(--s2)">
+                  <button class="btn btn-p" data-accept="taught_as_is">Teach as-is</button>
+                  <button class="btn" data-accept="light_edit">Adapt</button>
+                  <button class="btn btn-q" data-accept="rewrote">Rebuild</button>
+                </div>
+                <p class="small dim" id="acceptNote">One tap. This is how we know whether the drafts are good enough &#8212; not an admin field. <span class="cite">V2 &#167;3.6 &#183; &#167;7.3</span></p>
+              </div>
+              <div class="panel-b">
+                <span class="lab">Session shape</span>
+                <div class="tablewrap" style="margin-top:var(--s2); border:none">
+                  <table>
+                    <tbody>
+                      <tr><td class="n" style="width:62px; color:var(--ink-3)">0&#8211;10</td><td><b>Retrieval.</b> Two deals from week 2 replayed cold. No lecture.</td></tr>
+                      <tr><td class="n" style="color:var(--ink-3)">10&#8211;30</td><td><b>The idea.</b> Deal 41 &#8212; declarer holds up twice; the defence loses its link. Stops at trick 2.</td></tr>
+                      <tr><td class="n" style="color:var(--ink-3)">30&#8211;45</td><td><b>Two tables.</b> Same deal, played solo, then compared. <span class="cite">resolves A-2</span></td></tr>
+                      <tr><td class="n" style="color:var(--ink-3)">45&#8211;55</td><td><b>Where it breaks.</b> Deal 44 &#8212; holding up costs a trick. The exception, taught as an exception.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="panel">
+              <div class="panel-h"><span class="lab lab-ink">Drawn from</span></div>
+              <div class="panel-b">
+                <div style="font-weight:700; font-size:var(--fs-small)">Hold-up play &#8212; v3</div>
+                <div class="lab" style="margin-top:var(--s1)">Canonical &#183; published 12 Jun</div>
+                <p class="small muted" style="margin-top:var(--s2)">Authored by <b>A. Padhye</b>, reviewed by <b>R. Menon</b> and <b>S. Kulkarni</b>.</p>
+                <a href="#" class="small" data-go="i.corpus" style="display:inline-block; margin-top:var(--s2)">View concept &amp; evidence &#8594;</a>
+              </div>
+              <div class="panel-b">
+                <span class="lab">Also pinned</span>
+                <div class="stack-s small" style="margin-top:var(--s2)">
+                  <div>Entries and communication &#8212; v2 <span class="cite">prerequisite</span></div>
+                  <div>Counting the defence's suit &#8212; v1 <span class="cite">prerequisite</span></div>
+                  <div>When hold-up loses &#8212; v1 <span class="cite">exception</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="note">
+              <h4 style="font-size:var(--fs-h3)">Why this, why now</h4>
+              <p class="small" style="margin-top:var(--s2)">Three of your six learners have won trick one too early in each of the last two weeks. This session isolates it.</p>
+              <p class="small dim" style="margin-top:var(--s2)">Learning Twin &#183; <span class="mono">trump-management</span>, <span class="mono">entries-and-communication</span> <span class="cite">V1 &#167;5.5</span></p>
+            </div>
+
+            <div class="panel">
+              <div class="panel-h"><span class="lab lab-ink">Cohort pulse</span></div>
+              <div class="panel-b stack-s">
+                <div class="spread small"><span>Ananya</span><span class="dots"><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+                <div class="spread small"><span>Dev</span><span class="dots"><i class="f"></i><i></i><i></i><i></i></span></div>
+                <div class="spread small"><span>Sana</span><span class="dots"><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+                <div class="spread small"><span>Kabir</span><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
+                <p class="small dim" style="margin-top:var(--s2)">First names only. No email, phone or address exists in any instructor surface. <span class="cite">V2 &#167;8.3</span></p>
+              </div>
+            </div>
+
+            <button class="btn btn-q btn-sm" style="width:100%">Raise a concern</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ GUARDIAN &#183; HOME ============ -->
+      <section class="screen" data-screen="g.home">
+        <div class="phead">
+          <span class="lab">Guardian &#183; home <span class="cite">built &#183; resolves B-3</span></span>
+          <h1>Ananya's term</h1>
+          <p class="sub">V1 &#167;6.5 forbids activity dashboards, comparison against other children, and alerts engineered to prompt intervention &#8212; correctly. But it leaves a parent who paid &#8377;9,000 with nothing to land on in week one. This is the answer: what was promised, where she has got to, what happens next, and nothing that invites policing.</p>
+        </div>
+
+        <div class="grid g-side">
+          <div class="stack">
+            <div class="panel">
+              <div class="panel-h">
+                <span class="lab lab-ink">Latest account</span>
+                <span class="badge badge-g" style="margin-left:auto"><i class="dot"></i>Approved by Meera S.</span>
+              </div>
+              <div class="panel-b">
+                <p style="font-size:16px; line-height:1.62; max-width:62ch">In week five Ananya was guessing when to draw trumps. She now works it out from the auction and gets it right about four times in five. She still finds defensive signalling difficult &#8212; that is normal at this stage and it is what her instructor is working on next.</p>
+                <div class="row" style="margin-top:var(--s4)">
+                  <button class="btn btn-p btn-sm" data-go="g.report">Replay the deal &#8594;</button>
+                  <span class="small dim">One hand, thirteen tricks, annotated.</span>
+                </div>
+              </div>
+              <div class="panel-b">
+                <p class="small dim">Written by the platform from Ananya's own record, then read and signed off by her instructor before it reached you. A claim about your child is a claim a person signs. <span class="cite">V2 &#167;3.11</span></p>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-h"><span class="lab lab-ink">What she'll be able to do by week 12</span><span class="cite">agreed at enrolment</span></div>
+              <div class="panel-b">
+                <div class="tablewrap" style="border:none">
+                  <table>
+                    <tbody>
+                      <tr><td style="width:110px"><span class="badge badge-g"><i class="dot"></i>Doing it</span></td><td>Bid and play a full hand</td></tr>
+                      <tr><td><span class="badge badge-g"><i class="dot"></i>Doing it</span></td><td>Understand an opening bid and its responses</td></tr>
+                      <tr><td><span class="badge badge-w"><i class="dot"></i>In progress</span></td><td>Defend a contract with a partner</td></tr>
+                      <tr><td><span class="badge">Week 12</span></td><td>Sit at a real table &#8212; a full supervised session with her cohort</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="small dim" style="margin-top:var(--s3)">No hours logged, no sessions completed, no percentage. These measure compliance, not learning &#8212; and showing them invites you to enforce compliance. <span class="cite">V1 &#167;6.5</span></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="panel">
+              <div class="panel-h"><span class="lab lab-ink">Next session</span></div>
+              <div class="panel-b">
+                <div class="metric"><span class="v">Tue 6:00 pm</span><span class="k lab">week 8 of 12 &#183; IST</span></div>
+                <p class="small muted" style="margin-top:var(--s3)">Meera S. &#183; 6 learners &#183; online</p>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-h"><span class="lab lab-ink">Payment</span></div>
+              <div class="panel-b stack-s">
+                <div class="spread small"><span>Instalment 1</span><span class="num">&#8377;4,750 <span class="badge badge-g" style="margin-left:6px">Paid</span></span></div>
+                <div class="spread small"><span>Instalment 2</span><span class="num">&#8377;4,750</span></div>
+                <p class="small muted">Due before session 6 &#8212; that was three weeks ago and it cleared. Nothing outstanding.</p>
+                <button class="btn btn-q btn-sm" data-go="g.payments" style="margin-top:var(--s2)">Payments &amp; receipts</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-h"><span class="lab lab-ink">Your controls</span></div>
+              <div class="panel-b stack-s small">
+                <div>Ananya holds her own login. You can see everything she does and end her sessions instantly. <span class="cite">V2 &#167;8.2</span></div>
+                <div><b>We do not record your child's voice or image.</b> No recording exists anywhere in the product. <span class="cite">V2 &#167;3.9</span></div>
+                <div>She cannot make a payment. Money is your route only.</div>
+                <div class="btn-row" style="margin-top:var(--s2)">
+                  <button class="btn btn-q btn-sm" data-go="g.consent">Consent &amp; privacy</button>
+                  <button class="btn btn-q btn-sm" data-go="g.concern">Raise a concern</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="note note-k">
+              <h4 style="font-size:var(--fs-h3)">Not on this screen, deliberately</h4>
+              <p class="small" style="margin-top:var(--s2)">No practice streak. No time-spent chart. No comparison with the other five learners. No "Ananya hasn't practised this week" &#8212; that notification does not exist in the product. <span class="cite">V1 &#167;6.5 &#183; V2 &#167;7.6</span></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LEARNER &#183; PRACTICE ============ -->
+      <section class="screen" data-screen="l.practice">
+        <div class="phead">
+          <span class="lab">Learner &#183; practice <span class="cite">built</span></span>
+          <h1>Deal 3 of 4</h1>
+          <p class="sub">Fifteen minutes, not an hour &#8212; deals selected for what <i>this</i> learner got wrong, not for what the cohort covered. Everything a beginner does not need at this moment is absent: no score, no timer, no progress bar, no next-lesson teaser.</p>
+        </div>
+
+        <div class="grid g-side">
+          <div class="panel">
+            <div class="panel-h">
+              <span class="lab lab-ink">South &#8212; you</span>
+              <span class="cite" style="margin-left:auto">Board 41 &#183; none vulnerable</span>
+            </div>
+            <div class="panel-b">
+              <div class="hand" style="margin-bottom:var(--s5)">
+                <span class="pc"><span class="r">A</span><span class="s">&#9824;</span></span>
+                <span class="pc"><span class="r">K</span><span class="s">&#9824;</span></span>
+                <span class="pc"><span class="r">9</span><span class="s">&#9824;</span></span>
+                <span class="pc"><span class="r">6</span><span class="s">&#9824;</span></span>
+                <span class="pc"><span class="r">2</span><span class="s">&#9824;</span></span>
+                <span class="pc red"><span class="r">9</span><span class="s">&#9829;</span></span>
+                <span class="pc red"><span class="r">4</span><span class="s">&#9829;</span></span>
+                <span class="pc red"><span class="r">Q</span><span class="s">&#9830;</span></span>
+                <span class="pc red"><span class="r">10</span><span class="s">&#9830;</span></span>
+                <span class="pc red"><span class="r">4</span><span class="s">&#9830;</span></span>
+                <span class="pc red"><span class="r">3</span><span class="s">&#9830;</span></span>
+                <span class="pc"><span class="r">J</span><span class="s">&#9827;</span></span>
+                <span class="pc"><span class="r">8</span><span class="s">&#9827;</span></span>
+              </div>
+
+              <span class="lab">The auction</span>
+              <table class="auction" style="margin:var(--s2) 0 var(--s5)">
+                <thead><tr><th>West</th><th>North</th><th>East</th><th>South</th></tr></thead>
+                <tbody>
+                  <tr><td class="dim">Pass</td><td><b>1<i class="suit-r">&#9830;</i></b></td><td class="dim">Pass</td><td><b>1&#9824;</b></td></tr>
+                  <tr><td class="dim">Pass</td><td><b>2&#9824;</b></td><td class="dim">Pass</td><td><b>4&#9824;</b></td></tr>
+                  <tr><td class="dim">Pass</td><td class="dim">Pass</td><td class="dim">Pass</td><td></td></tr>
+                </tbody>
+              </table>
+              <p class="small dim">Tap any bid to see what it promised.</p>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="panel" id="dpDecide">
+              <div class="panel-h"><span class="lab lab-ink" style="color:var(--accent)">Decision point</span></div>
+              <div class="panel-b">
+                <h2 style="font-size:var(--fs-h1); margin-bottom:var(--s3)">West leads the &#9829;K. Plan the hand.</h2>
+                <div class="note" style="margin-bottom:var(--s4)">
+                  <p class="small">Count your losers first. Then ask which suit the defence is trying to set up.</p>
+                </div>
+                <div class="stack-s">
+                  <button class="opt" data-pick="a">Win the ace, draw trumps<span class="arw">&#8594;</span></button>
+                  <button class="opt" data-pick="b">Duck &#8212; let them hold the trick<span class="arw">&#8594;</span></button>
+                  <button class="opt" data-pick="c">Win the ace, play diamonds<span class="arw">&#8594;</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel" id="dpFeedback" style="display:none">
+              <div class="panel-h"><span class="badge badge-k" id="verdict">Not quite</span><span class="cite" style="margin-left:auto">judged on what was knowable</span></div>
+              <div class="panel-b">
+                <h2 style="font-size:var(--fs-h2); margin-bottom:var(--s3)" id="fbTitle">You had to break the link first.</h2>
+                <p style="margin-bottom:var(--s4); max-width:60ch" id="fbBody">Ducking the first heart costs you nothing and costs East&#8211;West their entry. Win it, and when you later lose the lead, West cashes three hearts. The trick you gave away at trick one is the contract.</p>
+                <div class="note note-k" style="margin-bottom:var(--s4)">
+                  <span class="lab">What a stronger player would have read</span>
+                  <p class="small" style="margin-top:var(--s2)">North's 1&#9830; and the &#9829;K lead together say West holds length in hearts and East does not. That was on the table before you played a card.</p>
+                </div>
+                <p class="small dim" style="margin-bottom:var(--s4)">From <b>Hold-up play &#8212; v3</b> by A. Padhye. <a href="#" data-go="l.practice">Where this comes from &#8594;</a></p>
+                <div class="btn-row">
+                  <button class="btn btn-p" id="nextDeal">Next deal &#8594;</button>
+                  <button class="btn btn-q" id="replayDeal">Play it again</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-h"><span class="lab lab-ink">Why you're seeing this deal</span></div>
+              <div class="panel-b">
+                <p class="small muted">You've won trick one too early in three of your last five hands. This deal punishes that and nothing else.</p>
+                <p class="small dim" style="margin-top:var(--s2)">Every recommendation carries its reason. <span class="cite">V1 &#167;3.2 &#183; &#167;5.5</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- generated screen briefs land here -->
+      <div id="briefHost"></div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- role \u2192 rail contents ---------- */
+  var ROLES = {
+    public:{label:"Visitor \u00b7 pre-auth", items:[
+      ["p.landing","Landing"],["p.diagnostic","Diagnostic"],["p.result","Diagnostic result"],
+      ["p.browse","Find a cohort"],["p.cohort","Cohort detail"],["p.signup","Create account"],
+      ["p.checkout","Checkout"],["p.confirmed","Enrolled"],["p.refusal","Refusal"],["p.safeguarding","Safeguarding"]
+    ]},
+    learner:{label:"Ananya \u00b7 learner", items:[
+      ["l.today","Today"],["l.practice","Practice"],["l.cohort","My cohort"]
+    ], extra:[
+      ["l.session","Live session"],["l.exhausted","Practice pool empty"],["l.blocked","Payment blocked"]
+    ]},
+    guardian:{label:"R. Iyer \u00b7 guardian", items:[
+      ["g.home","Home"],["g.report","Monthly report"],["g.progress","Ananya's progress"],
+      ["g.payments","Payments"],["g.consent","Consent & privacy"],["g.concern","Raise a concern"]
+    ]},
+    instructor:{label:"Meera S. \u00b7 instructor", items:[
+      ["i.cohorts","Cohorts"],["i.draft","Session drafts"],["i.corpus","Corpus"],
+      ["i.earnings","Earnings"],["i.profile","Public profile"]
+    ], extra:[
+      ["i.review","Corpus review"],["i.session","Run a session"],["i.close","Session close"]
+    ]},
+    admin:{label:"Ops \u00b7 admin", items:[
+      ["a.verify","Verification queue"],["a.corpus","Corpus review queue"],["a.board","Cohort board"],
+      ["a.reports","Report approvals"],["a.ops","Ops views"],["a.incidents","Incidents"]
+    ]}
+  };
+
+  /* ---------- every screen: title, job, states, spec ---------- */
+  var S = {
+    "p.landing":["Landing","Public","Convert a parent's curiosity into a started diagnostic in one action. Answers the gambling objection above the fold, because it arrives in the first conversation and often from a grandparent.",["Default","Returning visitor with a saved result"],"V1 \u00a76.5, \u00a72.4"],
+    "p.diagnostic":["Diagnostic \u2014 deal player","Public","Seven real deals, no lecture, no signup. Establishes what someone actually understands and seeds the Learning Twin.",["Deal 1\u20137","Feedback after each","Abandon and resume"],"V1 \u00a76.6 \u00b7 audit C-5"],
+    "p.result":["Diagnostic result","Public","Name what they already understand, what to start with, and the cohorts that fit. This is where identity is first requested \u2014 and where a child hands off to a guardian.",["Anonymous result","Claim by email","Guardian handoff"],"audit A-1 \u2014 blocker"],
+    "p.browse":["Find a cohort","Public","List forming cohorts by level, start date and time. Ordering is neutral: forming cohorts by start date, instructors alphabetically. There is no ranking algorithm to game because there is no ranking algorithm.",["Results","No cohort at this level","Filtered"],"V2 \u00a77.5 \u00b7 V1 \u00a78.8"],
+    "p.cohort":["Cohort detail","Public","Everything needed to commit \u20b99,000: the twelve-week shape, the instructor's record as facts not scores, seats remaining, and what happens if it does not fill.",["Forming","Confirmed","Nearly full","New instructor"],"V1 \u00a76.3, \u00a78.8"],
+    "p.signup":["Create account + guardian consent","Public","Two people, one flow. The child's account and the guardian's consent are created together; verifiable consent is established by the payment instrument itself.",["Adult learner","Guardian + minor","Consent declined"],"V2 \u00a73.3, \u00a78.5"],
+    "p.checkout":["Checkout","Public","Pay in full at \u20b99,000 or two instalments at \u20b99,500. The instalment's first payment is \u20b94,750 \u2014 58% above the \u20b93,000/month framing the parent was sold, so the comparison must be explicit rather than buried.",["Plan choice","Payment pending","Webhook delayed","Failed"],"audit A-3 \u2014 blocker"],
+    "p.confirmed":["Enrolled","Public","Confirm the seat and set the expectation for week one. Also the last screen before the product goes quiet for six days.",["Cohort confirmed","Still forming \u2014 3 of 4"],"V2 \u00a77.2"],
+    "p.refusal":["Refusal","Public","A refusal is a product screen, not an error: an honest one-liner, two or three nearest covered topics, and \u2014 for enrolled learners \u2014 bring it to your next session.",["Outside coverage","Retrieval empty","Validation failed"],"V2 \u00a75.6"],
+    "p.safeguarding":["Safeguarding policy","Public","Plain language, founder-signed, published before the first paying cohort. Linked from every cohort surface.",["Default"],"V1 \u00a710.9"],
+
+    "l.today":["Today","Learner","The only pull back into the product. No streaks, no points, no nudges exist \u2014 so this screen carries the entire return mechanism through what the instructor assigned and what is due.",["Practice waiting","Session today","Nothing due","Term complete"],"audit B-4"],
+    "l.practice":["Practice \u2014 deal player","Learner","Built in this stage.",["Decide","Feedback","Divergence reveal"],"V1 \u00a75.3"],
+    "l.cohort":["My cohort","Learner","Who is in the group, when it meets, and what happened last week. Cohorts supply partners by construction \u2014 this is where a learner learns their names.",["Running","Week 12 approaching"],"V1 \u00a76.3"],
+    "l.session":["Live session","Learner","Video and the deal player side by side \u2014 the teaching moment a screen-share destroys. Includes the breakout: the same deal played solo, then both tables' choices compared.",["Full cohort","In breakout","Comparing tables"],"resolves A-2"],
+    "l.exhausted":["Practice pool empty","Learner","At ~8 deals per dimension and difficulty band, a learner drilling one weakness exhausts the pool inside two weeks and the serving query returns nothing. Needs a designed answer, not a blank page.",["Try a harder band","Back to cohort"],"audit B-5"],
+    "l.blocked":["Payment blocked \u2014 child view","Learner","The child cannot pay, so must never be shown a checkout. This states that the class is waiting and that the guardian has been asked, and offers no action the child cannot take.",["Blocked at session 6"],"audit A-4 \u2014 blocker"],
+
+    "g.home":["Guardian home","Guardian","Built in this stage.",["Term running","Between reports"],"resolves B-3"],
+    "g.report":["Monthly report","Guardian","Three or four sentences in language a parent can repeat, plus one replayable annotated deal. This is the referral engine, not a feature.",["Latest","Archive","Awaiting approval"],"V1 \u00a76.5"],
+    "g.progress":["Ananya's progress","Guardian","Twelve stored dimensions rolled into four displayed groups, worded as capability rather than score. No comparison against the other five learners.",["In term","Term complete"],"audit B-2"],
+    "g.payments":["Payments","Guardian","Receipts, the instalment schedule, and what happens if instalment two is missed \u2014 stated before it is missed rather than after.",["Paid in full","Instalment due","Overdue"],"V2 \u00a73.10"],
+    "g.consent":["Consent & privacy","Guardian","Withdrawal as easy as grant. Revoke the child's sessions in under 60 seconds, see exactly what is held, and trigger erasure.",["Active","Withdrawn","Erasure requested"],"V2 \u00a78.5, \u00a78.6"],
+    "g.concern":["Raise a concern","Guardian","One form, admin-paged the same day, reachable from every cohort surface. Nothing about it is commercial.",["Form","Submitted"],"V2 \u00a78.4"],
+
+    "i.cohorts":["Cohorts","Instructor","Every cohort by state, with forming cohorts and days-to-start front and centre \u2014 a postponement is a refund and a lost learner at the moment enthusiasm peaked.",["Running","Forming","Postponed","Completed"],"V1 \u00a710.7"],
+    "i.draft":["Session draft & adapt","Instructor","Built in this stage.",["Fresh","Adapting","Stale after revision"],"V2 \u00a73.6"],
+    "i.corpus":["Corpus authoring","Instructor","The earliest surface in the whole build \u2014 week 3 \u2014 and the one V2 \u00a710.1 judges the project on by week 8. Concept body, examples, misconceptions, scope notes, citations, typed edges.",["Draft","In review","Published","Deprecated"],"audit B-1 \u00b7 V2 \u00a710.3"],
+    "i.review":["Corpus review","Instructor","Two distinct approving reviewers before anything publishes, with a diff against the prior version. For deals the instruction is specific: play it cold before reading the annotations.",["Awaiting","Approved","Bounced"],"V2 I-5, \u00a76.5"],
+    "i.session":["Run a session","Instructor","Join, teach, split the tables, answer one question. Provisioning, attendance and payout are derived from events the platform already observes.",["Pre-session","Live","Breakout open","Comparing"],"V2 \u00a77.3"],
+    "i.close":["Session close","Instructor","Two taps. Attendance is already computed; the only question asked is the draft-acceptance rating, framed as feedback on our material rather than as admin.",["Standard","Attendance override"],"V2 \u00a77.3 \u00b7 gate D-3"],
+    "i.earnings":["Earnings & payouts","Instructor","Four tranches against sessions delivered, never in advance. Cash is always collected before it is paid out, so no clawback scenario exists \u2014 and the screen should say so.",["Pending","Released","Failed"],"V2 \u00a73.10"],
+    "i.profile":["Public profile","Instructor","Built from what happened, not from what learners felt: cohorts taught, completion, repeat enrolment, learners still playing. Below five cohorts it reads New, never Unrated.",["Established","New instructor","In verification"],"V1 \u00a78.8"],
+
+    "a.verify":["Verification queue","Admin","Curated supply is a human gate, which makes it a screen: identity document, two community references, verify or reject with a note.",["Applied","In review","Verified","Rejected"],"V1 \u00a76.4 \u00b7 V2 \u00a77.7"],
+    "a.corpus":["Corpus review queue","Admin","Concept versions and deals in review, with two-approval tracking and a diff against the prior version.",["Queue","Diff","Blocked on second reviewer"],"V2 \u00a77.7"],
+    "a.board":["Cohort board","Admin","Every cohort by state, forming ones sorted by days-to-start and paid count. The postponement early-warning view.",["All","At risk","Postponed"],"V2 \u00a77.7"],
+    "a.reports":["Report approvals","Admin","Parent narratives awaiting instructor sign-off, with a nudge action. No report reaches a parent unsigned.",["Awaiting","Overdue","Released"],"V2 \u00a73.11"],
+    "a.ops":["Ops views","Admin","The six standing views: draft acceptance, cohort funnel, referral share, AI cost per learner, refusal topics, reconciliation. Read as a Monday review, not a real-time wall.",["Weekly","Alerting"],"V2 \u00a74.12, \u00a79.5"],
+    "a.incidents":["Incidents","Admin","Suspend a user, freeze a cohort, trigger erasure \u2014 every action writing an audit row with actor and reason. Severity one is a child-safety event and drops everything.",["SEV-1","SEV-2","SEV-3","Resolved"],"V2 \u00a78.8"]
+  };
+
+  var BUILT = {"i.draft":1,"g.home":1,"l.practice":1};
+  var GROUPS = [["public","Visitor \u00b7 pre-auth"],["learner","Learner \u00b7 the child"],["guardian","Guardian \u00b7 the customer"],["instructor","Instructor \u00b7 the supply side"],["admin","Admin \u00b7 operating it"]];
+
+  var stage=document.getElementById("stage"),
+      host=document.getElementById("briefHost"),
+      navItems=document.getElementById("roleNavItems"),
+      navLabel=document.getElementById("roleNavLabel");
+
+  /* build a brief screen for anything not hand-drawn */
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
+  Object.keys(S).forEach(function(id){
+    if(BUILT[id]) return;
+    var d=S[id], sec=document.createElement("section");
+    sec.className="screen"; sec.setAttribute("data-screen",id);
+    sec.innerHTML =
+      '<div class="phead"><span class="lab">'+esc(d[1])+' \u00b7 screen brief</span>'+
+      '<h1>'+esc(d[0])+'</h1><p class="sub">'+esc(d[2])+'</p></div>'+
+      '<div class="brief-meta">'+
+        '<div><span class="lab">Audience</span><div style="margin-top:4px">'+esc(d[1])+'</div></div>'+
+        '<div><span class="lab">Mandated by</span><div class="mono" style="margin-top:4px; font-size:13px">'+esc(d[4])+'</div></div>'+
+        '<div><span class="lab">Status</span><div style="margin-top:4px"><span class="badge badge-w"><i class="dot"></i>Brief only</span></div></div>'+
+      '</div>'+
+      '<div class="panel"><div class="panel-h"><span class="lab lab-ink">States this screen must handle</span></div>'+
+      '<div class="panel-b"><div class="stack-s">'+d[3].map(function(x,i){
+        return '<div class="row"><span class="mono dim" style="width:22px">'+String(i+1).padStart(2,"0")+'</span><span>'+esc(x)+'</span></div>';
+      }).join("")+'</div></div></div>'+
+      '<p class="small dim" style="margin-top:var(--s4)">Drawn in a later stage. The shell, the rail position and the components it will use are already fixed \u2014 only the composition is outstanding.</p>';
+    host.appendChild(sec);
+  });
+
+  /* IA map */
+  var iaMap=document.getElementById("iaMap"), n=0, html="";
+  GROUPS.forEach(function(g){
+    var role=g[0], items=(ROLES[role].items||[]).concat(ROLES[role].extra||[]);
+    html+='<div class="ia-col"><header><div style="font-weight:700">'+esc(g[1].split(" \u00b7 ")[0])+'</div>'+
+          '<div class="c">'+esc(g[1].split(" \u00b7 ")[1]||"")+' \u00b7 '+items.length+' screens</div></header>';
+    items.forEach(function(it){
+      n++;
+      var b=BUILT[it[0]];
+      html+='<button class="ia-item" data-go="'+it[0]+'"><span class="no">'+String(n).padStart(2,"0")+'</span>'+
+            '<span>'+esc(it[1])+'</span><span class="st '+(b?"st-built":"st-brief")+'">'+(b?"built":"brief")+'</span></button>';
+    });
+    html+='</div>';
+  });
+  iaMap.innerHTML=html;
+
+  /* routing */
+  var current=null;
+  function show(id){
+    var el=stage.querySelector('[data-screen="'+id+'"]');
+    if(!el) return;
+    var prev=stage.querySelector(".screen.on");
+    if(prev) prev.classList.remove("on");
+    el.classList.add("on");
+    current=id;
+    // sync rail
+    var role=roleOf(id);
+    if(role && role!==activeRole) setRole(role,false);
+    stage.querySelectorAll("[data-go]").forEach(function(){});
+    document.querySelectorAll(".rail-link").forEach(function(b){
+      b.setAttribute("aria-current", b.getAttribute("data-go")===id ? "true":"false");
+    });
+    window.scrollTo({top:0,behavior:"instant"});
+  }
+  function roleOf(id){
+    if(id.indexOf("d.")===0) return null;
+    var r=null;
+    Object.keys(ROLES).forEach(function(k){
+      var all=(ROLES[k].items||[]).concat(ROLES[k].extra||[]);
+      all.forEach(function(it){ if(it[0]===id) r=k; });
+    });
+    return r;
+  }
+
+  var activeRole=null;
+  function setRole(role, navigate){
+    activeRole=role;
+    var def=ROLES[role];
+    navLabel.textContent=def.label;
+    var h="";
+    (def.items||[]).forEach(function(it){
+      h+='<button class="rail-link" data-go="'+it[0]+'"><span class="tick"></span>'+esc(it[1])+'</button>';
+    });
+    if(def.extra&&def.extra.length){
+      h+='<span class="lab" style="padding:var(--s3) var(--s3) var(--s1); display:block">States &amp; flows</span>';
+      def.extra.forEach(function(it){
+        h+='<button class="rail-link" data-go="'+it[0]+'"><span class="tick"></span>'+esc(it[1])+'</button>';
+      });
+    }
+    navItems.innerHTML=h;
+    document.querySelectorAll(".role-btn[data-role]").forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-role")===role ? "true":"false");
+    });
+    if(navigate!==false) show(def.items[0][0]);
+    else document.querySelectorAll(".rail-link").forEach(function(b){
+      b.setAttribute("aria-current", b.getAttribute("data-go")===current ? "true":"false");
+    });
+  }
+
+  document.addEventListener("click", function(e){
+    var t=e.target.closest("[data-go]");
+    if(t){ e.preventDefault(); show(t.getAttribute("data-go")); return; }
+    var r=e.target.closest(".role-btn[data-role]");
+    if(r){ setRole(r.getAttribute("data-role"), true); return; }
+  });
+
+  /* theme */
+  var tOrder=["auto","light","dark"], ti=0;
+  document.getElementById("themeBtn").addEventListener("click", function(){
+    ti=(ti+1)%3; var m=tOrder[ti];
+    if(m==="auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme",m);
+    document.getElementById("themeLabel").textContent=m;
+  });
+
+  /* draft acceptance control */
+  var noteEl=document.getElementById("acceptNote");
+  var COPY={
+    taught_as_is:"Recorded as <b>taught as-is</b>. This is the number the strategy lives on \u2014 above 70% at exit, a kill criterion below 50%.",
+    light_edit:"Recorded as <b>light edit</b>. Your version stays private property, exportable, and is never repurposed without your permission.",
+    rewrote:"Recorded as <b>rewrote</b>. That is the most useful signal we get \u2014 the concept goes on the corpus weak-spot list this week."
+  };
+  document.querySelectorAll("[data-accept]").forEach(function(b){
+    b.addEventListener("click", function(){
+      document.querySelectorAll("[data-accept]").forEach(function(x){
+        x.className = x===b ? "btn btn-p" : (x.getAttribute("data-accept")==="rewrote" ? "btn btn-q" : "btn");
+      });
+      noteEl.innerHTML = COPY[b.getAttribute("data-accept")] + ' <span class="cite">V2 \u00a73.6 \u00b7 \u00a77.3</span>';
+    });
+  });
+
+  /* deal player */
+  var FB={
+    a:["Not quite","You had to break the link first.","Ducking the first heart costs you nothing and costs East\u2013West their entry. Win it, and when you later lose the lead, West cashes three hearts. The trick you gave away at trick one is the contract.",false],
+    b:["Right idea","You held up, and the defence lost its link.","West is now on lead with no way back to partner's hearts. When you concede the diamond, East wins and the suit is dead. Ten tricks \u2014 and the reason you made them happened at trick one.",true],
+    c:["Not quite","Right suit, wrong moment.","Diamonds is where your tricks are, but you won the heart on the way. West keeps the entry, and the third round of hearts beats you before diamonds can pay. The order matters more than the choice.",false]
+  };
+  var dec=document.getElementById("dpDecide"), fb=document.getElementById("dpFeedback");
+  document.querySelectorAll("[data-pick]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var d=FB[b.getAttribute("data-pick")];
+      var v=document.getElementById("verdict");
+      v.textContent=d[0];
+      v.className = d[3] ? "badge badge-g" : "badge badge-k";
+      document.getElementById("fbTitle").textContent=d[1];
+      document.getElementById("fbBody").textContent=d[2];
+      dec.style.display="none"; fb.style.display="block";
+      fb.scrollIntoView({block:"nearest",behavior:"smooth"});
+    });
+  });
+  function resetDeal(){
+    dec.style.display="block"; fb.style.display="none";
+    document.querySelectorAll("[data-pick]").forEach(function(x){x.classList.remove("sel");});
+  }
+  document.getElementById("replayDeal").addEventListener("click",resetDeal);
+  document.getElementById("nextDeal").addEventListener("click",resetDeal);
+
+  /* boot */
+  setRole("instructor", false);
+  show("d.overview");
+})();
+</script>

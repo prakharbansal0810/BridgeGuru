@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&display=swap">
+<style>
+body{margin:0;background:#f0eee9;font-family:'Architects Daughter',system-ui,sans-serif;color:#222}
+a{color:#2a78d6}a:hover{color:#1a5cae}
+.dv-turn{padding:40px 44px 32px;border-bottom:1px solid rgba(0,0,0,.08);scroll-margin-top:16px}
+.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}
+.dv-tid{font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px;text-decoration:none}
+.dv-tname{font:600 15px/1.2 'Architects Daughter',sans-serif;color:#1a1a1a}
+.dv-opts{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;margin-bottom:8px}
+.dv-opt{flex:none;display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px}
+.dv-oid{font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:rgba(0,0,0,.08);color:#1a1a1a;border-radius:5px;text-decoration:none}
+.dv-olabel{display:flex;align-items:baseline;gap:8px;font:400 13px/1.3 'Architects Daughter',sans-serif;color:rgba(0,0,0,.6)}
+.dv-card{max-width:100%;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden;padding:16px}
+.dv-opt:target .dv-oid{background:#ec3013;color:#fff}
+.dv-next{margin:22px 0 0;font:13px/1.5 'Architects Daughter',sans-serif;color:rgba(0,0,0,.55)}
+.dv-group{font:600 13px 'Architects Daughter',sans-serif;color:#ec3013;margin:26px 0 12px;letter-spacing:.4px}
+.strip{display:flex;gap:12px;align-items:flex-start}
+.fr{background:#fff;border:1.5px solid #2b2b2b;display:flex;flex-direction:column;flex:none}
+.frcap{font-size:11px;color:#777;text-align:center;margin-top:5px}
+.tbar{border-bottom:1.5px solid #2b2b2b;padding:4px 8px;font-size:10px;display:flex;justify-content:space-between;color:#444}
+.bx{border:1.2px solid #555;background:#f5f4f1;padding:4px 6px;font-size:10px;line-height:1.35}
+.dashbx{border:1.2px dashed #999;background:#fafaf8;padding:4px 6px;font-size:10px;color:#888;line-height:1.35}
+.btn{border:1.5px solid #2b2b2b;background:#fff;padding:3px 8px;font-size:10px;display:inline-block}
+.btnp{border:1.5px solid #ec3013;background:#ec3013;color:#fff;padding:3px 8px;font-size:10px;display:inline-block}
+.note{font-size:10.5px;color:#ec3013;line-height:1.35}
+.lbl{font-size:9.5px;color:#888;text-transform:uppercase;letter-spacing:.5px}
+.h1{font-size:13px;font-weight:700;line-height:1.25}
+.p{font-size:10px;line-height:1.4;color:#333}
+.mini{display:flex;gap:2px}
+.mc{width:11px;height:16px;border:1px solid #444;background:#fff;font-size:7px;text-align:center;line-height:16px}
+.mcr{color:#ec3013}
+.pill{border:1px solid #555;border-radius:8px;padding:1px 7px;font-size:9px}
+.dot{width:8px;height:8px;border:1.2px solid #444;border-radius:50%;display:inline-block}
+.dotf{width:8px;height:8px;background:#2b2b2b;border:1.2px solid #2b2b2b;border-radius:50%;display:inline-block}
+</style>
+</helmet>
+
+<section class="dv-turn" id="t1" data-screen-label="Turn 1 — Wireframes">
+<div class="dv-thd"><a class="dv-tid" href="#t1">1</a><span class="dv-tname">BridgeOS web app — first wireframe pass: diagnostic &amp; deal player (3), instructor workspace (3), nav models (2)</span></div>
+<p style="font-size:12.5px;color:#555;max-width:820px;margin:0">Copy is drafted from the vision docs. No streaks, points or stars anywhere — recognition reflects demonstrated ability only. Every storyboard reads left → right. Red notes = design rationale / animation moments.</p>
+
+<div class="dv-group">A · The free diagnostic + playable deal — full flow storyboards</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="1a">
+<div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>"Table arena" — the table is the hero, decisions dock below, coach rail right</div>
+<div class="dv-card">
+<div class="strip">
+<div>
+<div class="fr" style="width:215px;height:170px">
+<div class="tbar"><span>BridgeOS</span><span>free diagnostic</span></div>
+<div style="padding:14px 12px;display:flex;flex-direction:column;gap:8px">
+<div class="h1">How much Bridge do you already know?</div>
+<div class="p">15 minutes · 7 real deals · no signup needed. You decide, we explain.</div>
+<div><span class="btnp">Play the first deal →</span></div>
+<div class="note">↑ no form before the first deal — assessment IS the funnel</div>
+</div>
+</div>
+<div class="frcap">1 · Entry</div>
+</div>
+<div>
+<div class="fr" style="width:230px;height:170px">
+<div class="tbar"><span>Deal 2 of 7</span><span>◦◦●◦◦◦◦</span></div>
+<div style="display:flex;flex:1">
+<div style="flex:1;position:relative;border-right:1.2px dashed #bbb">
+<div class="bx" style="position:absolute;top:6px;left:50%;transform:translateX(-50%)">N</div>
+<div class="bx" style="position:absolute;top:50%;left:6px;transform:translateY(-50%)">W</div>
+<div class="bx" style="position:absolute;top:50%;right:6px;transform:translateY(-50%)">E</div>
+<div style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%)" class="mini"><span class="mc">♠A</span><span class="mc">♠K</span><span class="mc mcr">♥9</span><span class="mc mcr">♦4</span><span class="mc">♣J</span></div>
+<div class="dashbx" style="position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);font-size:8.5px">auction<br>1♠ – pass – ?</div>
+</div>
+<div style="width:64px;padding:4px;display:flex;flex-direction:column;gap:4px">
+<div class="lbl">coach</div>
+<div class="dashbx" style="font-size:8px">"Partner opened 1♠. What does that promise?"</div>
+</div>
+</div>
+<div style="border-top:1.5px solid #2b2b2b;padding:4px 6px;display:flex;gap:4px;align-items:center">
+<span class="lbl">your call</span><span class="btn">Pass</span><span class="btn">2♠</span><span class="btn">3♠</span><span class="btn">2♥</span>
+</div>
+</div>
+<div class="frcap">2 · Decision point — deal pauses</div>
+</div>
+<div>
+<div class="fr" style="width:215px;height:170px">
+<div class="tbar"><span>Deal 2 of 7</span><span>your call: 2♠</span></div>
+<div style="padding:10px;display:flex;flex-direction:column;gap:6px">
+<div class="h1" style="color:#ec3013">Right idea. ✓</div>
+<div class="p">With 3-card support and 6–9 points, raising to 2♠ tells partner exactly what you hold.</div>
+<div class="dashbx">What a stronger player would also infer from West's silence…</div>
+<div><span class="btn">Next deal →</span> <span class="btn">replay</span></div>
+</div>
+</div>
+<div class="frcap">3 · Explained feedback — vs. what was knowable</div>
+</div>
+<div>
+<div class="fr" style="width:230px;height:200px">
+<div class="tbar"><span>Your result</span><span>7 deals played</span></div>
+<div style="padding:10px;display:flex;flex-direction:column;gap:6px">
+<div class="p"><b>You already understand:</b> opening bids, simple responses.</div>
+<div class="p"><b>Start with:</b> responses &amp; rebids.</div>
+<div class="lbl">the 3 instructors best suited to what we found</div>
+<div style="display:flex;gap:4px">
+<div class="bx" style="flex:1">Meera S.<br><span style="color:#888">Tue 6pm</span></div>
+<div class="bx" style="flex:1">Arjun K.<br><span style="color:#888">Sat 10am</span></div>
+<div class="bx" style="flex:1">Ravi D.<br><span style="color:#888">Thu 7pm</span></div>
+</div>
+<div><span class="btnp">See cohorts that fit →</span></div>
+</div>
+</div>
+<div class="frcap">4 · Result seeds the Learning Twin</div>
+</div>
+</div>
+<div class="note" style="margin-top:10px;max-width:640px">Animation: cards dealt onto the table one arc at a time; the auction builds bid-by-bid; on decision, everything else dims and the dock slides up. Desktop-strong; the coach rail collapses to a bubble on mobile.</div>
+</div>
+</div>
+
+<div class="dv-opt" id="1b">
+<div class="dv-olabel"><a class="dv-oid" href="#1b">1b</a>"Split decide / explain" — deal canvas left, reasoning panel right, stepper on top</div>
+<div class="dv-card">
+<div class="strip">
+<div>
+<div class="fr" style="width:250px;height:195px">
+<div class="tbar"><span>BridgeOS diagnostic</span><span>① ② ③ ④ ⑤ ⑥ ⑦</span></div>
+<div style="display:flex;flex:1">
+<div style="flex:1.3;border-right:1.5px solid #2b2b2b;position:relative;padding:6px">
+<div class="lbl">deal canvas</div>
+<div class="dashbx" style="position:absolute;top:30px;left:8px;right:8px;bottom:26px;display:flex;align-items:center;justify-content:center">animated table<br>N · E · S · W</div>
+<div style="position:absolute;bottom:5px;left:8px" class="mini"><span class="mc">♠</span><span class="mc">♠</span><span class="mc mcr">♥</span><span class="mc mcr">♦</span></div>
+</div>
+<div style="flex:1;padding:6px;display:flex;flex-direction:column;gap:4px">
+<div class="lbl">think here</div>
+<div class="p">Partner opened 1♠. Your call?</div>
+<div class="btn">Pass</div><div class="btn">2♠</div><div class="btn">3♠</div>
+<div class="dashbx" style="font-size:8.5px">why? (optional) — tap a reason</div>
+</div>
+</div>
+</div>
+<div class="frcap">1 · Decide — panel asks, canvas shows</div>
+</div>
+<div>
+<div class="fr" style="width:250px;height:175px">
+<div class="tbar"><span>Deal 2 · feedback</span><span>①②●④⑤⑥⑦</span></div>
+<div style="display:flex;flex:1">
+<div style="flex:1.3;border-right:1.5px solid #2b2b2b;padding:6px;position:relative">
+<div class="dashbx" style="position:absolute;inset:24px 8px 8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:8.5px">replay of the auction<br>with your bid highlighted</div>
+<div class="lbl">what happened</div>
+</div>
+<div style="flex:1;padding:6px;display:flex;flex-direction:column;gap:4px">
+<div class="h1" style="font-size:11px;color:#ec3013">2♠ — right idea</div>
+<div class="p" style="font-size:9px">3-card support, 6–9 points: the raise says it all in one bid.</div>
+<div class="bx" style="font-size:8.5px">Judged on what you could know — not the double-dummy line.</div>
+<div><span class="btn">next →</span></div>
+</div>
+</div>
+</div>
+<div class="frcap">2 · Explain — side by side with the evidence</div>
+</div>
+<div>
+<div class="fr" style="width:250px;height:175px">
+<div class="tbar"><span>Your result</span><span>done in 14 min</span></div>
+<div style="display:flex;flex:1">
+<div style="flex:1;border-right:1.5px solid #2b2b2b;padding:6px;display:flex;flex-direction:column;gap:4px">
+<div class="lbl">what we saw</div>
+<div class="p" style="font-size:9px">Bidding basics <span class="dotf"></span><span class="dotf"></span><span class="dotf"></span><span class="dot"></span></div>
+<div class="p" style="font-size:9px">Card play <span class="dotf"></span><span class="dotf"></span><span class="dot"></span><span class="dot"></span></div>
+<div class="p" style="font-size:9px">Defence <span class="dotf"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+<div class="note" style="font-size:8.5px">skill dots, never scores or grades</div>
+</div>
+<div style="flex:1.2;padding:6px;display:flex;flex-direction:column;gap:4px">
+<div class="lbl">cohorts that fit</div>
+<div class="bx" style="font-size:8.5px">Tue 6pm · Meera S. · 5 of 8 seats</div>
+<div class="bx" style="font-size:8.5px">Sat 10am · Arjun K. · starts 12 Sep</div>
+<div><span class="btnp">Save my result — create account</span></div>
+</div>
+</div>
+</div>
+<div class="frcap">3 · Result → cohort, signup only at the end</div>
+</div>
+</div>
+<div class="note" style="margin-top:10px;max-width:640px">The same split persists into the paid product: canvas = play, panel = think. Panel stacks under canvas on mobile — cleanest responsive mapping of the three.</div>
+</div>
+</div>
+
+<div class="dv-opt" id="1c">
+<div class="dv-olabel"><a class="dv-oid" href="#1c">1c</a>"One decision per screen" — full-bleed card feed, mobile-native pacing</div>
+<div class="dv-card">
+<div class="strip">
+<div>
+<div class="fr" style="width:130px;height:200px">
+<div class="tbar" style="font-size:8px"><span>◀</span><span>1/7</span></div>
+<div style="padding:10px 8px;display:flex;flex-direction:column;gap:6px;flex:1;justify-content:center">
+<div class="h1" style="font-size:11px">Can you find the right bid?</div>
+<div class="p" style="font-size:8.5px">7 deals. Real decisions. 15 minutes.</div>
+<div><span class="btnp" style="font-size:9px">Deal me in →</span></div>
+</div>
+</div>
+<div class="frcap">1 · Entry</div>
+</div>
+<div>
+<div class="fr" style="width:130px;height:200px">
+<div class="tbar" style="font-size:8px"><span>deal 2</span><span>●●◦◦◦◦◦</span></div>
+<div style="padding:8px;display:flex;flex-direction:column;gap:5px;flex:1">
+<div class="dashbx" style="height:52px;display:flex;align-items:center;justify-content:center;font-size:8px;text-align:center">your hand fans<br>across full width</div>
+<div class="p" style="font-size:8.5px">Partner: 1♠. You?</div>
+<div class="btn" style="text-align:center">Pass</div>
+<div class="btn" style="text-align:center">2♠</div>
+<div class="btn" style="text-align:center">3♠</div>
+</div>
+</div>
+<div class="frcap">2 · Big targets, one question</div>
+</div>
+<div>
+<div class="fr" style="width:130px;height:200px">
+<div class="tbar" style="font-size:8px"><span>deal 2</span><span>✓</span></div>
+<div style="padding:8px;display:flex;flex-direction:column;gap:5px;flex:1;justify-content:center">
+<div class="h1" style="font-size:11px;color:#ec3013">Right idea.</div>
+<div class="p" style="font-size:8.5px">The raise to 2♠ promises support + 6–9 points.</div>
+<div class="dashbx" style="font-size:8px">tap to see what a stronger player infers ▾</div>
+<div><span class="btn" style="font-size:9px">next deal →</span></div>
+</div>
+</div>
+<div class="frcap">3 · Feedback fills the screen</div>
+</div>
+<div>
+<div class="fr" style="width:130px;height:200px">
+<div class="tbar" style="font-size:8px"><span>result</span><span></span></div>
+<div style="padding:8px;display:flex;flex-direction:column;gap:5px;flex:1">
+<div class="p" style="font-size:8.5px"><b>You know:</b> openings, simple responses</div>
+<div class="p" style="font-size:8.5px"><b>Start at:</b> responses &amp; rebids</div>
+<div class="lbl" style="font-size:7.5px">best-fit instructors</div>
+<div class="bx" style="font-size:8px">Meera S. · Tue 6pm</div>
+<div class="bx" style="font-size:8px">Arjun K. · Sat 10am</div>
+<div><span class="btnp" style="font-size:8.5px">See cohorts →</span></div>
+</div>
+</div>
+<div class="frcap">4 · Same ending, vertical</div>
+</div>
+</div>
+<div class="note" style="margin-top:10px;max-width:640px">Most shareable / teen-friendly pacing; on desktop the card sits centered at ~480px. Risk: hides the table context that makes Bridge feel like Bridge.</div>
+</div>
+</div>
+</div>
+
+<div class="dv-group">B · Instructor workspace — draft acceptance is the metric that decides the company</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="1d">
+<div class="dv-olabel"><a class="dv-oid" href="#1d">1d</a>"Draft-first" — the session draft is the home screen; sources &amp; provenance one glance away</div>
+<div class="dv-card">
+<div class="fr" style="width:560px;height:250px">
+<div class="tbar"><span>BridgeOS · Teaching</span><span>Meera S. · payouts · ⚙</span></div>
+<div style="display:flex;flex:1">
+<div style="width:110px;border-right:1.5px solid #2b2b2b;padding:6px;display:flex;flex-direction:column;gap:5px">
+<div class="lbl">my cohorts</div>
+<div class="bx" style="border-color:#ec3013">Tue Beginners<br><span style="color:#888">week 7 · 6 learners</span></div>
+<div class="bx">Sat Improvers<br><span style="color:#888">week 3 · 8 learners</span></div>
+<div class="dashbx">+ open next term</div>
+</div>
+<div style="flex:1;padding:8px;display:flex;flex-direction:column;gap:5px">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<div class="h1">Week 7 draft — Hold-up play</div>
+<div><span class="btnp">Teach as-is</span> <span class="btn">Adapt</span> <span class="btn">Rebuild</span></div>
+</div>
+<div class="bx">Objective: recognise when NOT to win the first trick · 55 min</div>
+<div style="display:flex;gap:5px">
+<div class="bx" style="flex:1">Deal 1 · warm-up<br><span style="color:#888">retests wk-2 responses</span></div>
+<div class="bx" style="flex:1">Deal 2 · hold-up intro<br><span style="color:#888">decision pt at trick 1</span></div>
+<div class="bx" style="flex:1">Deal 3 · the trap<br><span style="color:#888">winning early loses 2</span></div>
+<div class="dashbx" style="flex:1">+ add my own deal</div>
+</div>
+<div class="note">every block editable inline; edits feed back as evidence to the corpus</div>
+</div>
+<div style="width:118px;border-left:1.5px solid #2b2b2b;padding:6px;display:flex;flex-direction:column;gap:5px">
+<div class="lbl">drawn from</div>
+<div class="bx" style="font-size:8.5px">Hold-up play — v3<br><span style="color:#888">reviewed: R. Menon</span></div>
+<div class="bx" style="font-size:8.5px">3 of your 6 learners weak here (Twin)</div>
+<div class="dashbx" style="font-size:8.5px">disagree with the canon? flag it →</div>
+</div>
+</div>
+</div>
+<div class="note" style="margin-top:10px;max-width:640px">Opens straight into the next session's draft — zero clicks between "log in" and "review my prepared lesson". The whole retention thesis on one screen.</div>
+</div>
+</div>
+
+<div class="dv-opt" id="1e">
+<div class="dv-olabel"><a class="dv-oid" href="#1e">1e</a>"Cohort cockpit" — people first: who's stalling and on what, then drill into prep</div>
+<div class="dv-card">
+<div class="strip">
+<div>
+<div class="fr" style="width:300px;height:220px">
+<div class="tbar"><span>Teaching home</span><span>this week: 2 sessions</span></div>
+<div style="padding:8px;display:flex;flex-direction:column;gap:6px">
+<div class="bx"><b>Tue Beginners · week 7</b> — draft ready ●<br><span style="color:#888">6 learners · 3 stalling on hold-up play</span><br><span class="btn" style="margin-top:3px">review draft →</span></div>
+<div class="bx"><b>Sat Improvers · week 3</b> — draft ready ●<br><span style="color:#888">8 learners · partnerships forming</span></div>
+<div class="dashbx">earnings this month: ₹43,200 · next payout Fri</div>
+</div>
+</div>
+<div class="frcap">1 · Home = cohorts + signals</div>
+</div>
+<div>
+<div class="fr" style="width:300px;height:220px">
+<div class="tbar"><span>Tue Beginners</span><span>week 7 of 12</span></div>
+<div style="padding:8px;display:flex;flex-direction:column;gap:5px">
+<div class="lbl">learner × skill grid (Twin)</div>
+<div style="display:grid;grid-template-columns:52px repeat(4,1fr);gap:2px;font-size:8px">
+<div></div><div class="lbl" style="font-size:7px">bidding</div><div class="lbl" style="font-size:7px">play</div><div class="lbl" style="font-size:7px">defence</div><div class="lbl" style="font-size:7px">hold-up</div>
+<div class="p" style="font-size:8px">Ananya</div><div class="bx"></div><div class="bx"></div><div class="bx"></div><div class="bx" style="background:#ec3013"></div>
+<div class="p" style="font-size:8px">Dev</div><div class="bx"></div><div class="bx"></div><div class="bx"></div><div class="bx" style="background:#ec3013"></div>
+<div class="p" style="font-size:8px">Sana</div><div class="bx"></div><div class="bx"></div><div class="bx" style="background:#ec3013"></div><div class="bx" style="background:#ec3013"></div>
+</div>
+<div class="bx" style="font-size:8.5px">3 of 6 keep winning trick one too early.</div>
+<div><span class="btnp" style="font-size:9px">Send them a deal that punishes it →</span></div>
+</div>
+</div>
+<div class="frcap">2 · The instructor sees stalls before the learner says so</div>
+</div>
+</div>
+<div class="note" style="margin-top:10px;max-width:640px">Prep is one click deeper than 1d — but the "send the whole cohort a deal" move is front and centre. Best fit if coaches think in people, not lessons.</div>
+</div>
+</div>
+
+<div class="dv-opt" id="1f">
+<div class="dv-olabel"><a class="dv-oid" href="#1f">1f</a>"Term timeline" — the 12-week arc is the spine; each session card opens its draft</div>
+<div class="dv-card">
+<div class="fr" style="width:600px;height:210px">
+<div class="tbar"><span>Tue Beginners · term view</span><span>week 7 of 12</span></div>
+<div style="padding:8px;display:flex;flex-direction:column;gap:6px;flex:1">
+<div style="display:flex;gap:4px;overflow:hidden">
+<div class="bx" style="flex:none;width:70px;opacity:.5">wk 5 ✓<br><span style="font-size:7.5px;color:#888">trump mgmt</span></div>
+<div class="bx" style="flex:none;width:70px;opacity:.5">wk 6 ✓<br><span style="font-size:7.5px;color:#888">full play</span></div>
+<div class="bx" style="flex:none;width:86px;border-color:#ec3013;border-width:2px">wk 7 · next<br><span style="font-size:7.5px">hold-up play</span><br><span class="btn" style="font-size:7.5px;margin-top:2px">open draft</span></div>
+<div class="bx" style="flex:none;width:70px">wk 8<br><span style="font-size:7.5px;color:#888">finesses</span></div>
+<div class="dashbx" style="flex:none;width:70px">wk 9–11<br><span style="font-size:7.5px">rising difficulty</span></div>
+<div class="bx" style="flex:none;width:80px">wk 12 ★<br><span style="font-size:7.5px">first real duplicate game</span></div>
+</div>
+<div style="display:flex;gap:6px;flex:1">
+<div class="bx" style="flex:1.4;font-size:8.5px"><span class="lbl">wk 7 draft preview</span><br>3 deals · decision pts at trick 1 · retests wk-2 responses inside harder hands</div>
+<div class="bx" style="flex:1;font-size:8.5px"><span class="lbl">cohort pulse</span><br>3 of 6 stalling on hold-up · partnerships formed: 2</div>
+</div>
+<div class="note">drag a deal from the library onto any future week; week 12 is always visible — the term has a destination</div>
+</div>
+</div>
+<div class="note" style="margin-top:10px;max-width:640px">Sells the cohort-as-programme idea hardest; weakest for a coach juggling 3 cohorts (one term per screen).</div>
+</div>
+</div>
+</div>
+
+<div class="dv-group">C · Navigation model — one shell or separate portals</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="1g">
+<div class="dv-olabel"><a class="dv-oid" href="#1g">1g</a>Single shell, role-aware — one account, roles switch the nav</div>
+<div class="dv-card">
+<div class="fr" style="width:430px;height:150px">
+<div class="tbar" style="padding:6px 8px"><span><b>BridgeOS</b> &nbsp; Learn · Practice · My cohort · Find a coach</span><span class="pill">Learning ▾</span></div>
+<div style="padding:8px;display:flex;gap:8px;flex:1">
+<div class="dashbx" style="flex:2;display:flex;align-items:center;justify-content:center">role-appropriate home<br>(learner shown)</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:4px">
+<div class="lbl">role switcher opens:</div>
+<div class="bx">● Learning</div>
+<div class="bx">○ Teaching</div>
+<div class="bx" style="opacity:.5">○ Parent view</div>
+</div>
+</div>
+</div>
+<div class="note" style="margin-top:10px;max-width:520px">Matches the domain truth: one person is often player + instructor + parent. One identity record, roles accumulate (4.3). Risk: parent stumbling into learner UI.</div>
+</div>
+</div>
+
+<div class="dv-opt" id="1h">
+<div class="dv-olabel"><a class="dv-oid" href="#1h">1h</a>Separate portals — learn / teach split; parent arrives by monthly-report link, no login habit needed</div>
+<div class="dv-card">
+<div class="strip">
+<div>
+<div class="fr" style="width:170px;height:130px">
+<div class="tbar" style="font-size:8px"><span>bridgeos.in</span><span>learner</span></div>
+<div style="padding:6px" class="p"><b>Learn</b><br><span style="font-size:8.5px;color:#888">deals · cohort · practice — playful density, big cards</span></div>
+</div>
+<div class="frcap">Learner app</div>
+</div>
+<div>
+<div class="fr" style="width:170px;height:130px">
+<div class="tbar" style="font-size:8px"><span>teach.bridgeos.in</span><span>coach</span></div>
+<div style="padding:6px" class="p"><b>Teach</b><br><span style="font-size:8.5px;color:#888">drafts · cohorts · payouts — professional density</span></div>
+</div>
+<div class="frcap">Instructor app</div>
+</div>
+<div>
+<div class="fr" style="width:170px;height:130px">
+<div class="tbar" style="font-size:8px"><span>from email link</span><span>parent</span></div>
+<div style="padding:6px" class="p"><b>Ananya — month 2</b><br><span style="font-size:8.5px;color:#888">4 sentences + one replayable deal. No dashboard, no login wall.</span></div>
+</div>
+<div class="frcap">Parent = report page</div>
+</div>
+</div>
+<div class="note" style="margin-top:10px;max-width:560px">Each audience gets its own density and tone (11-year-old vs working coach). Parent surface is deliberately not an app — it's the referral engine as a shareable page.</div>
+</div>
+</div>
+</div>
+
+<p class="dv-next">Try next: "go deeper on <a class="dv-oid" href="#1b">1b</a> + <a class="dv-oid" href="#1d">1d</a> with <a class="dv-oid" href="#1g">1g</a> nav" · "storyboard the enrolment + payment flow" · "show <a class="dv-oid" href="#1a">1a</a>'s table on mobile"</p>
+</section>
+
+</x-dc>
+</body>
+</html>
