@@ -17,7 +17,7 @@
 
   function initShell(currentFile, roleOverride){
     var B=window.Bridge;
-    var role = roleOverride || (B.SESSION.registered ? (B.SESSION.role || "learner") : "visitor");
+    var role = roleOverride || (B.SESSION.childId ? "child" : B.SESSION.registered ? (B.SESSION.role || "learner") : "visitor");
     var def = B.NAV[role] || B.NAV.visitor;
 
     document.body.insertAdjacentHTML("afterbegin",

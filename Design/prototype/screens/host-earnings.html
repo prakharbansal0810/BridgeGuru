@@ -11,8 +11,15 @@
 <script src="shared/nav.js"></script>
 <script>
 var B = Bridge;
-if(!B.SESSION.hostId){
+var status = B.myApplicationStatus("host", B.SESSION.hostId);
+if(status==="none"){
   document.body.innerHTML = '<div style="padding:48px; font-family:sans-serif"><p>You need to register as a host first.</p><a href="register-host.html">Register &rarr;</a></div>';
+} else if(status==="pending"){
+  Bridge.initShell("host-earnings.html","host");
+  document.getElementById("stageInner").innerHTML =
+    '<div class="phead"><span class="lab">Earnings &amp; payouts</span><h1>Still under review</h1>'+
+    '<p class="sub">Earnings start accruing once your application is approved and you begin hosting sessions.</p></div>'+
+    '<div class="panel"><div class="panel-h"><span class="badge badge-w"><i class="dot"></i>Awaiting verification</span></div></div>';
 } else {
   Bridge.initShell("host-earnings.html","host");
   document.getElementById("stageInner").innerHTML =

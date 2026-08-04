@@ -11,7 +11,7 @@ window.Bridge = (function(){
   var STORE_KEY = "bridgeos_demo_v1";
 
   var SESSION = { registered:false, region:null, format:null, weeklySlots:[], preferredStart:null, partnerMode:null, partnerSlots:[],
-    instructorId:null, hostId:null, role:null };
+    instructorId:null, hostId:null, role:null, childId:null };
   var DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   var ORDER=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
   var REGIONS_DEFAULT = {
@@ -96,6 +96,7 @@ window.Bridge = (function(){
   function saveState(){
     try{
       sessionStorage.setItem(STORE_KEY, JSON.stringify({SESSION:SESSION, INSTRUCTORS:INSTRUCTORS, BOOKINGS:BOOKINGS,
+        HOSTS:HOSTS, HOST_BOOKINGS:HOST_BOOKINGS, QUEUE:QUEUE, PENDING:PENDING, CHILDREN:CHILDREN,
         REGIONS:REGIONS, REG_FEE:REG_FEE, FEE_SEEKER:FEE_SEEKER}));
     }catch(e){}
   }
@@ -106,12 +107,19 @@ window.Bridge = (function(){
       if(saved.SESSION) for(var k in saved.SESSION) SESSION[k]=saved.SESSION[k];
       if(saved.INSTRUCTORS){ INSTRUCTORS.length=0; Array.prototype.push.apply(INSTRUCTORS, saved.INSTRUCTORS); }
       if(saved.BOOKINGS){ BOOKINGS.length=0; Array.prototype.push.apply(BOOKINGS, saved.BOOKINGS); }
+      if(saved.HOSTS){ HOSTS.length=0; Array.prototype.push.apply(HOSTS, saved.HOSTS); }
+      if(saved.HOST_BOOKINGS){ HOST_BOOKINGS.length=0; Array.prototype.push.apply(HOST_BOOKINGS, saved.HOST_BOOKINGS); }
+      if(saved.QUEUE){ QUEUE.length=0; Array.prototype.push.apply(QUEUE, saved.QUEUE); }
+      if(saved.PENDING){ PENDING.length=0; Array.prototype.push.apply(PENDING, saved.PENDING); }
+      if(saved.CHILDREN){ CHILDREN.length=0; Array.prototype.push.apply(CHILDREN, saved.CHILDREN); }
       if(saved.REGIONS) for(var rk in saved.REGIONS) REGIONS[rk]=saved.REGIONS[rk];
       if(saved.REG_FEE) for(var fk in saved.REG_FEE) REG_FEE[fk]=saved.REG_FEE[fk];
       if(saved.FEE_SEEKER) for(var sk in saved.FEE_SEEKER) FEE_SEEKER[sk]=saved.FEE_SEEKER[sk];
     }catch(e){}
   }
-  loadState();
+  // NOTE: loadState() is called at the bottom of this module, after every
+  // data array below (HOSTS, QUEUE, PENDING, CHILDREN, ...) has been
+  // declared \u2014 calling it here would hit those as undefined.
 
   /* ---------- pure helpers ---------- */
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
@@ -493,6 +501,51 @@ window.Bridge = (function(){
     {n:"Vikram Rao", route:"No register match", ev:"2 references \u00b7 club member since 2015", due:"Tomorrow 09:10", left:"16h"},
     {n:"Grace Lin", route:"No register match", ev:"2 references \u00b7 teaches at a school", due:"Tomorrow 17:45", left:"24h"}
   ];
+  var PENDING = []; // applications awaiting manual review: {id, kind:'instructor'|'host', draft}
+
+  function submitForReview(kind, draft, evidence){
+    var pid = "pend-"+Date.now();
+    draft.verified = false;
+    draft.pendingId = pid;
+    PENDING.push({id:pid, kind:kind, draft:draft});
+    QUEUE.push({n:draft.name, route:"No register match", ev:evidence||"References submitted",
+      due:"Within 1 working day", left:"~24h", pendingId:pid});
+    saveState();
+  }
+  function myApplicationStatus(kind, id){
+    if(!id) return "none";
+    var arr = kind==="instructor" ? INSTRUCTORS : HOSTS;
+    if(arr.some(function(x){return x.id===id;})) return "active";
+    if(PENDING.some(function(x){return x.draft.id===id;})) return "pending";
+    return "none";
+  }
+  function approveApplication(queueIdx){
+    var row = QUEUE[queueIdx]; if(!row) return null;
+    var result = null;
+    if(row.pendingId){
+      var match = PENDING.filter(function(x){return x.id===row.pendingId;})[0];
+      if(match){
+        match.draft.verified = true;
+        match.draft.cred = match.draft.cred || "Verified by BridgeOS staff";
+        if(match.kind==="instructor") INSTRUCTORS.push(match.draft); else HOSTS.push(match.draft);
+        var kept = PENDING.filter(function(x){return x.id!==row.pendingId;});
+        PENDING.length=0; Array.prototype.push.apply(PENDING, kept);
+        result = {kind:match.kind, id:match.draft.id, name:match.draft.name};
+      }
+    }
+    QUEUE.splice(queueIdx,1);
+    saveState();
+    return result;
+  }
+  function rejectApplication(queueIdx){
+    var row = QUEUE[queueIdx]; if(!row) return;
+    if(row.pendingId){
+      var kept = PENDING.filter(function(x){return x.id!==row.pendingId;});
+      PENDING.length=0; Array.prototype.push.apply(PENDING, kept);
+    }
+    QUEUE.splice(queueIdx,1);
+    saveState();
+  }
   function addRegion(code, name, sym, tz, providerFee, seekerFee){
     code = code.toUpperCase().trim();
     if(!code || REGIONS[code]) return false;
@@ -501,6 +554,22 @@ window.Bridge = (function(){
     FEE_SEEKER[code] = seekerFee;
     saveState();
     return true;
+  }
+
+  /* ---------- guardian-created child logins ---------- */
+  var CHILDREN = []; // {id, name, guardianRegion, username, pin, canSpend:false}
+  function createChildAccount(name, guardianRegion){
+    var slug = name.toLowerCase().replace(/[^a-z]+/g,".").replace(/^\.+|\.+$/g,"") || "learner";
+    var suffix = Math.floor(100+Math.random()*900);
+    var username = slug+suffix;
+    var pin = String(Math.floor(100000+Math.random()*900000));
+    var child = {id:"child-"+Date.now(), name:name, guardianRegion:guardianRegion, username:username, pin:pin, canSpend:false};
+    CHILDREN.push(child);
+    saveState();
+    return child;
+  }
+  function findChildByUsername(username){
+    return CHILDREN.filter(function(c){return c.username===(username||"").trim().toLowerCase();})[0] || null;
   }
 
   /* ---------- shared left-rail nav, per role ---------- */
@@ -516,6 +585,10 @@ window.Bridge = (function(){
       ["learner-dashboard.html","Home"],
       ["find-instructor.html","Find an instructor"],
       ["find-partner.html","Find a partner"]
+    ]},
+    child:{label:"Child account", items:[
+      ["learner-dashboard.html","Home"],
+      ["find-instructor.html","Find an instructor"]
     ]},
     instructor:{label:"Instructor", items:[
       ["instructor-dashboard.html","Bookings"],
@@ -537,11 +610,15 @@ window.Bridge = (function(){
     ]}
   };
 
+  loadState(); // must run after every var above is declared \u2014 see note near saveState/loadState
+
   return {
     SESSION:SESSION, DAYS:DAYS, ORDER:ORDER, REGIONS:REGIONS, REG_FEE:REG_FEE, FEE_SEEKER:FEE_SEEKER, COMMISSION:COMMISSION,
     INSTRUCTORS:INSTRUCTORS, HOSTS:HOSTS, TERMS:TERMS, WEEKS_PER_MONTH:WEEKS_PER_MONTH, BOOKINGS:BOOKINGS, HOST_BOOKINGS:HOST_BOOKINGS,
-    LEVEL:LEVEL, NAV:NAV, QUEUE:QUEUE,
+    LEVEL:LEVEL, NAV:NAV, QUEUE:QUEUE, PENDING:PENDING, CHILDREN:CHILDREN,
     saveState:saveState, loadState:loadState, addRegion:addRegion,
+    submitForReview:submitForReview, approveApplication:approveApplication, rejectApplication:rejectApplication,
+    myApplicationStatus:myApplicationStatus, createChildAccount:createChildAccount, findChildByUsername:findChildByUsername,
     esc:esc, money:money, shiftDay:shiftDay, fmtHour:fmtHour, fmtDate:fmtDate, addMonthsISO:addMonthsISO,
     convertSlot:convertSlot, overlaps:overlaps, isUnusualHour:isUnusualHour, instrTzOf:instrTzOf, deltaFor:deltaFor,
     formatSlots:formatSlots, rateFor:rateFor, coversDate:coversDate, hue:hue, fmtName:fmtName, modeName:modeName,

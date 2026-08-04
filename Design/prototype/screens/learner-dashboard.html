@@ -19,10 +19,14 @@ if(!B.SESSION.registered){
   Bridge.initShell("learner-dashboard.html");
   var stage = document.getElementById("stageInner");
   var mine = B.BOOKINGS.filter(function(b){return b.who==="Ananya";});
+  var child = B.SESSION.childId ? B.CHILDREN.filter(function(c){return c.id===B.SESSION.childId;})[0] : null;
+  var displayName = child ? child.name : "Ananya";
 
   stage.innerHTML =
+    (child ? '<div class="note note-k" style="margin-bottom:var(--s5)"><h4>Signed in as '+B.esc(child.name)+'</h4>'+
+      '<p class="small" style="margin-top:var(--s2)">This account can browse and see bookings, but cannot spend money, add a payment method, or change the annual registration. Your guardian handles all of that.</p></div>' : '')+
     '<div class="phead"><span class="lab">Home</span>'+
-    '<h1>'+(mine.length ? "Ananya is booked in with "+B.INSTRUCTORS.filter(function(i){return i.id===mine[0].instr;})[0].name : "Ananya isn't booked into anything yet")+'</h1>'+
+    '<h1>'+(mine.length ? B.esc(displayName)+" is booked in with "+B.INSTRUCTORS.filter(function(i){return i.id===mine[0].instr;})[0].name : B.esc(displayName)+" isn't booked into anything yet")+'</h1>'+
     '<p class="sub">Browse instructors and book &mdash; there is no waiting step in between.</p></div>'+
     '<div class="grid g-side"><div class="stack">'+
       '<div class="panel"><div class="panel-h"><span class="lab lab-ink">Bookings</span></div><div class="panel-b" id="myBookings"></div></div>'+

@@ -11,8 +11,15 @@
 <script src="shared/nav.js"></script>
 <script>
 var B = Bridge;
-if(!B.SESSION.instructorId){
+var status = B.myApplicationStatus("instructor", B.SESSION.instructorId);
+if(status==="none"){
   document.body.innerHTML = '<div style="padding:48px; font-family:sans-serif"><p>You need to register as an instructor first.</p><a href="register-instructor.html">Register &rarr;</a></div>';
+} else if(status==="pending"){
+  Bridge.initShell("instructor-dashboard.html","instructor");
+  document.getElementById("stageInner").innerHTML =
+    '<div class="phead"><span class="lab">Bookings</span><h1>Still under review</h1>'+
+    '<p class="sub">Bookings will appear here once your application is approved.</p></div>'+
+    '<div class="panel"><div class="panel-h"><span class="badge badge-w"><i class="dot"></i>Awaiting verification</span></div></div>';
 } else {
   Bridge.initShell("instructor-dashboard.html","instructor");
   var stage = document.getElementById("stageInner");

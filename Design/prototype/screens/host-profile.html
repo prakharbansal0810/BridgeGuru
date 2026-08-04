@@ -11,8 +11,16 @@
 <script src="shared/nav.js"></script>
 <script>
 var B = Bridge;
-if(!B.SESSION.hostId){
+var status = B.myApplicationStatus("host", B.SESSION.hostId);
+if(status==="none"){
   document.body.innerHTML = '<div style="padding:48px; font-family:sans-serif"><p>You need to register as a host first.</p><a href="register-host.html">Register &rarr;</a></div>';
+} else if(status==="pending"){
+  Bridge.initShell("host-profile.html","host");
+  document.getElementById("stageInner").innerHTML =
+    '<div class="phead"><span class="lab">My profile</span><h1>Still under review</h1>'+
+    '<p class="sub">A person is checking your application. This usually takes under a working day.</p></div>'+
+    '<div class="panel"><div class="panel-h"><span class="badge badge-w"><i class="dot"></i>Awaiting verification</span></div>'+
+    '<div class="panel-b"><p class="small muted">Refresh this page any time to check &mdash; it will unlock automatically the moment you&rsquo;re approved.</p></div></div>';
 } else {
   Bridge.initShell("host-profile.html","host");
   var stage = document.getElementById("stageInner");

@@ -121,8 +121,13 @@ function renderStep4(){
     },700);
   });
   document.getElementById("submitReview").addEventListener("click", function(){
+    var evidence = "2 references \u00b7 Mumbai Bridge Club";
+    B.submitForReview("instructor", draft, evidence);
+    B.SESSION.instructorId = draft.id;
+    B.saveState();
     stage.innerHTML = '<div class="phead"><span class="lab">Register &middot; submitted</span><h1>With a person now</h1>'+
-      '<p class="sub">We could not match a federation record, so someone is reading your application by hand. You&rsquo;ll hear back within one working day.</p></div>';
+      '<p class="sub">We could not match a federation record, so someone is reading your application by hand. You&rsquo;ll hear back within one working day.</p></div>'+
+      '<div class="panel"><div class="panel-b"><a class="btn btn-p" href="instructor-profile.html">Check my status &rarr;</a></div></div>';
   });
 }
 

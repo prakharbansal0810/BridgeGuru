@@ -35,7 +35,7 @@ document.getElementById("stageInner").innerHTML =
         '<label><input type="radio" name="signinMethod" value="pin" checked><span>PIN / password</span></label>'+
         '<label><input type="radio" name="signinMethod" value="otp"><span>One-time code</span></label>'+
       '</div>'+
-      '<label class="field"><span class="lab">Phone or email<span class="req">*</span></span><input id="signinId" value="dev.sharma@example.in"></label>'+
+      '<label class="field"><span class="lab">Phone, email, or child username<span class="req">*</span></span><input id="signinId" value="dev.sharma@example.in"></label>'+
       '<div id="signinBody"></div>'+
     '</div></div>'+
   '</div>';
@@ -51,7 +51,18 @@ function renderSignin(){
     body.innerHTML = '<label class="field"><span class="lab">6-digit PIN or password<span class="req">*</span></span><input id="signinPin" type="password" maxlength="24" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;"></label>'+
       '<button class="btn btn-p" id="signinGo" style="width:100%">Sign in &rarr;</button>'+
       '<p class="small dim" style="margin-top:var(--s3)">Forgotten it? Switch to "One-time code" above.</p>';
-    document.getElementById("signinGo").addEventListener("click", function(){ window.location.href="visitor-home.html"; });
+    document.getElementById("signinGo").addEventListener("click", function(){
+      var id=document.getElementById("signinId").value;
+      var child=Bridge.findChildByUsername(id);
+      if(child){
+        Bridge.SESSION.childId=child.id; Bridge.SESSION.region=child.guardianRegion||"IN";
+        Bridge.SESSION.registered=true; Bridge.SESSION.role="learner";
+        Bridge.saveState();
+        window.location.href="learner-dashboard.html";
+        return;
+      }
+      window.location.href="visitor-home.html";
+    });
   } else {
     body.innerHTML = '<button class="btn btn-p" id="signinSend" style="width:100%">Send one-time code &rarr;</button>';
     document.getElementById("signinSend").addEventListener("click", function(){

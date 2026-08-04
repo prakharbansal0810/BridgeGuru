@@ -16,6 +16,7 @@ var isGuardian = /guardian=1/.test(location.search);
 var stage = document.getElementById("stageInner");
 var draftAvail = [{day:"Tue",start:18,end:19}];
 var step = 1;
+var childName = "Ananya";
 
 function steps(now){
   var labels=["Who you are","About you","Verify","Annual fee"];
@@ -76,6 +77,7 @@ function renderStep1(){
   syncInterest();
 
   continueBtn.addEventListener("click", function(){
+    if(isGuardian){ var cn=document.getElementById("childName"); if(cn) childName=cn.value.trim()||childName; }
     Bridge.SESSION.region = document.getElementById("regSelect").value;
     Bridge.SESSION.preferredStart = document.getElementById("startDate").value;
     Bridge.SESSION.format = null;
@@ -122,9 +124,32 @@ function renderStep3(){
   document.getElementById("payBtn").addEventListener("click", function(){
     Bridge.SESSION.registered = true;
     Bridge.SESSION.role = "learner";
+    if(isGuardian){
+      var child = Bridge.createChildAccount(childName, region);
+      Bridge.SESSION.childId = child.id;
+      Bridge.saveState();
+      renderChildCreated(child);
+      return;
+    }
     Bridge.saveState();
     window.location.href = "learner-dashboard.html";
   });
+}
+
+function renderChildCreated(child){
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; complete</span><h1>'+Bridge.esc(child.name)+'&rsquo;s own login</h1>'+
+    '<p class="sub">You hold the account and the payment. '+Bridge.esc(child.name)+' signs in separately with the details below &mdash; save them now, they won&rsquo;t be shown again.</p></div>'+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b">'+
+      '<div class="tablewrap" style="border:none"><table>'+
+        '<tr><td class="lab" style="width:110px">Username</td><td class="mono">'+Bridge.esc(child.username)+'</td></tr>'+
+        '<tr><td class="lab">PIN</td><td class="mono">'+Bridge.esc(child.pin)+'</td></tr>'+
+      '</table></div>'+
+      '<p class="small muted" style="margin-top:var(--s3)">'+Bridge.esc(child.name)+' can sign in any time at the Log in screen using this username and PIN. Her account cannot spend money or change payment details.</p>'+
+      '<a class="btn btn-p" style="margin-top:var(--s4)" href="learner-dashboard.html">Continue to my dashboard &rarr;</a>'+
+    '</div></div>'+
+    '<div class="note note-k"><h4>What her login can&rsquo;t do</h4><p class="small" style="margin-top:var(--s2)">No payment methods, no directory listing, no way to change the annual fee or cancel it. Booking and payment stay with your account.</p></div>'+
+    '</div>';
 }
 
 renderStep1();
