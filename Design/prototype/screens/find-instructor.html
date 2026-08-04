@@ -251,7 +251,7 @@ function showEnrolled(booking,x){
     '<div class="grid g-side"><div class="panel"><div class="panel-h"><span class="badge badge-g"><i class="dot"></i>Payment received &amp; booked</span></div><div class="panel-b">'+
     '<div class="tablewrap" style="border:none"><table>'+
       '<tr><td class="lab" style="width:150px">Charged</td><td><b>'+B.money(B.SESSION.region,booking.total)+'</b> via '+B.esc(booking.paymentMethod)+'</td></tr>'+
-      '<tr><td class="lab">Term</td><td>'+booking.term+' month'+(booking.term!==1?'s':'')+' &middot; '+booking.perWeek+' classes/week</td></tr>'+
+      '<tr><td class="lab">Term</td><td>'+booking.term+' month'+(booking.term!==1?'s':'')+' &middot; '+booking.perWeek+' class'+(booking.perWeek!==1?'es':'')+'/week</td></tr>'+
     '</table></div></div></div>'+
     '<div class="note note-k"><h4>What happens now</h4><p class="small" style="margin-top:var(--s2)">You have a confirmed seat in every booked class this term.</p>'+
     '<a class="btn btn-q btn-sm" style="margin-top:var(--s3)" href="learner-dashboard.html">Back to home</a></div></div>';
