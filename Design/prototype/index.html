@@ -426,24 +426,30 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
         <h1>Bridge, taught by people who play it</h1>
         <p class="sub">Find a teacher who fits how you want to learn, or find someone to play with. Both take about two minutes and neither asks for payment details.</p>
       </div>
-      <div class="grid g-3" style="margin-bottom:var(--s6)">
+      <div class="grid g-2" style="margin-bottom:var(--s6)">
         <button class="pick" data-go="v.instructors">
           <span class="lab">For learners</span>
           <h3 style="margin-top:var(--s2)">Learn with a teacher</h3>
           <p class="small muted" style="margin-top:var(--s2)">One-to-one, or a small group of three or four. Book a real open class and start.</p>
           <span class="btn btn-p btn-sm" style="margin-top:var(--s3); display:inline-block">Find an instructor &rarr;</span>
         </button>
-        <button class="pick" data-go="v.partners">
-          <span class="lab">For players</span>
-          <h3 style="margin-top:var(--s2)">Find a partner</h3>
-          <p class="small muted" style="margin-top:var(--s2)">For a club night, a tournament, or regular online practice &mdash; in person or online, your choice.</p>
-          <span class="btn btn-p btn-sm" style="margin-top:var(--s3); display:inline-block">Find a partner &rarr;</span>
-        </button>
         <button class="pick" data-go="r.choose">
           <span class="lab">For teachers</span>
           <h3 style="margin-top:var(--s2)">Teach on BridgeOS</h3>
           <p class="small muted" style="margin-top:var(--s2)">An annual activation fee, then 10% per class. Broadcast a real schedule and get paid monthly.</p>
           <span class="btn btn-sm" style="margin-top:var(--s3); display:inline-block">Register as an instructor &rarr;</span>
+        </button>
+        <button class="pick" data-go="v.partners">
+          <span class="lab">For players &middot; find</span>
+          <h3 style="margin-top:var(--s2)">Find a partner</h3>
+          <p class="small muted" style="margin-top:var(--s2)">For a club night, a tournament, or regular online practice &mdash; in person or online, your choice.</p>
+          <span class="btn btn-p btn-sm" style="margin-top:var(--s3); display:inline-block">Find a partner &rarr;</span>
+        </button>
+        <button class="pick" data-go="r.partner.choose">
+          <span class="lab">For players &middot; be found</span>
+          <h3 style="margin-top:var(--s2)">Get discovered as a partner</h3>
+          <p class="small muted" style="margin-top:var(--s2)">Publish a schedule and a per-session fee. Get booked and paid the same way instructors do.</p>
+          <span class="btn btn-sm" style="margin-top:var(--s3); display:inline-block">Register as a host &rarr;</span>
         </button>
       </div>
       <div class="grid g-side">
@@ -542,16 +548,20 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
       <div class="phead">
         <span class="lab">Account &middot; sign in</span>
         <h1>Sign in</h1>
-        <p class="sub">Phone or email, then a one-time code &mdash; no passwords to lose. This is the real production flow; below it, prototype shortcuts jump straight to a signed-in state so you can see every role without typing.</p>
+        <p class="sub" id="signinSub">Use your PIN or password, or fall back to a one-time code.</p>
       </div>
       <div class="grid g-side">
-        <div class="panel"><div class="panel-b" style="max-width:420px" id="signinBody">
+        <div class="panel"><div class="panel-b" style="max-width:420px">
+          <div class="seg" style="margin-bottom:var(--s4)">
+            <label><input type="radio" name="signinMethod" value="pin" checked><span>PIN / password</span></label>
+            <label><input type="radio" name="signinMethod" value="otp"><span>One-time code</span></label>
+          </div>
           <label class="field"><span class="lab">Phone or email<span class="req">*</span></span><input id="signinId" value="dev.sharma@example.in"></label>
-          <button class="btn btn-p" id="signinSend" style="width:100%">Send one-time code &rarr;</button>
+          <div id="signinBody"></div>
         </div></div>
         <div class="stack">
-          <div class="note"><h4>Why no password</h4>
-            <p class="small" style="margin-top:var(--s2)">One fewer secret to leak in a breach. The code expires in ten minutes and is single-use.</p></div>
+          <div class="note" id="signinNote"><h4>Why offer both</h4>
+            <p class="small" style="margin-top:var(--s2)">A code sent to a parent's phone doesn't work for a child signing in on their own device later. A PIN or password set once solves that; the code stays as a fallback if it's forgotten.</p></div>
           <div class="note note-k"><h4>One login, several roles</h4>
             <p class="small" style="margin-top:var(--s2)">A single verified identity can hold a learner profile, an instructor profile, and a partner profile at once &mdash; you'll be able to switch between them from the account menu. Not built into this prototype yet; the role switcher in the left rail stands in for it.</p></div>
         </div>
@@ -2670,14 +2680,39 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
     },700);
   });
 
-  document.getElementById("signinSend").addEventListener("click", function(){
-    var body=document.getElementById("signinBody");
-    body.innerHTML = '<p class="small dim" style="margin-bottom:var(--s3)">Code sent to '+esc(document.getElementById("signinId").value)+'. Demo code shown for illustration.</p>'+
-      '<div class="otp" style="margin-bottom:var(--s4)"><input value="7" readonly><input value="1" readonly><input value="4" readonly>'+
-      '<input value="0" readonly><input value="3" readonly><input value="9" readonly></div>'+
-      '<button class="btn btn-p" style="width:100%" id="signinVerify">Verify &amp; sign in &rarr;</button>';
-    document.getElementById("signinVerify").addEventListener("click", function(){ show("v.home"); });
-  });
+  function renderSignin(){
+    var method=document.querySelector('input[name="signinMethod"]:checked').value;
+    var body=document.getElementById("signinBody"), sub=document.getElementById("signinSub"), note=document.getElementById("signinNote");
+    if(method==="pin"){
+      sub.textContent="Use your PIN or password, or fall back to a one-time code.";
+      note.innerHTML='<h4>Why offer both</h4><p class="small" style="margin-top:var(--s2)">A code sent to a parent\u2019s phone doesn\u2019t work for a child signing in on their own device later. A PIN or password set once solves that; the code stays as a fallback if it\u2019s forgotten.</p>';
+      body.innerHTML = '<label class="field"><span class="lab">6-digit PIN or password<span class="req">*</span></span><input id="signinPin" type="password" maxlength="24" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022"></label>'+
+        '<button class="btn btn-p" id="signinGo" style="width:100%">Sign in &rarr;</button>'+
+        '<p class="small dim" style="margin-top:var(--s3)">Forgotten it? Switch to \u201cOne-time code\u201d above.</p>';
+      document.getElementById("signinGo").addEventListener("click", function(){ show("v.home"); });
+    } else {
+      sub.textContent="Phone or email, then a one-time code.";
+      note.innerHTML='<h4>When to use this</h4><p class="small" style="margin-top:var(--s2)">First sign-in, or any time a PIN or password is forgotten. The code expires in ten minutes and is single-use.</p>';
+      body.innerHTML = '<button class="btn btn-p" id="signinSend" style="width:100%">Send one-time code &rarr;</button>';
+      document.getElementById("signinSend").addEventListener("click", function(){
+        body.innerHTML = '<p class="small dim" style="margin-bottom:var(--s3)">Code sent to '+esc(document.getElementById("signinId").value)+'. Demo code shown for illustration.</p>'+
+          '<div class="otp" style="margin-bottom:var(--s4)"><input value="7" readonly><input value="1" readonly><input value="4" readonly>'+
+          '<input value="0" readonly><input value="3" readonly><input value="9" readonly></div>'+
+          '<button class="btn btn-p" style="width:100%" id="signinVerify">Verify &rarr;</button>';
+        document.getElementById("signinVerify").addEventListener("click", function(){
+          body.innerHTML = '<div class="note" style="border-left-color:var(--good); background:var(--good-wash); margin-bottom:var(--s4)"><h4>Verified</h4>'+
+            '<p class="small" style="margin-top:var(--s2)">Set a 6-digit PIN or password now so next time doesn\u2019t need a code &mdash; useful if this device (a child\u2019s, say) can\u2019t always receive the parent\u2019s code.</p></div>'+
+            '<label class="field"><span class="lab">New PIN or password</span><input id="signinNewPin" type="password" maxlength="24" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022"></label>'+
+            '<button class="btn btn-p" id="signinSavePin" style="width:100%; margin-bottom:var(--s2)">Save &amp; continue &rarr;</button>'+
+            '<button class="btn btn-q" id="signinSkipPin" style="width:100%">Skip for now</button>';
+          document.getElementById("signinSavePin").addEventListener("click", function(){ show("v.home"); });
+          document.getElementById("signinSkipPin").addEventListener("click", function(){ show("v.home"); });
+        });
+      });
+    }
+  }
+  document.querySelectorAll('input[name="signinMethod"]').forEach(function(r){ r.addEventListener("change", renderSignin); });
+  renderSignin();
 
   var tOrder=["auto","light","dark"], ti=0;
   document.getElementById("themeBtn").addEventListener("click", function(){
