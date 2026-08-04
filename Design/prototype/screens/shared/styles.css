@@ -202,13 +202,16 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 
 /* ---------- instructor card ---------- */
 .pcard{display:block; width:100%; text-align:left; background:var(--surface);
-  border:1px solid var(--rule); border-radius:6px; padding:0; cursor:pointer;
+  border:1px solid var(--ink); border-radius:0; padding:0; cursor:pointer;
   font-family:var(--sans); color:var(--ink); overflow:hidden; position:relative;
-  border-left:3px solid var(--rule-strong)}
+  border-left:4px solid var(--rule-strong);
+  box-shadow:3px 3px 0 var(--rule-strong); transition:transform .12s ease, box-shadow .12s ease;
+  margin:0 3px 3px 0}
 .pcard.open{border-left-color:var(--good)}
 .pcard.limited{border-left-color:var(--warn)}
 .pcard.unavailable{opacity:.72}
-.pcard:hover{background:var(--surface-2); text-decoration:none}
+.pcard:hover{background:var(--surface-2); text-decoration:none;
+  transform:translate(-2px,-2px); box-shadow:5px 5px 0 var(--rule-strong)}
 .pc-top{display:flex; align-items:flex-start; gap:var(--s3); padding:var(--s4) var(--s4) var(--s3)}
 .pc-id{flex:1; min-width:170px; min-height:38px}
 .pc-id .nrow{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
