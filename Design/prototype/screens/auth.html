@@ -17,7 +17,9 @@ document.getElementById("stageInner").innerHTML =
     '<span class="lab">Account</span>'+
     '<h1>Sign in, or create an account</h1>'+
   '</div>'+
-  '<div class="grid g-2" style="max-width:640px; margin-bottom:var(--s6)">'+
+  '<div class="grid g-side">'+
+  '<div class="stack">'+
+  '<div class="grid g-2" style="max-width:640px">'+
     '<button class="pick" id="pickSignin">'+
       '<span class="lab">Returning</span>'+
       '<h3 style="margin-top:var(--s2)">Sign in</h3>'+
@@ -38,6 +40,14 @@ document.getElementById("stageInner").innerHTML =
       '<label class="field"><span class="lab">Phone, email, or child username<span class="req">*</span></span><input id="signinId" value="dev.sharma@example.in"></label>'+
       '<div id="signinBody"></div>'+
     '</div></div>'+
+  '</div>'+
+  '</div>'+
+  '<div class="stack">'+
+    '<div class="note"><h4>Why offer both</h4>'+
+      '<p class="small" style="margin-top:var(--s2)">A code sent to a parent&rsquo;s phone doesn&rsquo;t work for a child signing in on their own device later. A PIN or password set once solves that; the code stays as a fallback if it&rsquo;s forgotten.</p></div>'+
+    '<div class="note note-k"><h4>One login, several roles</h4>'+
+      '<p class="small" style="margin-top:var(--s2)">A single verified identity can hold a learner profile, an instructor profile, and a partner profile at once. Not built into this prototype yet &mdash; each role currently signs in separately.</p></div>'+
+  '</div>'+
   '</div>';
 
 document.getElementById("pickSignin").addEventListener("click", function(){

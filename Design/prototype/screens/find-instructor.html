@@ -128,6 +128,7 @@ function showInstructor(id){
       (!x.verified ? '<button class="btn btn-q" style="width:100%" disabled>Not yet accepting bookings</button>'
         : !B.SESSION.registered ? '<a class="btn btn-q" style="width:100%; display:block; text-align:center" href="register.html">Register to book</a>'
         : !B.SESSION.format ? '<button class="btn btn-q" style="width:100%" disabled>Choose 1:1 or group first</button>'
+        : !pr ? '<button class="btn btn-q" style="width:100%" disabled>Not offered in your region</button>'
         : '<button class="btn btn-p" style="width:100%" id="bookBtn">See open times &amp; book</button>')+
       '</div></div>'+
       '<div class="panel"><div class="panel-b"><span class="lab">Teaches</span>'+
