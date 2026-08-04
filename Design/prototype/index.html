@@ -331,7 +331,8 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
       <button class="role-btn" data-role="visitor"><span class="rname">Visitor</span><span class="rsub">pre-auth</span></button>
       <button class="role-btn" data-role="learner"><span class="rname">R. Iyer</span><span class="rsub">registered</span></button>
       <button class="role-btn" data-role="instructor"><span class="rname">Meera S.</span><span class="rsub">instructor</span></button>
-      <button class="role-btn" data-role="player"><span class="rname">Vikram R.</span><span class="rsub">player</span></button>
+      <button class="role-btn" data-role="seeker"><span class="rname">Karan M.</span><span class="rsub">seeker</span></button>
+      <button class="role-btn" data-role="host"><span class="rname">Anjali D.</span><span class="rsub">host</span></button>
       <button class="role-btn" data-role="admin"><span class="rname">Ops</span><span class="rsub">admin</span></button>
       <button class="role-btn" id="themeBtn" style="margin-top:var(--s2); border-top:1px solid var(--rule); border-radius:0; padding-top:10px">
         <span class="rname">Theme</span><span class="rsub" id="themeLabel">auto</span>
@@ -353,9 +354,9 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
         <p class="small" style="margin-top:var(--s2)">The enquiry-then-wait loop is gone. An instructor's published schedule <i>is</i> their standing consent to be booked into any open seat &mdash; so a learner selects real slots and pays immediately, and the seat count updates on the spot. Removes the one place a family could be left waiting on a reply that never lands in time to matter.</p>
       </div>
       <div class="row" style="margin-bottom:var(--s5)">
-        <div class="metric"><span class="v">24</span><span class="k lab">screens</span></div>
+        <div class="metric"><span class="v">41</span><span class="k lab">screens</span></div>
         <div class="metric"><span class="v">10%</span><span class="k lab">platform commission, per class</span></div>
-        <div class="metric" id="feeMetric"><span class="v">&#8377;500</span><span class="k lab">one-time instructor activation fee</span></div>
+        <div class="metric" id="feeMetric"><span class="v">&#8377;500</span><span class="k lab">annual instructor / host fee &middot; &#8377;250 learner / seeker</span></div>
         <div class="metric"><span class="v">1 mo</span><span class="k lab">minimum published schedule</span></div>
       </div>
       <div class="grid g-2" style="margin-bottom:var(--s6)">
@@ -363,7 +364,9 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
           <div class="panel-h"><span class="lab lab-ink">New this round</span></div>
           <div class="panel-b stack-s small">
             <div><b>Booking is instant.</b> Pick real published slots, pay, done &mdash; no confirm/decline step.</div>
-            <div><b>A one-time activation fee</b> to register as an instructor, in your own currency.</div>
+            <div><b>Every role pays an annual registration fee</b>, in your own currency &mdash; &#8377;500/yr for instructors and partner hosts, &#8377;250/yr for learners and partner seekers.</div>
+            <div><b>Sign in is a real screen now.</b> Phone/email + one-time code, separate from the role-switcher used to demo this prototype.</div>
+            <div><b>Partners now work like instructors.</b> A host publishes a real schedule and a per-session fee; a seeker browses, books a real open slot, and pays instantly &mdash; no listing board, no "send a request."</div>
             <div><b>A 10% platform commission</b> per class, reconciled into the earnings ledger as gross &rarr; commission &rarr; net &rarr; 80/20.</div>
             <div><b>Schedules carry real dates</b> &mdash; published from a start date for at least a month, with an end date.</div>
             <div><b>Learners state a preferred start date</b>, checked against an instructor's published window.</div>
@@ -439,7 +442,7 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
         <button class="pick" data-go="r.choose">
           <span class="lab">For teachers</span>
           <h3 style="margin-top:var(--s2)">Teach on BridgeOS</h3>
-          <p class="small muted" style="margin-top:var(--s2)">A one-time activation fee, then 10% per class. Broadcast a real schedule and get paid monthly.</p>
+          <p class="small muted" style="margin-top:var(--s2)">An annual activation fee, then 10% per class. Broadcast a real schedule and get paid monthly.</p>
           <span class="btn btn-sm" style="margin-top:var(--s3); display:inline-block">Register as an instructor &rarr;</span>
         </button>
       </div>
@@ -449,7 +452,7 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
           <div class="panel-b">
             <div class="row" style="gap:var(--s6)">
               <div class="metric"><span class="v">6</span><span class="k lab">verified instructors</span></div>
-              <div class="metric"><span class="v">4</span><span class="k lab">players seeking partners</span></div>
+              <div class="metric"><span class="v">4</span><span class="k lab">partner hosts, paid per session</span></div>
               <div class="metric"><span class="v">5</span><span class="k lab">cities &middot; 4 countries</span></div>
             </div>
           </div>
@@ -491,52 +494,118 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
       <div class="phead">
         <span class="lab">Visitor &middot; directory</span>
         <h1>Find a partner</h1>
-        <p class="sub">A filtered list of players available for events &mdash; not a matching algorithm. You judge; we host the listing.</p>
+        <p class="sub">Sorted alphabetically within your filters. Each host publishes a real schedule and a real fee &mdash; pick a slot and pay, same as booking an instructor.</p>
       </div>
       <div class="note note-k" style="margin-bottom:var(--s5)">
-        <p class="small"><b>Density warning, V1 &sect;8.7.</b> Launches into density or not at all. Four listings is a demo, not a launch.</p>
+        <p class="small"><b>Density warning, V1 &sect;8.7.</b> Launches into density or not at all. Four hosts is a demo, not a launch.</p>
       </div>
+      <div id="regionBarP"></div>
       <div class="grid g-filter">
         <div class="panel" style="align-self:start">
           <div class="panel-h"><span class="lab lab-ink">Filter</span><button class="btn btn-q btn-sm" id="clearP" style="margin-left:auto">Clear</button></div>
           <div class="panel-b" id="filtersP"></div>
         </div>
         <div class="stack">
-          <div class="spread"><span class="lab" id="countP">4 players</span></div>
+          <div class="spread"><span class="lab" id="countP">4 hosts</span></div>
           <div class="stack" id="listP"></div>
         </div>
       </div>
     </section>
 
-    <section class="screen" data-screen="v.player"><div id="profP"></div></section>
+    <section class="screen" data-screen="v.book.host"><div id="bookHostBody"></div></section>
+
+    <section class="screen" data-screen="v.host"><div id="profP"></div></section>
+
+    <!-- ============ AUTH: ENTRY ============ -->
+    <section class="screen" data-screen="auth.entry">
+      <div class="phead">
+        <span class="lab">Account</span>
+        <h1>Sign in, or create an account</h1>
+        <p class="sub">Every paid role on BridgeOS &mdash; learner, instructor, partner seeker, partner host &mdash; needs a registered, verified account first. Nothing is browsable-and-payable without one.</p>
+      </div>
+      <div class="grid g-2" style="max-width:640px">
+        <button class="pick" data-go="auth.signin">
+          <span class="lab">Returning</span>
+          <h3 style="margin-top:var(--s2)">Sign in</h3>
+          <p class="small muted" style="margin-top:var(--s2)">You already registered at least one role.</p>
+        </button>
+        <button class="pick" data-go="r.choose">
+          <span class="lab">New here</span>
+          <h3 style="margin-top:var(--s2)">Create an account</h3>
+          <p class="small muted" style="margin-top:var(--s2)">Two to five minutes, depending on the role.</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ AUTH: SIGN IN ============ -->
+    <section class="screen" data-screen="auth.signin">
+      <div class="phead">
+        <span class="lab">Account &middot; sign in</span>
+        <h1>Sign in</h1>
+        <p class="sub">Phone or email, then a one-time code &mdash; no passwords to lose. This is the real production flow; below it, prototype shortcuts jump straight to a signed-in state so you can see every role without typing.</p>
+      </div>
+      <div class="grid g-side">
+        <div class="panel"><div class="panel-b" style="max-width:420px" id="signinBody">
+          <label class="field"><span class="lab">Phone or email<span class="req">*</span></span><input id="signinId" value="dev.sharma@example.in"></label>
+          <button class="btn btn-p" id="signinSend" style="width:100%">Send one-time code &rarr;</button>
+        </div></div>
+        <div class="stack">
+          <div class="note"><h4>Why no password</h4>
+            <p class="small" style="margin-top:var(--s2)">One fewer secret to leak in a breach. The code expires in ten minutes and is single-use.</p></div>
+          <div class="note note-k"><h4>One login, several roles</h4>
+            <p class="small" style="margin-top:var(--s2)">A single verified identity can hold a learner profile, an instructor profile, and a partner profile at once &mdash; you'll be able to switch between them from the account menu. Not built into this prototype yet; the role switcher in the left rail stands in for it.</p></div>
+        </div>
+      </div>
+    </section>
 
     <!-- ============ REGISTER - CHOOSE ============ -->
     <section class="screen" data-screen="r.choose">
       <div class="phead">
         <span class="lab">Register &middot; step 1</span>
         <h1>Which of these is you?</h1>
-        <p class="sub">You can hold more than one of these later. Pick what brought you here today.</p>
+        <p class="sub">You can hold more than one of these later. Pick what brought you here today. Every role is a paid, annual registration &mdash; nobody uses BridgeOS unregistered.</p>
       </div>
       <div class="grid g-2" style="max-width:820px">
         <button class="pick" data-go="r.learner">
-          <span class="lab">Learner</span>
+          <span class="lab">Learner &middot; &#8377;250/yr</span>
           <h3 style="margin-top:var(--s2)">I want to learn Bridge</h3>
           <p class="small muted" style="margin-top:var(--s2)">You'll choose one-to-one or group when you start browsing. You will not appear in any directory.</p>
         </button>
         <button class="pick" data-go="r.guardian">
-          <span class="lab">Guardian</span>
+          <span class="lab">Guardian &middot; &#8377;250/yr</span>
           <h3 style="margin-top:var(--s2)">I'm registering for my child</h3>
           <p class="small muted" style="margin-top:var(--s2)">You hold the account, the consent, and the payment. Your child gets their own login.</p>
         </button>
         <button class="pick" data-go="r.instructor">
-          <span class="lab">Instructor</span>
+          <span class="lab">Instructor &middot; &#8377;500/yr</span>
           <h3 style="margin-top:var(--s2)">I want to teach</h3>
-          <p class="small muted" style="margin-top:var(--s2)">A small one-time fee to activate, then price yourself for any region in the world.</p>
+          <p class="small muted" style="margin-top:var(--s2)">A small annual fee to activate, renewing yearly, then price yourself for any region in the world.</p>
         </button>
-        <button class="pick" data-go="r.player">
-          <span class="lab">Player</span>
+        <button class="pick" data-go="r.partner.choose">
+          <span class="lab">Partner &middot; &#8377;250&ndash;500/yr</span>
           <h3 style="margin-top:var(--s2)">I'm looking for a partner</h3>
-          <p class="small muted" style="margin-top:var(--s2)">Visible to other adult players only. Adults 18+.</p>
+          <p class="small muted" style="margin-top:var(--s2)">Two ways in: pay to find one, or publish a schedule and get paid to be one. Adults 18+.</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ REGISTER - PARTNER: CHOOSE ============ -->
+    <section class="screen" data-screen="r.partner.choose">
+      <div class="phead">
+        <span class="lab">Register &middot; partner &middot; step 2</span>
+        <h1>Find a partner, or be one?</h1>
+        <p class="sub">Both are paid, annual registrations &mdash; the fee differs because a host is running a paid service and a seeker is paying to use it.</p>
+      </div>
+      <div class="grid g-2" style="max-width:820px">
+        <button class="pick" data-go="r.seeker">
+          <span class="lab">Seeker &middot; &#8377;250/yr</span>
+          <h3 style="margin-top:var(--s2)">I want to find a partner</h3>
+          <p class="small muted" style="margin-top:var(--s2)">Browse hosts, pick a real open slot from their published schedule, pay the host's session fee, done. You are not listed publicly.</p>
+        </button>
+        <button class="pick" data-go="r.host">
+          <span class="lab">Host &middot; &#8377;500/yr</span>
+          <h3 style="margin-top:var(--s2)">I'll partner with others, for a fee</h3>
+          <p class="small muted" style="margin-top:var(--s2)">Publish a real schedule, in person or online, and set what you charge per session. BridgeOS takes 10%, same as instructors.</p>
         </button>
       </div>
     </section>
@@ -560,7 +629,7 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
           </div>
           <label class="field"><span class="lab">Country / region you're based in<span class="req">*</span></span>
             <select id="homeRegion"><option value="IN">India</option><option value="SG">Singapore</option><option value="GB">United Kingdom</option><option value="US">United States</option><option value="AU">Australia</option><option value="AE">UAE</option></select>
-            <span class="hint">Sets the currency for your one-time activation fee, next step but one.</span></label>
+            <span class="hint">Sets the currency for your annual activation fee, next step but one.</span></label>
           <label class="field"><span class="lab">Languages you teach in</span><input value="English, Marathi, Hindi"></label>
           <label class="field"><span class="lab">Levels you take</span>
             <select><option>Beginners and improvers</option><option>Complete beginners</option><option>Improvers and competitive</option><option>All levels</option></select></label>
@@ -679,18 +748,38 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
       <div class="phead">
         <span class="lab">Register &middot; instructor &middot; step 5 of 5</span>
         <h1>One last step &mdash; activate your profile</h1>
-        <p class="sub">A one-time fee, not recurring. After this, BridgeOS takes 10% of what learners pay for each class you teach &mdash; nothing else.</p>
+        <p class="sub">An annual fee, renewing every year. After this, BridgeOS takes 10% of what learners pay for each class you teach &mdash; nothing else.</p>
       </div>
       <div class="steps"><span class="done">Who you are</span><span class="done">Profile</span><span class="done">Rates &amp; schedule</span><span class="done">Verification</span><span class="now">Activate</span></div>
       <div class="grid g-side">
         <div class="panel"><div class="panel-b">
-          <span class="lab">Activation fee</span>
+          <span class="lab">Annual activation fee</span>
           <div class="metric" style="margin-top:var(--s2)"><span class="v" id="activateAmt">&#8377;500</span><span class="k lab" id="activateRegion">India</span></div>
-          <p class="small muted" style="margin-top:var(--s3)">Charged once, in the currency of the region you said you're based in. Your profile goes public the moment it clears.</p>
+          <p class="small muted" style="margin-top:var(--s3)">Charged every year, in the currency of the region you said you're based in. Your profile goes public the moment it clears; it lapses automatically if not renewed.</p>
           <button class="btn btn-p" style="margin-top:var(--s4)" data-jump="instructor|i.profile" id="payActivate">Pay &amp; go live &rarr;</button>
         </div></div>
         <div class="note note-k"><h4>Why a fee at all</h4>
-          <p class="small" style="margin-top:var(--s2)">A small activation cost is a light filter against accounts created with no intention to teach. It's kept low deliberately &mdash; the platform's real revenue is the 10% commission, earned only when you actually teach someone.</p></div>
+          <p class="small" style="margin-top:var(--s2)">A small annual cost is a light filter against accounts created with no intention to teach. It's kept low deliberately &mdash; the platform's real revenue is the 10% commission, earned only when you actually teach someone.</p></div>
+      </div>
+    </section>
+
+    <!-- ============ REGISTER - HOST ACTIVATE (fee) ============ -->
+    <section class="screen" data-screen="r.host.activate">
+      <div class="phead">
+        <span class="lab">Register &middot; partner host &middot; step 4 of 4</span>
+        <h1>One last step &mdash; activate your listing</h1>
+        <p class="sub">An annual fee, renewing every year. After this, BridgeOS takes 10% of what seekers pay for each session you host &mdash; nothing else.</p>
+      </div>
+      <div class="steps"><span class="done">Who you are</span><span class="done">Profile &amp; schedule</span><span class="done">Verification</span><span class="now">Activate</span></div>
+      <div class="grid g-side">
+        <div class="panel"><div class="panel-b">
+          <span class="lab">Annual activation fee</span>
+          <div class="metric" style="margin-top:var(--s2)"><span class="v" id="activateHAmt">&#8377;500</span><span class="k lab" id="activateHRegion">India</span></div>
+          <p class="small muted" style="margin-top:var(--s3)">Charged every year, in the currency of the region you said you're based in. Your listing goes public the moment it clears; it lapses automatically if not renewed.</p>
+          <button class="btn btn-p" style="margin-top:var(--s4)" data-jump="host|h.profile" id="payActivateH">Pay &amp; go live &rarr;</button>
+        </div></div>
+        <div class="note note-k"><h4>Same model as instructors</h4>
+          <p class="small" style="margin-top:var(--s2)">A host is running a paid service &mdash; publishing a schedule and charging for a seat in it &mdash; so it carries the same annual fee and the same 10% commission as teaching does.</p></div>
       </div>
     </section>
 
@@ -763,11 +852,30 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
             <input value="4" readonly><input value="9" readonly><input value="2" readonly>
             <input value="7" readonly><input value="1" readonly><input value="6" readonly>
           </div>
-          <button class="btn btn-p" id="verifyContact">Verify and finish &rarr;</button>
+          <button class="btn btn-p" id="verifyContact">Verify &amp; continue to fee &rarr;</button>
           <p class="small dim" style="margin-top:var(--s3)">Demo code shown for illustration. Nothing is sent and nothing is stored.</p>
         </div></div>
         <div class="note"><h4>What verifying unlocks</h4>
-          <p class="small" style="margin-top:var(--s2)">The instructor directory, and the ability to book. Your contact details are never shown to anyone you book with &mdash; every session happens on the platform.</p></div>
+          <p class="small" style="margin-top:var(--s2)">The instructor directory, and the ability to book once the annual fee below is paid. Your contact details are never shown to anyone you book with &mdash; every session happens on the platform.</p></div>
+      </div>
+    </section>
+
+    <!-- ============ REGISTER - LEARNER: ANNUAL FEE ============ -->
+    <section class="screen" data-screen="r.learner.pay">
+      <div class="phead">
+        <span class="lab">Register &middot; learner &middot; step 4 of 4</span>
+        <h1>Last step &mdash; the annual registration fee</h1>
+        <p class="sub">&#8377;250/yr, or the equivalent in your currency. This is what unlocks browsing and booking real instructors.</p>
+      </div>
+      <div class="grid g-side">
+        <div class="panel"><div class="panel-b">
+          <span class="lab">Annual registration fee</span>
+          <div class="metric" style="margin-top:var(--s2)"><span class="v" id="learnerFeeAmt">&#8377;250</span><span class="k lab" id="learnerFeeRegion">India</span></div>
+          <p class="small muted" style="margin-top:var(--s3)">Charged every year. Renews automatically unless cancelled; you'll be reminded before it does.</p>
+          <button class="btn btn-p" style="margin-top:var(--s4)" id="payLearnerFee">Pay &amp; unlock the directory &rarr;</button>
+        </div></div>
+        <div class="note note-k"><h4>Why learners pay too</h4>
+          <p class="small" style="margin-top:var(--s2)">A small annual fee, kept well below an instructor's, filters out throwaway accounts without pricing out a genuine family. Class fees and the 10% instructor commission are separate and unaffected by this.</p></div>
       </div>
     </section>
 
@@ -827,38 +935,188 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
     </section>
 
     <!-- ============ REGISTER - PLAYER ============ -->
-    <section class="screen" data-screen="r.player">
+    <!-- ============ REGISTER - SEEKER ============ -->
+    <section class="screen" data-screen="r.seeker">
       <div class="phead">
-        <span class="lab">Register &middot; player &middot; step 2 of 2</span>
-        <h1>Your partner listing</h1>
-        <p class="sub">This one <i>is</i> public. Write it the way you would talk at a club.</p>
+        <span class="lab">Register &middot; partner seeker &middot; step 2 of 4</span>
+        <h1>About you</h1>
+        <p class="sub">You will not be listed anywhere &mdash; this only unlocks browsing and booking hosts. Adults 18+.</p>
       </div>
-      <div class="steps"><span class="done">Who you are</span><span class="now">Your listing</span></div>
+      <div class="steps"><span class="done">Who you are</span><span class="now">About you</span><span>Verify your number</span><span>Annual fee</span></div>
       <div class="grid g-side">
         <div class="panel"><div class="panel-b" style="max-width:560px">
           <div class="grid g-2">
-            <label class="field"><span class="lab">Name<span class="req">*</span></span><input value="Vikram Rao"></label>
-            <label class="field"><span class="lab">City</span><input value="Bengaluru"></label>
+            <label class="field"><span class="lab">Name<span class="req">*</span></span><input value="Karan Mehta"></label>
+            <label class="field"><span class="lab">Age<span class="req">*</span></span><input value="41" class="mono"></label>
           </div>
-          <div class="grid g-2">
-            <label class="field"><span class="lab">Issuing body</span><select><option>ACBL</option><option>BFI</option><option>WBF</option></select></label>
-            <label class="field"><span class="lab">Member number</span><input value="ACBL-1188402" class="mono"></label>
-          </div>
-          <label class="field"><span class="lab">Looking for</span><select><option>A regular club partner</option><option>A partner for one tournament</option><option>Online practice</option></select></label>
-          <span class="lab" style="display:block; margin-bottom:var(--s2)">Available for<span class="req">*</span></span>
+          <label class="field"><span class="lab">Email<span class="req">*</span></span><input value="karan.mehta@example.in"></label>
+          <label class="field"><span class="lab">Country</span>
+            <select id="regSelectS">
+              <option value="IN">India</option><option value="SG">Singapore</option>
+              <option value="GB">United Kingdom</option><option value="US">United States</option>
+              <option value="AU">Australia</option><option value="AE">UAE</option>
+            </select></label>
+          <span class="lab" style="display:block; margin-bottom:var(--s2)">Open to<span class="req">*</span></span>
           <div class="stack-s" style="margin-bottom:var(--s4)">
-            <label class="chk"><input type="checkbox" checked data-mode="inperson"> In-person events</label>
-            <label class="chk"><input type="checkbox" checked data-mode="online"> Online play</label>
+            <label class="chk"><input type="checkbox" checked data-mode="inperson"> In-person sessions</label>
+            <label class="chk"><input type="checkbox" checked data-mode="online"> Online sessions</label>
           </div>
-          <label class="field"><span class="lab">System you play</span><input value="2/1 Game Force, Bergen raises, standard carding"></label>
-          <label class="field"><span class="lab">When you're available</span><input value="Weekday evenings and Sunday afternoons, IST"></label>
-          <label class="field"><span class="lab">About you <span class="counter" id="bioCount2">0 / 200</span></span>
-            <textarea id="bioBox2" rows="4" maxlength="200"></textarea></label>
-          <label class="chk" style="margin-bottom:var(--s4)"><input type="checkbox" checked> Show my listing publicly</label>
-          <button class="btn btn-p" data-go="r.done">Publish my listing &rarr;</button>
+          <label class="field"><span class="lab">Standard you play at</span>
+            <select><option>Improver</option><option>Competitive</option></select></label>
+          <span class="lab" style="display:block; margin-bottom:var(--s2)">Days and times you're free<span class="req">*</span></span>
+          <div id="availSRows"></div>
+          <button class="btn btn-q btn-sm" id="availSAdd" style="margin:var(--s2) 0 var(--s5)">+ Add a day &amp; time</button>
+          <button class="btn btn-p" id="seekerContinue">Continue &rarr;</button>
         </div></div>
-        <div class="note note-k"><h4>Adults only, visible by choice</h4>
-          <p class="small" style="margin-top:var(--s2)">18+. No learner ever appears here &mdash; a separate world from teaching, deliberately.</p></div>
+        <div class="stack">
+          <div class="note"><h4>You will not be listed</h4>
+            <p class="small" style="margin-top:var(--s2)">No seeker directory, same as learners. When you book a session, a host sees your first name, region and what you booked &mdash; never your email or phone.</p></div>
+          <div class="note note-k"><h4>Then you pay the host directly</h4>
+            <p class="small" style="margin-top:var(--s2)">Your &#8377;250/yr registration unlocks the directory. Each session's fee, set by the host, is paid separately at the moment you book it.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ REGISTER - SEEKER: VERIFY ============ -->
+    <section class="screen" data-screen="r.seeker.verify">
+      <div class="phead">
+        <span class="lab">Register &middot; partner seeker &middot; step 3 of 4</span>
+        <h1>Verify your number</h1>
+        <p class="sub">One code, once. A phone number is required to finish registration.</p>
+      </div>
+      <div class="steps"><span class="done">Who you are</span><span class="done">About you</span><span class="now">Verify your number</span><span>Annual fee</span></div>
+      <div class="grid g-side">
+        <div class="panel"><div class="panel-b" style="max-width:460px">
+          <label class="field"><span class="lab">Mobile number<span class="req">*</span></span>
+            <div class="row" style="gap:var(--s2); flex-wrap:nowrap">
+              <select style="width:110px; padding:8px 10px; border:1px solid var(--rule-strong); border-radius:2px; background:var(--surface); color:var(--ink); font-family:var(--sans); font-size:var(--fs-small)">
+                <option>+91 IN</option><option>+65 SG</option><option>+44 GB</option><option>+1 US</option><option>+61 AU</option><option>+971 AE</option>
+              </select>
+              <input value="98&#8226;&#8226;&#8226; &#8226;&#8226;733" class="mono">
+            </div></label>
+          <span class="lab" style="display:block; margin-bottom:var(--s2)">Enter the six-digit code</span>
+          <div class="otp" style="margin-bottom:var(--s4)">
+            <input value="3" readonly><input value="0" readonly><input value="8" readonly>
+            <input value="5" readonly><input value="2" readonly><input value="9" readonly>
+          </div>
+          <button class="btn btn-p" id="verifySeeker">Verify &amp; continue to fee &rarr;</button>
+          <p class="small dim" style="margin-top:var(--s3)">Demo code shown for illustration. Nothing is sent and nothing is stored.</p>
+        </div></div>
+        <div class="note"><h4>What verifying unlocks</h4>
+          <p class="small" style="margin-top:var(--s2)">The host directory, and the ability to book once the annual fee below is paid.</p></div>
+      </div>
+    </section>
+
+    <!-- ============ REGISTER - SEEKER: ANNUAL FEE ============ -->
+    <section class="screen" data-screen="r.seeker.pay">
+      <div class="phead">
+        <span class="lab">Register &middot; partner seeker &middot; step 4 of 4</span>
+        <h1>Last step &mdash; the annual registration fee</h1>
+        <p class="sub">&#8377;250/yr, or the equivalent in your currency. This unlocks browsing and booking real hosts.</p>
+      </div>
+      <div class="grid g-side">
+        <div class="panel"><div class="panel-b">
+          <span class="lab">Annual registration fee</span>
+          <div class="metric" style="margin-top:var(--s2)"><span class="v" id="seekerFeeAmt">&#8377;250</span><span class="k lab" id="seekerFeeRegion">India</span></div>
+          <p class="small muted" style="margin-top:var(--s3)">Charged every year. Renews automatically unless cancelled; you'll be reminded before it does.</p>
+          <button class="btn btn-p" style="margin-top:var(--s4)" id="paySeekerFee">Pay &amp; unlock the directory &rarr;</button>
+        </div></div>
+        <div class="note note-k"><h4>Same tier as learners</h4>
+          <p class="small" style="margin-top:var(--s2)">Both roles pay to use a discovery service rather than to run one, so both sit at the lower, &#8377;250/yr tier.</p></div>
+      </div>
+    </section>
+
+    <!-- ============ REGISTER - HOST ============ -->
+    <section class="screen" data-screen="r.host">
+      <div class="phead">
+        <span class="lab">Register &middot; partner host &middot; step 2 of 4</span>
+        <h1>Your partner profile, fee &amp; schedule</h1>
+        <p class="sub">This is public, like an instructor's card. Publish at least a month of real sessions with a start and end date &mdash; that's what a seeker actually books against. Adults 18+.</p>
+      </div>
+      <div class="steps"><span class="done">Who you are</span><span class="now">Profile &amp; schedule</span><span>Verification</span><span>Activate</span></div>
+      <div class="grid g-side">
+        <div class="stack">
+          <div class="panel"><div class="panel-b">
+            <div class="grid g-2">
+              <label class="field"><span class="lab">Name<span class="req">*</span></span><input value="Vikram Rao"></label>
+              <label class="field"><span class="lab">City</span><input value="Bengaluru"></label>
+            </div>
+            <label class="field"><span class="lab">Country / region you're based in<span class="req">*</span></span>
+              <select id="homeRegionH"><option value="IN">India</option><option value="SG">Singapore</option><option value="GB">United Kingdom</option><option value="US">United States</option><option value="AU">Australia</option><option value="AE">UAE</option></select>
+              <span class="hint">Sets the currency for your annual activation fee, next step but one.</span></label>
+            <label class="field"><span class="lab">System you play</span><input value="2/1 Game Force, Bergen raises, standard carding"></label>
+            <span class="lab" style="display:block; margin-bottom:var(--s2)">Available for<span class="req">*</span></span>
+            <div class="stack-s" style="margin-bottom:var(--s4)">
+              <label class="chk"><input type="checkbox" checked data-mode="inperson"> In-person sessions</label>
+              <label class="chk"><input type="checkbox" checked data-mode="online"> Online sessions</label>
+            </div>
+            <label class="field"><span class="lab">About you <span class="counter" id="bioCount2">0 / 200</span></span>
+              <textarea id="bioBox2" rows="4" maxlength="200" placeholder="What you play, and who you play best with.">Steady rather than flashy. Want the same pairs event every fortnight for a year.</textarea></label>
+          </div></div>
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">Your session fee, by region</span></div>
+            <div class="panel-b">
+              <div id="rateHRows"></div>
+              <button class="btn btn-q btn-sm" id="rateHAdd" style="margin-top:var(--s3)">+ Add a region</button>
+              <p class="small dim" style="margin-top:var(--s3)" id="rateHSummary"></p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">Broadcast your schedule</span><span class="cite" style="margin-left:auto">recurring, dated</span></div>
+            <div class="panel-b">
+              <div class="row" style="margin-bottom:var(--s3)">
+                <label class="field" style="margin-bottom:0; max-width:170px"><span class="lab">Published from<span class="req">*</span></span><input type="date" id="schedHFrom" value="2026-09-01"></label>
+                <label class="field" style="margin-bottom:0; max-width:190px"><span class="lab">Commit for at least<span class="req">*</span></span>
+                  <select id="schedHMonths"><option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">Ongoing (12 mo)</option></select></label>
+              </div>
+              <p class="small dim" id="schedHValidNote" style="margin-bottom:var(--s3)"></p>
+              <div id="schedHRows"></div>
+              <button class="btn btn-q btn-sm" id="schedHAdd" style="margin-top:var(--s3)">+ Add a session</button>
+              <p class="small dim" style="margin-top:var(--s3)" id="schedHSummary"></p>
+            </div>
+          </div>
+          <div class="btn-row"><button class="btn btn-p" data-go="r.host.verify">Continue to verification &rarr;</button>
+            <button class="btn btn-q" data-go="r.partner.choose">Back</button></div>
+        </div>
+        <div class="stack">
+          <div class="note note-k"><h4>Adults only, and public by design</h4>
+            <p class="small" style="margin-top:var(--s2)">18+. No learner ever appears here &mdash; a separate world from teaching, deliberately.</p></div>
+          <div class="note"><h4>Same booking model as instructors</h4>
+            <p class="small" style="margin-top:var(--s2)">Your published schedule is standing consent to be booked into any open seat. A seeker pays the moment they pick a slot &mdash; nothing left for you to approve.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ REGISTER - HOST: VERIFY ============ -->
+    <section class="screen" data-screen="r.host.verify">
+      <div class="phead">
+        <span class="lab">Register &middot; partner host &middot; step 3 of 4</span>
+        <h1>Prove you play</h1>
+        <p class="sub">Two routes to the same place. If you hold a federation record we check it automatically; if not, a person reads your application within one working day.</p>
+      </div>
+      <div class="steps"><span class="done">Who you are</span><span class="done">Profile &amp; schedule</span><span class="now">Verification</span><span>Activate</span></div>
+      <div class="grid g-2" style="align-items:start">
+        <div class="panel">
+          <div class="panel-h"><span class="badge badge-g"><i class="dot"></i>Usually minutes</span></div>
+          <div class="panel-b">
+            <h3 style="font-size:var(--fs-h2); margin-bottom:var(--s2)">I hold master points</h3>
+            <label class="field"><span class="lab">Issuing body</span>
+              <select id="mpBodyH"><option>ACBL</option><option>Bridge Federation of India (BFI)</option><option>World Bridge Federation (WBF)</option><option>English Bridge Union (EBU)</option></select></label>
+            <label class="field"><span class="lab">Registration or member number</span><input id="mpNumH" class="mono" value="ACBL-1188402"></label>
+            <button class="btn btn-p" id="mpCheckH">Check the register &rarr;</button>
+            <div id="mpResultH" style="margin-top:var(--s4); display:none"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><span class="badge badge-w"><i class="dot"></i>One working day</span></div>
+          <div class="panel-b">
+            <h3 style="font-size:var(--fs-h2); margin-bottom:var(--s2)">I don't &mdash; check me by hand</h3>
+            <label class="field"><span class="lab">Reference 1</span><input value="Karnataka State Bridge Association, club member since 2015"></label>
+            <label class="field"><span class="lab">Reference 2</span><input value="Bengaluru Bridge Club, Thursday regular"></label>
+            <label class="field"><span class="lab">Anything else</span><textarea rows="2">I have played competitively for over a decade and placed at two state regionals.</textarea></label>
+            <button class="btn" data-go="r.pending">Submit for review &rarr;</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -895,16 +1153,16 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
       <div class="phead">
         <span class="lab">Register &middot; complete</span>
         <h1>You're in</h1>
-        <p class="sub">Nothing to pay yet &mdash; that happens the moment you book a real class.</p>
+        <p class="sub">Your annual fee is paid and the directory is unlocked. Nothing further to pay until you actually book something.</p>
       </div>
       <div class="grid g-side">
         <div class="panel">
           <div class="panel-h"><span class="badge badge-g"><i class="dot"></i>Account active</span><span class="badge badge-g" id="doneRegion"><i class="dot"></i>Directory unlocked</span></div>
           <div class="panel-b">
             <div class="tablewrap" style="border:none"><table>
-              <tr><td class="n" style="width:34px; color:var(--ink-3)">01</td><td>Browse instructors, choose one-to-one or group.</td></tr>
-              <tr><td class="n" style="color:var(--ink-3)">02</td><td>Pick real open classes from their published schedule.</td></tr>
-              <tr><td class="n" style="color:var(--ink-3)">03</td><td>Choose a term and pay &mdash; booked immediately, no waiting.</td></tr>
+              <tr><td class="n" style="width:34px; color:var(--ink-3)">01</td><td>Browse instructors or partner hosts, choose a format or mode.</td></tr>
+              <tr><td class="n" style="color:var(--ink-3)">02</td><td>Pick a real open slot from their published schedule.</td></tr>
+              <tr><td class="n" style="color:var(--ink-3)">03</td><td>Pay &mdash; booked immediately, no waiting.</td></tr>
             </table></div>
             <div class="btn-row" style="margin-top:var(--s4)">
               <button class="btn btn-p" data-go="v.instructors">Browse instructors &rarr;</button>
@@ -913,7 +1171,7 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
           </div>
         </div>
         <div class="note note-k"><h4>What you were not asked for</h4>
-          <p class="small" style="margin-top:var(--s2)">No card details yet. No address. No photograph.</p></div>
+          <p class="small" style="margin-top:var(--s2)">No address. No photograph.</p></div>
       </div>
     </section>
 
@@ -1064,36 +1322,113 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
     <section class="screen" data-screen="l.enroll"><div id="enrollBody"></div></section>
     <section class="screen" data-screen="l.enrolled"><div id="enrolledBody"></div></section>
 
-    <!-- ============ PLAYER: MY LISTING ============ -->
-    <section class="screen" data-screen="p.listing">
+    <!-- ============ HOST: MY PROFILE ============ -->
+    <section class="screen" data-screen="h.profile">
       <div class="phead">
-        <span class="lab">Player &middot; my listing</span>
-        <h1>Your partner listing</h1>
-        <p class="sub">Live and visible to other adult players.</p>
+        <span class="lab">Host &middot; my profile</span>
+        <h1>How you appear</h1>
+        <p class="sub">Your live card, as a seeker in your region sees it.</p>
       </div>
       <div class="grid g-side">
-        <div class="panel">
-          <div class="panel-h"><span class="lab lab-ink">Public listing</span><span class="badge badge-g" style="margin-left:auto"><i class="dot"></i>Visible</span></div>
-          <div class="panel-b">
-            <div class="row" style="align-items:flex-start">
-              <div class="avatar" style="background:hsl(210,58%,88%); color:hsl(210,60%,28%)">VR</div>
-              <div style="flex:1; min-width:200px"><h2 style="font-size:var(--fs-h1)">Vikram Rao</h2>
-              <p class="small muted" style="margin-top:2px">Bengaluru &middot; IST &middot; ACBL 480 master points</p></div>
+        <div class="stack">
+          <div class="panel"><div class="panel-b">
+            <span class="lab">Your card</span>
+            <div style="margin-top:var(--s3)" id="myHostCard"></div>
+          </div></div>
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">Editable</span></div>
+            <div class="panel-b">
+              <label class="field"><span class="lab">About you <span class="counter" id="bioCount4">0 / 200</span></span>
+                <textarea id="bioBox4" rows="4" maxlength="200">Looking for one partner for the BFI Nationals in November and the two regionals before it. Steady rather than flashy.</textarea></label>
+              <button class="btn btn-p btn-sm">Save changes</button>
             </div>
-            <p style="margin-top:var(--s4); max-width:60ch">Steady rather than flashy. I would rather bid a sound game than a thin slam, and I do not sulk after a bad board.</p>
-            <span class="lab" style="display:block; margin-top:var(--s4); margin-bottom:var(--s2)">Available for</span>
-            <div class="stack-s">
-              <label class="chk"><input type="checkbox" checked id="vrInperson"> In-person events</label>
-              <label class="chk"><input type="checkbox" checked id="vrOnline"> Online play</label>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">Your session fee, by region</span></div>
+            <div class="panel-b">
+              <div id="rateHMRows"></div>
+              <button class="btn btn-q btn-sm" id="rateHMAdd" style="margin-top:var(--s3)">+ Add a region</button>
+              <p class="small dim" style="margin-top:var(--s3)" id="rateHMSummary"></p>
             </div>
-            <div class="btn-row" style="margin-top:var(--s4)">
-              <button class="btn btn-p btn-sm">Edit listing</button>
-              <button class="btn btn-q btn-sm">Hide from search</button>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="lab lab-ink">Broadcast your schedule</span><span class="cite" style="margin-left:auto">what's live now</span></div>
+            <div class="panel-b">
+              <div class="row" style="margin-bottom:var(--s3)">
+                <label class="field" style="margin-bottom:0; max-width:170px"><span class="lab">Published from</span><input type="date" id="schedHMFrom" value="2026-08-01"></label>
+                <label class="field" style="margin-bottom:0; max-width:190px"><span class="lab">Commit for at least</span>
+                  <select id="schedHMMonths"><option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="6" selected>6 months</option><option value="12">Ongoing (12 mo)</option></select></label>
+              </div>
+              <p class="small dim" id="schedHMValidNote" style="margin-bottom:var(--s3)"></p>
+              <div id="schedHMRows"></div>
+              <button class="btn btn-q btn-sm" id="schedHMAdd" style="margin-top:var(--s3)">+ Add a session</button>
+              <p class="small dim" style="margin-top:var(--s3)" id="schedHMSummary"></p>
             </div>
           </div>
         </div>
-        <div class="note"><h4>Honest about the size of this</h4>
-          <p class="small" style="margin-top:var(--s2)">Four players listed today. Enough to prove the mechanism, not enough to find you a partner.</p></div>
+        <div class="stack">
+          <div class="note"><h4>Honest about the size of this</h4>
+            <p class="small" style="margin-top:var(--s2)">Four hosts listed today. Enough to prove the mechanism, not enough to reliably find you a partner.</p></div>
+          <div class="panel"><div class="panel-b"><span class="lab">Your credential</span>
+            <p class="small muted" style="margin-top:var(--s2)">BFI-2016-01150 &middot; 1,150 master points &middot; checked 3 Jul.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HOST: BOOKINGS ============ -->
+    <section class="screen" data-screen="h.bookings">
+      <div class="phead">
+        <span class="lab">Host &middot; bookings</span>
+        <h1>Who's booked in</h1>
+        <p class="sub">Every booking here confirmed automatically against your published schedule and was paid in full &mdash; nothing was waiting on you to approve.</p>
+      </div>
+      <div class="row" style="margin-bottom:var(--s5)">
+        <div class="metric"><span class="v" id="hbkCount">1</span><span class="k lab">active bookings</span></div>
+        <div class="metric"><span class="v" id="hbkOpen">3</span><span class="k lab">seats still open this week</span></div>
+      </div>
+      <div class="stack" id="hbkList"></div>
+      <div class="grid g-2" style="margin-top:var(--s5)">
+        <div class="note note-k"><h4>What you can see about them</h4>
+          <p class="small" style="margin-top:var(--s2)">First name, age band, region, what they booked. Never email, phone or address.</p></div>
+        <div class="panel"><div class="panel-b"><span class="lab">You can still cancel</span>
+          <p class="small muted" style="margin-top:var(--s2)">Automatic confirmation doesn't remove your judgement entirely &mdash; a genuine problem booking can still be cancelled from here.</p></div></div>
+      </div>
+    </section>
+
+    <!-- ============ HOST: EARNINGS & PAYOUTS ============ -->
+    <section class="screen" data-screen="h.earnings">
+      <div class="phead">
+        <span class="lab">Host &middot; earnings &amp; payouts</span>
+        <h1>What you've earned, and when it lands</h1>
+        <p class="sub">Same model as instructors: BridgeOS takes 10% of what seekers pay per session. Of what's left, 80% settles monthly and 20% builds as a held guarantee.</p>
+      </div>
+      <div class="row" style="margin-bottom:var(--s5)">
+        <div class="metric"><span class="v">&#8377;12,000</span><span class="k lab">gross bookings this month</span></div>
+        <div class="metric"><span class="v">&#8377;10,800</span><span class="k lab">your net, after 10% commission</span></div>
+        <div class="metric"><span class="v">&#8377;2,268</span><span class="k lab">held as guarantee</span></div>
+        <div class="metric"><span class="v">&#8377;8,640</span><span class="k lab">next payout &middot; 1 Sep</span></div>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Month</th><th>Gross</th><th>Commission (10%)</th><th>Net</th><th>Paid (80%)</th><th>Held (20%)</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Jun 2026</td><td class="n">&#8377;9,600</td><td class="n">&#8377;960</td><td class="n">&#8377;8,640</td><td class="n">&#8377;6,912</td><td class="n">&#8377;1,728</td><td><span class="badge badge-g"><i class="dot"></i>Paid</span></td></tr>
+          <tr><td>Jul 2026</td><td class="n">&#8377;10,400</td><td class="n">&#8377;1,040</td><td class="n">&#8377;9,360</td><td class="n">&#8377;7,488</td><td class="n">&#8377;1,872</td><td><span class="badge badge-g"><i class="dot"></i>Paid</span></td></tr>
+          <tr><td>Aug 2026</td><td class="n">&#8377;12,000</td><td class="n">&#8377;1,200</td><td class="n">&#8377;10,800</td><td class="n">&#8377;8,640</td><td class="n">&#8377;2,160</td><td><span class="badge badge-w"><i class="dot"></i>Accruing</span></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- ============ SEEKER: HOME ============ -->
+    <section class="screen" data-screen="s.home">
+      <div class="phead">
+        <span class="lab">Seeker &middot; home</span>
+        <h1 id="sHomeTitle">Nothing booked yet</h1>
+        <p class="sub">You registered, verified your number and paid your annual fee. Browse hosts and book &mdash; there's no waiting step in between.</p>
+      </div>
+      <div class="grid g-side">
+        <div class="panel"><div class="panel-h"><span class="lab lab-ink">My sessions</span></div><div class="panel-b" id="myHostBookings"></div></div>
+        <div class="note note-k"><h4>Quiet on purpose</h4>
+          <p class="small" style="margin-top:var(--s2)">A host sees your first name, region and what you booked &mdash; never your contact details.</p></div>
       </div>
     </section>
 
@@ -1122,7 +1457,7 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 (function(){
   "use strict";
 
-  var SESSION = { registered:false, region:null, format:null, weeklySlots:[], preferredStart:null };
+  var SESSION = { registered:false, region:null, format:null, weeklySlots:[], preferredStart:null, partnerMode:null, partnerSlots:[] };
   var DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   var ORDER=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
   var REGIONS = {
@@ -1134,6 +1469,7 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
     AE:{name:"UAE",         sym:"AED", tz:4}
   };
   var REG_FEE = {IN:500, SG:13, GB:8, US:11, AU:14, AE:38};
+  var FEE_SEEKER = {IN:250, SG:7, GB:4, US:6, AU:7, AE:19};
   var COMMISSION = 0.10;
 
   function money(region,n){
@@ -1189,6 +1525,25 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
   }
   function hue(name){ var h=0; for(var i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))%360; return h; }
   function fmtName(f){ return f==="group" ? "small group" : "one-to-one"; }
+  function modeName(m){ return m==="inperson" ? "in-person" : "online"; }
+
+  function hostRateFor(x,region){ var m=x.rates.filter(function(r){return r.region===region;}); return m.length?m[0]:null; }
+  function hostDeltaFor(x){ var it=instrTzOf(x); return (SESSION.region ? REGIONS[SESSION.region].tz : it) - it; }
+  function hostFitInfo(x){
+    var delta=hostDeltaFor(x);
+    var converted = x.slots.map(function(s){ return convertSlot(s,delta); });
+    var matched = SESSION.partnerSlots.length ? converted.filter(function(c){
+      return SESSION.partnerSlots.some(function(w){ return w.day===c.day && overlaps(c.start,c.end,w.start,w.end); }); }) : [];
+    var totalVacancy = converted.reduce(function(a,c){ return a+Math.max(0,c.cap-c.enrolled); },0);
+    var matchVacancy = matched.reduce(function(a,c){ return a+Math.max(0,c.cap-c.enrolled); },0);
+    return { converted:converted, matched:matched, totalVacancy:totalVacancy, matchVacancy:matchVacancy };
+  }
+  function hostPrimaryRate(x){
+    if(!SESSION.registered || !SESSION.region || !SESSION.partnerMode) return null;
+    if((x.modes||[]).indexOf(SESSION.partnerMode)<0) return null;
+    var r=hostRateFor(x,SESSION.region); if(!r || !r.fee) return null;
+    return { amount:r.fee };
+  }
 
   var INSTRUCTORS = [
     {id:"arun", name:"Arun Padhye", init:"AP", city:"Pune", tz:"IST", langs:"English, Marathi",
@@ -1239,19 +1594,31 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
      bio:"I have run the Tuesday beginners evening at my club for six years and taught roughly forty people there. Currently being checked by a person here."}
   ];
 
-  var PLAYERS = [
-    {id:"anjali", name:"Anjali Desai", init:"AD", city:"Mumbai", tz:"IST", cred:"BFI 1,150 master points",
-     want:"tournament", std:"competitive", sys:"Precision, Italian carding", avail:"Weekends, and the fortnight before Nationals", modes:["inperson"],
-     bio:"Looking for one partner for the BFI Nationals in November and the two regionals before it."},
-    {id:"priya", name:"Priya Raman", init:"PR", city:"Chennai", tz:"IST", cred:"BFI 2,100 master points",
-     want:"club", std:"competitive", sys:"2/1 Game Force, Lavinthal", avail:"Thursday club nights, occasional weekends", modes:["inperson"],
+  var HOSTS = [
+    {id:"anjali", name:"Anjali Desai", init:"AD", city:"Mumbai", tz:"IST", cred:"BFI 1,150 master points", verified:true,
+     std:"competitive", sys:"Precision, Italian carding", modes:["inperson","online"], holidays:[],
+     scheduleFrom:"2026-08-01", scheduleTo:"2027-02-01",
+     slots:[{day:"Sat",start:16,end:18,cap:1,enrolled:1},{day:"Sun",start:10,end:12,cap:1,enrolled:0},{day:"Wed",start:19,end:21,cap:1,enrolled:0}],
+     rates:[{region:"IN",fee:600},{region:"SG",fee:16},{region:"GB",fee:11},{region:"US",fee:14}],
+     bio:"Looking for one partner for the BFI Nationals in November and the two regionals before it. Steady rather than flashy."},
+    {id:"priya", name:"Priya Raman", init:"PR", city:"Chennai", tz:"IST", cred:"BFI 2,100 master points", verified:true,
+     std:"competitive", sys:"2/1 Game Force, Lavinthal", modes:["inperson"], holidays:[],
+     scheduleFrom:"2026-07-01", scheduleTo:"2027-07-01",
+     slots:[{day:"Thu",start:19,end:21,cap:1,enrolled:0},{day:"Sat",start:15,end:17,cap:1,enrolled:1}],
+     rates:[{region:"IN",fee:800},{region:"SG",fee:22}],
      bio:"I teach during the week and play on Thursdays. Would like a partner who treats a club night as practice."},
-    {id:"tan", name:"Tan Wei Ming", init:"TW", city:"Singapore", tz:"SGT", cred:"WBF registered",
-     want:"online", std:"improver", sys:"SAYC, standard signals", avail:"Most evenings SGT", modes:["online"],
+    {id:"tan", name:"Tan Wei Ming", init:"TW", city:"Singapore", tz:"SGT", cred:"WBF registered", verified:true,
+     std:"improver", sys:"SAYC, standard signals", modes:["online"], holidays:[],
+     scheduleFrom:"2026-08-15", scheduleTo:"2027-02-15",
+     slots:[{day:"Mon",start:20,end:21,cap:1,enrolled:0},{day:"Thu",start:20,end:21,cap:1,enrolled:0}],
+     rates:[{region:"SG",fee:18},{region:"IN",fee:550},{region:"GB",fee:9}],
      bio:"Online only, twice a week, same time each week. Rebuilding after a long gap."},
-    {id:"vikram", name:"Vikram Rao", init:"VR", city:"Bengaluru", tz:"IST", cred:"ACBL 480 master points",
-     want:"club", std:"improver", sys:"2/1 Game Force, Bergen raises, standard carding", avail:"Weekday evenings and Sunday afternoons", modes:["inperson","online"],
-     bio:"Steady rather than flashy. Want the same pairs event every fortnight for a year."}
+    {id:"vikramh", name:"Vikram Rao", init:"VR", city:"Bengaluru", tz:"IST", cred:"ACBL 480 master points", verified:false,
+     std:"improver", sys:"2/1 Game Force, Bergen raises, standard carding", modes:["inperson","online"], holidays:[],
+     scheduleFrom:"2026-09-01", scheduleTo:"2026-11-01",
+     slots:[{day:"Tue",start:19,end:20,cap:1,enrolled:0},{day:"Sun",start:16,end:17,cap:1,enrolled:0}],
+     rates:[{region:"IN",fee:400}],
+     bio:"Steady rather than flashy. Want the same pairs event every fortnight for a year. Currently being checked by a person here."}
   ];
 
   var TERMS=[{months:1,label:"1 month",disc:0},{months:2,label:"2 months",disc:0.05},{months:3,label:"3 months",disc:0.10}];
@@ -1262,17 +1629,21 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
      perWeek:1, term:1, total:80, paymentMethod:"Card", autoRenew:false, bookedAt:"3 days ago"}
   ];
 
+  var HOST_BOOKINGS = [
+    {id:1, who:"Farah", age:"38", region:"GB", host:"anjali", total:11, paymentMethod:"Card", bookedAt:"5 days ago", idx:0}
+  ];
+
   var ROLES = {
-    visitor:{label:"Visitor \u00b7 pre-auth", items:[["v.home","Home \u2014 what we offer"],["v.instructors","Find an instructor"],["v.partners","Find a partner"],["r.choose","Register"]],
+    visitor:{label:"Visitor \u00b7 pre-auth", items:[["auth.signin","Log in"],["v.home","Home \u2014 what we offer"],["v.instructors","Find an instructor"],["v.partners","Find a partner"],["r.choose","Register"]],
       extra:[["r.pending","Awaiting review"],["r.done","Registered"]]},
     learner:{label:"R. Iyer \u00b7 registered", items:[["l.home","Home"],["v.instructors","Find an instructor"],["v.partners","Find a partner"]]},
     instructor:{label:"Meera S. \u00b7 instructor", items:[["i.bookings","Bookings"],["i.earnings","Earnings & payouts"],["i.profile","My profile"],["v.instructors","How I appear"]]},
-    player:{label:"Vikram R. \u00b7 player", items:[["p.listing","My listing"],["v.partners","Browse partners"]]},
+    seeker:{label:"Karan M. \u00b7 seeker", items:[["s.home","Home"],["v.partners","Find a partner"]]},
+    host:{label:"Anjali D. \u00b7 host", items:[["h.bookings","Bookings"],["h.earnings","Earnings & payouts"],["h.profile","My profile"],["v.partners","How I appear"]]},
     admin:{label:"Ops \u00b7 admin", items:[["a.queue","Verification queue"]]}
   };
 
   var LEVEL={beginner:"Beginners",improver:"Improvers",competitive:"Competitive"};
-  var WANT={club:"Regular club partner",tournament:"One tournament",online:"Online practice"};
   var stage=document.getElementById("stage"), navItems=document.getElementById("roleNavItems"),
       navLabel=document.getElementById("roleNavLabel"), current=null;
 
@@ -1329,7 +1700,7 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
     "</"+tag+">";
   }
 
-  var fI={level:[],fit:false}, fP={want:[],std:[],tz:[],mode:[]};
+  var fI={level:[],fit:false}, fP={std:[],mode:[],fit:false};
   function checkbox(g,k,v,l){ return '<label class="chk"><input type="checkbox" data-f="'+g+'" data-k="'+k+'" value="'+v+'">'+esc(l)+'</label>'; }
   function renderFiltersI(){
     document.getElementById("filtersI").innerHTML =
@@ -1349,13 +1720,19 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
   }
   function renderFiltersP(){
     document.getElementById("filtersP").innerHTML =
-      '<div class="fgroup"><span class="lab">Looking for</span>'+checkbox("P","want","club","Regular club partner")+
-        checkbox("P","want","tournament","One tournament")+checkbox("P","want","online","Online practice")+'</div>'+
-      '<div class="fgroup"><span class="lab">Available for</span>'+checkbox("P","mode","inperson","In-person events")+
-        checkbox("P","mode","online","Online play")+'</div>'+
+      '<div class="fgroup"><span class="lab">I want to play</span>'+
+        '<div class="seg"><label><input type="radio" name="modeMain" value="inperson"'+(SESSION.partnerMode==="inperson"?" checked":"")+(!SESSION.registered?" disabled":"")+'><span>In-person</span></label>'+
+        '<label><input type="radio" name="modeMain" value="online"'+(SESSION.partnerMode==="online"?" checked":"")+(!SESSION.registered?" disabled":"")+'><span>Online</span></label></div>'+
+        (SESSION.registered?'':'<span class="hint">Register to choose</span>')+'</div>'+
       '<div class="fgroup"><span class="lab">Standard</span>'+checkbox("P","std","improver","Improver")+
         checkbox("P","std","competitive","Competitive")+'</div>'+
-      '<div class="fgroup"><span class="lab">Timezone</span>'+checkbox("P","tz","IST","IST")+checkbox("P","tz","SGT","SGT")+'</div>';
+      '<div class="fgroup"><span class="lab">Schedule</span>'+
+        '<label class="chk"><input type="checkbox" id="fitFilterP"'+(!SESSION.registered||!SESSION.partnerSlots.length?" disabled":"")+
+        (fP.fit?" checked":"")+'> Fits my week</label>'+
+        (SESSION.registered && SESSION.partnerSlots.length ? '' : '<span class="hint">Register and add your free times to use this</span>')+'</div>';
+    var seg=document.querySelectorAll('input[name="modeMain"]');
+    seg.forEach(function(r){ r.addEventListener("change",function(){ if(r.checked){ SESSION.partnerMode=r.value; renderP(); } }); });
+    var f=document.getElementById("fitFilterP"); if(f) f.addEventListener("change",function(){ fP.fit=f.checked; renderP(); });
   }
 
   function matches(sel,vals){ return !sel.length || sel.some(function(s){return vals.indexOf(s)>-1;}); }
@@ -1375,6 +1752,21 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
         '<option value="group"'+(SESSION.format==="group"?" selected":"")+'>Small group</option>'+
         '<option value="1to1"'+(SESSION.format==="1to1"?" selected":"")+'>One-to-one</option></select></label></div>';
   }
+  function regionBarP(){
+    var el=document.getElementById("regionBarP"); if(!el) return;
+    if(!SESSION.registered){
+      el.innerHTML = '<div class="regionbar"><span class="small"><b>Fees are hidden until you register.</b> Each host sets their own per-session fee, by region.</span>'+
+        '<button class="btn btn-p btn-sm" data-go="r.partner.choose" style="margin-left:auto">Register \u2014 two minutes</button></div>';
+      return;
+    }
+    el.innerHTML = '<div class="regionbar"><span class="small"><b>Showing '+REGIONS[SESSION.region].name+' fees for '+
+      (SESSION.partnerMode?modeName(SESSION.partnerMode):"\u2026")+', times in your zone.</b></span>'+
+      '<label class="small dim" style="margin-left:auto">Region <select id="regionPickP">'+Object.keys(REGIONS).map(function(k){
+        return '<option value="'+k+'"'+(k===SESSION.region?' selected':'')+'>'+REGIONS[k].name+'</option>'; }).join("")+'</select></label>'+
+      '<label class="small dim">I want <select id="modePick"><option value=""'+(!SESSION.partnerMode?" selected":"")+'>Choose\u2026</option>'+
+        '<option value="inperson"'+(SESSION.partnerMode==="inperson"?" selected":"")+'>In-person</option>'+
+        '<option value="online"'+(SESSION.partnerMode==="online"?" selected":"")+'>Online</option></select></label></div>';
+  }
 
   function renderI(){
     regionBar(); renderFiltersI();
@@ -1391,20 +1783,47 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
   }
 
   function modeTags(x){ return (x.modes||[]).map(function(m){ return '<span class="cite">'+(m==="inperson"?"In-person":"Online")+'</span>'; }).join(" "); }
+  function hostPriceHTML(x){
+    if(!SESSION.registered) return '<span class="cta">Register to see fee</span>';
+    if(!SESSION.partnerMode) return '<span class="cta">Choose in-person or online</span>';
+    if((x.modes||[]).indexOf(SESSION.partnerMode)<0) return '<span class="cta">Not offered this way</span>';
+    var pr=hostPrimaryRate(x);
+    if(!pr) return '<span class="cta">Not offered here</span>';
+    return '<span class="amt">'+money(SESSION.region,pr.amount)+'</span><span class="unit">/session</span>';
+  }
+  function hostFitHTML(x){
+    if(!SESSION.registered || !SESSION.partnerMode) return '<span class="pc-fit"></span>';
+    if((x.modes||[]).indexOf(SESSION.partnerMode)<0) return '<span class="pc-fit nomatch">Doesn&rsquo;t offer '+modeName(SESSION.partnerMode)+'</span>';
+    var fi=hostFitInfo(x);
+    if(SESSION.partnerSlots.length && fi.matched.length){
+      var m=fi.matched[0];
+      return '<span class="pc-fit match"><span class="fchk">&#10003;</span>'+
+        fmtHour(m.start)+' '+m.day+(fi.matched.length>1?' +'+(fi.matched.length-1):'')+' &middot; '+fi.matchVacancy+' left</span>';
+    }
+    return '<span class="pc-fit nomatch">'+fi.totalVacancy+' seat'+(fi.totalVacancy!==1?'s':'')+' this week</span>';
+  }
+  function hostCard(x, clickable){
+    var tag = clickable===false ? "div" : "button";
+    return "<"+tag+' class="pcard"'+(clickable===false?"":' data-host="'+x.id+'"')+">"+
+      '<div class="pc-top"><div class="avatar" style="background:hsl('+hue(x.name)+',58%,88%); color:hsl('+hue(x.name)+',60%,28%)">'+x.init+'</div>'+
+      '<div class="pc-id"><div class="nrow"><h3>'+esc(x.name)+'</h3>'+ribbon(x)+'</div>'+
+      '<div class="where">'+esc(x.city)+' \u00b7 '+esc(x.cred)+' \u00b7 '+modeTags(x)+'</div></div></div>'+
+      '<div class="pc-bio">'+esc(x.bio)+'</div>'+
+      '<div class="pc-stats">'+esc(x.sys)+'</div>'+
+      '<div class="pc-foot">'+hostFitHTML(x)+'<div class="pc-price">'+hostPriceHTML(x)+'</div></div>'+
+    "</"+tag+">";
+  }
   function renderP(){
-    renderFiltersP();
-    var out=PLAYERS.filter(function(x){ return matches(fP.want,[x.want]) && matches(fP.std,[x.std]) && matches(fP.tz,[x.tz]) && matches(fP.mode,x.modes); });
-    document.getElementById("countP").textContent = out.length+(out.length===1?" player":" players")+" \u00b7 A-Z";
-    document.getElementById("listP").innerHTML = out.length ? out.map(function(x){
-      return '<button class="pcard" data-player="'+x.id+'">'+
-        '<div class="pc-top"><div class="avatar" style="background:hsl('+hue(x.name)+',58%,88%); color:hsl('+hue(x.name)+',60%,28%)">'+x.init+'</div>'+
-        '<div class="pc-id"><div class="nrow"><h3>'+esc(x.name)+'</h3>'+ribbon({verified:true,cred:x.cred})+'</div>'+
-        '<div class="where">'+esc(x.city)+' \u00b7 '+esc(x.cred)+' \u00b7 '+modeTags(x)+'</div></div></div>'+
-        '<div class="pc-bio">'+esc(x.bio)+'</div>'+
-        '<div class="pc-foot"><span class="pc-fit nomatch">'+esc(x.sys.split(",")[0])+'</span>'+
-        '<div class="pc-price"><span class="unit">'+esc(WANT[x.want])+'</span></div></div></button>';
-    }).join("") : '<div class="panel"><div class="panel-b"><h3 style="font-size:var(--fs-h2)">No listings match</h3>'+
-      '<p class="small muted" style="margin-top:var(--s2); max-width:56ch">With four players listed, most filter combinations return nothing.</p>'+
+    regionBarP(); renderFiltersP();
+    var out=HOSTS.filter(function(x){
+      var ok = matches(fP.std,[x.std]) && matches(fP.mode,x.modes);
+      if(ok && fP.fit && SESSION.registered && SESSION.partnerMode) ok = hostFitInfo(x).matched.length>0;
+      return ok;
+    });
+    document.getElementById("countP").textContent = out.length+(out.length===1?" host":" hosts")+" \u00b7 A-Z";
+    document.getElementById("listP").innerHTML = out.length ? out.map(function(x){return hostCard(x);}).join("")
+      : '<div class="panel"><div class="panel-b"><h3 style="font-size:var(--fs-h2)">No hosts match</h3>'+
+      '<p class="small muted" style="margin-top:var(--s2); max-width:56ch">With four hosts listed, most filter combinations return nothing.</p>'+
       '<button class="btn btn-p btn-sm" style="margin-top:var(--s3)" data-clear="P">Clear filters</button></div></div>';
   }
 
@@ -1484,22 +1903,56 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
     show("v.instructor");
   }
 
-  function showPlayer(id){
-    var x=PLAYERS.filter(function(p){return p.id===id;})[0]; if(!x) return;
+  function hostWeekCalendar(x){
+    var fi=hostFitInfo(x);
+    var byDay={}; ORDER.forEach(function(d){byDay[d]=[];});
+    fi.converted.forEach(function(c){ byDay[c.day].push(c); });
+    var rows = ORDER.filter(function(d){return byDay[d].length;}).map(function(d){
+      var chips = byDay[d].sort(function(a,b){return a.start-b.start;}).map(function(c){
+        var vac=Math.max(0,c.cap-c.enrolled);
+        var fits = SESSION.partnerSlots.some(function(w){ return w.day===c.day && overlaps(c.start,c.end,w.start,w.end); });
+        return '<span class="slot'+(fits?' fit':'')+'">'+fmtHour(c.start)+'&ndash;'+fmtHour(c.end)+(c.nextDay?' +1':'')+' &middot; '+(vac>0?vac+' open':'full')+
+          (isUnusualHour(c.start)?' <span class="dim">(early/late)</span>':'')+'</span>';
+      }).join("");
+      return '<div class="h">'+d+'</div><div class="slots">'+chips+'</div>';
+    }).join("");
+    return holidayBanner(x)+scheduleValidBanner(x)+'<div class="sgrid">'+rows+'</div>'+
+      '<p class="small dim" style="margin-top:var(--s3)">'+fi.totalVacancy+' seats open across the week'+
+      (SESSION.registered?', shown in your timezone.':'.')+'</p>';
+  }
+
+  function showHost(id){
+    var x=HOSTS.filter(function(p){return p.id===id;})[0]; if(!x) return;
+    var pr=hostPrimaryRate(x);
     document.getElementById("profP").innerHTML =
       '<div class="phead"><span class="lab"><a href="#" data-go="v.partners">Partners</a> \u203a '+esc(x.name)+'</span>'+
-      '<h1>'+esc(x.name)+'</h1><p class="sub">'+esc(x.city)+' \u00b7 '+x.tz+' \u00b7 '+esc(x.cred)+'</p></div>'+
-      '<div class="grid g-side"><div class="panel"><div class="panel-h">'+ribbon({verified:true,cred:x.cred})+'<span class="small">Verified</span></div>'+
-      '<div class="panel-b"><p style="max-width:62ch; font-size:16px">'+esc(x.bio)+'</p>'+
-      '<div class="tablewrap" style="margin-top:var(--s5); border:none"><table>'+
-        '<tr><td class="lab" style="width:130px">Looking for</td><td>'+esc(WANT[x.want])+'</td></tr>'+
-        '<tr><td class="lab">Available for</td><td>'+modeTags(x)+'</td></tr>'+
-        '<tr><td class="lab">System</td><td>'+esc(x.sys)+'</td></tr>'+
-        '<tr><td class="lab">Available</td><td>'+esc(x.avail)+'</td></tr>'+
-      '</table></div></div></div>'+
-      '<div class="stack"><div class="panel"><div class="panel-b"><span class="lab">Approach them</span>'+
-      '<button class="btn btn-p" style="width:100%; margin-top:var(--s2)">Send a partner request</button></div></div></div></div>';
-    show("v.player");
+      '<h1>'+esc(x.name)+'</h1><p class="sub">'+esc(x.city)+' \u00b7 '+x.tz+' \u00b7 '+esc(x.sys)+'</p></div>'+
+      '<div class="grid g-side"><div class="stack">'+
+        '<div class="panel"><div class="panel-h">'+ribbon(x)+'<span class="small">'+(x.verified?"Verified":"In review")+'</span></div>'+
+        '<div class="panel-b"><p style="max-width:62ch; font-size:16px">'+esc(x.bio)+'</p></div></div>'+
+        '<div class="panel"><div class="panel-h"><span class="lab lab-ink">When they play</span>'+
+          (SESSION.partnerMode?'<span class="cite" style="margin-left:auto">'+modeName(SESSION.partnerMode)+' only</span>':'')+'</div>'+
+          '<div class="panel-b">'+hostWeekCalendar(x)+'</div></div>'+
+      '</div><div class="stack">'+
+        '<div class="panel"><div class="panel-b"><span class="lab">What you would pay</span>'+
+        (pr ? '<div style="margin-top:var(--s2)"><div class="num" style="font-size:20px; font-weight:700">'+money(SESSION.region,pr.amount)+
+              ' <span class="small dim" style="font-weight:400">/ session</span></div></div>'
+            : SESSION.registered && SESSION.partnerMode
+              ? '<p class="small muted" style="margin-top:var(--s2)">Not offered in your region, this way.</p>'
+              : '<p class="small muted" style="margin:var(--s2) 0 var(--s3)">Hidden until you register.</p>'+
+                '<button class="btn btn-p btn-sm" data-go="r.partner.choose">Register to see fees</button>')+
+        '</div></div>'+
+        '<div class="panel"><div class="panel-b"><span class="lab">Book a session</span>'+
+        '<p class="small muted" style="margin:var(--s2) 0 var(--s3)">Confirms instantly against their published schedule. They see your first name, region and what you booked &mdash; never your contact details.</p>'+
+        (!x.verified ? '<button class="btn btn-q" style="width:100%" disabled>Not yet accepting bookings</button>'
+          : !SESSION.registered ? '<button class="btn btn-q" style="width:100%" data-go="r.partner.choose">Register to book</button>'
+          : !SESSION.partnerMode ? '<button class="btn btn-q" style="width:100%" disabled>Choose in-person or online first</button>'
+          : '<button class="btn btn-p" style="width:100%" data-bookhost="'+x.id+'">See open times &amp; book</button>')+
+        '</div></div>'+
+        '<div class="panel"><div class="panel-b"><span class="lab">Available for</span>'+
+        '<p class="small" style="margin-top:var(--s2)">'+modeTags(x)+'</p></div></div>'+
+      '</div></div>';
+    show("v.host");
   }
 
   /* ---------- booking: pick real slots, then term & pay ---------- */
@@ -1668,6 +2121,108 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
     if(t) t.textContent = mine.length ? "Ananya is booked in with "+INSTRUCTORS.filter(function(i){return i.id===mine[0].instr;})[0].name : "Ananya isn't booked into anything yet";
   }
 
+  /* ---------- host booking: pick one real open slot, pay, done ---------- */
+  var bookHostState = { host:null, idx:null };
+  function showBookHost(id){
+    var x=HOSTS.filter(function(h){return h.id===id;})[0]; if(!x) return;
+    bookHostState = { host:id, idx:null };
+    render();
+    function render(){
+      var delta=hostDeltaFor(x);
+      var rows = x.slots.map(function(s,i){ return {idx:i, s:s, c:convertSlot(s,delta)}; });
+      if(bookHostState.idx===null){
+        var firstOpen=rows.filter(function(o){ return Math.max(0,o.c.cap-o.c.enrolled)>0; })[0];
+        if(firstOpen) bookHostState.idx=firstOpen.idx;
+      }
+      var r=hostRateFor(x,SESSION.region), fee=r?r.fee:0;
+      document.getElementById("bookHostBody").innerHTML =
+        '<div class="phead"><span class="lab"><a href="#" data-host="'+x.id+'">'+esc(x.name)+'</a> \u203a Book</span>'+
+        '<h1>Book a session with '+esc(x.name.split(" ")[0])+'</h1>'+
+        '<p class="sub">Pick one real open slot from their published schedule. Confirms the moment you pay &mdash; paid in full, no instalments.</p></div>'+
+        '<div class="grid g-side"><div class="panel">'+
+          '<div class="panel-h"><span class="lab lab-ink">'+modeName(SESSION.partnerMode)+' sessions, in your zone</span></div>'+
+          (rows.length ? rows.map(function(o){
+            var matched = SESSION.partnerSlots.some(function(w){ return w.day===o.c.day && overlaps(o.c.start,o.c.end,w.start,w.end); });
+            var vac=Math.max(0,o.c.cap-o.c.enrolled), full=vac<=0;
+            return '<div class="bookrow'+(full?' full':'')+'">'+
+              '<input type="radio" name="hostSlot" data-idx="'+o.idx+'"'+(bookHostState.idx===o.idx?" checked":"")+(full?" disabled":"")+'>'+
+              '<span class="when"><b>'+o.c.day+' '+fmtHour(o.c.start)+'&ndash;'+fmtHour(o.c.end)+'</b> &middot; '+(full?"full":vac+" seat left")+'</span>'+
+              (matched?'<span class="matchtag">fits your week</span>':'')+
+            '</div>';
+          }).join("") : '<div class="panel-b"><p class="small muted">No sessions published right now.</p></div>')+
+        '</div><div class="stack">'+
+          '<div class="panel"><div class="panel-b"><span class="lab">Session fee</span>'+
+            '<div class="metric" style="margin-top:var(--s2)"><span class="v">'+money(SESSION.region,fee)+'</span><span class="k lab">paid now, in full</span></div>'+
+            scheduleValidBanner(x)+
+            '<label class="field" style="margin-top:var(--s3)"><span class="lab">Payment method</span>'+
+              '<select id="payMethodH">'+(SESSION.region==="IN"?'<option>UPI</option><option>Card</option><option>Net banking</option>':'<option>Card</option><option>PayPal</option><option>Bank transfer</option>')+'</select></label>'+
+            '<button class="btn btn-p" style="width:100%; margin-top:var(--s2)" id="payHostNow"'+(bookHostState.idx===null?" disabled":"")+'>Pay '+money(SESSION.region,fee)+' &amp; book &rarr;</button>'+
+          '</div></div>'+
+          '<div class="note note-k"><h4>Why no confirm step</h4><p class="small" style="margin-top:var(--s2)">This is a real open seat on their published schedule. Selecting it and paying is the booking &mdash; there is nothing left for them to approve.</p></div>'+
+        '</div></div>';
+      document.querySelectorAll('#bookHostBody input[name="hostSlot"]').forEach(function(rb){
+        rb.addEventListener("change", function(){ bookHostState.idx=+rb.getAttribute("data-idx"); render(); });
+      });
+      var pay=document.getElementById("payHostNow");
+      if(pay) pay.addEventListener("click", function(){
+        x.slots[bookHostState.idx].enrolled += 1;
+        var booking = { id:HOST_BOOKINGS.length+1, who:"Karan", age:"41", region:SESSION.region, host:id,
+          total:fee, paymentMethod:document.getElementById("payMethodH").value, bookedAt:"just now", idx:bookHostState.idx };
+        HOST_BOOKINGS.push(booking);
+        renderHostBookings(); renderMyHostBookings(); renderP();
+        showHostBooked(booking, x);
+      });
+    }
+    show("v.book.host");
+  }
+  function showHostBooked(booking,x){
+    document.getElementById("bookHostBody").innerHTML =
+      '<div class="phead"><span class="lab">Booked</span><h1>You\u2019re booked in with '+esc(x.name)+'</h1>'+
+      '<p class="sub">Paid in full. Confirmed the moment payment cleared &mdash; nothing further needed from '+esc(x.name.split(" ")[0])+'.</p></div>'+
+      '<div class="grid g-side"><div class="panel"><div class="panel-h"><span class="badge badge-g"><i class="dot"></i>Payment received &amp; booked</span></div><div class="panel-b">'+
+      '<div class="tablewrap" style="border:none"><table>'+
+        '<tr><td class="lab" style="width:150px">Charged</td><td><b>'+money(SESSION.region,booking.total)+'</b> via '+esc(booking.paymentMethod)+'</td></tr>'+
+      '</table></div></div></div>'+
+      '<div class="note note-k"><h4>What happens now</h4><p class="small" style="margin-top:var(--s2)">You have a confirmed seat in this session.</p>'+
+      '<button class="btn btn-q btn-sm" style="margin-top:var(--s3)" data-go="s.home">Back to home</button></div></div>';
+  }
+  function renderHostBookings(){
+    var mine=HOST_BOOKINGS.filter(function(b){return b.host==="anjali";});
+    var cnt=document.getElementById("hbkCount"); if(cnt) cnt.textContent=mine.length;
+    var openEl=document.getElementById("hbkOpen");
+    if(openEl){
+      var x=HOSTS.filter(function(h){return h.id==="anjali";})[0];
+      openEl.textContent = x.slots.reduce(function(a,s){return a+Math.max(0,s.cap-s.enrolled);},0);
+    }
+    var list=document.getElementById("hbkList"); if(!list) return;
+    list.innerHTML = mine.map(function(b){
+      return '<div class="panel"><div class="panel-h"><div class="avatar" style="background:hsl('+hue(b.who)+',58%,88%); color:hsl('+hue(b.who)+',60%,28%)">'+esc(b.who.charAt(0))+'</div>'+
+        '<div><b>'+esc(b.who)+', '+b.age+'</b><div class="small dim">'+REGIONS[b.region].name+' \u00b7 booked '+esc(b.bookedAt)+'</div></div>'+
+        '<span class="badge badge-g" style="margin-left:auto"><i class="dot"></i>Confirmed &amp; paid</span></div><div class="panel-b">'+
+        '<div class="tablewrap" style="border:none"><table>'+
+          '<tr><td class="lab" style="width:120px">Paid</td><td>'+money(b.region,b.total)+'</td></tr>'+
+        '</table></div>'+
+        '<button class="btn btn-q btn-sm" style="margin-top:var(--s3)" data-cancelhost="'+b.id+'">Cancel this booking</button>'+
+      '</div></div>';
+    }).join("") || '<div class="panel"><div class="panel-b"><p class="small muted">No bookings yet.</p></div></div>';
+  }
+  function renderMyHostBookings(){
+    var mine=HOST_BOOKINGS.filter(function(b){return b.who==="Karan";});
+    var el=document.getElementById("myHostBookings"); if(!el) return;
+    if(mine.length){
+      el.innerHTML = mine.map(function(b){
+        var x=HOSTS.filter(function(h){return h.id===b.host;})[0];
+        return '<div class="spread"><div><b>'+esc(x.name)+'</b><div class="small dim">'+esc(b.bookedAt)+'</div></div>'+
+          '<span class="badge badge-g"><i class="dot"></i>Booked</span></div>'+
+          '<p class="small" style="margin-top:var(--s2); color:var(--good)">'+money(b.region,b.total)+' paid.</p>';
+      }).join('<hr style="border:none; border-top:1px solid var(--rule); margin:var(--s3) 0">');
+    } else {
+      el.innerHTML = '<p class="small muted">Nothing booked yet.</p><button class="btn btn-p btn-sm" style="margin-top:var(--s3)" data-go="v.partners">Find a partner &rarr;</button>';
+    }
+    var t=document.getElementById("sHomeTitle");
+    if(t) t.textContent = mine.length ? "You're booked in with "+HOSTS.filter(function(h){return h.id===mine[0].host;})[0].name : "Nothing booked yet";
+  }
+
   var QUEUE=[
     {n:"Sandeep Kulkarni", route:"No register match", ev:"2 references \u00b7 Mumbai Bridge Club", due:"Tomorrow 14:32", left:"21h"},
     {n:"Nikhil Barve", route:"Number mismatch", ev:"BFI-2021-0? \u00b7 digit unclear", due:"Tomorrow 09:10", left:"16h"},
@@ -1798,6 +2353,89 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
     sync();
   }
 
+  function mountHostScheduler(prefix, hostId, initial){
+    var draft = initial.map(function(s){ return {day:s.day,start:s.start,end:s.end,cap:s.cap}; });
+    var rowsEl=document.getElementById(prefix+"Rows"), sumEl=document.getElementById(prefix+"Summary"), addEl=document.getElementById(prefix+"Add");
+    if(!rowsEl) return;
+    function sync(){
+      rowsEl.innerHTML = draft.map(function(s,i){
+        return '<div class="bldrow">'+
+          '<select data-idx="'+i+'" data-f="day">'+dayOptions(s.day)+'</select>'+
+          '<select data-idx="'+i+'" data-f="start">'+hourOptions(s.start)+'</select>'+
+          '<span class="dim small">to</span>'+
+          '<select data-idx="'+i+'" data-f="end">'+hourOptions(s.end)+'</select>'+
+          '<input data-idx="'+i+'" data-f="cap" type="number" min="1" max="4" value="'+s.cap+'"><span class="dim small">seats</span>'+
+          '<button class="rm" data-idx="'+i+'" title="Remove this session">&times;</button></div>';
+      }).join("");
+      if(sumEl) sumEl.textContent = draft.length+" session"+(draft.length!==1?"s":"")+" broadcast";
+      var host=HOSTS.filter(function(h){return h.id===hostId;})[0];
+      host.slots = draft.map(function(s){return {day:s.day,start:+s.start,end:+s.end,cap:+s.cap,enrolled:0};});
+      renderP(); renderMyHostCard(); refreshHostRatePreviews();
+    }
+    rowsEl.addEventListener("change", function(e){
+      var t=e.target.closest("select,input"); if(!t) return;
+      var idx=+t.getAttribute("data-idx"), f=t.getAttribute("data-f");
+      draft[idx][f] = (f==="start"||f==="end"||f==="cap") ? +t.value : t.value; sync();
+    });
+    rowsEl.addEventListener("click", function(e){ var t=e.target.closest(".rm"); if(!t) return; draft.splice(+t.getAttribute("data-idx"),1); sync(); });
+    if(addEl) addEl.addEventListener("click", function(){ draft.push({day:"Mon",start:18,end:20,cap:1}); sync(); });
+    sync();
+  }
+
+  function mountHostScheduleDates(fromId, monthsId, noteId, hostId){
+    var fromEl=document.getElementById(fromId), monthsEl=document.getElementById(monthsId), noteEl=document.getElementById(noteId);
+    if(!fromEl) return;
+    function sync(){
+      var host=HOSTS.filter(function(h){return h.id===hostId;})[0];
+      host.scheduleFrom=fromEl.value; host.scheduleTo=addMonthsISO(fromEl.value, +monthsEl.value);
+      if(noteEl) noteEl.textContent = "Published "+fmtDate(host.scheduleFrom)+" \u2013 "+fmtDate(host.scheduleTo)+" ("+monthsEl.options[monthsEl.selectedIndex].text+").";
+      renderP(); renderMyHostCard();
+    }
+    fromEl.addEventListener("change",sync); monthsEl.addEventListener("change",sync); sync();
+  }
+
+  var hostRateBuilders=[];
+  function mountHostRateBuilder(prefix, hostId, initial){
+    var draft = initial.map(function(r){ return {region:r.region,fee:r.fee}; });
+    var rowsEl=document.getElementById(prefix+"Rows"), sumEl=document.getElementById(prefix+"Summary"), addEl=document.getElementById(prefix+"Add");
+    if(!rowsEl) return;
+    function availableRegions(idx){ return Object.keys(REGIONS).filter(function(k){ return k===draft[idx].region || !draft.some(function(d,j){return j!==idx && d.region===k;}); }); }
+    function preview(regionCode){
+      var host=HOSTS.filter(function(h){return h.id===hostId;})[0];
+      if(!host.slots.length) return "Add a session below to preview the time difference.";
+      var s=host.slots[0], it=instrTzOf(host), delta=REGIONS[regionCode].tz-it, c=convertSlot(s,delta);
+      return "Your "+s.day+" "+fmtHour(s.start)+" session = "+c.day+" "+fmtHour(c.start)+" there"+(c.nextDay?" (next day)":"")+(isUnusualHour(c.start)?" \u2014 an unusual hour there":"");
+    }
+    function sync(){
+      rowsEl.innerHTML = draft.map(function(r,i){
+        return '<div class="bldrow" style="flex-direction:column; align-items:stretch">'+
+          '<div class="row" style="flex-wrap:nowrap; gap:8px">'+
+          '<select data-idx="'+i+'" data-f="region">'+availableRegions(i).map(function(k){return '<option value="'+k+'"'+(k===r.region?" selected":"")+'>'+REGIONS[k].name+'</option>';}).join("")+'</select>'+
+          '<input data-idx="'+i+'" data-f="fee" type="number" min="0" value="'+r.fee+'"><span class="dim small">'+REGIONS[r.region].sym+'/session</span>'+
+          '<button class="rm" data-idx="'+i+'" title="Remove this region">&times;</button></div>'+
+          '<div class="bldnote">'+preview(r.region)+'</div></div>';
+      }).join("");
+      if(sumEl) sumEl.textContent = draft.length+" region"+(draft.length!==1?"s":"")+" priced";
+      var host=HOSTS.filter(function(h){return h.id===hostId;})[0];
+      host.rates = draft.map(function(r){return {region:r.region,fee:+r.fee};});
+      renderP(); renderMyHostCard();
+      if(addEl) addEl.disabled = draft.length>=Object.keys(REGIONS).length;
+    }
+    rowsEl.addEventListener("change", function(e){
+      var t=e.target.closest("select,input"); if(!t) return;
+      var idx=+t.getAttribute("data-idx"), f=t.getAttribute("data-f");
+      draft[idx][f] = f==="fee" ? +t.value : t.value; sync();
+    });
+    rowsEl.addEventListener("click", function(e){ var t=e.target.closest(".rm"); if(!t) return; draft.splice(+t.getAttribute("data-idx"),1); sync(); });
+    if(addEl) addEl.addEventListener("click", function(){
+      var used=draft.map(function(d){return d.region;}), free=Object.keys(REGIONS).filter(function(k){return used.indexOf(k)<0;});
+      if(!free.length) return; draft.push({region:free[0],fee:0}); sync();
+    });
+    sync();
+    hostRateBuilders.push(sync);
+  }
+  function refreshHostRatePreviews(){ hostRateBuilders.forEach(function(fn){ fn(); }); }
+
   function mountAvailBuilder(rowsId, addId, initial, onChange){
     var draft = initial.map(function(s){ return {day:s.day,start:s.start,end:s.end}; });
     var rowsEl=document.getElementById(rowsId), addEl=document.getElementById(addId);
@@ -1846,6 +2484,14 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
     el.innerHTML=card(m,false);
     SESSION.registered=snap.registered; SESSION.region=snap.region; SESSION.format=snap.format; SESSION.weeklySlots=snap.weeklySlots;
   }
+  function renderMyHostCard(){
+    var el=document.getElementById("myHostCard"); if(!el) return;
+    var h=HOSTS.filter(function(x){return x.id==="anjali";})[0];
+    var snap={registered:SESSION.registered, region:SESSION.region, partnerMode:SESSION.partnerMode, partnerSlots:SESSION.partnerSlots};
+    SESSION.registered=true; SESSION.region="IN"; SESSION.partnerMode="inperson"; SESSION.partnerSlots=[{day:"Sat",start:16,end:18}];
+    el.innerHTML=hostCard(h,false);
+    SESSION.registered=snap.registered; SESSION.region=snap.region; SESSION.partnerMode=snap.partnerMode; SESSION.partnerSlots=snap.partnerSlots;
+  }
 
   function bindCounter(boxId,cntId,max){
     var b=document.getElementById(boxId), c=document.getElementById(cntId); if(!b||!c) return;
@@ -1866,6 +2512,8 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
       if(!SESSION.region) SESSION.region="IN";
       if(!SESSION.format) SESSION.format="group";
       if(!SESSION.weeklySlots.length) SESSION.weeklySlots=[{day:"Tue",start:18,end:20}];
+      if(!SESSION.partnerMode) SESSION.partnerMode="inperson";
+      if(!SESSION.partnerSlots.length) SESSION.partnerSlots=[{day:"Sat",start:16,end:18}];
     } else { SESSION.registered=false; }
     var def=ROLES[role]; navLabel.textContent=def.label;
     var h=def.items.map(function(it){ return '<button class="rail-link" data-go="'+it[0]+'"><span class="tick"></span>'+esc(it[1])+(it[2]?'<span class="pill">'+it[2]+'</span>':'')+'</button>'; }).join("");
@@ -1873,12 +2521,12 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
       def.extra.map(function(it){ return '<button class="rail-link" data-go="'+it[0]+'"><span class="tick"></span>'+esc(it[1])+'</button>'; }).join(""); }
     navItems.innerHTML=h;
     document.querySelectorAll(".role-btn[data-role]").forEach(function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-role")===role?"true":"false"); });
-    renderI(); renderP(); renderBookings(); renderMyBookingsHome(); renderDemo(); renderMyCard();
+    renderI(); renderP(); renderBookings(); renderMyBookingsHome(); renderHostBookings(); renderMyHostBookings(); renderDemo(); renderMyCard(); renderMyHostCard();
     if(navigate!==false) show(def.items[0][0]);
     else document.querySelectorAll(".rail-link").forEach(function(b){ b.setAttribute("aria-current", b.getAttribute("data-go")===current?"true":"false"); });
   }
   function clearF(g){
-    if(g==="I") fI={level:[],fit:false}; else fP={want:[],std:[],tz:[],mode:[]};
+    if(g==="I") fI={level:[],fit:false}; else fP={std:[],mode:[],fit:false};
     document.querySelectorAll('input[data-f="'+g+'"]').forEach(function(c){c.checked=false;});
     g==="I"?renderI():renderP();
   }
@@ -1890,13 +2538,21 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
       c.getAttribute("data-f")==="I"?renderI():renderP(); return; }
     if(e.target.id==="regionPick"){ SESSION.region=e.target.value; renderI(); return; }
     if(e.target.id==="formatPick"){ SESSION.format=e.target.value||null; renderI(); return; }
+    if(e.target.id==="regionPickP"){ SESSION.region=e.target.value; renderP(); return; }
+    if(e.target.id==="modePick"){ SESSION.partnerMode=e.target.value||null; renderP(); return; }
     if(e.target.id==="regSelect"){ SESSION.region=e.target.value; return; }
+    if(e.target.id==="regSelectS"){ SESSION.region=e.target.value; return; }
     if(e.target.id==="partnerToggle"){ var s=INSTRUCTORS.filter(function(i){return i.id==="sandeep";})[0]; s.alsoPartner=e.target.checked; return; }
     if(e.target.id==="partnerToggle2"){ var m=INSTRUCTORS.filter(function(i){return i.id==="meera";})[0]; m.alsoPartner=e.target.checked; renderMyCard(); renderI(); return; }
     if(e.target.id==="homeRegion"){
       var fee=REG_FEE[e.target.value]||500;
       document.getElementById("activateAmt").textContent=money(e.target.value,fee);
       document.getElementById("activateRegion").textContent=REGIONS[e.target.value].name;
+      return; }
+    if(e.target.id==="homeRegionH"){
+      var feeH=REG_FEE[e.target.value]||500;
+      document.getElementById("activateHAmt").textContent=money(e.target.value,feeH);
+      document.getElementById("activateHRegion").textContent=REGIONS[e.target.value].name;
       return; }
   });
 
@@ -1912,10 +2568,20 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
       }
       BOOKINGS=BOOKINGS.filter(function(b){return b.id!==bid;});
       renderBookings(); renderMyBookingsHome(); renderI(); return; }
+    if((t=e.target.closest("[data-cancelhost]"))){
+      var hbid=parseInt(t.getAttribute("data-cancelhost"),10);
+      var cancelledH=HOST_BOOKINGS.filter(function(b){return b.id===hbid;})[0];
+      if(cancelledH){
+        var xh=HOSTS.filter(function(h){return h.id===cancelledH.host;})[0];
+        if(xh && xh.slots[cancelledH.idx]) xh.slots[cancelledH.idx].enrolled=Math.max(0,xh.slots[cancelledH.idx].enrolled-1);
+      }
+      HOST_BOOKINGS=HOST_BOOKINGS.filter(function(b){return b.id!==hbid;});
+      renderHostBookings(); renderMyHostBookings(); renderP(); return; }
     if((t=e.target.closest("[data-clear]"))){ clearF(t.getAttribute("data-clear")); return; }
     if((t=e.target.closest("[data-book]"))){ e.preventDefault(); showBook(t.getAttribute("data-book")); return; }
+    if((t=e.target.closest("[data-bookhost]"))){ e.preventDefault(); showBookHost(t.getAttribute("data-bookhost")); return; }
     if((t=e.target.closest("[data-instructor]"))){ e.preventDefault(); showInstructor(t.getAttribute("data-instructor")); return; }
-    if((t=e.target.closest("[data-player]"))){ e.preventDefault(); showPlayer(t.getAttribute("data-player")); return; }
+    if((t=e.target.closest("[data-host]"))){ e.preventDefault(); showHost(t.getAttribute("data-host")); return; }
     if((t=e.target.closest("[data-jump]"))){ e.preventDefault(); var p=t.getAttribute("data-jump").split("|"); setRole(p[0],false); show(p[1]); return; }
     if((t=e.target.closest("[data-go]"))){ e.preventDefault(); show(t.getAttribute("data-go")); return; }
     if((t=e.target.closest(".role-btn[data-role]"))){ setRole(t.getAttribute("data-role"),true); return; }
@@ -1947,8 +2613,33 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
   });
 
   document.getElementById("verifyContact").addEventListener("click", function(){
-    SESSION.registered=true; if(!SESSION.region) SESSION.region="IN";
+    if(!SESSION.region) SESSION.region="IN";
+    var fee=FEE_SEEKER[SESSION.region]||250;
+    document.getElementById("learnerFeeAmt").textContent=money(SESSION.region,fee);
+    document.getElementById("learnerFeeRegion").textContent=REGIONS[SESSION.region].name;
+    show("r.learner.pay");
+  });
+  document.getElementById("payLearnerFee").addEventListener("click", function(){
+    SESSION.registered=true;
     renderI(); show("r.done");
+  });
+
+  document.getElementById("seekerContinue").addEventListener("click", function(){
+    SESSION.region=document.getElementById("regSelectS").value;
+    SESSION.partnerMode=null;
+    SESSION.partnerSlots = draftSeekerAvail.slice();
+    show("r.seeker.verify");
+  });
+  document.getElementById("verifySeeker").addEventListener("click", function(){
+    if(!SESSION.region) SESSION.region="IN";
+    var fee=FEE_SEEKER[SESSION.region]||250;
+    document.getElementById("seekerFeeAmt").textContent=money(SESSION.region,fee);
+    document.getElementById("seekerFeeRegion").textContent=REGIONS[SESSION.region].name;
+    show("r.seeker.pay");
+  });
+  document.getElementById("paySeekerFee").addEventListener("click", function(){
+    SESSION.registered=true;
+    renderP(); show("r.done");
   });
 
   document.getElementById("mpCheck").addEventListener("click", function(){
@@ -1965,6 +2656,29 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
     },700);
   });
 
+  document.getElementById("mpCheckH").addEventListener("click", function(){
+    var box=document.getElementById("mpResultH"), num=document.getElementById("mpNumH").value.trim(), body=document.getElementById("mpBodyH").value;
+    box.style.display="block"; box.innerHTML='<span class="lab">Checking '+esc(body.split("(")[0].trim())+' register\u2026</span>';
+    setTimeout(function(){
+      var ok=/\d{3,}/.test(num);
+      box.innerHTML = ok
+        ? '<div class="note" style="border-left-color:var(--good); background:var(--good-wash)"><h4>Matched \u2014 you are verified</h4>'+
+          '<p class="small" style="margin-top:var(--s2)"><b>'+esc(num)+'</b> \u00b7 1,150 master points \u00b7 member since 2016.</p>'+
+          '<button class="btn btn-p btn-sm" style="margin-top:var(--s3)" data-go="r.host.activate">Continue to activation \u2192</button></div>'
+        : '<div class="note"><h4>No matching record</h4><p class="small" style="margin-top:var(--s2)">Have a person review your application instead \u2014 one working day, no cost.</p>'+
+          '<button class="btn btn-p btn-sm" style="margin-top:var(--s3)" data-go="r.pending">Have a person check me \u2192</button></div>';
+    },700);
+  });
+
+  document.getElementById("signinSend").addEventListener("click", function(){
+    var body=document.getElementById("signinBody");
+    body.innerHTML = '<p class="small dim" style="margin-bottom:var(--s3)">Code sent to '+esc(document.getElementById("signinId").value)+'. Demo code shown for illustration.</p>'+
+      '<div class="otp" style="margin-bottom:var(--s4)"><input value="7" readonly><input value="1" readonly><input value="4" readonly>'+
+      '<input value="0" readonly><input value="3" readonly><input value="9" readonly></div>'+
+      '<button class="btn btn-p" style="width:100%" id="signinVerify">Verify &amp; sign in &rarr;</button>';
+    document.getElementById("signinVerify").addEventListener("click", function(){ show("v.home"); });
+  });
+
   var tOrder=["auto","light","dark"], ti=0;
   document.getElementById("themeBtn").addEventListener("click", function(){
     ti=(ti+1)%3; var m=tOrder[ti];
@@ -1975,11 +2689,15 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
   bindCounter("bioBox","bioCount",200);
   bindCounter("bioBox2","bioCount2",200);
   bindCounter("bioBox3","bioCount3",200);
+  bindCounter("bioBox4","bioCount4",200);
   renderQ();
 
   var draftLearnerAvail=[{day:"Tue",start:18,end:19}], draftGuardianAvail=[{day:"Tue",start:18,end:19},{day:"Thu",start:18,end:19}];
   mountAvailBuilder("availRows","availAdd",draftLearnerAvail,function(d){ draftLearnerAvail=d; });
   mountAvailBuilder("availGRows","availGAdd",draftGuardianAvail,function(d){ draftGuardianAvail=d; });
+
+  var draftSeekerAvail=[{day:"Sat",start:16,end:18}];
+  mountAvailBuilder("availSRows","availSAdd",draftSeekerAvail,function(d){ draftSeekerAvail=d; });
 
   mountScheduler("sched","sandeep", INSTRUCTORS.filter(function(i){return i.id==="sandeep";})[0].slots);
   mountScheduler("schedM","meera", INSTRUCTORS.filter(function(i){return i.id==="meera";})[0].slots);
@@ -1989,6 +2707,13 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
   mountRateBuilder("rateM","meera", INSTRUCTORS.filter(function(i){return i.id==="meera";})[0].rates);
   mountHolidayBuilder("hol","sandeep", []);
   mountHolidayBuilder("holM","meera", INSTRUCTORS.filter(function(i){return i.id==="meera";})[0].holidays);
+
+  mountHostScheduler("schedH","vikramh", HOSTS.filter(function(h){return h.id==="vikramh";})[0].slots);
+  mountHostScheduler("schedHM","anjali", HOSTS.filter(function(h){return h.id==="anjali";})[0].slots);
+  mountHostScheduleDates("schedHFrom","schedHMonths","schedHValidNote","vikramh");
+  mountHostScheduleDates("schedHMFrom","schedHMMonths","schedHMValidNote","anjali");
+  mountHostRateBuilder("rateH","vikramh", HOSTS.filter(function(h){return h.id==="vikramh";})[0].rates);
+  mountHostRateBuilder("rateHM","anjali", HOSTS.filter(function(h){return h.id==="anjali";})[0].rates);
 
   setRole("visitor", false);
   show("d.scope");
