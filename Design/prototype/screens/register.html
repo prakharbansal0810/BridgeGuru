@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Register</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.initShell("register.html");
+document.getElementById("stageInner").innerHTML =
+  '<div class="phead">'+
+    '<span class="lab">Register &middot; step 1</span>'+
+    '<h1>Which of these is you?</h1>'+
+  '</div>'+
+  '<div class="grid g-2" style="max-width:820px">'+
+    '<a class="pick" href="register-learner.html">'+
+      '<span class="lab">Learner &middot; \u20b9250/yr</span>'+
+      '<h3 style="margin-top:var(--s2)">I want to learn Bridge</h3>'+
+      '<p class="small muted" style="margin-top:var(--s2)">You will not appear in any directory.</p>'+
+    '</a>'+
+    '<a class="pick" href="register-learner.html?guardian=1">'+
+      '<span class="lab">Guardian &middot; \u20b9250/yr</span>'+
+      '<h3 style="margin-top:var(--s2)">I&rsquo;m registering for my child</h3>'+
+      '<p class="small muted" style="margin-top:var(--s2)">You hold the account, the consent, and the payment.</p>'+
+    '</a>'+
+  '</div>';
+</script>
+</body>
+</html>

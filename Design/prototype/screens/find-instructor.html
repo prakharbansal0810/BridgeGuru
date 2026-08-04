@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Find an instructor</title>
+<link rel="stylesheet" href="shared/styles.css">
+<style>.screen{display:none}.screen.on{display:block}</style>
+</head>
+<body>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.initShell("find-instructor.html");
+var B = Bridge;
+var stage = document.getElementById("stageInner");
+
+stage.innerHTML =
+  '<section class="screen on" data-screen="list">'+
+    '<div class="phead"><span class="lab">Directory</span><h1>Find an instructor</h1>'+
+    '<p class="sub">Sorted alphabetically within your filters. Each card shows what actually happened with the learners they taught, priced for the format you chose.</p></div>'+
+    '<div id="regionBar"></div>'+
+    '<div class="grid g-filter">'+
+      '<div class="panel" style="align-self:start"><div class="panel-h"><span class="lab lab-ink">Filter</span>'+
+        '<button class="btn btn-q btn-sm" id="clearI" style="margin-left:auto">Clear</button></div>'+
+        '<div class="panel-b" id="filtersI"></div></div>'+
+      '<div class="stack"><div class="spread"><span class="lab" id="countI"></span></div>'+
+        '<div class="stack" id="listI"></div></div>'+
+    '</div>'+
+  '</section>'+
+  '<section class="screen" data-screen="profile"><div id="profI"></div></section>'+
+  '<section class="screen" data-screen="book"><div id="bookBody"></div></section>'+
+  '<section class="screen" data-screen="enroll"><div id="enrollBody"></div></section>'+
+  '<section class="screen" data-screen="enrolled"><div id="enrolledBody"></div></section>';
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("on"); });
+  document.querySelector('[data-screen="'+id+'"]').classList.add("on");
+  window.scrollTo({top:0,behavior:"instant"});
+}
+
+var fI={level:[],fit:false};
+function checkbox(k,v,l){ return '<label class="chk"><input type="checkbox" data-k="'+k+'" value="'+v+'">'+B.esc(l)+'</label>'; }
+function matches(sel,vals){ return !sel.length || sel.some(function(s){return vals.indexOf(s)>-1;}); }
+
+function renderFiltersI(){
+  document.getElementById("filtersI").innerHTML =
+    '<div class="fgroup"><span class="lab">I want to learn</span>'+
+      '<div class="seg"><label><input type="radio" name="fmtMain" value="group"'+(B.SESSION.format==="group"?" checked":"")+(!B.SESSION.registered?" disabled":"")+'><span>Small group</span></label>'+
+      '<label><input type="radio" name="fmtMain" value="1to1"'+(B.SESSION.format==="1to1"?" checked":"")+(!B.SESSION.registered?" disabled":"")+'><span>One-to-one</span></label></div>'+
+      (B.SESSION.registered?'':'<span class="hint"><a href="register.html">Register</a> to choose</span>')+'</div>'+
+    '<div class="fgroup"><span class="lab">Level they teach</span>'+checkbox("level","beginner","Beginners")+
+      checkbox("level","improver","Improvers")+checkbox("level","competitive","Competitive")+'</div>'+
+    '<div class="fgroup"><span class="lab">Schedule</span>'+
+      '<label class="chk"><input type="checkbox" id="fitFilter"'+(!B.SESSION.registered||!B.SESSION.weeklySlots.length?" disabled":"")+
+      (fI.fit?" checked":"")+'> Fits my week</label></div>';
+  document.querySelectorAll('input[name="fmtMain"]').forEach(function(r){ r.addEventListener("change",function(){ if(r.checked){ B.SESSION.format=r.value; B.saveState(); renderI(); } }); });
+  var f=document.getElementById("fitFilter"); if(f) f.addEventListener("change",function(){ fI.fit=f.checked; renderI(); });
+  document.querySelectorAll('input[data-k]').forEach(function(c){
+    c.addEventListener("change", function(){
+      var k=c.getAttribute("data-k"), v=c.value;
+      if(c.checked){ if(fI[k].indexOf(v)<0) fI[k].push(v); } else fI[k]=fI[k].filter(function(x){return x!==v;});
+      renderI();
+    });
+  });
+}
+
+function regionBar(){
+  var el=document.getElementById("regionBar");
+  if(!B.SESSION.registered){
+    el.innerHTML = '<div class="regionbar"><span class="small"><b>Rates are hidden until you register.</b></span>'+
+      '<a class="btn btn-p btn-sm" href="register.html" style="margin-left:auto">Register &mdash; two minutes</a></div>';
+    return;
+  }
+  el.innerHTML = '<div class="regionbar"><span class="small"><b>Showing '+B.REGIONS[B.SESSION.region].name+' rates for '+
+    (B.SESSION.format?B.fmtName(B.SESSION.format):"&hellip;")+', times in your zone.</b></span>'+
+    '<label class="small dim" style="margin-left:auto">Region <select id="regionPick">'+Object.keys(B.REGIONS).map(function(k){
+      return '<option value="'+k+'"'+(k===B.SESSION.region?' selected':'')+'>'+B.REGIONS[k].name+'</option>'; }).join("")+'</select></label></div>';
+  var rp=document.getElementById("regionPick");
+  if(rp) rp.addEventListener("change", function(){ B.SESSION.region=rp.value; B.saveState(); renderI(); });
+}
+
+function renderI(){
+  regionBar(); renderFiltersI();
+  var out=B.INSTRUCTORS.filter(function(x){
+    var ok = matches(fI.level,x.levels);
+    if(ok && fI.fit && B.SESSION.registered && B.SESSION.format) ok = B.fitInfo(x).matched.length>0;
+    return ok;
+  });
+  document.getElementById("countI").textContent = out.length+(out.length===1?" instructor":" instructors")+" \u00b7 A-Z";
+  document.getElementById("listI").innerHTML = out.length ? out.map(function(x){return B.card(x);}).join("")
+    : '<div class="panel"><div class="panel-b"><h3 style="font-size:var(--fs-h2)">Nobody matches that yet</h3>'+
+      '<button class="btn btn-p btn-sm" style="margin-top:var(--s3)" id="clearI2">Clear filters</button></div></div>';
+  document.querySelectorAll("[data-instructor]").forEach(function(el){
+    el.addEventListener("click", function(){ showInstructor(el.getAttribute("data-instructor")); });
+  });
+  var c2=document.getElementById("clearI2"); if(c2) c2.addEventListener("click", clearFilters);
+}
+function clearFilters(){ fI={level:[],fit:false}; renderI(); }
+document.getElementById("clearI").addEventListener("click", clearFilters);
+
+function showInstructor(id){
+  var x=B.INSTRUCTORS.filter(function(i){return i.id===id;})[0]; if(!x) return;
+  var pr=B.primaryRate(x);
+  document.getElementById("profI").innerHTML =
+    '<div class="phead"><span class="lab"><a href="#" id="backToList">Instructors</a> &rsaquo; '+B.esc(x.name)+'</span>'+
+    '<h1>'+B.esc(x.name)+'</h1><p class="sub">'+B.esc(x.city)+' &middot; teaches in '+B.esc(x.langs)+'</p></div>'+
+    '<div class="grid g-side"><div class="stack">'+
+      '<div class="panel"><div class="panel-h">'+B.ribbon(x)+'<span class="small">'+(x.verified?"Verified":"In review")+'</span></div>'+
+      '<div class="panel-b"><p style="max-width:62ch; font-size:16px">'+B.esc(x.bio)+'</p></div>'+
+      '<div class="panel-b"><span class="lab">Their record</span>'+
+        '<p class="small" style="margin-top:var(--s2)">'+(x.taught
+          ? x.taught+" learners taught &middot; "+x.finished+" finished &middot; "+x.playing+" still playing at 6 months"
+          : "No teaching record on the platform yet")+'</p></div></div>'+
+      '<div class="panel"><div class="panel-h"><span class="lab lab-ink">When they teach</span></div>'+
+        '<div class="panel-b">'+B.weekCalendar(x)+'</div></div>'+
+    '</div><div class="stack">'+
+      '<div class="panel"><div class="panel-b"><span class="lab">What you would pay</span>'+
+      (pr ? '<div style="margin-top:var(--s2)"><div class="num" style="font-size:20px; font-weight:700">'+B.money(B.SESSION.region,pr.amount)+
+            ' <span class="small dim" style="font-weight:400">/ hr</span></div></div>'
+          : B.SESSION.registered && B.SESSION.format
+            ? '<p class="small muted" style="margin-top:var(--s2)">Not offered in your region.</p>'
+            : '<p class="small muted" style="margin:var(--s2) 0 var(--s3)">Hidden until you register.</p>'+
+              '<a class="btn btn-p btn-sm" href="register.html">Register to see rates</a>')+
+      '</div></div>'+
+      '<div class="panel"><div class="panel-b"><span class="lab">Book a class</span>'+
+      '<p class="small muted" style="margin:var(--s2) 0 var(--s3)">Confirms instantly against their published schedule.</p>'+
+      (!x.verified ? '<button class="btn btn-q" style="width:100%" disabled>Not yet accepting bookings</button>'
+        : !B.SESSION.registered ? '<a class="btn btn-q" style="width:100%; display:block; text-align:center" href="register.html">Register to book</a>'
+        : !B.SESSION.format ? '<button class="btn btn-q" style="width:100%" disabled>Choose 1:1 or group first</button>'
+        : '<button class="btn btn-p" style="width:100%" id="bookBtn">See open times &amp; book</button>')+
+      '</div></div>'+
+      '<div class="panel"><div class="panel-b"><span class="lab">Teaches</span>'+
+      '<p class="small" style="margin-top:var(--s2)">'+x.levels.map(function(l){return B.LEVEL[l];}).join(" &middot; ")+'</p></div></div>'+
+    '</div></div>';
+  document.getElementById("backToList").addEventListener("click", function(e){ e.preventDefault(); show("list"); });
+  var bb=document.getElementById("bookBtn"); if(bb) bb.addEventListener("click", function(){ showBook(id); });
+  show("profile");
+}
+
+var bookState = { instr:null, selected:{} };
+function showBook(id){
+  var x=B.INSTRUCTORS.filter(function(i){return i.id===id;})[0]; if(!x) return;
+  bookState = { instr:id, selected:{} };
+  function render(){
+    var delta=B.deltaFor(x);
+    var rows = x.slots.map(function(s,i){ return {idx:i, s:s, c:B.convertSlot(s,delta)}; })
+      .filter(function(o){ return o.s.fmt===B.SESSION.format; });
+    rows.forEach(function(o){
+      var matched = B.SESSION.weeklySlots.some(function(w){ return w.day===o.c.day && B.overlaps(o.c.start,o.c.end,w.start,w.end); });
+      var vac=Math.max(0,o.c.cap-o.c.enrolled);
+      if(matched && vac>0 && bookState.selected[o.idx]===undefined){ bookState.selected[o.idx]=true; }
+    });
+    var selectedCount = Object.keys(bookState.selected).filter(function(k){return bookState.selected[k];}).length;
+    var pr=B.primaryRate(x);
+    document.getElementById("bookBody").innerHTML =
+      '<div class="phead"><span class="lab">Book &middot; '+B.esc(x.name)+'</span><h1>Book with '+B.esc(x.name.split(" ")[0])+'</h1>'+
+      '<p class="sub">Tick the classes you want each week. Matching your stated free time are pre-checked.</p></div>'+
+      '<div class="grid g-side"><div class="panel">'+
+        '<div class="panel-h"><span class="lab lab-ink">'+B.fmtName(B.SESSION.format)+' classes, in your zone</span></div>'+
+        (rows.length ? rows.map(function(o){
+          var matched = B.SESSION.weeklySlots.some(function(w){ return w.day===o.c.day && B.overlaps(o.c.start,o.c.end,w.start,w.end); });
+          var vac=Math.max(0,o.c.cap-o.c.enrolled), full=vac<=0;
+          return '<div class="bookrow'+(full?' full':'')+'">'+
+            '<input type="checkbox" data-idx="'+o.idx+'"'+(bookState.selected[o.idx]?" checked":"")+(full?" disabled":"")+'>'+
+            '<span class="when"><b>'+o.c.day+' '+B.fmtHour(o.c.start)+'&ndash;'+B.fmtHour(o.c.end)+'</b> &middot; '+(full?"full":vac+" seats left")+'</span>'+
+            (matched?'<span class="matchtag">fits your week</span>':'')+
+          '</div>';
+        }).join("") : '<div class="panel-b"><p class="small muted">No '+B.fmtName(B.SESSION.format)+' classes published right now.</p></div>')+
+      '</div><div class="stack">'+
+        '<div class="panel"><div class="panel-b"><span class="lab">Selected</span>'+
+          '<div class="metric" style="margin-top:var(--s2)"><span class="v">'+selectedCount+'</span><span class="k lab">class'+(selectedCount!==1?'es':'')+'/week</span></div>'+
+          (pr?'<p class="small muted" style="margin-top:var(--s3)">'+B.money(B.SESSION.region,pr.amount)+' / class</p>':'')+
+          B.scheduleValidBanner(x)+
+          '<button class="btn btn-p" style="width:100%" id="bookContinue"'+(selectedCount?"":" disabled")+'>Continue to term &amp; pay &rarr;</button>'+
+        '</div></div>'+
+      '</div></div>';
+    document.querySelectorAll("#bookBody .bookrow input[type=checkbox]").forEach(function(cb){
+      cb.addEventListener("change", function(){ bookState.selected[cb.getAttribute("data-idx")]=cb.checked; render(); });
+    });
+    var cont=document.getElementById("bookContinue");
+    if(cont) cont.addEventListener("click", function(){
+      var idxs=Object.keys(bookState.selected).filter(function(k){return bookState.selected[k];}).map(Number);
+      showEnroll(id, idxs);
+    });
+  }
+  render();
+  show("book");
+}
+
+var enrollState = { months:1 };
+function showEnroll(instrId, idxs){
+  var x=B.INSTRUCTORS.filter(function(i){return i.id===instrId;})[0];
+  var r=B.rateFor(x, B.SESSION.region), rate = B.SESSION.format==="group" ? r.grp : r.one;
+  var perWeek=idxs.length;
+  enrollState = { months:1 };
+  function calc(months){
+    var disc=B.TERMS.filter(function(t){return t.months===months;})[0].disc;
+    var sessions=perWeek*B.WEEKS_PER_MONTH*months, subtotal=sessions*rate, total=subtotal*(1-disc);
+    return {sessions:sessions, subtotal:subtotal, total:total, disc:disc};
+  }
+  function render(){
+    var c=calc(enrollState.months);
+    document.getElementById("enrollBody").innerHTML =
+      '<div class="phead"><span class="lab">Book &amp; pay &middot; '+B.esc(x.name)+'</span><h1>Choose a term</h1>'+
+      '<p class="sub">'+perWeek+' class'+(perWeek!==1?'es':'')+' a week, '+B.fmtName(B.SESSION.format)+'. Paid upfront &mdash; no instalments.</p></div>'+
+      '<div class="grid g-3" style="margin-bottom:var(--s5)" id="termPicks"></div>'+
+      '<div class="grid g-side"><div class="panel"><div class="panel-h"><span class="lab lab-ink">Order summary</span></div><div class="panel-b">'+
+        '<div class="tablewrap" style="border:none"><table>'+
+          '<tr><td>Rate</td><td class="n">'+B.money(B.SESSION.region,rate)+' / class</td></tr>'+
+          '<tr><td>Sessions</td><td class="n">'+c.sessions+'</td></tr>'+
+          '<tr><td>Subtotal</td><td class="n">'+B.money(B.SESSION.region,c.subtotal)+'</td></tr>'+
+          '<tr><td>Discount</td><td class="n">'+(c.disc? "&minus;"+B.money(B.SESSION.region,c.subtotal*c.disc) : B.money(B.SESSION.region,0))+'</td></tr>'+
+          '<tr><td><b>Total, charged now</b></td><td class="n"><b>'+B.money(B.SESSION.region,c.total)+'</b></td></tr>'+
+        '</table></div>'+
+        '<label class="field" style="margin-top:var(--s4)"><span class="lab">Payment method</span>'+
+          '<select id="payMethod">'+(B.SESSION.region==="IN"?'<option>UPI</option><option>Card</option><option>Net banking</option>':'<option>Card</option><option>PayPal</option><option>Bank transfer</option>')+'</select></label>'+
+        '<label class="chk" style="margin-bottom:var(--s4)"><input type="checkbox" id="autoRenew" checked> Automatically start the next term when this one ends</label>'+
+        '<button class="btn btn-p" id="payNow" style="width:100%">Pay '+B.money(B.SESSION.region,c.total)+' now &rarr;</button>'+
+      '</div></div></div>';
+    document.getElementById("termPicks").innerHTML = B.TERMS.map(function(t){
+      var tc=calc(t.months);
+      return '<button class="pick'+(t.months===enrollState.months?' sel':'')+'" data-term="'+t.months+'">'+
+        '<span class="lab">'+t.label+(t.disc?' &middot; '+Math.round(t.disc*100)+'% off':'')+'</span>'+
+        '<h3 style="margin-top:var(--s2)">'+B.money(B.SESSION.region,tc.total)+'</h3>'+
+        '<p class="small muted" style="margin-top:var(--s1)">'+tc.sessions+' classes</p></button>';
+    }).join("");
+    document.querySelectorAll("#termPicks [data-term]").forEach(function(b){
+      b.addEventListener("click",function(){ enrollState.months=parseInt(b.getAttribute("data-term"),10); render(); });
+    });
+    document.getElementById("payNow").addEventListener("click", function(){
+      idxs.forEach(function(i){ x.slots[i].enrolled += 1; });
+      var booking = { id:B.BOOKINGS.length+1, who:"Ananya", age:"15", region:B.SESSION.region, instr:instrId,
+        fmtCode:B.SESSION.format, fmt:B.fmtName(B.SESSION.format).replace(/^./,function(ch){return ch.toUpperCase();}),
+        perWeek:perWeek, term:enrollState.months, total:c.total,
+        paymentMethod:document.getElementById("payMethod").value,
+        autoRenew:document.getElementById("autoRenew").checked, bookedAt:"just now", idxs:idxs.slice() };
+      B.BOOKINGS.push(booking);
+      B.saveState();
+      showEnrolled(booking, x);
+    });
+  }
+  render();
+  show("enroll");
+}
+function showEnrolled(booking,x){
+  document.getElementById("enrolledBody").innerHTML =
+    '<div class="phead"><span class="lab">Booked</span><h1>You&rsquo;re booked in with '+B.esc(x.name)+'</h1>'+
+    '<p class="sub">Paid in full for '+booking.term+' month'+(booking.term!==1?'s':'')+'.</p></div>'+
+    '<div class="grid g-side"><div class="panel"><div class="panel-h"><span class="badge badge-g"><i class="dot"></i>Payment received &amp; booked</span></div><div class="panel-b">'+
+    '<div class="tablewrap" style="border:none"><table>'+
+      '<tr><td class="lab" style="width:150px">Charged</td><td><b>'+B.money(B.SESSION.region,booking.total)+'</b> via '+B.esc(booking.paymentMethod)+'</td></tr>'+
+      '<tr><td class="lab">Term</td><td>'+booking.term+' month'+(booking.term!==1?'s':'')+' &middot; '+booking.perWeek+' classes/week</td></tr>'+
+    '</table></div></div></div>'+
+    '<div class="note note-k"><h4>What happens now</h4><p class="small" style="margin-top:var(--s2)">You have a confirmed seat in every booked class this term.</p>'+
+    '<a class="btn btn-q btn-sm" style="margin-top:var(--s3)" href="learner-dashboard.html">Back to home</a></div></div>';
+  show("enrolled");
+}
+
+renderI();
+</script>
+</body>
+</html>

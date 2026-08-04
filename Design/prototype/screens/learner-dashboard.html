@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Home</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+var B = Bridge;
+
+if(!B.SESSION.registered){
+  document.body.innerHTML = '<div style="padding:48px; font-family:sans-serif">'+
+    '<p>You need to register first.</p><a href="register.html">Register &rarr;</a></div>';
+} else {
+  Bridge.initShell("learner-dashboard.html");
+  var stage = document.getElementById("stageInner");
+  var mine = B.BOOKINGS.filter(function(b){return b.who==="Ananya";});
+
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Home</span>'+
+    '<h1>'+(mine.length ? "Ananya is booked in with "+B.INSTRUCTORS.filter(function(i){return i.id===mine[0].instr;})[0].name : "Ananya isn't booked into anything yet")+'</h1>'+
+    '<p class="sub">Browse instructors and book &mdash; there is no waiting step in between.</p></div>'+
+    '<div class="grid g-side"><div class="stack">'+
+      '<div class="panel"><div class="panel-h"><span class="lab lab-ink">Bookings</span></div><div class="panel-b" id="myBookings"></div></div>'+
+    '</div><div class="stack">'+
+      '<div class="panel"><div class="panel-b"><a class="btn btn-p" style="width:100%; display:block; text-align:center" href="find-instructor.html">Browse instructors &rarr;</a></div></div>'+
+    '</div></div>';
+
+  var el=document.getElementById("myBookings");
+  if(mine.length){
+    el.innerHTML = mine.map(function(b){
+      var x=B.INSTRUCTORS.filter(function(i){return i.id===b.instr;})[0];
+      return '<div class="spread"><div><b>'+B.esc(x.name)+'</b><div class="small dim">'+B.esc(b.fmt)+' &middot; '+b.perWeek+'/week &middot; '+b.term+' mo</div></div>'+
+        '<span class="badge badge-g"><i class="dot"></i>Booked</span></div>'+
+        '<p class="small" style="margin-top:var(--s2); color:var(--good)">'+B.money(b.region,b.total)+' paid'+(b.autoRenew?', auto-renews.':'.')+'</p>';
+    }).join('<hr style="border:none; border-top:1px solid var(--rule); margin:var(--s3) 0">');
+  } else {
+    el.innerHTML = '<p class="small muted">Nothing booked yet.</p>';
+  }
+}
+</script>
+</body>
+</html>

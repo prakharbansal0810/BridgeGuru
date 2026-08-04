@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Sign in</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.initShell("auth.html");
+
+document.getElementById("stageInner").innerHTML =
+  '<div class="phead">'+
+    '<span class="lab">Account</span>'+
+    '<h1>Sign in, or create an account</h1>'+
+  '</div>'+
+  '<div class="grid g-2" style="max-width:640px; margin-bottom:var(--s6)">'+
+    '<button class="pick" id="pickSignin">'+
+      '<span class="lab">Returning</span>'+
+      '<h3 style="margin-top:var(--s2)">Sign in</h3>'+
+      '<p class="small muted" style="margin-top:var(--s2)">You already registered.</p>'+
+    '</button>'+
+    '<a class="pick" href="register.html">'+
+      '<span class="lab">New here</span>'+
+      '<h3 style="margin-top:var(--s2)">Create an account</h3>'+
+      '<p class="small muted" style="margin-top:var(--s2)">Two to five minutes.</p>'+
+    '</a>'+
+  '</div>'+
+  '<div id="signinPanel" style="display:none; max-width:420px">'+
+    '<div class="panel"><div class="panel-b">'+
+      '<div class="seg" style="margin-bottom:var(--s4)">'+
+        '<label><input type="radio" name="signinMethod" value="pin" checked><span>PIN / password</span></label>'+
+        '<label><input type="radio" name="signinMethod" value="otp"><span>One-time code</span></label>'+
+      '</div>'+
+      '<label class="field"><span class="lab">Phone or email<span class="req">*</span></span><input id="signinId" value="dev.sharma@example.in"></label>'+
+      '<div id="signinBody"></div>'+
+    '</div></div>'+
+  '</div>';
+
+document.getElementById("pickSignin").addEventListener("click", function(){
+  document.getElementById("signinPanel").style.display="block";
+});
+
+function renderSignin(){
+  var method=document.querySelector('input[name="signinMethod"]:checked').value;
+  var body=document.getElementById("signinBody");
+  if(method==="pin"){
+    body.innerHTML = '<label class="field"><span class="lab">6-digit PIN or password<span class="req">*</span></span><input id="signinPin" type="password" maxlength="24" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;"></label>'+
+      '<button class="btn btn-p" id="signinGo" style="width:100%">Sign in &rarr;</button>'+
+      '<p class="small dim" style="margin-top:var(--s3)">Forgotten it? Switch to "One-time code" above.</p>';
+    document.getElementById("signinGo").addEventListener("click", function(){ window.location.href="visitor-home.html"; });
+  } else {
+    body.innerHTML = '<button class="btn btn-p" id="signinSend" style="width:100%">Send one-time code &rarr;</button>';
+    document.getElementById("signinSend").addEventListener("click", function(){
+      body.innerHTML = '<p class="small dim" style="margin-bottom:var(--s3)">Code sent to '+Bridge.esc(document.getElementById("signinId").value)+'.</p>'+
+        '<div class="otp" style="margin-bottom:var(--s4)"><input value="7" readonly><input value="1" readonly><input value="4" readonly>'+
+        '<input value="0" readonly><input value="3" readonly><input value="9" readonly></div>'+
+        '<button class="btn btn-p" style="width:100%" id="signinVerify">Verify &rarr;</button>';
+      document.getElementById("signinVerify").addEventListener("click", function(){
+        body.innerHTML = '<div class="note" style="border-left-color:var(--good); background:var(--good-wash); margin-bottom:var(--s4)"><h4>Verified</h4>'+
+          '<p class="small" style="margin-top:var(--s2)">Set a 6-digit PIN or password now so next time doesn\u2019t need a code.</p></div>'+
+          '<label class="field"><span class="lab">New PIN or password</span><input id="signinNewPin" type="password" maxlength="24" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;"></label>'+
+          '<button class="btn btn-p" id="signinSavePin" style="width:100%; margin-bottom:var(--s2)">Save &amp; continue &rarr;</button>'+
+          '<button class="btn btn-q" id="signinSkipPin" style="width:100%">Skip for now</button>';
+        document.getElementById("signinSavePin").addEventListener("click", function(){ window.location.href="visitor-home.html"; });
+        document.getElementById("signinSkipPin").addEventListener("click", function(){ window.location.href="visitor-home.html"; });
+      });
+    });
+  }
+}
+document.addEventListener("change", function(e){ if(e.target.name==="signinMethod") renderSignin(); });
+renderSignin();
+</script>
+</body>
+</html>

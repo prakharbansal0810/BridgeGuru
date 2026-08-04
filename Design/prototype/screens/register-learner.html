@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Register</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.initShell("register.html");
+
+var isGuardian = /guardian=1/.test(location.search);
+var stage = document.getElementById("stageInner");
+var draftAvail = [{day:"Tue",start:18,end:19}];
+var step = 1;
+
+function steps(now){
+  var labels=["Who you are","About you","Verify","Annual fee"];
+  return '<div class="steps">'+labels.map(function(l,i){
+    var n=i+1;
+    return '<span class="'+(n<now?"done":n===now?"now":"")+'">'+l+'</span>';
+  }).join("")+'</div>';
+}
+
+function renderStep1(){
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; step 2 of 4</span><h1>'+(isGuardian?"You and your child":"How you'd like to learn, and when")+'</h1></div>'+
+    steps(2)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b" style="max-width:600px">'+
+      (isGuardian
+        ? '<div class="grid g-2">'+
+            '<label class="field"><span class="lab">Your name<span class="req">*</span></span><input id="fName" value="R. Iyer"></label>'+
+            '<label class="field"><span class="lab">Relationship</span><select><option>Parent</option><option>Legal guardian</option></select></label>'+
+          '</div>'+
+          '<div class="grid g-2">'+
+            '<label class="field"><span class="lab">Child&rsquo;s first name<span class="req">*</span></span><input id="childName" value="Ananya"></label>'+
+            '<label class="field"><span class="lab">Date of birth<span class="req">*</span></span><input value="04 / 03 / 2011" class="mono"></label>'+
+          '</div>'
+        : '<div class="grid g-2">'+
+            '<label class="field"><span class="lab">Name<span class="req">*</span></span><input id="fName" value="Dev Sharma"></label>'+
+            '<label class="field"><span class="lab">Age<span class="req">*</span></span><input value="34" class="mono"></label>'+
+          '</div>'+
+          '<label class="field"><span class="lab">Email<span class="req">*</span></span><input value="dev.sharma@example.in"></label>')+
+      '<label class="field"><span class="lab">Country<span class="req">*</span></span>'+
+        '<select id="regSelect"><option value="IN">India</option><option value="SG">Singapore</option>'+
+        '<option value="GB">United Kingdom</option><option value="US">United States</option>'+
+        '<option value="AU">Australia</option><option value="AE">UAE</option></select></label>'+
+      '<label class="field"><span class="lab">When would '+(isGuardian?"she":"you")+' like to start?<span class="req">*</span></span><input type="date" id="startDate" value="2026-09-08"></label>'+
+      '<span class="lab" style="display:block; margin-bottom:var(--s2)">Interested in<span class="req">*</span></span>'+
+      '<div class="stack-s" style="margin-bottom:var(--s4)">'+
+        '<label class="chk"><input type="checkbox" checked> Small group of three or four</label>'+
+        '<label class="chk"><input type="checkbox" checked> One-to-one</label>'+
+      '</div>'+
+      '<p class="hint" style="margin:0 0 var(--s4)">Choose one when browsing instructors &mdash; prices depend on it.</p>'+
+      '<span class="lab" style="display:block; margin-bottom:var(--s2)">Days and times free<span class="req">*</span></span>'+
+      '<div id="availRows"></div>'+
+      '<button class="btn btn-q btn-sm" id="availAdd" style="margin:var(--s2) 0 var(--s5)">+ Add a day &amp; time</button>'+
+      '<button class="btn btn-p" id="continueBtn">Continue &rarr;</button>'+
+    '</div></div>'+
+    '<div class="note"><h4>Not listed publicly</h4><p class="small" style="margin-top:var(--s2)">No directory entry. An instructor sees a first name, region and the class booked &mdash; never email or phone.</p></div>'+
+    '</div>';
+
+  Bridge.mountAvailBuilder("availRows","availAdd",draftAvail,function(d){ draftAvail=d; });
+  document.getElementById("continueBtn").addEventListener("click", function(){
+    Bridge.SESSION.region = document.getElementById("regSelect").value;
+    Bridge.SESSION.preferredStart = document.getElementById("startDate").value;
+    Bridge.SESSION.format = null;
+    Bridge.SESSION.weeklySlots = draftAvail.slice();
+    Bridge.saveState();
+    step=2; renderStep2();
+  });
+}
+
+function renderStep2(){
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; step 3 of 4</span><h1>Verify your number</h1></div>'+
+    steps(3)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b" style="max-width:460px">'+
+      '<label class="field"><span class="lab">Mobile number<span class="req">*</span></span>'+
+        '<div class="row" style="gap:var(--s2); flex-wrap:nowrap">'+
+        '<select style="width:110px; padding:8px 10px; border:1px solid var(--rule-strong); border-radius:2px; background:var(--surface); color:var(--ink); font-family:var(--sans); font-size:var(--fs-small)">'+
+          '<option>+91 IN</option><option>+65 SG</option><option>+44 GB</option><option>+1 US</option><option>+61 AU</option><option>+971 AE</option></select>'+
+        '<input value="98&bull;&bull;&bull; &bull;&bull;210" class="mono"></div></label>'+
+      '<span class="lab" style="display:block; margin-bottom:var(--s2)">Enter the six-digit code</span>'+
+      '<div class="otp" style="margin-bottom:var(--s4)"><input value="4" readonly><input value="9" readonly><input value="2" readonly>'+
+        '<input value="7" readonly><input value="1" readonly><input value="6" readonly></div>'+
+      '<button class="btn btn-p" id="verifyBtn">Verify &amp; continue to fee &rarr;</button>'+
+    '</div></div>'+
+    '<div class="note"><h4>What verifying unlocks</h4><p class="small" style="margin-top:var(--s2)">The instructor directory, once the annual fee is paid.</p></div>'+
+    '</div>';
+  document.getElementById("verifyBtn").addEventListener("click", function(){ step=3; renderStep3(); });
+}
+
+function renderStep3(){
+  var region = Bridge.SESSION.region || "IN";
+  var fee = Bridge.FEE_SEEKER[region] || 250;
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; step 4 of 4</span><h1>Last step &mdash; the annual registration fee</h1></div>'+
+    steps(4)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b">'+
+      '<span class="lab">Annual registration fee</span>'+
+      '<div class="metric" style="margin-top:var(--s2)"><span class="v">'+Bridge.money(region,fee)+'</span><span class="k lab">'+Bridge.REGIONS[region].name+'</span></div>'+
+      '<p class="small muted" style="margin-top:var(--s3)">Charged every year. Renews automatically unless cancelled.</p>'+
+      '<button class="btn btn-p" style="margin-top:var(--s4)" id="payBtn">Pay &amp; unlock the directory &rarr;</button>'+
+    '</div></div>'+
+    '<div class="note note-k"><h4>What happens after</h4><p class="small" style="margin-top:var(--s2)">Browse instructors, pick a real open class, and pay &mdash; booked immediately, no waiting.</p></div>'+
+    '</div>';
+  document.getElementById("payBtn").addEventListener("click", function(){
+    Bridge.SESSION.registered = true;
+    Bridge.saveState();
+    window.location.href = "learner-dashboard.html";
+  });
+}
+
+renderStep1();
+</script>
+</body>
+</html>
