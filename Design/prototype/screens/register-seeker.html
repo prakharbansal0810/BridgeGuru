@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Register as a seeker</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.initShell("register.html");
+var B = Bridge;
+var stage = document.getElementById("stageInner");
+var draftAvail = [{day:"Sat",start:16,end:18}];
+
+function steps(now){
+  var labels=["Who you are","About you","Verify","Annual fee"];
+  return '<div class="steps">'+labels.map(function(l,i){ var n=i+1;
+    return '<span class="'+(n<now?"done":n===now?"now":"")+'">'+l+'</span>'; }).join("")+'</div>';
+}
+
+function renderStep1(){
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; partner seeker &middot; step 2 of 4</span><h1>About you</h1>'+
+    '<p class="sub">You will not be listed anywhere &mdash; this only unlocks browsing and booking hosts. Adults 18+.</p></div>'+ steps(2)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b" style="max-width:560px">'+
+      '<div class="grid g-2">'+
+        '<label class="field"><span class="lab">Name<span class="req">*</span></span><input value="Karan Mehta"></label>'+
+        '<label class="field"><span class="lab">Age<span class="req">*</span></span><input value="41" class="mono"></label>'+
+      '</div>'+
+      '<label class="field"><span class="lab">Email<span class="req">*</span></span><input value="karan.mehta@example.in"></label>'+
+      '<label class="field"><span class="lab">Country<span class="req">*</span></span>'+
+        '<select id="regSelect">'+Object.keys(B.REGIONS).map(function(k){return '<option value="'+k+'">'+B.REGIONS[k].name+'</option>';}).join("")+'</select></label>'+
+      '<span class="lab" style="display:block; margin-bottom:var(--s2)">Open to<span class="req">*</span></span>'+
+      '<div class="stack-s" style="margin-bottom:var(--s4)">'+
+        '<label class="chk"><input type="checkbox" id="modeInperson" checked> In-person sessions</label>'+
+        '<label class="chk"><input type="checkbox" id="modeOnline" checked> Online sessions</label>'+
+      '</div>'+
+      '<p class="hint" id="modeHint" style="margin:0 0 var(--s4)"></p>'+
+      '<span class="lab" style="display:block; margin-bottom:var(--s2)">Days and times you&rsquo;re free<span class="req">*</span></span>'+
+      '<div id="availRows"></div>'+
+      '<button class="btn btn-q btn-sm" id="availAdd" style="margin:var(--s2) 0 var(--s5)">+ Add a day &amp; time</button>'+
+      '<button class="btn btn-p" id="continueBtn">Continue &rarr;</button>'+
+    '</div></div>'+
+    '<div class="note"><h4>You will not be listed</h4><p class="small" style="margin-top:var(--s2)">No seeker directory, same as learners.</p></div>'+
+    '</div>';
+
+  B.mountAvailBuilder("availRows","availAdd",draftAvail,function(d){ draftAvail=d; });
+  var mi=document.getElementById("modeInperson"), mo=document.getElementById("modeOnline"),
+      hint=document.getElementById("modeHint"), btn=document.getElementById("continueBtn");
+  function syncMode(){
+    hint.textContent = (!mi.checked && !mo.checked) ? "Pick at least one to continue." : "You&rsquo;ll choose one when you browse hosts.";
+    btn.disabled = !mi.checked && !mo.checked;
+  }
+  mi.addEventListener("change",syncMode); mo.addEventListener("change",syncMode); syncMode();
+
+  btn.addEventListener("click", function(){
+    B.SESSION.region = document.getElementById("regSelect").value;
+    B.SESSION.partnerMode = null;
+    B.SESSION.partnerSlots = draftAvail.slice();
+    B.saveState();
+    renderStep2();
+  });
+}
+
+function renderStep2(){
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; partner seeker &middot; step 3 of 4</span><h1>Verify your number</h1></div>'+ steps(3)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b" style="max-width:460px">'+
+      '<label class="field"><span class="lab">Mobile number<span class="req">*</span></span>'+
+        '<div class="row" style="gap:var(--s2); flex-wrap:nowrap">'+
+        '<select style="width:110px; padding:8px 10px; border:1px solid var(--rule-strong); border-radius:2px; background:var(--surface); color:var(--ink); font-family:var(--sans); font-size:var(--fs-small)">'+
+          '<option>+91 IN</option><option>+65 SG</option><option>+44 GB</option><option>+1 US</option></select>'+
+        '<input value="98&bull;&bull;&bull; &bull;&bull;733" class="mono"></div></label>'+
+      '<span class="lab" style="display:block; margin-bottom:var(--s2)">Enter the six-digit code</span>'+
+      '<div class="otp" style="margin-bottom:var(--s4)"><input value="3" readonly><input value="0" readonly><input value="8" readonly>'+
+        '<input value="5" readonly><input value="2" readonly><input value="9" readonly></div>'+
+      '<button class="btn btn-p" id="verifyBtn">Verify &amp; continue to fee &rarr;</button>'+
+    '</div></div>'+
+    '<div class="note"><h4>What verifying unlocks</h4><p class="small" style="margin-top:var(--s2)">The host directory, once the annual fee below is paid.</p></div>'+
+    '</div>';
+  document.getElementById("verifyBtn").addEventListener("click", renderStep3);
+}
+
+function renderStep3(){
+  var region = B.SESSION.region || "IN";
+  var fee = B.FEE_SEEKER[region] || 250;
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; partner seeker &middot; step 4 of 4</span><h1>Last step &mdash; the annual registration fee</h1></div>'+ steps(4)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b">'+
+      '<span class="lab">Annual registration fee</span>'+
+      '<div class="metric" style="margin-top:var(--s2)"><span class="v">'+B.money(region,fee)+'</span><span class="k lab">'+B.REGIONS[region].name+'</span></div>'+
+      '<p class="small muted" style="margin-top:var(--s3)">Charged every year. Renews automatically unless cancelled.</p>'+
+      '<button class="btn btn-p" style="margin-top:var(--s4)" id="payBtn">Pay &amp; unlock the directory &rarr;</button>'+
+    '</div></div>'+
+    '<div class="note note-k"><h4>Same tier as learners</h4><p class="small" style="margin-top:var(--s2)">Both roles pay to use a discovery service rather than to run one.</p></div>'+
+    '</div>';
+  document.getElementById("payBtn").addEventListener("click", function(){
+    B.SESSION.registered = true;
+    B.SESSION.role = "seeker";
+    B.saveState();
+    window.location.href = "seeker-dashboard.html";
+  });
+}
+
+renderStep1();
+</script>
+</body>
+</html>

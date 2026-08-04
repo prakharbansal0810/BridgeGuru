@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; My profile</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+var B = Bridge;
+if(!B.SESSION.instructorId){
+  document.body.innerHTML = '<div style="padding:48px; font-family:sans-serif"><p>You need to register as an instructor first.</p><a href="register-instructor.html">Register &rarr;</a></div>';
+} else {
+  Bridge.initShell("instructor-profile.html","instructor");
+  var stage = document.getElementById("stageInner");
+  var me = B.INSTRUCTORS.filter(function(i){return i.id===B.SESSION.instructorId;})[0];
+
+  function renderCard(){
+    var el=document.getElementById("myCard"); if(!el) return;
+    var snap={registered:B.SESSION.registered, region:B.SESSION.region, format:B.SESSION.format, weeklySlots:B.SESSION.weeklySlots};
+    B.SESSION.registered=true; B.SESSION.region=me.homeRegion||"IN"; B.SESSION.format="group"; B.SESSION.weeklySlots=[];
+    el.innerHTML = B.card(me,false);
+    B.SESSION.registered=snap.registered; B.SESSION.region=snap.region; B.SESSION.format=snap.format; B.SESSION.weeklySlots=snap.weeklySlots;
+  }
+
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">My profile</span><h1>How you appear</h1>'+
+    '<p class="sub">Your live card, as a learner asking for small group in your home region sees it.</p></div>'+
+    '<div class="grid g-side"><div class="stack">'+
+      '<div class="panel"><div class="panel-b"><span class="lab">Your card</span><div style="margin-top:var(--s3)" id="myCard"></div></div></div>'+
+      '<div class="panel"><div class="panel-h"><span class="lab lab-ink">Editable</span></div><div class="panel-b">'+
+        '<label class="field"><span class="lab">About you <span class="counter" id="bioCount">0 / 200</span></span>'+
+          '<textarea id="bioBox" rows="4" maxlength="200">'+B.esc(me.bio)+'</textarea></label>'+
+        '<button class="btn btn-p btn-sm" id="saveBio">Save changes</button></div></div>'+
+      '<div class="panel"><div class="panel-h"><span class="lab lab-ink">Your rates by region</span></div><div class="panel-b">'+
+        '<div id="rateRows"></div><button class="btn btn-q btn-sm" id="rateAdd" style="margin-top:var(--s3)">+ Add a region</button>'+
+        '<p class="small dim" style="margin-top:var(--s3)" id="rateSummary"></p></div></div>'+
+      '<div class="panel"><div class="panel-h"><span class="lab lab-ink">Broadcast your schedule</span></div><div class="panel-b">'+
+        '<div class="row" style="margin-bottom:var(--s3)">'+
+          '<label class="field" style="margin-bottom:0; max-width:170px"><span class="lab">Published from</span><input type="date" id="schedFrom" value="'+me.scheduleFrom+'"></label>'+
+          '<label class="field" style="margin-bottom:0; max-width:190px"><span class="lab">Commit for at least</span>'+
+            '<select id="schedMonths"><option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="6" selected>6 months</option><option value="12">Ongoing (12 mo)</option></select></label>'+
+        '</div><p class="small dim" id="schedValidNote" style="margin-bottom:var(--s3)"></p>'+
+        '<div id="schedRows"></div><button class="btn btn-q btn-sm" id="schedAdd" style="margin-top:var(--s3)">+ Add a class</button>'+
+        '<p class="small dim" style="margin-top:var(--s3)" id="schedSummary"></p></div></div>'+
+      '<div class="panel"><div class="panel-h"><span class="lab lab-ink">Holidays &amp; breaks</span></div><div class="panel-b">'+
+        '<div id="holRows"></div><button class="btn btn-q btn-sm" id="holAdd" style="margin-top:var(--s3)">+ Add a break</button></div></div>'+
+    '</div><div class="stack">'+
+      '<div class="panel"><div class="panel-b"><span class="lab">Your credential</span>'+
+        '<p class="small muted" style="margin-top:var(--s2)">'+(me.cred||"Under review")+'</p></div></div>'+
+    '</div></div>';
+
+  B.bindCounter("bioBox","bioCount",200);
+  document.getElementById("saveBio").addEventListener("click", function(){ me.bio=document.getElementById("bioBox").value; B.saveState(); renderCard(); });
+  B.mountScheduler("sched", me, true, function(){ B.saveState(); renderCard(); B.refreshRatePreviews(); });
+  B.mountScheduleDates("schedFrom","schedMonths","schedValidNote", me, function(){ B.saveState(); renderCard(); });
+  B.mountRateBuilder("rate", me, true, function(){ B.saveState(); renderCard(); });
+  B.mountHolidayBuilder("hol", me, function(){ B.saveState(); });
+  renderCard();
+}
+</script>
+</body>
+</html>

@@ -45,16 +45,14 @@ function renderStep1(){
           '</div>'+
           '<label class="field"><span class="lab">Email<span class="req">*</span></span><input value="dev.sharma@example.in"></label>')+
       '<label class="field"><span class="lab">Country<span class="req">*</span></span>'+
-        '<select id="regSelect"><option value="IN">India</option><option value="SG">Singapore</option>'+
-        '<option value="GB">United Kingdom</option><option value="US">United States</option>'+
-        '<option value="AU">Australia</option><option value="AE">UAE</option></select></label>'+
+        '<select id="regSelect">'+Object.keys(Bridge.REGIONS).map(function(k){return '<option value="'+k+'">'+Bridge.REGIONS[k].name+'</option>';}).join("")+'</select></label>'+
       '<label class="field"><span class="lab">When would '+(isGuardian?"she":"you")+' like to start?<span class="req">*</span></span><input type="date" id="startDate" value="2026-09-08"></label>'+
       '<span class="lab" style="display:block; margin-bottom:var(--s2)">Interested in<span class="req">*</span></span>'+
       '<div class="stack-s" style="margin-bottom:var(--s4)">'+
-        '<label class="chk"><input type="checkbox" checked> Small group of three or four</label>'+
-        '<label class="chk"><input type="checkbox" checked> One-to-one</label>'+
+        '<label class="chk"><input type="checkbox" id="intGroup" checked> Small group of three or four</label>'+
+        '<label class="chk"><input type="checkbox" id="int1to1" checked> One-to-one</label>'+
       '</div>'+
-      '<p class="hint" style="margin:0 0 var(--s4)">Choose one when browsing instructors &mdash; prices depend on it.</p>'+
+      '<p class="hint" id="interestHint" style="margin:0 0 var(--s4)"></p>'+
       '<span class="lab" style="display:block; margin-bottom:var(--s2)">Days and times free<span class="req">*</span></span>'+
       '<div id="availRows"></div>'+
       '<button class="btn btn-q btn-sm" id="availAdd" style="margin:var(--s2) 0 var(--s5)">+ Add a day &amp; time</button>'+
@@ -64,7 +62,20 @@ function renderStep1(){
     '</div>';
 
   Bridge.mountAvailBuilder("availRows","availAdd",draftAvail,function(d){ draftAvail=d; });
-  document.getElementById("continueBtn").addEventListener("click", function(){
+
+  var intGroup=document.getElementById("intGroup"), int1to1=document.getElementById("int1to1"),
+      interestHint=document.getElementById("interestHint"), continueBtn=document.getElementById("continueBtn");
+  function syncInterest(){
+    var picks=[]; if(intGroup.checked) picks.push("small group"); if(int1to1.checked) picks.push("one-to-one");
+    interestHint.textContent = picks.length ? "Interested in: "+picks.join(", ")+". You'll choose one when browsing instructors \u2014 prices depend on it."
+      : "Pick at least one to continue.";
+    continueBtn.disabled = picks.length===0;
+  }
+  intGroup.addEventListener("change", syncInterest);
+  int1to1.addEventListener("change", syncInterest);
+  syncInterest();
+
+  continueBtn.addEventListener("click", function(){
     Bridge.SESSION.region = document.getElementById("regSelect").value;
     Bridge.SESSION.preferredStart = document.getElementById("startDate").value;
     Bridge.SESSION.format = null;
@@ -110,6 +121,7 @@ function renderStep3(){
     '</div>';
   document.getElementById("payBtn").addEventListener("click", function(){
     Bridge.SESSION.registered = true;
+    Bridge.SESSION.role = "learner";
     Bridge.saveState();
     window.location.href = "learner-dashboard.html";
   });

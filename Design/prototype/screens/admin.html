@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Verification queue</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+var B = Bridge;
+Bridge.initShell("admin.html","admin");
+var stage = document.getElementById("stageInner");
+
+stage.innerHTML =
+  '<div class="phead"><span class="lab">Admin</span><h1>Verification queue</h1>'+
+  '<p class="sub">The clock on each row is the one-day promise made at sign-up.</p></div>'+
+  '<div class="row" style="margin-bottom:var(--s5)">'+
+    '<div class="metric"><span class="v" id="qWait"></span><span class="k lab">awaiting a person</span></div>'+
+    '<div class="metric"><span class="v">7</span><span class="k lab">auto-verified this week</span></div>'+
+    '<div class="metric"><span class="v">0</span><span class="k lab">past SLA</span></div>'+
+  '</div>'+
+  '<div class="tablewrap"><table>'+
+    '<thead><tr><th>Applicant</th><th>Route</th><th>Evidence</th><th>Due</th><th>Decision</th></tr></thead>'+
+    '<tbody id="qBody"></tbody>'+
+  '</table></div>';
+
+function render(){
+  document.getElementById("qBody").innerHTML = B.QUEUE.map(function(r,i){
+    return '<tr><td><b>'+B.esc(r.n)+'</b></td><td>'+B.esc(r.route)+'</td><td class="muted">'+B.esc(r.ev)+'</td>'+
+      '<td class="n">'+B.esc(r.due)+'<br><span class="lab">'+r.left+' left</span></td>'+
+      '<td><div class="btn-row"><button class="btn btn-p btn-sm" data-q="'+i+'">Verify</button>'+
+      '<button class="btn btn-q btn-sm" data-q="'+i+'">Reject with reason</button></div></td></tr>';
+  }).join("") || '<tr><td colspan="5" style="padding:var(--s5)"><b>Queue clear.</b></td></tr>';
+  document.getElementById("qWait").textContent=B.QUEUE.length;
+}
+render();
+document.getElementById("qBody").addEventListener("click", function(e){
+  var t=e.target.closest("[data-q]"); if(!t) return;
+  B.QUEUE.splice(parseInt(t.getAttribute("data-q"),10),1);
+  render();
+});
+</script>
+</body>
+</html>

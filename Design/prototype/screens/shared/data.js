@@ -10,19 +10,27 @@ window.Bridge = (function(){
 
   var STORE_KEY = "bridgeos_demo_v1";
 
-  var SESSION = { registered:false, region:null, format:null, weeklySlots:[], preferredStart:null, partnerMode:null, partnerSlots:[] };
+  var SESSION = { registered:false, region:null, format:null, weeklySlots:[], preferredStart:null, partnerMode:null, partnerSlots:[],
+    instructorId:null, hostId:null, role:null };
   var DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   var ORDER=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-  var REGIONS = {
+  var REGIONS_DEFAULT = {
     IN:{name:"India",       sym:"\u20b9",   tz:5.5},
     SG:{name:"Singapore",   sym:"S$",  tz:8},
     GB:{name:"UK & Europe", sym:"\u00a3",   tz:0},
     US:{name:"US & rest",   sym:"US$", tz:-5},
     AU:{name:"Australia",   sym:"A$",  tz:11},
-    AE:{name:"UAE",         sym:"AED", tz:4}
+    AE:{name:"UAE",         sym:"AED", tz:4},
+    FR:{name:"France",      sym:"\u20ac",   tz:1},
+    PL:{name:"Poland",      sym:"z\u0142",  tz:1},
+    CN:{name:"China",       sym:"\u00a5",   tz:8}
   };
-  var REG_FEE = {IN:500, SG:13, GB:8, US:11, AU:14, AE:38};
-  var FEE_SEEKER = {IN:250, SG:7, GB:4, US:6, AU:7, AE:19};
+  var REG_FEE_DEFAULT = {IN:500, SG:13, GB:8, US:11, AU:14, AE:38, FR:6, PL:24, CN:43};
+  var FEE_SEEKER_DEFAULT = {IN:250, SG:7, GB:4, US:6, AU:7, AE:19, FR:3, PL:12, CN:21};
+  // mutable copies \u2014 admin can add regions at runtime; persisted via saveState/loadState below
+  var REGIONS = JSON.parse(JSON.stringify(REGIONS_DEFAULT));
+  var REG_FEE = JSON.parse(JSON.stringify(REG_FEE_DEFAULT));
+  var FEE_SEEKER = JSON.parse(JSON.stringify(FEE_SEEKER_DEFAULT));
   var COMMISSION = 0.10;
 
   var INSTRUCTORS = [
@@ -87,7 +95,8 @@ window.Bridge = (function(){
   /* ---------- sessionStorage bridge: lets state survive navigating between pages ---------- */
   function saveState(){
     try{
-      sessionStorage.setItem(STORE_KEY, JSON.stringify({SESSION:SESSION, INSTRUCTORS:INSTRUCTORS, BOOKINGS:BOOKINGS}));
+      sessionStorage.setItem(STORE_KEY, JSON.stringify({SESSION:SESSION, INSTRUCTORS:INSTRUCTORS, BOOKINGS:BOOKINGS,
+        REGIONS:REGIONS, REG_FEE:REG_FEE, FEE_SEEKER:FEE_SEEKER}));
     }catch(e){}
   }
   function loadState(){
@@ -97,6 +106,9 @@ window.Bridge = (function(){
       if(saved.SESSION) for(var k in saved.SESSION) SESSION[k]=saved.SESSION[k];
       if(saved.INSTRUCTORS){ INSTRUCTORS.length=0; Array.prototype.push.apply(INSTRUCTORS, saved.INSTRUCTORS); }
       if(saved.BOOKINGS){ BOOKINGS.length=0; Array.prototype.push.apply(BOOKINGS, saved.BOOKINGS); }
+      if(saved.REGIONS) for(var rk in saved.REGIONS) REGIONS[rk]=saved.REGIONS[rk];
+      if(saved.REG_FEE) for(var fk in saved.REG_FEE) REG_FEE[fk]=saved.REG_FEE[fk];
+      if(saved.FEE_SEEKER) for(var sk in saved.FEE_SEEKER) FEE_SEEKER[sk]=saved.FEE_SEEKER[sk];
     }catch(e){}
   }
   loadState();
@@ -270,30 +282,275 @@ window.Bridge = (function(){
     sync();
   }
 
-  /* ---------- shared left-rail nav (visitor / learner) ---------- */
+  /* ---------- partner hosts (paid, publish a schedule + fee) ---------- */
+  var HOSTS = [
+    {id:"anjali", name:"Anjali Desai", init:"AD", city:"Mumbai", tz:"IST", cred:"BFI 1,150 master points", verified:true,
+     std:"competitive", sys:"Precision, Italian carding", modes:["inperson","online"], holidays:[],
+     scheduleFrom:"2026-08-01", scheduleTo:"2027-02-01",
+     slots:[{day:"Sat",start:16,end:18,cap:1,enrolled:1},{day:"Sun",start:10,end:12,cap:1,enrolled:0},{day:"Wed",start:19,end:21,cap:1,enrolled:0}],
+     rates:[{region:"IN",fee:600},{region:"SG",fee:16},{region:"GB",fee:11},{region:"US",fee:14}],
+     bio:"Looking for one partner for the BFI Nationals in November and the two regionals before it. Steady rather than flashy."},
+    {id:"priya", name:"Priya Raman", init:"PR", city:"Chennai", tz:"IST", cred:"BFI 2,100 master points", verified:true,
+     std:"competitive", sys:"2/1 Game Force, Lavinthal", modes:["inperson"], holidays:[],
+     scheduleFrom:"2026-07-01", scheduleTo:"2027-07-01",
+     slots:[{day:"Thu",start:19,end:21,cap:1,enrolled:0},{day:"Sat",start:15,end:17,cap:1,enrolled:1}],
+     rates:[{region:"IN",fee:800},{region:"SG",fee:22}],
+     bio:"I teach during the week and play on Thursdays. Would like a partner who treats a club night as practice."},
+    {id:"tan", name:"Tan Wei Ming", init:"TW", city:"Singapore", tz:"SGT", cred:"WBF registered", verified:true,
+     std:"improver", sys:"SAYC, standard signals", modes:["online"], holidays:[],
+     scheduleFrom:"2026-08-15", scheduleTo:"2027-02-15",
+     slots:[{day:"Mon",start:20,end:21,cap:1,enrolled:0},{day:"Thu",start:20,end:21,cap:1,enrolled:0}],
+     rates:[{region:"SG",fee:18},{region:"IN",fee:550},{region:"GB",fee:9}],
+     bio:"Online only, twice a week, same time each week. Rebuilding after a long gap."},
+    {id:"vikramh", name:"Vikram Rao", init:"VR", city:"Bengaluru", tz:"IST", cred:"ACBL 480 master points", verified:false,
+     std:"improver", sys:"2/1 Game Force, Bergen raises, standard carding", modes:["inperson","online"], holidays:[],
+     scheduleFrom:"2026-09-01", scheduleTo:"2026-11-01",
+     slots:[{day:"Tue",start:19,end:20,cap:1,enrolled:0},{day:"Sun",start:16,end:17,cap:1,enrolled:0}],
+     rates:[{region:"IN",fee:400}],
+     bio:"Steady rather than flashy. Want the same pairs event every fortnight for a year. Currently being checked by a person here."}
+  ];
+  var HOST_BOOKINGS = [
+    {id:1, who:"Farah", age:"38", region:"GB", host:"anjali", total:11, paymentMethod:"Card", bookedAt:"5 days ago", idx:0}
+  ];
+
+  function modeName(m){ return m==="inperson" ? "in-person" : "online"; }
+  function hostRateFor(x,region){ var m=x.rates.filter(function(r){return r.region===region;}); return m.length?m[0]:null; }
+  function hostDeltaFor(x){ var it=instrTzOf(x); return (SESSION.region ? REGIONS[SESSION.region].tz : it) - it; }
+  function hostFitInfo(x){
+    var delta=hostDeltaFor(x);
+    var converted = x.slots.map(function(s){ return convertSlot(s,delta); });
+    var matched = SESSION.partnerSlots.length ? converted.filter(function(c){
+      return SESSION.partnerSlots.some(function(w){ return w.day===c.day && overlaps(c.start,c.end,w.start,w.end); }); }) : [];
+    var totalVacancy = converted.reduce(function(a,c){ return a+Math.max(0,c.cap-c.enrolled); },0);
+    var matchVacancy = matched.reduce(function(a,c){ return a+Math.max(0,c.cap-c.enrolled); },0);
+    return { converted:converted, matched:matched, totalVacancy:totalVacancy, matchVacancy:matchVacancy };
+  }
+  function hostPrimaryRate(x){
+    if(!SESSION.registered || !SESSION.region || !SESSION.partnerMode) return null;
+    if((x.modes||[]).indexOf(SESSION.partnerMode)<0) return null;
+    var r=hostRateFor(x,SESSION.region); if(!r || !r.fee) return null;
+    return { amount:r.fee };
+  }
+  function hostPriceHTML(x){
+    if(!SESSION.registered) return '<span class="cta">Register to see fee</span>';
+    if(!SESSION.partnerMode) return '<span class="cta">Choose in-person or online</span>';
+    if((x.modes||[]).indexOf(SESSION.partnerMode)<0) return '<span class="cta">Not offered this way</span>';
+    var pr=hostPrimaryRate(x);
+    if(!pr) return '<span class="cta">Not offered here</span>';
+    return '<span class="amt">'+money(SESSION.region,pr.amount)+'</span><span class="unit">/session</span>';
+  }
+  function hostFitHTML(x){
+    if(!SESSION.registered || !SESSION.partnerMode) return '<span class="pc-fit"></span>';
+    if((x.modes||[]).indexOf(SESSION.partnerMode)<0) return '<span class="pc-fit nomatch">Doesn\u2019t offer '+modeName(SESSION.partnerMode)+'</span>';
+    var fi=hostFitInfo(x);
+    if(SESSION.partnerSlots.length && fi.matched.length){
+      var m=fi.matched[0];
+      return '<span class="pc-fit match"><span class="fchk">&#10003;</span>'+
+        fmtHour(m.start)+' '+m.day+(fi.matched.length>1?' +'+(fi.matched.length-1):'')+' &middot; '+fi.matchVacancy+' left</span>';
+    }
+    return '<span class="pc-fit nomatch">'+fi.totalVacancy+' seat'+(fi.totalVacancy!==1?'s':'')+' this week</span>';
+  }
+  function modeTags(x){ return (x.modes||[]).map(function(m){ return '<span class="cite">'+(m==="inperson"?"In-person":"Online")+'</span>'; }).join(" "); }
+  function hostCard(x, clickable){
+    var tag = clickable===false ? "div" : "button";
+    return "<"+tag+' class="pcard"'+(clickable===false?"":' data-host="'+x.id+'"')+">"+
+      '<div class="pc-top"><div class="avatar" style="background:hsl('+hue(x.name)+',58%,88%); color:hsl('+hue(x.name)+',60%,28%)">'+x.init+'</div>'+
+      '<div class="pc-id"><div class="nrow"><h3>'+esc(x.name)+'</h3>'+ribbon(x)+'</div>'+
+      '<div class="where">'+esc(x.city)+' \u00b7 '+esc(x.cred)+' \u00b7 '+modeTags(x)+'</div></div></div>'+
+      '<div class="pc-bio">'+esc(x.bio)+'</div>'+
+      '<div class="pc-stats">'+esc(x.sys)+'</div>'+
+      '<div class="pc-foot">'+hostFitHTML(x)+'<div class="pc-price">'+hostPriceHTML(x)+'</div></div>'+
+    "</"+tag+">";
+  }
+  function hostWeekCalendar(x){
+    var fi=hostFitInfo(x);
+    var byDay={}; ORDER.forEach(function(d){byDay[d]=[];});
+    fi.converted.forEach(function(c){ byDay[c.day].push(c); });
+    var rows = ORDER.filter(function(d){return byDay[d].length;}).map(function(d){
+      var chips = byDay[d].sort(function(a,b){return a.start-b.start;}).map(function(c){
+        var vac=Math.max(0,c.cap-c.enrolled);
+        var fits = SESSION.partnerSlots.some(function(w){ return w.day===c.day && overlaps(c.start,c.end,w.start,w.end); });
+        return '<span class="slot'+(fits?' fit':'')+'">'+fmtHour(c.start)+'&ndash;'+fmtHour(c.end)+(c.nextDay?' +1':'')+' &middot; '+(vac>0?vac+' open':'full')+
+          (isUnusualHour(c.start)?' <span class="dim">(early/late)</span>':'')+'</span>';
+      }).join("");
+      return '<div class="h">'+d+'</div><div class="slots">'+chips+'</div>';
+    }).join("");
+    return holidayBanner(x)+scheduleValidBanner(x)+'<div class="sgrid">'+rows+'</div>'+
+      '<p class="small dim" style="margin-top:var(--s3)">'+fi.totalVacancy+' seats open across the week'+
+      (SESSION.registered?', shown in your timezone.':'.')+'</p>';
+  }
+
+  /* ---------- generic schedule / rate / holiday builders (used by any registration or dashboard page) ---------- */
+  function mountScheduler(prefix, targetObj, hasFormat, onChange){
+    var draft = targetObj.slots.map(function(s){ return {day:s.day,start:s.start,end:s.end,fmt:s.fmt,cap:s.cap}; });
+    var rowsEl=document.getElementById(prefix+"Rows"), sumEl=document.getElementById(prefix+"Summary"), addEl=document.getElementById(prefix+"Add");
+    if(!rowsEl) return;
+    function sync(){
+      rowsEl.innerHTML = draft.map(function(s,i){
+        return '<div class="bldrow">'+
+          '<select data-idx="'+i+'" data-f="day">'+dayOptions(s.day)+'</select>'+
+          '<select data-idx="'+i+'" data-f="start">'+hourOptions(s.start)+'</select>'+
+          '<span class="dim small">to</span>'+
+          '<select data-idx="'+i+'" data-f="end">'+hourOptions(s.end)+'</select>'+
+          (hasFormat ? '<select data-idx="'+i+'" data-f="fmt"><option value="group"'+(s.fmt==="group"?" selected":"")+'>Small group</option>'+
+            '<option value="1to1"'+(s.fmt==="1to1"?" selected":"")+'>One-to-one</option></select>' : '')+
+          '<input data-idx="'+i+'" data-f="cap" type="number" min="1" max="12" value="'+s.cap+'"><span class="dim small">seats</span>'+
+          '<button class="rm" data-idx="'+i+'" title="Remove">&times;</button></div>';
+      }).join("");
+      if(sumEl) sumEl.textContent = draft.length+" session"+(draft.length!==1?"s":"")+" broadcast";
+      targetObj.slots = draft.map(function(s){return {day:s.day,start:+s.start,end:+s.end,fmt:s.fmt||undefined,cap:+s.cap,enrolled:(targetObj.slots[0]&&targetObj.slots[0].enrolled)||0};});
+      if(onChange) onChange();
+    }
+    rowsEl.addEventListener("change", function(e){
+      var t=e.target.closest("select,input"); if(!t) return;
+      var idx=+t.getAttribute("data-idx"), f=t.getAttribute("data-f");
+      draft[idx][f] = (f==="start"||f==="end"||f==="cap") ? +t.value : t.value; sync();
+    });
+    rowsEl.addEventListener("click", function(e){ var t=e.target.closest(".rm"); if(!t) return; draft.splice(+t.getAttribute("data-idx"),1); sync(); });
+    if(addEl) addEl.addEventListener("click", function(){ draft.push(hasFormat?{day:"Mon",start:18,end:20,fmt:"group",cap:4}:{day:"Mon",start:18,end:20,cap:1}); sync(); });
+    sync();
+  }
+  function mountScheduleDates(fromId, monthsId, noteId, targetObj, onChange){
+    var fromEl=document.getElementById(fromId), monthsEl=document.getElementById(monthsId), noteEl=document.getElementById(noteId);
+    if(!fromEl) return;
+    function sync(){
+      targetObj.scheduleFrom=fromEl.value; targetObj.scheduleTo=addMonthsISO(fromEl.value, +monthsEl.value);
+      if(noteEl) noteEl.textContent = "Published "+fmtDate(targetObj.scheduleFrom)+" \u2013 "+fmtDate(targetObj.scheduleTo)+" ("+monthsEl.options[monthsEl.selectedIndex].text+").";
+      if(onChange) onChange();
+    }
+    fromEl.addEventListener("change",sync); monthsEl.addEventListener("change",sync); sync();
+  }
+  var rateBuilders=[];
+  function mountRateBuilder(prefix, targetObj, hasGroup, onChange){
+    var draft = targetObj.rates.map(function(r){ return hasGroup ? {region:r.region,one:r.one,grp:r.grp} : {region:r.region,fee:r.fee}; });
+    var rowsEl=document.getElementById(prefix+"Rows"), sumEl=document.getElementById(prefix+"Summary"), addEl=document.getElementById(prefix+"Add");
+    if(!rowsEl) return;
+    function availableRegions(idx){ return Object.keys(REGIONS).filter(function(k){ return k===draft[idx].region || !draft.some(function(d,j){return j!==idx && d.region===k;}); }); }
+    function preview(regionCode){
+      if(!targetObj.slots.length) return "Add a session below to preview the time difference.";
+      var s=targetObj.slots[0], it=instrTzOf(targetObj), delta=REGIONS[regionCode].tz-it, c=convertSlot(s,delta);
+      return "Your "+s.day+" "+fmtHour(s.start)+" session = "+c.day+" "+fmtHour(c.start)+" there"+(c.nextDay?" (next day)":"")+(isUnusualHour(c.start)?" \u2014 an unusual hour there":"");
+    }
+    function sync(){
+      rowsEl.innerHTML = draft.map(function(r,i){
+        return '<div class="bldrow" style="flex-direction:column; align-items:stretch">'+
+          '<div class="row" style="flex-wrap:nowrap; gap:8px">'+
+          '<select data-idx="'+i+'" data-f="region">'+availableRegions(i).map(function(k){return '<option value="'+k+'"'+(k===r.region?" selected":"")+'>'+REGIONS[k].name+'</option>';}).join("")+'</select>'+
+          (hasGroup
+            ? '<input data-idx="'+i+'" data-f="one" type="number" min="0" value="'+r.one+'" title="One-to-one rate"><span class="dim small">1:1</span>'+
+              '<input data-idx="'+i+'" data-f="grp" type="number" min="0" value="'+r.grp+'" title="Small group rate"><span class="dim small">group, '+REGIONS[r.region].sym+'/hr</span>'
+            : '<input data-idx="'+i+'" data-f="fee" type="number" min="0" value="'+r.fee+'"><span class="dim small">'+REGIONS[r.region].sym+'/session</span>')+
+          '<button class="rm" data-idx="'+i+'" title="Remove">&times;</button></div>'+
+          '<div class="bldnote">'+preview(r.region)+'</div></div>';
+      }).join("");
+      if(sumEl) sumEl.textContent = draft.length+" region"+(draft.length!==1?"s":"")+" priced";
+      targetObj.rates = draft.map(function(r){return hasGroup ? {region:r.region,one:+r.one,grp:+r.grp} : {region:r.region,fee:+r.fee};});
+      if(onChange) onChange();
+      if(addEl) addEl.disabled = draft.length>=Object.keys(REGIONS).length;
+    }
+    rowsEl.addEventListener("change", function(e){
+      var t=e.target.closest("select,input"); if(!t) return;
+      var idx=+t.getAttribute("data-idx"), f=t.getAttribute("data-f");
+      draft[idx][f] = (f==="one"||f==="grp"||f==="fee") ? +t.value : t.value; sync();
+    });
+    rowsEl.addEventListener("click", function(e){ var t=e.target.closest(".rm"); if(!t) return; draft.splice(+t.getAttribute("data-idx"),1); sync(); });
+    if(addEl) addEl.addEventListener("click", function(){
+      var used=draft.map(function(d){return d.region;}), free=Object.keys(REGIONS).filter(function(k){return used.indexOf(k)<0;});
+      if(!free.length) return; draft.push(hasGroup?{region:free[0],one:0,grp:0}:{region:free[0],fee:0}); sync();
+    });
+    sync();
+    rateBuilders.push(sync);
+  }
+  function refreshRatePreviews(){ rateBuilders.forEach(function(fn){ fn(); }); }
+  function mountHolidayBuilder(prefix, targetObj, onChange){
+    var draft = (targetObj.holidays||[]).map(function(h){ return {label:h.label,from:h.from,to:h.to}; });
+    var rowsEl=document.getElementById(prefix+"Rows"), addEl=document.getElementById(prefix+"Add");
+    if(!rowsEl) return;
+    function sync(){
+      rowsEl.innerHTML = draft.length ? draft.map(function(h,i){
+        return '<div class="bldrow">'+
+          '<input data-idx="'+i+'" data-f="label" class="txt" value="'+esc(h.label)+'" placeholder="Reason">'+
+          '<input data-idx="'+i+'" data-f="from" type="date" value="'+h.from+'">'+
+          '<span class="dim small">to</span>'+
+          '<input data-idx="'+i+'" data-f="to" type="date" value="'+h.to+'">'+
+          '<button class="rm" data-idx="'+i+'" title="Remove">&times;</button></div>';
+      }).join("") : '<p class="small dim">No breaks published.</p>';
+      targetObj.holidays = draft.slice();
+      if(onChange) onChange();
+    }
+    rowsEl.addEventListener("change", function(e){
+      var t=e.target.closest("input"); if(!t) return;
+      draft[+t.getAttribute("data-idx")][t.getAttribute("data-f")]=t.value; sync();
+    });
+    rowsEl.addEventListener("click", function(e){ var t=e.target.closest(".rm"); if(!t) return; draft.splice(+t.getAttribute("data-idx"),1); sync(); });
+    if(addEl) addEl.addEventListener("click", function(){ draft.push({label:"Break",from:"2026-12-25",to:"2026-12-26"}); sync(); });
+    sync();
+  }
+
+  /* ---------- admin: verification queue, region management ---------- */
+  var QUEUE=[
+    {n:"Sandeep Kulkarni", route:"No register match", ev:"2 references \u00b7 Mumbai Bridge Club", due:"Tomorrow 14:32", left:"21h"},
+    {n:"Vikram Rao", route:"No register match", ev:"2 references \u00b7 club member since 2015", due:"Tomorrow 09:10", left:"16h"},
+    {n:"Grace Lin", route:"No register match", ev:"2 references \u00b7 teaches at a school", due:"Tomorrow 17:45", left:"24h"}
+  ];
+  function addRegion(code, name, sym, tz, providerFee, seekerFee){
+    code = code.toUpperCase().trim();
+    if(!code || REGIONS[code]) return false;
+    REGIONS[code] = {name:name, sym:sym, tz:tz};
+    REG_FEE[code] = providerFee;
+    FEE_SEEKER[code] = seekerFee;
+    saveState();
+    return true;
+  }
+
+  /* ---------- shared left-rail nav, per role ---------- */
   var NAV = {
     visitor:{label:"Visitor", items:[
       ["auth.html","Log in"],
       ["visitor-home.html","Home"],
       ["find-instructor.html","Find an instructor"],
+      ["find-partner.html","Find a partner"],
       ["register.html","Register"]
     ]},
     learner:{label:"Learner \u00b7 registered", items:[
       ["learner-dashboard.html","Home"],
-      ["find-instructor.html","Find an instructor"]
+      ["find-instructor.html","Find an instructor"],
+      ["find-partner.html","Find a partner"]
+    ]},
+    instructor:{label:"Instructor", items:[
+      ["instructor-dashboard.html","Bookings"],
+      ["instructor-earnings.html","Earnings & payouts"],
+      ["instructor-profile.html","My profile"]
+    ]},
+    seeker:{label:"Seeker \u00b7 registered", items:[
+      ["seeker-dashboard.html","Home"],
+      ["find-partner.html","Find a partner"]
+    ]},
+    host:{label:"Host", items:[
+      ["host-dashboard.html","Bookings"],
+      ["host-earnings.html","Earnings & payouts"],
+      ["host-profile.html","My profile"]
+    ]},
+    admin:{label:"Admin", items:[
+      ["admin.html","Verification queue"],
+      ["admin-regions.html","Countries & regions"]
     ]}
   };
 
   return {
     SESSION:SESSION, DAYS:DAYS, ORDER:ORDER, REGIONS:REGIONS, REG_FEE:REG_FEE, FEE_SEEKER:FEE_SEEKER, COMMISSION:COMMISSION,
-    INSTRUCTORS:INSTRUCTORS, TERMS:TERMS, WEEKS_PER_MONTH:WEEKS_PER_MONTH, BOOKINGS:BOOKINGS, LEVEL:LEVEL, NAV:NAV,
-    saveState:saveState, loadState:loadState,
+    INSTRUCTORS:INSTRUCTORS, HOSTS:HOSTS, TERMS:TERMS, WEEKS_PER_MONTH:WEEKS_PER_MONTH, BOOKINGS:BOOKINGS, HOST_BOOKINGS:HOST_BOOKINGS,
+    LEVEL:LEVEL, NAV:NAV, QUEUE:QUEUE,
+    saveState:saveState, loadState:loadState, addRegion:addRegion,
     esc:esc, money:money, shiftDay:shiftDay, fmtHour:fmtHour, fmtDate:fmtDate, addMonthsISO:addMonthsISO,
     convertSlot:convertSlot, overlaps:overlaps, isUnusualHour:isUnusualHour, instrTzOf:instrTzOf, deltaFor:deltaFor,
-    formatSlots:formatSlots, rateFor:rateFor, coversDate:coversDate, hue:hue, fmtName:fmtName,
+    formatSlots:formatSlots, rateFor:rateFor, coversDate:coversDate, hue:hue, fmtName:fmtName, modeName:modeName,
     fitInfo:fitInfo, primaryRate:primaryRate, ribbon:ribbon, priceHTML:priceHTML, fitHTML:fitHTML,
     vacancyClass:vacancyClass, card:card, holidayBanner:holidayBanner, scheduleValidBanner:scheduleValidBanner,
     weekCalendar:weekCalendar, dayOptions:dayOptions, hourOptions:hourOptions, bindCounter:bindCounter,
-    mountAvailBuilder:mountAvailBuilder
+    mountAvailBuilder:mountAvailBuilder, mountScheduler:mountScheduler, mountScheduleDates:mountScheduleDates,
+    mountRateBuilder:mountRateBuilder, refreshRatePreviews:refreshRatePreviews, mountHolidayBuilder:mountHolidayBuilder,
+    hostRateFor:hostRateFor, hostDeltaFor:hostDeltaFor, hostFitInfo:hostFitInfo, hostPrimaryRate:hostPrimaryRate,
+    hostPriceHTML:hostPriceHTML, hostFitHTML:hostFitHTML, hostCard:hostCard, hostWeekCalendar:hostWeekCalendar, modeTags:modeTags
   };
 })();

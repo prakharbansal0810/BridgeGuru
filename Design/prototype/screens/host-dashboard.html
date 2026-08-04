@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Bookings</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+var B = Bridge;
+if(!B.SESSION.hostId){
+  document.body.innerHTML = '<div style="padding:48px; font-family:sans-serif"><p>You need to register as a host first.</p><a href="register-host.html">Register &rarr;</a></div>';
+} else {
+  Bridge.initShell("host-dashboard.html","host");
+  var stage = document.getElementById("stageInner");
+  var me = B.HOSTS.filter(function(h){return h.id===B.SESSION.hostId;})[0];
+
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Bookings</span><h1>Who&rsquo;s booked in</h1>'+
+    '<p class="sub">Every booking here confirmed automatically against your published schedule and was paid in full.</p></div>'+
+    '<div class="row" style="margin-bottom:var(--s5)">'+
+      '<div class="metric"><span class="v" id="bkCount"></span><span class="k lab">active bookings</span></div>'+
+      '<div class="metric"><span class="v" id="bkOpen"></span><span class="k lab">seats still open this week</span></div>'+
+    '</div><div class="stack" id="bkList"></div>';
+
+  function render(){
+    var mine=B.HOST_BOOKINGS.filter(function(b){return b.host===me.id;});
+    document.getElementById("bkCount").textContent=mine.length;
+    document.getElementById("bkOpen").textContent=me.slots.reduce(function(a,s){return a+Math.max(0,s.cap-s.enrolled);},0);
+    document.getElementById("bkList").innerHTML = mine.map(function(b){
+      return '<div class="panel"><div class="panel-h"><div class="avatar" style="background:hsl('+B.hue(b.who)+',58%,88%); color:hsl('+B.hue(b.who)+',60%,28%)">'+B.esc(b.who.charAt(0))+'</div>'+
+        '<div><b>'+B.esc(b.who)+', '+b.age+'</b><div class="small dim">'+B.REGIONS[b.region].name+' &middot; booked '+B.esc(b.bookedAt)+'</div></div>'+
+        '<span class="badge badge-g" style="margin-left:auto"><i class="dot"></i>Confirmed &amp; paid</span></div><div class="panel-b">'+
+        '<div class="tablewrap" style="border:none"><table><tr><td class="lab" style="width:120px">Paid</td><td>'+B.money(b.region,b.total)+'</td></tr></table></div>'+
+        '<button class="btn btn-q btn-sm" style="margin-top:var(--s3)" data-cancel="'+b.id+'">Cancel this booking</button>'+
+      '</div></div>';
+    }).join("") || '<div class="panel"><div class="panel-b"><p class="small muted">No bookings yet.</p></div></div>';
+  }
+  render();
+
+  document.getElementById("bkList").addEventListener("click", function(e){
+    var t=e.target.closest("[data-cancel]"); if(!t) return;
+    var bid=parseInt(t.getAttribute("data-cancel"),10);
+    var cancelled=B.HOST_BOOKINGS.filter(function(b){return b.id===bid;})[0];
+    if(cancelled && me.slots[cancelled.idx]) me.slots[cancelled.idx].enrolled=Math.max(0,me.slots[cancelled.idx].enrolled-1);
+    var kept=B.HOST_BOOKINGS.filter(function(b){return b.id!==bid;});
+    B.HOST_BOOKINGS.length=0; Array.prototype.push.apply(B.HOST_BOOKINGS, kept);
+    B.saveState();
+    render();
+  });
+}
+</script>
+</body>
+</html>

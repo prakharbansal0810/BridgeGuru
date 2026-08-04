@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Register as an instructor</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.initShell("register.html");
+var B = Bridge;
+var stage = document.getElementById("stageInner");
+
+var draft = { id:"new-"+Date.now(), name:"Sandeep Kulkarni", init:"SK", city:"Mumbai", tz:"IST", langs:"English, Marathi, Hindi",
+  levels:["beginner","improver"], cred:"", verified:false, isNew:true, alsoPartner:false,
+  taught:0, finished:0, playing:0, years:11, holidays:[], scheduleFrom:"2026-09-01", scheduleTo:"2026-10-01",
+  slots:[{day:"Tue",start:19,end:21,fmt:"group",cap:4,enrolled:0}], rates:[{region:"IN",one:1200,grp:600}],
+  bio:"I have run the Tuesday beginners evening at my club for six years and taught roughly forty people there." };
+
+function steps(now){
+  var labels=["Who you are","Profile","Rates & schedule","Verification","Activate"];
+  return '<div class="steps">'+labels.map(function(l,i){ var n=i+1;
+    return '<span class="'+(n<now?"done":n===now?"now":"")+'">'+l+'</span>'; }).join("")+'</div>';
+}
+
+function renderStep2(){
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 2 of 5</span><h1>Your teaching profile</h1>'+
+    '<p class="sub">This is what a learner reads before choosing you.</p></div>'+ steps(2)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b">'+
+      '<div class="grid g-2">'+
+        '<label class="field"><span class="lab">Full name<span class="req">*</span></span><input id="fName" value="'+B.esc(draft.name)+'"></label>'+
+        '<label class="field"><span class="lab">City</span><input id="fCity" value="'+B.esc(draft.city)+'"></label>'+
+      '</div>'+
+      '<label class="field"><span class="lab">Country / region you&rsquo;re based in<span class="req">*</span></span>'+
+        '<select id="homeRegion">'+Object.keys(B.REGIONS).map(function(k){return '<option value="'+k+'">'+B.REGIONS[k].name+'</option>';}).join("")+'</select>'+
+        '<span class="hint">Sets the currency for your annual activation fee, later in this flow.</span></label>'+
+      '<label class="field"><span class="lab">Languages you teach in</span><input id="fLangs" value="'+B.esc(draft.langs)+'"></label>'+
+      '<label class="field"><span class="lab">Levels you take</span>'+
+        '<select id="fLevels"><option value="beginner,improver">Beginners and improvers</option><option value="beginner">Complete beginners</option>'+
+        '<option value="improver,competitive">Improvers and competitive</option><option value="beginner,improver,competitive">All levels</option></select></label>'+
+      '<label class="field"><span class="lab">About you <span class="counter" id="bioCount">0 / 200</span></span>'+
+        '<textarea id="fBio" rows="4" maxlength="200">'+B.esc(draft.bio)+'</textarea></label>'+
+      '<button class="btn btn-p" id="toStep3">Continue to rates &amp; schedule &rarr;</button>'+
+    '</div></div>'+
+    '<div class="note"><h4>Two hundred characters</h4><p class="small" style="margin-top:var(--s2)">Every card in the directory is the same height &mdash; keep the one sentence that matters at the top.</p></div>'+
+    '</div>';
+  B.bindCounter("fBio","bioCount",200);
+  document.getElementById("toStep3").addEventListener("click", function(){
+    draft.name=document.getElementById("fName").value; draft.init=draft.name.split(" ").map(function(w){return w[0];}).join("").slice(0,2).toUpperCase();
+    draft.city=document.getElementById("fCity").value; draft.langs=document.getElementById("fLangs").value;
+    draft.levels=document.getElementById("fLevels").value.split(",");
+    draft.bio=document.getElementById("fBio").value;
+    draft.homeRegion=document.getElementById("homeRegion").value;
+    renderStep3();
+  });
+}
+
+function renderStep3(){
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 3 of 5</span><h1>Rates, schedule &amp; regions</h1>'+
+    '<p class="sub">Add every region you&rsquo;re willing to teach and what you&rsquo;d charge. Publish at least a month of real classes with a start and end date.</p></div>'+ steps(3)+
+    '<div class="grid g-side"><div class="stack">'+
+      '<div class="panel"><div class="panel-h"><span class="lab lab-ink">Regions you teach, and your rate</span></div><div class="panel-b">'+
+        '<div id="rateRows"></div><button class="btn btn-q btn-sm" id="rateAdd" style="margin-top:var(--s3)">+ Add a region</button>'+
+        '<p class="small dim" style="margin-top:var(--s3)" id="rateSummary"></p></div></div>'+
+      '<div class="panel"><div class="panel-h"><span class="lab lab-ink">Broadcast your schedule</span></div><div class="panel-b">'+
+        '<div class="row" style="margin-bottom:var(--s3)">'+
+          '<label class="field" style="margin-bottom:0; max-width:170px"><span class="lab">Published from<span class="req">*</span></span><input type="date" id="schedFrom" value="2026-09-01"></label>'+
+          '<label class="field" style="margin-bottom:0; max-width:190px"><span class="lab">Commit for at least<span class="req">*</span></span>'+
+            '<select id="schedMonths"><option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">Ongoing (12 mo)</option></select></label>'+
+        '</div><p class="small dim" id="schedValidNote" style="margin-bottom:var(--s3)"></p>'+
+        '<div id="schedRows"></div><button class="btn btn-q btn-sm" id="schedAdd" style="margin-top:var(--s3)">+ Add a class</button>'+
+        '<p class="small dim" style="margin-top:var(--s3)" id="schedSummary"></p></div></div>'+
+      '<div class="panel"><div class="panel-h"><span class="lab lab-ink">Holidays &amp; breaks</span></div><div class="panel-b">'+
+        '<div id="holRows"></div><button class="btn btn-q btn-sm" id="holAdd" style="margin-top:var(--s3)">+ Add a break</button></div></div>'+
+      '<button class="btn btn-p" id="toStep4">Continue to verification &rarr;</button>'+
+    '</div><div class="stack">'+
+      '<div class="note note-k"><h4>Why real dates</h4><p class="small" style="margin-top:var(--s2)">A learner pays upfront for a term &mdash; they need your published week to still exist when their classes run.</p></div>'+
+    '</div></div>';
+  B.mountScheduler("sched", draft, true, function(){});
+  B.mountScheduleDates("schedFrom","schedMonths","schedValidNote", draft, function(){});
+  B.mountRateBuilder("rate", draft, true, function(){});
+  B.mountHolidayBuilder("hol", draft, function(){});
+  document.getElementById("toStep4").addEventListener("click", renderStep4);
+}
+
+function renderStep4(){
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 4 of 5</span><h1>Prove you play</h1>'+
+    '<p class="sub">If you hold a federation record we check it automatically; if not, a person reviews your application within one working day.</p></div>'+ steps(4)+
+    '<div class="grid g-2" style="align-items:start">'+
+      '<div class="panel"><div class="panel-h"><span class="badge badge-g"><i class="dot"></i>Usually minutes</span></div><div class="panel-b">'+
+        '<h3 style="font-size:var(--fs-h2); margin-bottom:var(--s2)">I hold master points</h3>'+
+        '<label class="field"><span class="lab">Issuing body</span><select id="mpBody"><option>Bridge Federation of India (BFI)</option><option>ACBL</option><option>World Bridge Federation (WBF)</option><option>English Bridge Union (EBU)</option></select></label>'+
+        '<label class="field"><span class="lab">Registration or member number</span><input id="mpNum" class="mono" value="BFI-2019-04871"></label>'+
+        '<button class="btn btn-p" id="mpCheck">Check the register &rarr;</button>'+
+        '<div id="mpResult" style="margin-top:var(--s4); display:none"></div></div></div>'+
+      '<div class="panel"><div class="panel-h"><span class="badge badge-w"><i class="dot"></i>One working day</span></div><div class="panel-b">'+
+        '<h3 style="font-size:var(--fs-h2); margin-bottom:var(--s2)">I don&rsquo;t &mdash; check me by hand</h3>'+
+        '<label class="field"><span class="lab">Reference 1</span><input value="R. Menon, Mumbai Bridge Club, weekly since 2018"></label>'+
+        '<label class="field"><span class="lab">Reference 2</span><input value="A. Padhye, Deccan Gymkhana"></label>'+
+        '<button class="btn" id="submitReview">Submit for review &rarr;</button></div></div>'+
+    '</div>';
+  document.getElementById("mpCheck").addEventListener("click", function(){
+    var box=document.getElementById("mpResult"), num=document.getElementById("mpNum").value.trim(), body=document.getElementById("mpBody").value;
+    box.style.display="block"; box.innerHTML='<span class="lab">Checking '+B.esc(body.split("(")[0].trim())+' register&hellip;</span>';
+    setTimeout(function(){
+      var ok=/\d{3,}/.test(num);
+      if(ok){
+        draft.verified=true; draft.cred=body.split("(")[0].trim()+" "+num;
+        box.innerHTML = '<div class="note" style="border-left-color:var(--good); background:var(--good-wash)"><h4>Matched &mdash; you are verified</h4>'+
+          '<button class="btn btn-p btn-sm" style="margin-top:var(--s3)" id="toStep5">Continue to activation &rarr;</button></div>';
+        document.getElementById("toStep5").addEventListener("click", renderStep5);
+      } else {
+        box.innerHTML = '<div class="note"><h4>No matching record</h4><p class="small" style="margin-top:var(--s2)">Have a person review your application instead &mdash; one working day, no cost.</p></div>';
+      }
+    },700);
+  });
+  document.getElementById("submitReview").addEventListener("click", function(){
+    stage.innerHTML = '<div class="phead"><span class="lab">Register &middot; submitted</span><h1>With a person now</h1>'+
+      '<p class="sub">We could not match a federation record, so someone is reading your application by hand. You&rsquo;ll hear back within one working day.</p></div>';
+  });
+}
+
+function renderStep5(){
+  var region = draft.homeRegion || "IN";
+  var fee = B.REG_FEE[region] || 500;
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 5 of 5</span><h1>One last step &mdash; activate your profile</h1>'+
+    '<p class="sub">An annual fee, renewing every year. After this, BridgeOS takes 10% of what learners pay for each class you teach.</p></div>'+ steps(5)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b">'+
+      '<span class="lab">Annual activation fee</span>'+
+      '<div class="metric" style="margin-top:var(--s2)"><span class="v">'+B.money(region,fee)+'</span><span class="k lab">'+B.REGIONS[region].name+'</span></div>'+
+      '<p class="small muted" style="margin-top:var(--s3)">Charged every year. Your profile goes public the moment it clears.</p>'+
+      '<button class="btn btn-p" style="margin-top:var(--s4)" id="payActivate">Pay &amp; go live &rarr;</button>'+
+    '</div></div>'+
+    '<div class="note note-k"><h4>Why a fee at all</h4><p class="small" style="margin-top:var(--s2)">A light filter against accounts with no intention to teach &mdash; kept low because the platform&rsquo;s real revenue is the 10% commission.</p></div>'+
+    '</div>';
+  document.getElementById("payActivate").addEventListener("click", function(){
+    B.INSTRUCTORS.push(draft);
+    B.SESSION.instructorId = draft.id;
+    B.saveState();
+    window.location.href = "instructor-profile.html";
+  });
+}
+
+renderStep2();
+</script>
+</body>
+</html>

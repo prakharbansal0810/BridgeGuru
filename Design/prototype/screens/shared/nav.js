@@ -15,10 +15,10 @@
     '</svg>';
   }
 
-  function initShell(currentFile){
+  function initShell(currentFile, roleOverride){
     var B=window.Bridge;
-    var role = B.SESSION.registered ? "learner" : "visitor";
-    var def = B.NAV[role];
+    var role = roleOverride || (B.SESSION.registered ? (B.SESSION.role || "learner") : "visitor");
+    var def = B.NAV[role] || B.NAV.visitor;
 
     document.body.insertAdjacentHTML("afterbegin",
       '<div id="app">'+

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Find a partner</title>
+<link rel="stylesheet" href="shared/styles.css">
+<style>.screen{display:none}.screen.on{display:block}</style>
+</head>
+<body>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.initShell("find-partner.html");
+var B = Bridge;
+var stage = document.getElementById("stageInner");
+
+stage.innerHTML =
+  '<section class="screen on" data-screen="list">'+
+    '<div class="phead"><span class="lab">Directory</span><h1>Find a partner</h1>'+
+    '<p class="sub">Sorted alphabetically within your filters. Each host publishes a real schedule and a real fee &mdash; pick a slot and pay, same as booking an instructor.</p></div>'+
+    '<div id="regionBar"></div>'+
+    '<div class="grid g-filter">'+
+      '<div class="panel" style="align-self:start"><div class="panel-h"><span class="lab lab-ink">Filter</span>'+
+        '<button class="btn btn-q btn-sm" id="clearP" style="margin-left:auto">Clear</button></div>'+
+        '<div class="panel-b" id="filtersP"></div></div>'+
+      '<div class="stack"><div class="spread"><span class="lab" id="countP"></span></div>'+
+        '<div class="stack" id="listP"></div></div>'+
+    '</div>'+
+  '</section>'+
+  '<section class="screen" data-screen="profile"><div id="profP"></div></section>'+
+  '<section class="screen" data-screen="book"><div id="bookBody"></div></section>';
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("on"); });
+  document.querySelector('[data-screen="'+id+'"]').classList.add("on");
+  window.scrollTo({top:0,behavior:"instant"});
+}
+
+var fP={std:[],mode:[],fit:false};
+function checkbox(k,v,l){ return '<label class="chk"><input type="checkbox" data-k="'+k+'" value="'+v+'">'+B.esc(l)+'</label>'; }
+function matches(sel,vals){ return !sel.length || sel.some(function(s){return vals.indexOf(s)>-1;}); }
+
+function renderFiltersP(){
+  document.getElementById("filtersP").innerHTML =
+    '<div class="fgroup"><span class="lab">I want to play</span>'+
+      '<div class="seg"><label><input type="radio" name="modeMain" value="inperson"'+(B.SESSION.partnerMode==="inperson"?" checked":"")+(!B.SESSION.registered?" disabled":"")+'><span>In-person</span></label>'+
+      '<label><input type="radio" name="modeMain" value="online"'+(B.SESSION.partnerMode==="online"?" checked":"")+(!B.SESSION.registered?" disabled":"")+'><span>Online</span></label></div>'+
+      (B.SESSION.registered?'':'<span class="hint"><a href="register.html">Register</a> to choose</span>')+'</div>'+
+    '<div class="fgroup"><span class="lab">Standard</span>'+checkbox("std","improver","Improver")+checkbox("std","competitive","Competitive")+'</div>'+
+    '<div class="fgroup"><span class="lab">Schedule</span>'+
+      '<label class="chk"><input type="checkbox" id="fitFilterP"'+(!B.SESSION.registered||!B.SESSION.partnerSlots.length?" disabled":"")+
+      (fP.fit?" checked":"")+'> Fits my week</label></div>';
+  document.querySelectorAll('input[name="modeMain"]').forEach(function(r){ r.addEventListener("change",function(){ if(r.checked){ B.SESSION.partnerMode=r.value; B.saveState(); renderP(); } }); });
+  var f=document.getElementById("fitFilterP"); if(f) f.addEventListener("change",function(){ fP.fit=f.checked; renderP(); });
+  document.querySelectorAll('input[data-k]').forEach(function(c){
+    c.addEventListener("change", function(){
+      var k=c.getAttribute("data-k"), v=c.value;
+      if(c.checked){ if(fP[k].indexOf(v)<0) fP[k].push(v); } else fP[k]=fP[k].filter(function(x){return x!==v;});
+      renderP();
+    });
+  });
+}
+function regionBarP(){
+  var el=document.getElementById("regionBar");
+  if(!B.SESSION.registered){
+    el.innerHTML = '<div class="regionbar"><span class="small"><b>Fees are hidden until you register.</b></span>'+
+      '<a class="btn btn-p btn-sm" href="register.html" style="margin-left:auto">Register &mdash; two minutes</a></div>';
+    return;
+  }
+  el.innerHTML = '<div class="regionbar"><span class="small"><b>Showing '+B.REGIONS[B.SESSION.region].name+' fees for '+
+    (B.SESSION.partnerMode?B.modeName(B.SESSION.partnerMode):"&hellip;")+', times in your zone.</b></span>'+
+    '<label class="small dim" style="margin-left:auto">Region <select id="regionPickP">'+Object.keys(B.REGIONS).map(function(k){
+      return '<option value="'+k+'"'+(k===B.SESSION.region?' selected':'')+'>'+B.REGIONS[k].name+'</option>'; }).join("")+'</select></label></div>';
+  var rp=document.getElementById("regionPickP");
+  if(rp) rp.addEventListener("change", function(){ B.SESSION.region=rp.value; B.saveState(); renderP(); });
+}
+
+function renderP(){
+  regionBarP(); renderFiltersP();
+  var out=B.HOSTS.filter(function(x){
+    var ok = matches(fP.std,[x.std]) && matches(fP.mode,x.modes);
+    if(ok && fP.fit && B.SESSION.registered && B.SESSION.partnerMode) ok = B.hostFitInfo(x).matched.length>0;
+    return ok;
+  });
+  document.getElementById("countP").textContent = out.length+(out.length===1?" host":" hosts")+" \u00b7 A-Z";
+  document.getElementById("listP").innerHTML = out.length ? out.map(function(x){return B.hostCard(x);}).join("")
+    : '<div class="panel"><div class="panel-b"><h3 style="font-size:var(--fs-h2)">No hosts match</h3>'+
+      '<button class="btn btn-p btn-sm" style="margin-top:var(--s3)" id="clearP2">Clear filters</button></div></div>';
+  document.querySelectorAll("[data-host]").forEach(function(el){ el.addEventListener("click", function(){ showHost(el.getAttribute("data-host")); }); });
+  var c2=document.getElementById("clearP2"); if(c2) c2.addEventListener("click", clearFilters);
+}
+function clearFilters(){ fP={std:[],mode:[],fit:false}; renderP(); }
+document.getElementById("clearP").addEventListener("click", clearFilters);
+
+function showHost(id){
+  var x=B.HOSTS.filter(function(h){return h.id===id;})[0]; if(!x) return;
+  var pr=B.hostPrimaryRate(x);
+  document.getElementById("profP").innerHTML =
+    '<div class="phead"><span class="lab"><a href="#" id="backToList">Partners</a> &rsaquo; '+B.esc(x.name)+'</span>'+
+    '<h1>'+B.esc(x.name)+'</h1><p class="sub">'+B.esc(x.city)+' &middot; '+x.tz+' &middot; '+B.esc(x.sys)+'</p></div>'+
+    '<div class="grid g-side"><div class="stack">'+
+      '<div class="panel"><div class="panel-h">'+B.ribbon(x)+'<span class="small">'+(x.verified?"Verified":"In review")+'</span></div>'+
+      '<div class="panel-b"><p style="max-width:62ch; font-size:16px">'+B.esc(x.bio)+'</p></div></div>'+
+      '<div class="panel"><div class="panel-h"><span class="lab lab-ink">When they play</span></div><div class="panel-b">'+B.hostWeekCalendar(x)+'</div></div>'+
+    '</div><div class="stack">'+
+      '<div class="panel"><div class="panel-b"><span class="lab">What you would pay</span>'+
+      (pr ? '<div style="margin-top:var(--s2)"><div class="num" style="font-size:20px; font-weight:700">'+B.money(B.SESSION.region,pr.amount)+
+            ' <span class="small dim" style="font-weight:400">/ session</span></div></div>'
+          : B.SESSION.registered && B.SESSION.partnerMode
+            ? '<p class="small muted" style="margin-top:var(--s2)">Not offered in your region, this way.</p>'
+            : '<p class="small muted" style="margin:var(--s2) 0 var(--s3)">Hidden until you register.</p>'+
+              '<a class="btn btn-p btn-sm" href="register.html">Register to see fees</a>')+
+      '</div></div>'+
+      '<div class="panel"><div class="panel-b"><span class="lab">Book a session</span>'+
+      '<p class="small muted" style="margin:var(--s2) 0 var(--s3)">Confirms instantly against their published schedule.</p>'+
+      (!x.verified ? '<button class="btn btn-q" style="width:100%" disabled>Not yet accepting bookings</button>'
+        : !B.SESSION.registered ? '<a class="btn btn-q" style="width:100%; display:block; text-align:center" href="register.html">Register to book</a>'
+        : !B.SESSION.partnerMode ? '<button class="btn btn-q" style="width:100%" disabled>Choose in-person or online first</button>'
+        : '<button class="btn btn-p" style="width:100%" id="bookBtn">See open times &amp; book</button>')+
+      '</div></div>'+
+      '<div class="panel"><div class="panel-b"><span class="lab">Available for</span><p class="small" style="margin-top:var(--s2)">'+B.modeTags(x)+'</p></div></div>'+
+    '</div></div>';
+  document.getElementById("backToList").addEventListener("click", function(e){ e.preventDefault(); show("list"); });
+  var bb=document.getElementById("bookBtn"); if(bb) bb.addEventListener("click", function(){ showBook(id); });
+  show("profile");
+}
+
+var bookState = { idx:null };
+function showBook(id){
+  var x=B.HOSTS.filter(function(h){return h.id===id;})[0]; if(!x) return;
+  bookState = { idx:null };
+  function render(){
+    var delta=B.hostDeltaFor(x);
+    var rows = x.slots.map(function(s,i){ return {idx:i, s:s, c:B.convertSlot(s,delta)}; });
+    if(bookState.idx===null){
+      var firstOpen=rows.filter(function(o){ return Math.max(0,o.c.cap-o.c.enrolled)>0; })[0];
+      if(firstOpen) bookState.idx=firstOpen.idx;
+    }
+    var r=B.hostRateFor(x,B.SESSION.region), fee=r?r.fee:0;
+    document.getElementById("bookBody").innerHTML =
+      '<div class="phead"><span class="lab">Book &middot; '+B.esc(x.name)+'</span><h1>Book a session with '+B.esc(x.name.split(" ")[0])+'</h1>'+
+      '<p class="sub">Pick one real open slot. Confirms the moment you pay &mdash; paid in full, no instalments.</p></div>'+
+      '<div class="grid g-side"><div class="panel">'+
+        '<div class="panel-h"><span class="lab lab-ink">'+B.modeName(B.SESSION.partnerMode)+' sessions, in your zone</span></div>'+
+        (rows.length ? rows.map(function(o){
+          var matched = B.SESSION.partnerSlots.some(function(w){ return w.day===o.c.day && B.overlaps(o.c.start,o.c.end,w.start,w.end); });
+          var vac=Math.max(0,o.c.cap-o.c.enrolled), full=vac<=0;
+          return '<div class="bookrow'+(full?' full':'')+'">'+
+            '<input type="radio" name="hostSlot" data-idx="'+o.idx+'"'+(bookState.idx===o.idx?" checked":"")+(full?" disabled":"")+'>'+
+            '<span class="when"><b>'+o.c.day+' '+B.fmtHour(o.c.start)+'&ndash;'+B.fmtHour(o.c.end)+'</b> &middot; '+(full?"full":vac+" seat left")+'</span>'+
+            (matched?'<span class="matchtag">fits your week</span>':'')+
+          '</div>';
+        }).join("") : '<div class="panel-b"><p class="small muted">No sessions published right now.</p></div>')+
+      '</div><div class="stack">'+
+        '<div class="panel"><div class="panel-b"><span class="lab">Session fee</span>'+
+          '<div class="metric" style="margin-top:var(--s2)"><span class="v">'+B.money(B.SESSION.region,fee)+'</span><span class="k lab">paid now, in full</span></div>'+
+          '<label class="field" style="margin-top:var(--s3)"><span class="lab">Payment method</span>'+
+            '<select id="payMethodH">'+(B.SESSION.region==="IN"?'<option>UPI</option><option>Card</option><option>Net banking</option>':'<option>Card</option><option>PayPal</option><option>Bank transfer</option>')+'</select></label>'+
+          '<button class="btn btn-p" style="width:100%; margin-top:var(--s2)" id="payHostNow"'+(bookState.idx===null?" disabled":"")+'>Pay '+B.money(B.SESSION.region,fee)+' &amp; book &rarr;</button>'+
+        '</div></div>'+
+      '</div></div>';
+    document.querySelectorAll('#bookBody input[name="hostSlot"]').forEach(function(rb){
+      rb.addEventListener("change", function(){ bookState.idx=+rb.getAttribute("data-idx"); render(); });
+    });
+    var pay=document.getElementById("payHostNow");
+    if(pay) pay.addEventListener("click", function(){
+      x.slots[bookState.idx].enrolled += 1;
+      var booking = { id:B.HOST_BOOKINGS.length+1, who:"Karan", age:"41", region:B.SESSION.region, host:id,
+        total:fee, paymentMethod:document.getElementById("payMethodH").value, bookedAt:"just now", idx:bookState.idx };
+      B.HOST_BOOKINGS.push(booking);
+      B.saveState();
+      document.getElementById("bookBody").innerHTML =
+        '<div class="phead"><span class="lab">Booked</span><h1>You&rsquo;re booked in with '+B.esc(x.name)+'</h1>'+
+        '<p class="sub">Paid in full. Confirmed the moment payment cleared.</p></div>'+
+        '<div class="grid g-side"><div class="panel"><div class="panel-h"><span class="badge badge-g"><i class="dot"></i>Payment received &amp; booked</span></div><div class="panel-b">'+
+        '<div class="tablewrap" style="border:none"><table><tr><td class="lab" style="width:150px">Charged</td><td><b>'+B.money(B.SESSION.region,booking.total)+'</b> via '+B.esc(booking.paymentMethod)+'</td></tr></table></div></div></div>'+
+        '<div class="note note-k"><h4>What happens now</h4><p class="small" style="margin-top:var(--s2)">You have a confirmed seat in this session.</p>'+
+        '<a class="btn btn-q btn-sm" style="margin-top:var(--s3)" href="seeker-dashboard.html">Back to home</a></div></div>';
+    });
+  }
+  render();
+  show("book");
+}
+
+renderP();
+</script>
+</body>
+</html>
