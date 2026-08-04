@@ -101,9 +101,12 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
   align-items:center; gap:var(--s3); flex-wrap:wrap}
 .panel-b{padding:var(--s4)}
 .panel-b + .panel-b{border-top:1px solid var(--rule)}
-.btn{font-family:var(--sans); font-size:var(--fs-small); font-weight:600; padding:8px 16px;
+.btn{display:flex; align-items:center; justify-content:center; width:fit-content;
+  font-family:var(--sans); font-size:var(--fs-small); font-weight:600; padding:9px 16px;
   border-radius:2px; cursor:pointer; border:1px solid var(--ink); background:transparent;
-  color:var(--ink); line-height:1.3}
+  color:var(--ink); line-height:1.4; box-sizing:border-box}
+.field + .btn, .stack-s + .btn, .otp + .btn, .bldrow + .btn, .btn-row + .btn,
+[id$="Rows"] + .btn, .panel-b > p + .btn{margin-top:var(--s3)}
 .btn:hover{background:var(--surface-2); text-decoration:none}
 .btn-p{background:var(--accent); border-color:var(--accent); color:#fff}
 .btn-p:hover{background:var(--accent-hover); border-color:var(--accent-hover); color:#fff}
@@ -168,7 +171,7 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .chk:hover{color:var(--ink)}
 .field{display:block; margin-bottom:var(--s4)}
 .field > .lab{display:block; margin-bottom:var(--s2)}
-.field input,.field select,.field textarea{width:100%; padding:8px 10px; border:1px solid var(--rule-strong);
+.field input,.field select,.field textarea{width:100%; padding:9px 10px; box-sizing:border-box; border:1px solid var(--rule-strong);
   border-radius:2px; background:var(--surface); color:var(--ink); font-family:var(--sans);
   font-size:var(--fs-small); line-height:1.4}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent); outline:none}

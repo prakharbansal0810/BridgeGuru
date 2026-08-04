@@ -11,17 +11,19 @@
 <script src="shared/nav.js"></script>
 <script>
 Bridge.initShell("register.html");
+var B = Bridge;
+var baseRegion = B.SESSION.region || "IN";
 document.getElementById("stageInner").innerHTML =
   '<div class="phead"><span class="lab">Register &middot; partner &middot; step 2</span><h1>Find a partner, or be one?</h1>'+
-  '<p class="sub">Both are paid, annual registrations &mdash; the fee differs because a host is running a paid service and a seeker is paying to use it.</p></div>'+
+  '<p class="sub">Both are paid, annual registrations &mdash; the fee differs because a host is running a paid service and a seeker is paying to use it. Fees shown for '+B.esc(B.REGIONS[baseRegion].name)+'.</p></div>'+
   '<div class="grid g-2" style="max-width:820px">'+
     '<a class="pick" href="register-seeker.html">'+
-      '<span class="lab">Seeker &middot; \u20b9250/yr</span>'+
+      '<span class="lab">Seeker &middot; '+B.money(baseRegion,B.FEE_SEEKER[baseRegion])+'/yr</span>'+
       '<h3 style="margin-top:var(--s2)">I want to find a partner</h3>'+
       '<p class="small muted" style="margin-top:var(--s2)">Browse hosts, pick a real open slot, pay the host&rsquo;s session fee. You are not listed publicly.</p>'+
     '</a>'+
     '<a class="pick" href="register-host.html">'+
-      '<span class="lab">Host &middot; \u20b9500/yr</span>'+
+      '<span class="lab">Host &middot; '+B.money(baseRegion,B.REG_FEE[baseRegion])+'/yr</span>'+
       '<h3 style="margin-top:var(--s2)">I&rsquo;ll partner with others, for a fee</h3>'+
       '<p class="small muted" style="margin-top:var(--s2)">Publish a real schedule and a per-session fee. BridgeOS takes 10%, same as instructors.</p>'+
     '</a>'+
