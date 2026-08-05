@@ -16,15 +16,15 @@ var stage = document.getElementById("stageInner");
 var draftAvail = [{day:"Sat",start:16,end:18}];
 
 function steps(now){
-  var labels=["Who you are","About you","Verify","Annual fee"];
+  var labels=["About you","Verify","Annual fee"];
   return '<div class="steps">'+labels.map(function(l,i){ var n=i+1;
     return '<span class="'+(n<now?"done":n===now?"now":"")+'">'+l+'</span>'; }).join("")+'</div>';
 }
 
 function renderStep1(){
   stage.innerHTML =
-    '<div class="phead"><span class="lab">Register &middot; partner seeker &middot; step 2 of 4</span><h1>About you</h1>'+
-    '<p class="sub">You will not be listed anywhere &mdash; this only unlocks browsing and booking hosts. Adults 18+.</p></div>'+ steps(2)+
+    '<div class="phead"><span class="lab">Register &middot; partner seeker &middot; step 1 of 3</span><h1>About you</h1>'+
+    '<p class="sub">You will not be listed anywhere &mdash; this only unlocks browsing and booking hosts. Adults 18+.</p></div>'+ steps(1)+
     '<div class="grid g-side"><div class="panel"><div class="panel-b" style="max-width:560px">'+
       '<div class="grid g-2">'+
         '<label class="field"><span class="lab">Name<span class="req">*</span></span><input value="Karan Mehta"></label>'+
@@ -67,7 +67,7 @@ function renderStep1(){
 
 function renderStep2(){
   stage.innerHTML =
-    '<div class="phead"><span class="lab">Register &middot; partner seeker &middot; step 3 of 4</span><h1>Verify your number</h1></div>'+ steps(3)+
+    '<div class="phead"><span class="lab">Register &middot; partner seeker &middot; step 2 of 3</span><h1>Verify your number</h1></div>'+ steps(2)+
     '<div class="grid g-side"><div class="panel"><div class="panel-b" style="max-width:460px">'+
       '<label class="field"><span class="lab">Mobile number<span class="req">*</span></span>'+
         '<div class="row" style="gap:var(--s2); flex-wrap:nowrap">'+
@@ -88,7 +88,7 @@ function renderStep3(){
   var region = B.SESSION.region || "IN";
   var fee = B.FEE_SEEKER[region] || 250;
   stage.innerHTML =
-    '<div class="phead"><span class="lab">Register &middot; partner seeker &middot; step 4 of 4</span><h1>Last step &mdash; the annual registration fee</h1></div>'+ steps(4)+
+    '<div class="phead"><span class="lab">Register &middot; partner seeker &middot; step 3 of 3</span><h1>Last step &mdash; the annual registration fee</h1></div>'+ steps(3)+
     '<div class="grid g-side"><div class="panel"><div class="panel-b">'+
       '<span class="lab">Annual registration fee</span>'+
       '<div class="metric" style="margin-top:var(--s2)"><span class="v">'+B.money(region,fee)+'</span><span class="k lab">'+B.REGIONS[region].name+'</span></div>'+

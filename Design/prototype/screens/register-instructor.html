@@ -21,15 +21,15 @@ var draft = { id:"new-"+Date.now(), name:"Sandeep Kulkarni", init:"SK", city:"Mu
   bio:"I have run the Tuesday beginners evening at my club for six years and taught roughly forty people there." };
 
 function steps(now){
-  var labels=["Who you are","Profile","Rates & schedule","Verification","Activate"];
+  var labels=["Profile","Rates & schedule","Verification","Activate"];
   return '<div class="steps">'+labels.map(function(l,i){ var n=i+1;
     return '<span class="'+(n<now?"done":n===now?"now":"")+'">'+l+'</span>'; }).join("")+'</div>';
 }
 
 function renderStep2(){
   stage.innerHTML =
-    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 2 of 5</span><h1>Your teaching profile</h1>'+
-    '<p class="sub">This is what a learner reads before choosing you.</p></div>'+ steps(2)+
+    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 1 of 4</span><h1>Your teaching profile</h1>'+
+    '<p class="sub">This is what a learner reads before choosing you.</p></div>'+ steps(1)+
     '<div class="grid g-side"><div class="panel"><div class="panel-b">'+
       '<div class="grid g-2">'+
         '<label class="field"><span class="lab">Full name<span class="req">*</span></span><input id="fName" value="'+B.esc(draft.name)+'"></label>'+
@@ -61,8 +61,8 @@ function renderStep2(){
 
 function renderStep3(){
   stage.innerHTML =
-    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 3 of 5</span><h1>Rates, schedule &amp; regions</h1>'+
-    '<p class="sub">Add every region you&rsquo;re willing to teach and what you&rsquo;d charge. Publish at least a month of real classes with a start and end date.</p></div>'+ steps(3)+
+    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 2 of 4</span><h1>Rates, schedule &amp; regions</h1>'+
+    '<p class="sub">Add every region you&rsquo;re willing to teach and what you&rsquo;d charge. Publish at least a month of real classes with a start and end date.</p></div>'+ steps(2)+
     '<div class="grid g-side"><div class="stack">'+
       '<div class="panel"><div class="panel-h"><span class="lab lab-ink">Regions you teach, and your rate</span></div><div class="panel-b">'+
         '<div id="rateRows"></div><button class="btn btn-q btn-sm" id="rateAdd" style="margin-top:var(--s3)">+ Add a region</button>'+
@@ -90,8 +90,8 @@ function renderStep3(){
 
 function renderStep4(){
   stage.innerHTML =
-    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 4 of 5</span><h1>Prove you play</h1>'+
-    '<p class="sub">If you hold a federation record we check it automatically; if not, a person reviews your application within one working day.</p></div>'+ steps(4)+
+    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 3 of 4</span><h1>Prove you play</h1>'+
+    '<p class="sub">If you hold a federation record we check it automatically; if not, a person reviews your application within one working day.</p></div>'+ steps(3)+
     '<div class="grid g-2" style="align-items:start">'+
       '<div class="panel"><div class="panel-h"><span class="badge badge-g"><i class="dot"></i>Usually minutes</span></div><div class="panel-b">'+
         '<h3 style="font-size:var(--fs-h2); margin-bottom:var(--s2)">I hold master points</h3>'+
@@ -135,8 +135,8 @@ function renderStep5(){
   var region = draft.homeRegion || "IN";
   var fee = B.REG_FEE[region] || 500;
   stage.innerHTML =
-    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 5 of 5</span><h1>One last step &mdash; activate your profile</h1>'+
-    '<p class="sub">An annual fee, renewing every year. After this, BridgeOS takes 10% of what learners pay for each class you teach.</p></div>'+ steps(5)+
+    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 4 of 4</span><h1>One last step &mdash; activate your profile</h1>'+
+    '<p class="sub">An annual fee, renewing every year. After this, BridgeOS takes 10% of what learners pay for each class you teach.</p></div>'+ steps(4)+
     '<div class="grid g-side"><div class="panel"><div class="panel-b">'+
       '<span class="lab">Annual activation fee</span>'+
       '<div class="metric" style="margin-top:var(--s2)"><span class="v">'+B.money(region,fee)+'</span><span class="k lab">'+B.REGIONS[region].name+'</span></div>'+

@@ -21,15 +21,15 @@ var draft = { id:"newh-"+Date.now(), name:"Vikram Rao", init:"VR", city:"Bengalu
   bio:"Steady rather than flashy. Want the same pairs event every fortnight for a year." };
 
 function steps(now){
-  var labels=["Who you are","Profile & schedule","Verification","Activate"];
+  var labels=["Profile & schedule","Verification","Activate"];
   return '<div class="steps">'+labels.map(function(l,i){ var n=i+1;
     return '<span class="'+(n<now?"done":n===now?"now":"")+'">'+l+'</span>'; }).join("")+'</div>';
 }
 
 function renderStep2(){
   stage.innerHTML =
-    '<div class="phead"><span class="lab">Register &middot; partner host &middot; step 2 of 4</span><h1>Your partner profile, fee &amp; schedule</h1>'+
-    '<p class="sub">This is public, like an instructor&rsquo;s card. Publish at least a month of real sessions with a start and end date. Adults 18+.</p></div>'+ steps(2)+
+    '<div class="phead"><span class="lab">Register &middot; partner host &middot; step 1 of 3</span><h1>Your partner profile, fee &amp; schedule</h1>'+
+    '<p class="sub">This is public, like an instructor&rsquo;s card. Publish at least a month of real sessions with a start and end date. Adults 18+.</p></div>'+ steps(1)+
     '<div class="grid g-side"><div class="stack">'+
       '<div class="panel"><div class="panel-b">'+
         '<div class="grid g-2">'+
@@ -77,7 +77,7 @@ function renderStep2(){
 
 function renderStep3(){
   stage.innerHTML =
-    '<div class="phead"><span class="lab">Register &middot; partner host &middot; step 3 of 4</span><h1>Prove you play</h1></div>'+ steps(3)+
+    '<div class="phead"><span class="lab">Register &middot; partner host &middot; step 2 of 3</span><h1>Prove you play</h1></div>'+ steps(2)+
     '<div class="grid g-2" style="align-items:start">'+
       '<div class="panel"><div class="panel-h"><span class="badge badge-g"><i class="dot"></i>Usually minutes</span></div><div class="panel-b">'+
         '<h3 style="font-size:var(--fs-h2); margin-bottom:var(--s2)">I hold master points</h3>'+
@@ -119,7 +119,7 @@ function renderStep4(){
   var region = draft.homeRegion || "IN";
   var fee = B.REG_FEE[region] || 500;
   stage.innerHTML =
-    '<div class="phead"><span class="lab">Register &middot; partner host &middot; step 4 of 4</span><h1>One last step &mdash; activate your listing</h1></div>'+ steps(4)+
+    '<div class="phead"><span class="lab">Register &middot; partner host &middot; step 3 of 3</span><h1>One last step &mdash; activate your listing</h1></div>'+ steps(3)+
     '<div class="grid g-side"><div class="panel"><div class="panel-b">'+
       '<span class="lab">Annual activation fee</span>'+
       '<div class="metric" style="margin-top:var(--s2)"><span class="v">'+B.money(region,fee)+'</span><span class="k lab">'+B.REGIONS[region].name+'</span></div>'+

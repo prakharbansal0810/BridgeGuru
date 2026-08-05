@@ -48,7 +48,7 @@ function renderFiltersI(){
     '<div class="fgroup"><span class="lab">I want to learn</span>'+
       '<div class="seg"><label><input type="radio" name="fmtMain" value="group"'+(B.SESSION.format==="group"?" checked":"")+(!B.SESSION.registered?" disabled":"")+'><span>Small group</span></label>'+
       '<label><input type="radio" name="fmtMain" value="1to1"'+(B.SESSION.format==="1to1"?" checked":"")+(!B.SESSION.registered?" disabled":"")+'><span>One-to-one</span></label></div>'+
-      (B.SESSION.registered?'':'<span class="hint"><a href="register.html">Register</a> to choose</span>')+'</div>'+
+      (B.SESSION.registered?'':'<span class="hint"><a href="register-learner.html">Register</a> to choose</span>')+'</div>'+
     '<div class="fgroup"><span class="lab">Level they teach</span>'+checkbox("level","beginner","Beginners")+
       checkbox("level","improver","Improvers")+checkbox("level","competitive","Competitive")+'</div>'+
     '<div class="fgroup"><span class="lab">Schedule</span>'+
@@ -69,7 +69,7 @@ function regionBar(){
   var el=document.getElementById("regionBar");
   if(!B.SESSION.registered){
     el.innerHTML = '<div class="regionbar"><span class="small"><b>Rates are hidden until you register.</b></span>'+
-      '<a class="btn btn-p btn-sm" href="register.html" style="margin-left:auto">Register &mdash; two minutes</a></div>';
+      '<a class="btn btn-p btn-sm" href="register-learner.html" style="margin-left:auto">Register &mdash; two minutes</a></div>';
     return;
   }
   el.innerHTML = '<div class="regionbar"><span class="small"><b>Showing '+B.REGIONS[B.SESSION.region].name+' rates for '+
@@ -121,12 +121,12 @@ function showInstructor(id){
           : B.SESSION.registered && B.SESSION.format
             ? '<p class="small muted" style="margin-top:var(--s2)">Not offered in your region.</p>'
             : '<p class="small muted" style="margin:var(--s2) 0 var(--s3)">Hidden until you register.</p>'+
-              '<a class="btn btn-p btn-sm" href="register.html">Register to see rates</a>')+
+              '<a class="btn btn-p btn-sm" href="register-learner.html">Register to see rates</a>')+
       '</div></div>'+
       '<div class="panel"><div class="panel-b"><span class="lab">Book a class</span>'+
       '<p class="small muted" style="margin:var(--s2) 0 var(--s3)">Confirms instantly against their published schedule.</p>'+
       (!x.verified ? '<button class="btn btn-q" style="width:100%" disabled>Not yet accepting bookings</button>'
-        : !B.SESSION.registered ? '<a class="btn btn-q" style="width:100%; display:block; text-align:center" href="register.html">Register to book</a>'
+        : !B.SESSION.registered ? '<a class="btn btn-q" style="width:100%; display:block; text-align:center" href="register-learner.html">Register to book</a>'
         : !B.SESSION.format ? '<button class="btn btn-q" style="width:100%" disabled>Choose 1:1 or group first</button>'
         : !pr ? '<button class="btn btn-q" style="width:100%" disabled>Not offered in your region</button>'
         : '<button class="btn btn-p" style="width:100%" id="bookBtn">See open times &amp; book</button>')+

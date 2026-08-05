@@ -46,7 +46,7 @@ function renderFiltersP(){
     '<div class="fgroup"><span class="lab">I want to play</span>'+
       '<div class="seg"><label><input type="radio" name="modeMain" value="inperson"'+(B.SESSION.partnerMode==="inperson"?" checked":"")+(!B.SESSION.registered?" disabled":"")+'><span>In-person</span></label>'+
       '<label><input type="radio" name="modeMain" value="online"'+(B.SESSION.partnerMode==="online"?" checked":"")+(!B.SESSION.registered?" disabled":"")+'><span>Online</span></label></div>'+
-      (B.SESSION.registered?'':'<span class="hint"><a href="register.html">Register</a> to choose</span>')+'</div>'+
+      (B.SESSION.registered?'':'<span class="hint"><a href="register-seeker.html">Register</a> to choose</span>')+'</div>'+
     '<div class="fgroup"><span class="lab">Standard</span>'+checkbox("std","improver","Improver")+checkbox("std","competitive","Competitive")+'</div>'+
     '<div class="fgroup"><span class="lab">Schedule</span>'+
       '<label class="chk"><input type="checkbox" id="fitFilterP"'+(!B.SESSION.registered||!B.SESSION.partnerSlots.length?" disabled":"")+
@@ -65,7 +65,7 @@ function regionBarP(){
   var el=document.getElementById("regionBar");
   if(!B.SESSION.registered){
     el.innerHTML = '<div class="regionbar"><span class="small"><b>Fees are hidden until you register.</b></span>'+
-      '<a class="btn btn-p btn-sm" href="register.html" style="margin-left:auto">Register &mdash; two minutes</a></div>';
+      '<a class="btn btn-p btn-sm" href="register-seeker.html" style="margin-left:auto">Register &mdash; two minutes</a></div>';
     return;
   }
   el.innerHTML = '<div class="regionbar"><span class="small"><b>Showing '+B.REGIONS[B.SESSION.region].name+' fees for '+
@@ -110,12 +110,12 @@ function showHost(id){
           : B.SESSION.registered && B.SESSION.partnerMode
             ? '<p class="small muted" style="margin-top:var(--s2)">Not offered in your region, this way.</p>'
             : '<p class="small muted" style="margin:var(--s2) 0 var(--s3)">Hidden until you register.</p>'+
-              '<a class="btn btn-p btn-sm" href="register.html">Register to see fees</a>')+
+              '<a class="btn btn-p btn-sm" href="register-seeker.html">Register to see fees</a>')+
       '</div></div>'+
       '<div class="panel"><div class="panel-b"><span class="lab">Book a session</span>'+
       '<p class="small muted" style="margin:var(--s2) 0 var(--s3)">Confirms instantly against their published schedule.</p>'+
       (!x.verified ? '<button class="btn btn-q" style="width:100%" disabled>Not yet accepting bookings</button>'
-        : !B.SESSION.registered ? '<a class="btn btn-q" style="width:100%; display:block; text-align:center" href="register.html">Register to book</a>'
+        : !B.SESSION.registered ? '<a class="btn btn-q" style="width:100%; display:block; text-align:center" href="register-seeker.html">Register to book</a>'
         : !B.SESSION.partnerMode ? '<button class="btn btn-q" style="width:100%" disabled>Choose in-person or online first</button>'
         : (x.modes||[]).indexOf(B.SESSION.partnerMode)<0 ? '<button class="btn btn-q" style="width:100%" disabled>Doesn&rsquo;t offer '+B.modeName(B.SESSION.partnerMode)+'</button>'
         : '<button class="btn btn-p" style="width:100%" id="bookBtn">See open times &amp; book</button>')+
