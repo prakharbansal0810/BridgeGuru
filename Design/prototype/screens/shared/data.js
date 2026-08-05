@@ -438,18 +438,35 @@ window.Bridge = (function(){
   // A real, working video room (Jitsi Meet \u2014 free, open-source, needs no account) instead of a
   // placeholder link. The room name is a long deterministic hash of instructor+slot+date, salted, so
   // it's stable across reloads but not guessable from the class's public details. IMPORTANT: this is
-  // front-end-only access control \u2014 BridgeOS only shows this link to the instructor and the learners
-  // actually booked into this occurrence (see instructor/learner dashboards), but Jitsi's public server
-  // has no concept of "who's allowed in this room": anyone holding the exact URL could still join.
-  // Real per-user enforcement needs a backend minting short-lived signed tokens, which this static
-  // prototype doesn't have.
-  function sessionLink(instrId, idx, date){
+  // front-end-only access control \u2014 BridgeOS only shows a way into this room to the instructor and the
+  // learners actually booked into this occurrence (see instructor/learner dashboards), but Jitsi's
+  // public server has no concept of "who's allowed in this room": anyone holding the raw room URL could
+  // still join. Real per-user enforcement needs a backend minting short-lived signed tokens, which this
+  // static prototype doesn't have. What we *can* do without a backend: never show the raw meet.jit.si
+  // URL anywhere in BridgeOS \u2014 dashboards link to our own join-class.html, which embeds the call via
+  // Jitsi's IFrame API, so the address bar stays on our domain and the on-screen title reads as the
+  // instructor/date/time instead of the room's random slug.
+  function videoRoomName(instrId, idx, date){
     var raw=instrId+"|"+idx+"|"+date+"|bridgeos-room-salt-v1";
     var h1=raw.split("").reduce(function(a,c){return (a*33+c.charCodeAt(0))>>>0;},5381);
     var h2=raw.split("").reduceRight(function(a,c){return (a*131+c.charCodeAt(0))>>>0;},17);
-    var room="BridgeOS-"+h1.toString(36)+h2.toString(36);
-    return "https://meet.jit.si/"+room;
+    return "BridgeOS-"+h1.toString(36)+h2.toString(36);
   }
+  function videoRoomURL(instrId, idx, date){ return "https://meet.jit.si/"+videoRoomName(instrId, idx, date); }
+  // Opaque-enough composite key identifying one class occurrence, carried in join-class.html's query
+  // string instead of the raw video URL. Not encryption \u2014 anyone can decode it \u2014 it just keeps the
+  // actual meet.jit.si link (and its guessable-if-you-try room slug) out of the visible address bar.
+  function encodeSessionToken(instrId, idx, date){ return encodeURIComponent(instrId+"|"+idx+"|"+date); }
+  function decodeSessionToken(token){
+    if(!token) return null;
+    var parts;
+    try{ parts=decodeURIComponent(token).split("|"); }catch(e){ return null; }
+    if(parts.length!==3) return null;
+    var idx=parseInt(parts[1],10);
+    if(isNaN(idx)) return null;
+    return {instrId:parts[0], idx:idx, date:parts[2]};
+  }
+  function classJoinPageLink(instrId, idx, date){ return "join-class.html?s="+encodeSessionToken(instrId, idx, date); }
   function attendanceKey(instrId, idx, date, who){ return instrId+"|"+idx+"|"+date+"|"+who; }
   function markAttendance(instrId, idx, date, who, present){
     ATTENDANCE[attendanceKey(instrId, idx, date, who)] = !!present;
@@ -473,7 +490,7 @@ window.Bridge = (function(){
         out.push({ bookingId:booking.id, instrId:x.id, idx:idx, date:date,
           day:slot.day, start:slot.start, end:slot.end, fmt:slot.fmt, who:booking.who,
           status: date<today ? "completed" : (date===today ? "today" : "upcoming"),
-          link: sessionLink(x.id, idx, date) });
+          link: classJoinPageLink(x.id, idx, date) });
       }
     });
     out.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; });
@@ -794,7 +811,9 @@ window.Bridge = (function(){
     hostRateFor:hostRateFor, hostDeltaFor:hostDeltaFor, hostFitInfo:hostFitInfo, hostPrimaryRate:hostPrimaryRate,
     hostPriceHTML:hostPriceHTML, hostFitHTML:hostFitHTML, hostCard:hostCard, hostWeekCalendar:hostWeekCalendar,
     modeTags:modeTags, modeIcon:modeIcon,
-    addDaysISO:addDaysISO, todayISO:todayISO, sessionLink:sessionLink, attendanceKey:attendanceKey,
+    addDaysISO:addDaysISO, todayISO:todayISO, attendanceKey:attendanceKey,
+    videoRoomName:videoRoomName, videoRoomURL:videoRoomURL, encodeSessionToken:encodeSessionToken,
+    decodeSessionToken:decodeSessionToken, classJoinPageLink:classJoinPageLink,
     markAttendance:markAttendance, getAttendance:getAttendance, classSessionsFor:classSessionsFor,
     instructorOccurrences:instructorOccurrences, learnerSessions:learnerSessions
   };
