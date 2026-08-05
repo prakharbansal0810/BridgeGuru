@@ -34,7 +34,7 @@ if(!B.SESSION.registered){
       '<div class="panel"><div class="panel-b"><a class="btn btn-p" style="width:100%; display:block; text-align:center" href="find-instructor.html">Browse instructors &rarr;</a></div></div>'+
     '</div></div>'+
     (mine.length ? '<div class="phead" style="margin-top:var(--s7)"><span class="lab">Classes</span><h1>Upcoming classes</h1>'+
-      '<p class="sub">The same link your instructor sees &mdash; use it to join.</p></div>'+
+      '<p class="sub">The same private video room your instructor sees &mdash; join a few minutes early.</p></div>'+
       '<div class="panel"><div class="panel-b"><div class="sess-list" id="myUpcoming"></div></div></div>'+
       '<div class="phead" style="margin-top:var(--s7)"><span class="lab">Classes</span><h1>Class history</h1>'+
       '<p class="sub">Most recent first, with your attendance as marked by the instructor.</p></div>'+
@@ -66,24 +66,17 @@ if(!B.SESSION.registered){
       var attHTML = showAttendance
         ? (att===true ? '<span class="att-pill present">Present</span>' : att===false ? '<span class="att-pill absent">Absent</span>' : '<span class="att-pill unmarked">Not marked yet</span>')
         : '';
+      // Only a class that hasn't happened yet is joinable; class history has nothing to join.
+      var joinHTML = !showAttendance ? '<a class="btn btn-p btn-sm" href="'+s.link+'" target="_blank" rel="noopener">Join class &rarr;</a>' : '';
       return '<div class="sess-row">'+
         '<div class="sess-date"><b>'+B.fmtDate(s.date)+'</b>'+s.day+' '+B.fmtHour(s.start)+'&ndash;'+B.fmtHour(s.end)+'</div>'+
         '<div class="sess-roster">with '+B.esc(s.instrName)+'</div>'+
-        '<div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px">'+(showAttendance?attHTML:statusBadge)+
-          (showAttendance ? '' : '<button class="btn btn-q btn-sm" data-copylink="'+s.link+'">Copy class link</button>')+
+        '<div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px">'+(showAttendance?attHTML:statusBadge)+joinHTML+
         '</div></div>';
     }
     var upEl=document.getElementById("myUpcoming"), pastEl=document.getElementById("myPast");
     if(upEl) upEl.innerHTML = upcoming.length ? upcoming.map(function(s){return classRow(s,false);}).join("") : '<p class="small muted">No classes scheduled yet.</p>';
     if(pastEl) pastEl.innerHTML = past.length ? past.map(function(s){return classRow(s,true);}).join("") : '<p class="small muted">No classes have happened yet.</p>';
-    document.querySelectorAll('#myUpcoming [data-copylink]').forEach(function(btn){
-      btn.addEventListener("click", function(){
-        var link=btn.getAttribute("data-copylink");
-        if(navigator.clipboard) navigator.clipboard.writeText(link).then(function(){
-          var orig=btn.textContent; btn.textContent="Copied \u2713"; setTimeout(function(){btn.textContent=orig;},1200);
-        });
-      });
-    });
   } else {
     el.innerHTML = '<p class="small muted">Nothing booked yet.</p>';
   }

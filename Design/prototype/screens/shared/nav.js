@@ -19,6 +19,31 @@
     var B=window.Bridge;
     var role = roleOverride || (B.SESSION.childId ? "child" : B.SESSION.registered ? (B.SESSION.role || "learner") : "visitor");
     var def = B.NAV[role] || B.NAV.visitor;
+    var signedIn = role!=="visitor" && role!=="admin";
+
+    // Multi-persona: instructor/host are independent of the learner-or-seeker slot, so a session can
+    // hold more than one at once. List every OTHER persona this session currently holds as a real,
+    // working link (not a placeholder) \u2014 see Bridge.myPersonas().
+    var personas = signedIn && B.myPersonas ? B.myPersonas() : [];
+    var others = personas.filter(function(p){ return p.key!==role; });
+    var switchHTML = others.length ? (
+      '<div class="rail-group"><span class="lab">Switch role</span>'+
+        others.map(function(p){
+          return '<a class="rail-link" href="'+p.href+'"><span class="tick"></span>'+B.esc(p.label)+'</a>';
+        }).join("")+
+      '</div>'
+    ) : "";
+
+    var addLinks=[];
+    if(signedIn && role!=="child"){
+      if(!B.SESSION.instructorId) addLinks.push(["register-instructor.html","+ Become an instructor"]);
+      if(!B.SESSION.hostId) addLinks.push(["register-host.html","+ Become a partner host"]);
+    }
+    var addHTML = addLinks.length ? (
+      '<div class="rail-group"><span class="lab">Add a role</span>'+
+        addLinks.map(function(l){ return '<a class="rail-link" href="'+l[0]+'"><span class="tick"></span>'+B.esc(l[1])+'</a>'; }).join("")+
+      '</div>'
+    ) : "";
 
     document.body.insertAdjacentHTML("afterbegin",
       '<div id="app">'+
@@ -34,8 +59,10 @@
               return '<a class="rail-link" href="'+it[0]+'" aria-current="'+(active?"true":"false")+'"><span class="tick"></span>'+B.esc(it[1])+'</a>';
             }).join("")+
           '</div>'+
+          switchHTML + addHTML +
           '<div class="rail-foot">'+
             '<button class="role-btn" id="themeBtn"><span class="rname">Theme</span><span class="rsub" id="themeLabel">auto</span></button>'+
+            (signedIn ? '<button class="role-btn" id="logoutBtn"><span class="rname">Log out</span></button>' : '')+
           '</div>'+
         '</nav>'+
         '<div id="stage"><div class="stage-inner" id="stageInner"></div></div>'+
@@ -55,6 +82,8 @@
       if(m==="auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme",m);
       document.getElementById("themeLabel").textContent=m;
     });
+    var logoutBtn=document.getElementById("logoutBtn");
+    if(logoutBtn) logoutBtn.addEventListener("click", function(){ B.logout(); window.location.href="auth.html"; });
   }
 
   window.Bridge = window.Bridge || {};

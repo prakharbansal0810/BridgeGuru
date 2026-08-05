@@ -34,7 +34,7 @@ if(status==="none"){
     '</div>'+
     '<div class="stack" id="bkList"></div>'+
     '<div class="phead" style="margin-top:var(--s7)"><span class="lab">Classes</span><h1>Upcoming classes</h1>'+
-    '<p class="sub">Each class gets its own link, visible here and on the learner&rsquo;s dashboard.</p></div>'+
+    '<p class="sub">Each class gets its own private video room, shown here and on the learner&rsquo;s dashboard &mdash; don&rsquo;t share the link beyond your own class.</p></div>'+
     '<div class="panel"><div class="panel-b"><div class="sess-list" id="occUpcoming"></div></div></div>'+
     '<div class="phead" style="margin-top:var(--s7)"><span class="lab">Classes</span><h1>Past classes &amp; attendance</h1>'+
     '<p class="sub">Mark who actually showed up. Most recent first.</p></div>'+
@@ -85,11 +85,14 @@ if(status==="none"){
     }).join("");
     var statusBadge = o.status==="today" ? '<span class="badge badge-a"><i class="dot"></i>Today</span>'
       : o.status==="completed" ? '<span class="badge badge-k">Held</span>' : '<span class="badge badge-g">Upcoming</span>';
+    // Only a class that hasn't happened yet is joinable; a "Held" class has nothing to join.
+    var joinHTML = o.status!=="completed"
+      ? '<a class="btn btn-p btn-sm" href="'+o.link+'" target="_blank" rel="noopener">Join class &rarr;</a>'
+      : '<span class="small dim">Class ended</span>';
     return '<div class="sess-row">'+
       '<div class="sess-date"><b>'+B.fmtDate(o.date)+'</b>'+o.day+' '+B.fmtHour(o.start)+'&ndash;'+B.fmtHour(o.end)+'</div>'+
       '<div class="sess-roster">'+rosterHTML+'</div>'+
-      '<div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px">'+statusBadge+
-        '<button class="btn btn-q btn-sm" data-copylink="'+o.link+'">Copy class link</button></div>'+
+      '<div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px">'+statusBadge+joinHTML+'</div>'+
     '</div>';
   }
 
@@ -110,14 +113,6 @@ if(status==="none"){
         var who=wrap.getAttribute("data-who"), idx=parseInt(wrap.getAttribute("data-idx"),10), date=wrap.getAttribute("data-date");
         B.markAttendance(me.id, idx, date, who, btn.getAttribute("data-mark")==="present");
         renderOccurrences();
-      });
-    });
-    document.querySelectorAll('#occUpcoming [data-copylink], #occPast [data-copylink]').forEach(function(btn){
-      btn.addEventListener("click", function(){
-        var link=btn.getAttribute("data-copylink");
-        if(navigator.clipboard) navigator.clipboard.writeText(link).then(function(){
-          var orig=btn.textContent; btn.textContent="Copied \u2713"; setTimeout(function(){btn.textContent=orig;},1200);
-        });
       });
     });
   }

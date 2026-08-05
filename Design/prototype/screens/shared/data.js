@@ -435,10 +435,20 @@ window.Bridge = (function(){
     while(d.getDay()!==want) d.setDate(d.getDate()+1);
     return isoFromDate(d);
   }
+  // A real, working video room (Jitsi Meet \u2014 free, open-source, needs no account) instead of a
+  // placeholder link. The room name is a long deterministic hash of instructor+slot+date, salted, so
+  // it's stable across reloads but not guessable from the class's public details. IMPORTANT: this is
+  // front-end-only access control \u2014 BridgeOS only shows this link to the instructor and the learners
+  // actually booked into this occurrence (see instructor/learner dashboards), but Jitsi's public server
+  // has no concept of "who's allowed in this room": anyone holding the exact URL could still join.
+  // Real per-user enforcement needs a backend minting short-lived signed tokens, which this static
+  // prototype doesn't have.
   function sessionLink(instrId, idx, date){
-    // Deterministic fake meeting link \u2014 stable per class so refreshing the page doesn't reshuffle it.
-    var seed=(instrId+idx+date).split("").reduce(function(a,c){return (a*31+c.charCodeAt(0))>>>0;},7);
-    return "https://meet.bridgeos.app/"+instrId+"-"+seed.toString(36).slice(0,6);
+    var raw=instrId+"|"+idx+"|"+date+"|bridgeos-room-salt-v1";
+    var h1=raw.split("").reduce(function(a,c){return (a*33+c.charCodeAt(0))>>>0;},5381);
+    var h2=raw.split("").reduceRight(function(a,c){return (a*131+c.charCodeAt(0))>>>0;},17);
+    var room="BridgeOS-"+h1.toString(36)+h2.toString(36);
+    return "https://meet.jit.si/"+room;
   }
   function attendanceKey(instrId, idx, date, who){ return instrId+"|"+idx+"|"+date+"|"+who; }
   function markAttendance(instrId, idx, date, who, present){
@@ -681,6 +691,38 @@ window.Bridge = (function(){
     return CHILDREN.filter(function(c){return c.username===(username||"").trim().toLowerCase();})[0] || null;
   }
 
+  /* ---------- account: logout, multi-persona ----------
+   * A session can genuinely hold more than one persona at once: SESSION.instructorId and
+   * SESSION.hostId are independent of each other and of SESSION.registered/role, so someone who
+   * registered as both a learner and an instructor keeps both simultaneously. The one real
+   * constraint is that "learner" and "seeker" share the same registered+role field, so only one
+   * of those two can be active at a time \u2014 registering as the other replaces it, it doesn't add
+   * a second persona. myPersonas() reports exactly what the session currently holds, so the nav
+   * can offer a real switch between them instead of a fake one.
+   */
+  function myPersonas(){
+    var list=[];
+    if(SESSION.childId){
+      var c=CHILDREN.filter(function(x){return x.id===SESSION.childId;})[0];
+      list.push({key:"child", label:c?"Signed in as "+c.name:"Child account", href:"learner-dashboard.html"});
+    } else if(SESSION.registered && SESSION.role==="learner"){
+      list.push({key:"learner", label:"Learner", href:"learner-dashboard.html"});
+    } else if(SESSION.registered && SESSION.role==="seeker"){
+      list.push({key:"seeker", label:"Partner seeker", href:"seeker-dashboard.html"});
+    }
+    if(SESSION.instructorId) list.push({key:"instructor", label:"Instructor", href:"instructor-dashboard.html"});
+    if(SESSION.hostId) list.push({key:"host", label:"Partner host", href:"host-dashboard.html"});
+    return list;
+  }
+  // Clears who's signed in; keeps the shared mock catalog (instructors, hosts, bookings, regions)
+  // untouched \u2014 those aren't "this user's data" in the prototype, they're the shared demo dataset.
+  function logout(){
+    SESSION.registered=false; SESSION.role=null; SESSION.instructorId=null; SESSION.hostId=null; SESSION.childId=null;
+    SESSION.region=null; SESSION.format=null; SESSION.weeklySlots=[]; SESSION.preferredStart=null;
+    SESSION.partnerMode=null; SESSION.partnerSlots=[];
+    saveState();
+  }
+
   /* ---------- shared left-rail nav, per role ---------- */
   var NAV = {
     visitor:{label:"Visitor", items:[
@@ -739,6 +781,7 @@ window.Bridge = (function(){
     saveState:saveState, loadState:loadState, addRegion:addRegion,
     submitForReview:submitForReview, approveApplication:approveApplication, rejectApplication:rejectApplication,
     myApplicationStatus:myApplicationStatus, createChildAccount:createChildAccount, findChildByUsername:findChildByUsername,
+    myPersonas:myPersonas, logout:logout,
     esc:esc, money:money, shiftDay:shiftDay, fmtHour:fmtHour, fmtDate:fmtDate, addMonthsISO:addMonthsISO,
     convertSlot:convertSlot, overlaps:overlaps, isUnusualHour:isUnusualHour, instrTzOf:instrTzOf, deltaFor:deltaFor,
     formatSlots:formatSlots, rateFor:rateFor, coversDate:coversDate, hue:hue, fmtName:fmtName, modeName:modeName,
