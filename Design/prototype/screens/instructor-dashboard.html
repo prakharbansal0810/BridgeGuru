@@ -32,7 +32,13 @@ if(status==="none"){
       '<div class="metric"><span class="v" id="bkCount"></span><span class="k lab">active bookings</span></div>'+
       '<div class="metric"><span class="v" id="bkOpen"></span><span class="k lab">seats still open this week</span></div>'+
     '</div>'+
-    '<div class="stack" id="bkList"></div>';
+    '<div class="stack" id="bkList"></div>'+
+    '<div class="phead" style="margin-top:var(--s7)"><span class="lab">Classes</span><h1>Upcoming classes</h1>'+
+    '<p class="sub">Each class gets its own link, visible here and on the learner&rsquo;s dashboard.</p></div>'+
+    '<div class="panel"><div class="panel-b"><div class="sess-list" id="occUpcoming"></div></div></div>'+
+    '<div class="phead" style="margin-top:var(--s7)"><span class="lab">Classes</span><h1>Past classes &amp; attendance</h1>'+
+    '<p class="sub">Mark who actually showed up. Most recent first.</p></div>'+
+    '<div class="panel"><div class="panel-b"><div class="sess-list" id="occPast"></div></div></div>';
 
   function render(){
     var mine=B.BOOKINGS.filter(function(b){return b.instr===me.id;});
@@ -61,7 +67,61 @@ if(status==="none"){
     B.BOOKINGS.length=0; Array.prototype.push.apply(B.BOOKINGS, kept);
     B.saveState();
     render();
+    renderOccurrences();
   });
+
+  function sessRow(o){
+    // Attendance can only be marked once a class has actually started \u2014 "today" and "completed" both
+    // qualify (a class marked "today" may already be underway); pure future dates stay read-only.
+    var markable = o.status!=="upcoming";
+    var rosterHTML = o.roster.map(function(r){
+      if(!markable) return '<div class="spread" style="padding:3px 0"><span>'+B.esc(r.who)+'</span><span class="dim small">Not held yet</span></div>';
+      var att = B.getAttendance(me.id, o.idx, o.date, r.who);
+      return '<div class="spread" style="padding:3px 0"><span>'+B.esc(r.who)+'</span>'+
+        '<span class="att-toggle" data-who="'+B.esc(r.who)+'" data-idx="'+o.idx+'" data-date="'+o.date+'">'+
+          '<button data-mark="present" class="'+(att===true?"sel-present":"")+'">Present</button>'+
+          '<button data-mark="absent" class="'+(att===false?"sel-absent":"")+'">Absent</button>'+
+        '</span></div>';
+    }).join("");
+    var statusBadge = o.status==="today" ? '<span class="badge badge-a"><i class="dot"></i>Today</span>'
+      : o.status==="completed" ? '<span class="badge badge-k">Held</span>' : '<span class="badge badge-g">Upcoming</span>';
+    return '<div class="sess-row">'+
+      '<div class="sess-date"><b>'+B.fmtDate(o.date)+'</b>'+o.day+' '+B.fmtHour(o.start)+'&ndash;'+B.fmtHour(o.end)+'</div>'+
+      '<div class="sess-roster">'+rosterHTML+'</div>'+
+      '<div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px">'+statusBadge+
+        '<button class="btn btn-q btn-sm" data-copylink="'+o.link+'">Copy class link</button></div>'+
+    '</div>';
+  }
+
+  function renderOccurrences(){
+    var occ = B.instructorOccurrences(me);
+    var upcoming = occ.filter(function(o){return o.status!=="completed";});
+    var past = occ.filter(function(o){return o.status==="completed";}).reverse();
+    document.getElementById("occUpcoming").innerHTML = upcoming.length
+      ? upcoming.map(sessRow).join("")
+      : '<p class="small muted">No classes scheduled yet.</p>';
+    document.getElementById("occPast").innerHTML = past.length
+      ? past.map(sessRow).join("")
+      : '<p class="small muted">No classes have happened yet.</p>';
+
+    document.querySelectorAll('#occUpcoming [data-mark], #occPast [data-mark]').forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var wrap=btn.closest(".att-toggle");
+        var who=wrap.getAttribute("data-who"), idx=parseInt(wrap.getAttribute("data-idx"),10), date=wrap.getAttribute("data-date");
+        B.markAttendance(me.id, idx, date, who, btn.getAttribute("data-mark")==="present");
+        renderOccurrences();
+      });
+    });
+    document.querySelectorAll('#occUpcoming [data-copylink], #occPast [data-copylink]').forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var link=btn.getAttribute("data-copylink");
+        if(navigator.clipboard) navigator.clipboard.writeText(link).then(function(){
+          var orig=btn.textContent; btn.textContent="Copied \u2713"; setTimeout(function(){btn.textContent=orig;},1200);
+        });
+      });
+    });
+  }
+  renderOccurrences();
 }
 </script>
 </body>

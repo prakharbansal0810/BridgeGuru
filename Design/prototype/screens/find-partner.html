@@ -19,6 +19,7 @@ stage.innerHTML =
   '<section class="screen on" data-screen="list">'+
     '<div class="phead"><span class="lab">Directory</span><h1>Find a partner</h1>'+
     '<p class="sub">Sorted alphabetically within your filters. Each host publishes a real schedule and a real fee &mdash; pick a slot and pay, same as booking an instructor.</p></div>'+
+    B.ribbonLegend()+
     '<div id="regionBar"></div>'+
     '<div class="grid g-filter">'+
       '<div class="panel" style="align-self:start"><div class="panel-h"><span class="lab lab-ink">Filter</span>'+
@@ -44,8 +45,8 @@ function matches(sel,vals){ return !sel.length || sel.some(function(s){return va
 function renderFiltersP(){
   document.getElementById("filtersP").innerHTML =
     '<div class="fgroup"><span class="lab">I want to play</span>'+
-      '<div class="seg"><label><input type="radio" name="modeMain" value="inperson"'+(B.SESSION.partnerMode==="inperson"?" checked":"")+(!B.SESSION.registered?" disabled":"")+'><span>In-person</span></label>'+
-      '<label><input type="radio" name="modeMain" value="online"'+(B.SESSION.partnerMode==="online"?" checked":"")+(!B.SESSION.registered?" disabled":"")+'><span>Online</span></label></div>'+
+      '<div class="seg"><label><input type="radio" name="modeMain" value="inperson"'+(B.SESSION.partnerMode==="inperson"?" checked":"")+(!B.SESSION.registered?" disabled":"")+'><span>'+B.modeIcon("inperson")+' In-person</span></label>'+
+      '<label><input type="radio" name="modeMain" value="online"'+(B.SESSION.partnerMode==="online"?" checked":"")+(!B.SESSION.registered?" disabled":"")+'><span>'+B.modeIcon("online")+' Online</span></label></div>'+
       (B.SESSION.registered?'':'<span class="hint"><a href="register-seeker.html">Register</a> to choose</span>')+'</div>'+
     '<div class="fgroup"><span class="lab">Standard</span>'+checkbox("std","improver","Improver")+checkbox("std","competitive","Competitive")+'</div>'+
     '<div class="fgroup"><span class="lab">Schedule</span>'+

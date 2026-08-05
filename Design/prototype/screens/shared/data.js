@@ -87,8 +87,11 @@ window.Bridge = (function(){
 
   var BOOKINGS = [
     {id:1, who:"Thomas", age:"41", region:"GB", instr:"meera", fmtCode:"1to1", fmt:"One-to-one",
-     perWeek:1, term:1, total:80, paymentMethod:"Card", autoRenew:false, bookedAt:"3 days ago"}
+     perWeek:1, term:1, total:80, paymentMethod:"Card", autoRenew:false, bookedAt:"3 days ago", idxs:[2]}
   ];
+  // ATTENDANCE: instructor-led class occurrences, keyed "instrId|slotIdx|date|who" -> true (present) / false (absent).
+  // Populated as classes actually happen; see markAttendance/getAttendance and classSessionsFor below.
+  var ATTENDANCE = {};
 
   var LEVEL={beginner:"Beginners",improver:"Improvers",competitive:"Competitive"};
 
@@ -97,7 +100,7 @@ window.Bridge = (function(){
     try{
       sessionStorage.setItem(STORE_KEY, JSON.stringify({SESSION:SESSION, INSTRUCTORS:INSTRUCTORS, BOOKINGS:BOOKINGS,
         HOSTS:HOSTS, HOST_BOOKINGS:HOST_BOOKINGS, QUEUE:QUEUE, PENDING:PENDING, CHILDREN:CHILDREN,
-        REGIONS:REGIONS, REG_FEE:REG_FEE, FEE_SEEKER:FEE_SEEKER}));
+        REGIONS:REGIONS, REG_FEE:REG_FEE, FEE_SEEKER:FEE_SEEKER, ATTENDANCE:ATTENDANCE}));
     }catch(e){}
   }
   function loadState(){
@@ -115,6 +118,7 @@ window.Bridge = (function(){
       if(saved.REGIONS) for(var rk in saved.REGIONS) REGIONS[rk]=saved.REGIONS[rk];
       if(saved.REG_FEE) for(var fk in saved.REG_FEE) REG_FEE[fk]=saved.REG_FEE[fk];
       if(saved.FEE_SEEKER) for(var sk in saved.FEE_SEEKER) FEE_SEEKER[sk]=saved.FEE_SEEKER[sk];
+      if(saved.ATTENDANCE) for(var ak in saved.ATTENDANCE) ATTENDANCE[ak]=saved.ATTENDANCE[ak];
     }catch(e){}
   }
   // NOTE: loadState() is called at the bottom of this module, after every
@@ -143,6 +147,19 @@ window.Bridge = (function(){
     d.setMonth(d.getMonth()+months);
     return d.toISOString().slice(0,10);
   }
+  // Local-date-safe ISO formatter. toISOString() converts to UTC first, which silently rolls the
+  // calendar date backward a day for any timezone ahead of UTC (e.g. IST) when applied to a local
+  // midnight Date \u2014 exactly the kind of off-by-one that made a class land on the wrong weekday.
+  function isoFromDate(d){
+    var y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,"0"), dd=String(d.getDate()).padStart(2,"0");
+    return y+"-"+m+"-"+dd;
+  }
+  function addDaysISO(iso,days){
+    var d=new Date(iso+"T00:00:00");
+    d.setDate(d.getDate()+days);
+    return isoFromDate(d);
+  }
+  function todayISO(){ return isoFromDate(new Date()); }
   function convertSlot(slot,delta){
     var dur=slot.end-slot.start, startTotal=slot.start+delta;
     var dayShift=Math.floor(startTotal/24), startHour=startTotal-dayShift*24, endHour=startHour+dur;
@@ -176,17 +193,27 @@ window.Bridge = (function(){
     return { amount:amt };
   }
 
-  function ribbon(x){
-    var ok=x.verified;
+  function ribbonSVG(ok){
     var fill = ok ? "var(--good)" : "var(--warn)";
-    var title = ok ? (x.cred?esc(x.cred):"Verified") : "Being checked by a person";
-    return '<span class="rbadge" title="'+title+'" aria-label="'+(ok?"Verified":"In review")+'">'+
-      '<svg width="16" height="19" viewBox="0 0 20 24" xmlns="http://www.w3.org/2000/svg">'+
+    return '<svg width="16" height="19" viewBox="0 0 20 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+
         '<circle cx="10" cy="8" r="7" fill="'+fill+'"/>'+
         '<path d="M5 13 L3 22 L10 18 L17 22 L15 13" fill="'+fill+'"/>'+
         (ok?'<path d="M6.5 8.2 L9 10.6 L13.5 5.8" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
             :'<circle cx="10" cy="8" r="1.6" fill="#fff"/>')+
-      '</svg></span>';
+      '</svg>';
+  }
+  function ribbon(x){
+    var ok=x.verified;
+    var title = ok ? (x.cred?esc(x.cred):"Verified") : "Being checked by a person";
+    return '<span class="rbadge" title="'+title+'" aria-label="'+(ok?"Verified":"In review")+'">'+ribbonSVG(ok)+'</span>';
+  }
+  // Compact key explaining what the ribbon colours mean \u2014 shown once near any list of ribboned cards,
+  // since the ribbon itself only reveals its meaning on hover (title attr), which mobile/keyboard users miss.
+  function ribbonLegend(){
+    return '<div class="legend-row">'+
+      '<span class="legend-item">'+ribbonSVG(true)+'<span>Verified &mdash; a federation master-points record was matched</span></span>'+
+      '<span class="legend-item">'+ribbonSVG(false)+'<span>Being checked &mdash; a person is reviewing their application</span></span>'+
+    '</div>';
   }
   function priceHTML(x){
     if(!SESSION.registered) return '<span class="cta">Register to see rate</span>';
@@ -358,7 +385,17 @@ window.Bridge = (function(){
     }
     return '<span class="pc-fit nomatch">'+fi.totalVacancy+' seat'+(fi.totalVacancy!==1?'s':'')+' this week</span>';
   }
-  function modeTags(x){ return (x.modes||[]).map(function(m){ return '<span class="cite">'+(m==="inperson"?"In-person":"Online")+'</span>'; }).join(" "); }
+  // Symbol instead of relying on text alone: a pin for in-person, a screen for online \u2014 reads at a glance
+  // in a scanned list of cards, same idea as the ribbon, with the word kept alongside for clarity.
+  function modeIcon(m){
+    if(m==="inperson"){
+      return '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C7.6 2 4 5.6 4 10c0 6 8 12 8 12s8-6 8-12c0-4.4-3.6-8-8-8zm0 11a3 3 0 110-6 3 3 0 010 6z" fill="currentColor"/></svg>';
+    }
+    return '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  }
+  function modeTags(x){ return (x.modes||[]).map(function(m){
+    return '<span class="cite modetag">'+modeIcon(m)+(m==="inperson"?"In-person":"Online")+'</span>';
+  }).join(" "); }
   function hostCard(x, clickable){
     var tag = clickable===false ? "div" : "button";
     return "<"+tag+' class="pcard"'+(clickable===false?"":' data-host="'+x.id+'"')+">"+
@@ -386,6 +423,78 @@ window.Bridge = (function(){
     return holidayBanner(x)+scheduleValidBanner(x)+'<div class="sgrid">'+rows+'</div>'+
       '<p class="small dim" style="margin-top:var(--s3)">'+fi.totalVacancy+' seats open across the week'+
       (SESSION.registered?', shown in your timezone.':'.')+'</p>';
+  }
+
+  /* ---------- instructor-led class sessions: dated occurrences + attendance ----------
+   * A booking (learner + instructor slot indexes, a term in months) implies a weekly-recurring
+   * series of dated class occurrences. This turns that implicit series into an explicit list so
+   * both sides have something concrete to look at: a join link per class, and (past the date) who showed up.
+   */
+  function nextWeekdayOnOrAfter(iso, dayName){
+    var d=new Date(iso+"T00:00:00"), want=DAYS.indexOf(dayName);
+    while(d.getDay()!==want) d.setDate(d.getDate()+1);
+    return isoFromDate(d);
+  }
+  function sessionLink(instrId, idx, date){
+    // Deterministic fake meeting link \u2014 stable per class so refreshing the page doesn't reshuffle it.
+    var seed=(instrId+idx+date).split("").reduce(function(a,c){return (a*31+c.charCodeAt(0))>>>0;},7);
+    return "https://meet.bridgeos.app/"+instrId+"-"+seed.toString(36).slice(0,6);
+  }
+  function attendanceKey(instrId, idx, date, who){ return instrId+"|"+idx+"|"+date+"|"+who; }
+  function markAttendance(instrId, idx, date, who, present){
+    ATTENDANCE[attendanceKey(instrId, idx, date, who)] = !!present;
+    saveState();
+  }
+  function getAttendance(instrId, idx, date, who){
+    var k=attendanceKey(instrId, idx, date, who);
+    return Object.prototype.hasOwnProperty.call(ATTENDANCE,k) ? ATTENDANCE[k] : null; // null = not yet marked
+  }
+  // Every dated occurrence implied by one booking (one row per selected weekly slot, per week of the term).
+  function classSessionsFor(booking, x){
+    if(!booking.idxs || !booking.idxs.length || !x) return [];
+    var start = booking.startDate || todayISO();
+    var weeks = (booking.term||1)*WEEKS_PER_MONTH;
+    var today = todayISO(), out=[];
+    booking.idxs.forEach(function(idx){
+      var slot=x.slots[idx]; if(!slot) return;
+      var first=nextWeekdayOnOrAfter(start, slot.day);
+      for(var w=0; w<weeks; w++){
+        var date=addDaysISO(first, w*7);
+        out.push({ bookingId:booking.id, instrId:x.id, idx:idx, date:date,
+          day:slot.day, start:slot.start, end:slot.end, fmt:slot.fmt, who:booking.who,
+          status: date<today ? "completed" : (date===today ? "today" : "upcoming"),
+          link: sessionLink(x.id, idx, date) });
+      }
+    });
+    out.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; });
+    return out;
+  }
+  // Same series, grouped by instructor \u2014 one row per (slot, date), rostering every learner booked into it.
+  // Group classes can have several learners sharing one occurrence; 1:1 classes have exactly one.
+  function instructorOccurrences(x){
+    var mine=BOOKINGS.filter(function(b){return b.instr===x.id;});
+    var map={};
+    mine.forEach(function(b){
+      classSessionsFor(b,x).forEach(function(s){
+        var key=s.idx+"|"+s.date;
+        if(!map[key]) map[key]={idx:s.idx, date:s.date, day:s.day, start:s.start, end:s.end, fmt:s.fmt,
+          status:s.status, link:s.link, roster:[]};
+        map[key].roster.push({who:s.who, bookingId:s.bookingId});
+      });
+    });
+    return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){
+      return a.date===b.date ? a.start-b.start : (a.date<b.date?-1:1);
+    });
+  }
+  // Every dated session across all of one learner's bookings, most recent first.
+  function learnerSessions(who){
+    var mine=BOOKINGS.filter(function(b){return b.who===who;});
+    var out=[];
+    mine.forEach(function(b){
+      var x=INSTRUCTORS.filter(function(i){return i.id===b.instr;})[0]; if(!x) return;
+      classSessionsFor(b,x).forEach(function(s){ s.instrName=x.name; out.push(s); });
+    });
+    return out.sort(function(a,b){ return a.date===b.date ? a.start-b.start : (a.date>b.date?-1:1); });
   }
 
   /* ---------- generic schedule / rate / holiday builders (used by any registration or dashboard page) ---------- */
@@ -610,6 +719,17 @@ window.Bridge = (function(){
     ]}
   };
 
+  // Seed demo history: back-date Thomas's booking so a couple of Wednesday classes already show as
+  // completed, with attendance already marked \u2014 lets both dashboards demonstrate the feature immediately,
+  // without waiting for real time to pass. Must run after classSessionsFor/addDaysISO are defined above.
+  (function seedAttendanceDemo(){
+    var b=BOOKINGS[0], x=INSTRUCTORS.filter(function(i){return i.id===b.instr;})[0];
+    if(!b || !x) return;
+    b.startDate = addDaysISO(todayISO(), -21);
+    var past=classSessionsFor(b,x).filter(function(s){return s.status==="completed";});
+    past.forEach(function(s,i){ ATTENDANCE[attendanceKey(x.id,s.idx,s.date,s.who)] = (i!==1); }); // one absence, rest present
+  })();
+
   loadState(); // must run after every var above is declared \u2014 see note near saveState/loadState
 
   return {
@@ -622,12 +742,17 @@ window.Bridge = (function(){
     esc:esc, money:money, shiftDay:shiftDay, fmtHour:fmtHour, fmtDate:fmtDate, addMonthsISO:addMonthsISO,
     convertSlot:convertSlot, overlaps:overlaps, isUnusualHour:isUnusualHour, instrTzOf:instrTzOf, deltaFor:deltaFor,
     formatSlots:formatSlots, rateFor:rateFor, coversDate:coversDate, hue:hue, fmtName:fmtName, modeName:modeName,
-    fitInfo:fitInfo, primaryRate:primaryRate, ribbon:ribbon, priceHTML:priceHTML, fitHTML:fitHTML,
+    fitInfo:fitInfo, primaryRate:primaryRate, ribbon:ribbon, ribbonSVG:ribbonSVG, ribbonLegend:ribbonLegend,
+    priceHTML:priceHTML, fitHTML:fitHTML,
     vacancyClass:vacancyClass, card:card, holidayBanner:holidayBanner, scheduleValidBanner:scheduleValidBanner,
     weekCalendar:weekCalendar, dayOptions:dayOptions, hourOptions:hourOptions, bindCounter:bindCounter,
     mountAvailBuilder:mountAvailBuilder, mountScheduler:mountScheduler, mountScheduleDates:mountScheduleDates,
     mountRateBuilder:mountRateBuilder, refreshRatePreviews:refreshRatePreviews, mountHolidayBuilder:mountHolidayBuilder,
     hostRateFor:hostRateFor, hostDeltaFor:hostDeltaFor, hostFitInfo:hostFitInfo, hostPrimaryRate:hostPrimaryRate,
-    hostPriceHTML:hostPriceHTML, hostFitHTML:hostFitHTML, hostCard:hostCard, hostWeekCalendar:hostWeekCalendar, modeTags:modeTags
+    hostPriceHTML:hostPriceHTML, hostFitHTML:hostFitHTML, hostCard:hostCard, hostWeekCalendar:hostWeekCalendar,
+    modeTags:modeTags, modeIcon:modeIcon,
+    addDaysISO:addDaysISO, todayISO:todayISO, sessionLink:sessionLink, attendanceKey:attendanceKey,
+    markAttendance:markAttendance, getAttendance:getAttendance, classSessionsFor:classSessionsFor,
+    instructorOccurrences:instructorOccurrences, learnerSessions:learnerSessions
   };
 })();

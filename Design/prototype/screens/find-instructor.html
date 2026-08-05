@@ -19,6 +19,7 @@ stage.innerHTML =
   '<section class="screen on" data-screen="list">'+
     '<div class="phead"><span class="lab">Directory</span><h1>Find an instructor</h1>'+
     '<p class="sub">Sorted alphabetically within your filters. Each card shows what actually happened with the learners they taught, priced for the format you chose.</p></div>'+
+    B.ribbonLegend()+
     '<div id="regionBar"></div>'+
     '<div class="grid g-filter">'+
       '<div class="panel" style="align-self:start"><div class="panel-h"><span class="lab lab-ink">Filter</span>'+
@@ -235,7 +236,10 @@ function showEnroll(instrId, idxs){
         fmtCode:B.SESSION.format, fmt:B.fmtName(B.SESSION.format).replace(/^./,function(ch){return ch.toUpperCase();}),
         perWeek:perWeek, term:enrollState.months, total:c.total,
         paymentMethod:document.getElementById("payMethod").value,
-        autoRenew:document.getElementById("autoRenew").checked, bookedAt:"just now", idxs:idxs.slice() };
+        autoRenew:document.getElementById("autoRenew").checked, bookedAt:"just now", idxs:idxs.slice(),
+        // Back-dated so the class series already includes a couple of completed sessions \u2014
+        // otherwise the classes/attendance dashboards would be empty until real weeks pass.
+        startDate:B.addDaysISO(B.todayISO(), -14) };
       B.BOOKINGS.push(booking);
       B.saveState();
       showEnrolled(booking, x);
