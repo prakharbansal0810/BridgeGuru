@@ -7,12 +7,13 @@
 <link rel="stylesheet" href="shared/styles.css">
 <style>
   html,body{height:100%; margin:0}
+  body{display:flex; flex-direction:column}
   #joinTop{padding:var(--s3) var(--s4); border-bottom:1px solid var(--rule); display:flex;
-    align-items:center; gap:var(--s4); flex-wrap:wrap; background:var(--surface)}
+    align-items:center; gap:var(--s4); flex-wrap:wrap; background:var(--surface); flex:0 0 auto}
   #joinTop .brand{display:flex; align-items:center; gap:8px; color:var(--accent); font-weight:800; font-size:15px; flex:0 0 auto}
   #joinTop .subject{flex:1 1 260px; min-width:0}
   #joinTop .subject h1{font-size:var(--fs-h2); margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  #joinRoot{height:calc(100% - 58px)}
+  #joinRoot{flex:1 1 auto; min-height:0}
   #joinFallback{padding:var(--s6) var(--s5); max-width:520px}
 </style>
 </head>
@@ -42,6 +43,16 @@
   if(!x || !slot) return fallback("This class no longer exists.");
 
   var subject = x.name+" \u00b7 "+B.fmtDate(parts.date)+" \u00b7 "+B.fmtHour(slot.start)+"\u2013"+B.fmtHour(slot.end);
+  var isInstructor = B.SESSION.instructorId===x.id;
+  // meet.jit.si (the free public Jitsi server we embed) requires whoever starts a room to prove
+  // they're a real person via a personal Google/GitHub/Jitsi sign-in \u2014 that's Jitsi's own anti-abuse
+  // policy, enforced on their server, and has nothing to do with BridgeOS accounts. We can't swap it
+  // for BridgeOS login without running our own Jitsi server. Flagging it here so it doesn't look broken.
+  var noteHTML = isInstructor
+    ? '<div class="note" style="margin:var(--s4) var(--s4) 0"><h4>Starting this room for the first time?</h4>'+
+      '<p class="small" style="margin-top:var(--s2)">The video provider (Jitsi Meet) may ask you to sign in with a personal Google or GitHub account to confirm you\u2019re the host \u2014 that\u2019s their own anti-abuse check, separate from your BridgeOS login. Once you\u2019re in, your learner joins automatically with no login of their own.</p></div>'
+    : '<div class="note" style="margin:var(--s4) var(--s4) 0"><h4>Joining before your instructor?</h4>'+
+      '<p class="small" style="margin-top:var(--s2)">You may briefly see \u201cwaiting for the moderator\u201d until your instructor starts the room \u2014 no action needed, you\u2019ll be let in automatically once they arrive.</p></div>';
 
   document.body.insertAdjacentHTML("afterbegin",
     '<div id="joinTop">'+
@@ -49,6 +60,7 @@
       '<div class="subject"><span class="lab" style="display:block; margin-bottom:2px">Class</span><h1>'+B.esc(subject)+'</h1></div>'+
       '<a class="btn btn-q btn-sm" href="'+backLink(x.id)+'">&larr; Back to BridgeOS</a>'+
     '</div>'+
+    noteHTML+
     '<div id="joinRoot"></div>'
   );
 
