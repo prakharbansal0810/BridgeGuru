@@ -38,7 +38,7 @@ export function RibbonLegend() {
     <div className="legend-row">
       <span className="legend-item">
         <RibbonSVG ok />
-        <span>Verified &mdash; approved by a BridgeOS admin</span>
+        <span>Verified &mdash; approved by a BridgeGuru admin</span>
       </span>
       <span className="legend-item">
         <RibbonSVG ok={false} />

@@ -67,7 +67,7 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
       <div className="mobile-topbar">
         <Logo className="logo" />
         <span className="bname">
-          Bridge<i>OS</i>
+          Bridge<i>Guru</i>
         </span>
         <button
           className="rail-toggle"
@@ -84,7 +84,7 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
           <Logo className="logo" />
           <div>
             <div className="bname">
-              Bridge<i>OS</i>
+              Bridge<i>Guru</i>
             </div>
           </div>
         </div>

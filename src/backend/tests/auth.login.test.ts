@@ -45,7 +45,7 @@ describe("POST /auth/login", () => {
       .send({ identifier: "nobody-here@example.in", password: "whatever1" });
 
     expect(res.status).toBe(404);
-    expect(res.body.error).toMatch(/No BridgeOS account found/);
+    expect(res.body.error).toMatch(/No BridgeGuru account found/);
   });
 
   it("rejects login for a suspended account", async () => {

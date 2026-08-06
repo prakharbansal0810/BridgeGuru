@@ -17,7 +17,7 @@ function StatusBanner({ status }: { status: ApplicantStatus }) {
       <div className="note note-k" style={{ marginBottom: "var(--s4)" }}>
         <h4>Application pending</h4>
         <p className="small" style={{ marginTop: "var(--s2)" }}>
-          A BridgeOS admin hasn&rsquo;t decided yet.
+          A BridgeGuru admin hasn&rsquo;t decided yet.
         </p>
       </div>
     );

@@ -21,7 +21,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BridgeOS",
+  title: "BridgeGuru",
   description: "Find a bridge instructor or partner, book, learn, play.",
 };
 

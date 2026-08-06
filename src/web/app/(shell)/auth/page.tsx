@@ -112,7 +112,7 @@ export default function AuthPage() {
           <div className="note">
             <h4>Real accounts</h4>
             <p className="small" style={{ marginTop: "var(--s2)" }}>
-              This talks to the real BridgeOS backend (Postgres-backed, Argon2id-hashed passwords, DB-revocable
+              This talks to the real BridgeGuru backend (Postgres-backed, Argon2id-hashed passwords, DB-revocable
               sessions) — not a demo store. Sign-ups you create here persist for real.
             </p>
           </div>

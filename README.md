@@ -1,4 +1,4 @@
-# BridgeOS
+# BridgeGuru
 
 A Contract Bridge learning/marketplace platform — learners find instructors and
 hosts, book weekly slots, attend real video classes, and pay for it, all

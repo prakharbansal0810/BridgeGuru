@@ -28,7 +28,7 @@ export default function InstructorEarningsPage() {
         <span className="lab">Earnings &amp; payouts</span>
         <h1>What you&rsquo;ve earned, and from what</h1>
         <p className="sub">
-          BridgeOS takes 10% of what a learner pays per class. <b>No real payment gateway is connected yet</b> —
+          BridgeGuru takes 10% of what a learner pays per class. <b>No real payment gateway is connected yet</b> —
           every figure below is real bookkeeping over simulated payments, not money that has actually moved, and
           there is no payout/bank-transfer step built yet either.
         </p>
@@ -40,7 +40,7 @@ export default function InstructorEarningsPage() {
         </div>
         <div className="metric">
           <span className="v">{moneyOrDash(earnings.commissionTotal)}</span>
-          <span className="k lab">BridgeOS commission (10%)</span>
+          <span className="k lab">BridgeGuru commission (10%)</span>
         </div>
         <div className="metric">
           <span className="v">{moneyOrDash(earnings.netTotal)}</span>

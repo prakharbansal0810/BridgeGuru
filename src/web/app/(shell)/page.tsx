@@ -26,7 +26,7 @@ export default function Home() {
         </Link>
         <Link className="pick" href="/register/instructor">
           <span className="lab">For teachers</span>
-          <h3 style={{ marginTop: "var(--s2)" }}>Teach on BridgeOS</h3>
+          <h3 style={{ marginTop: "var(--s2)" }}>Teach on BridgeGuru</h3>
           <p className="small muted" style={{ marginTop: "var(--s2)" }}>
             An annual activation fee, then 10% per class. Broadcast a real schedule.
           </p>

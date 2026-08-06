@@ -1,4 +1,4 @@
-# BridgeOS backend
+# BridgeGuru backend
 
 Milestones 0 (identity + auth), 1 (instructor/host marketplace + admin), 2
 (booking, scheduling & attendance), 3 (server-side video access control), 4
@@ -139,7 +139,7 @@ create the account yourself.
 `GET /verify?token=`, `POST /children` (guardian creates a child account).
 
 `POST /login` is **not enumeration-safe** — a nonexistent identifier gets a
-distinct `404 No BridgeOS account found...` and a wrong password gets
+distinct `404 No BridgeGuru account found...` and a wrong password gets
 `401 Incorrect password`, changed on direct user request after "incorrect
 credentials" for an account that was never created (e.g. signing in with a
 phone number that was never actually registered) turned out to be more
@@ -239,7 +239,7 @@ ever attempted; see the Scope section.
 `test-ui/index.html` is a small standalone control panel — buttons for
 signup, email verification, login, child-account creation, and logout, each
 firing a real `fetch()` at the running API and showing the raw response.
-It is **not** the real BridgeOS product UI (that's Milestone 4, and needs
+It is **not** the real BridgeGuru product UI (that's Milestone 4, and needs
 instructor/host/booking data this API doesn't have yet); it exists purely
 so auth flows can be clicked through and watched instead of run via `curl`
 or the automated suite.

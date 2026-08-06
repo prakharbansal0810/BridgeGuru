@@ -572,7 +572,7 @@ async function main() {
     await prisma.user.create({
       data: {
         email: adminEmail,
-        displayName: "BridgeOS Admin",
+        displayName: "BridgeGuru Admin",
         credentialHash: await hashCredential("dev-admin-password"),
         roles: { create: { role: "admin" } },
       },

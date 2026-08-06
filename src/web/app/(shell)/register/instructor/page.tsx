@@ -132,7 +132,7 @@ export default function RegisterInstructorPage() {
           <div className="note note-k">
             <h4>10% commission</h4>
             <p className="small" style={{ marginTop: "var(--s2)" }}>
-              Same as every host &mdash; BridgeOS takes 10% of each booked class.
+              Same as every host &mdash; BridgeGuru takes 10% of each booked class.
             </p>
           </div>
         </div>
@@ -146,7 +146,7 @@ export default function RegisterInstructorPage() {
         <div className="phead">
           <span className="lab">Register &middot; instructor &middot; step 2 of 3</span>
           <h1>Your profile &amp; schedule</h1>
-          <p className="sub">This becomes your application — a BridgeOS admin reviews it before you appear in the directory.</p>
+          <p className="sub">This becomes your application — a BridgeGuru admin reviews it before you appear in the directory.</p>
         </div>
         <Steps now={2} labels={LABELS} />
         <div className="grid g-side">

@@ -1,5 +1,5 @@
 /**
- * BridgeOS API — low-level fetch wrapper (Stage A).
+ * BridgeGuru API — low-level fetch wrapper (Stage A).
  *
  * Ported from src/frontend/screens/shared/api.js. Every call goes straight
  * to the real Express/Prisma backend (src/backend) with

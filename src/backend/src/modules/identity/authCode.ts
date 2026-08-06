@@ -37,9 +37,9 @@ async function deliverAuthCode(
 ): Promise<void> {
   const label = purpose === "login" ? "sign-in code" : "password reset code";
   const ttlLabel = purpose === "login" ? "10 minutes" : "15 minutes";
-  const message = `Your BridgeOS ${label} is ${code}. It expires in ${ttlLabel}. Don't share it with anyone.`;
+  const message = `Your BridgeGuru ${label} is ${code}. It expires in ${ttlLabel}. Don't share it with anyone.`;
   if (channel === "email") {
-    await getEmailProvider().send({ to: recipient, subject: `Your BridgeOS ${label}`, text: message });
+    await getEmailProvider().send({ to: recipient, subject: `Your BridgeGuru ${label}`, text: message });
   } else {
     await getSmsProvider().send(recipient, message);
   }

@@ -42,7 +42,7 @@ function Fallback({ message }: { message: string }) {
         <p className="sub">{message}</p>
       </div>
       <Link className="btn btn-p" href="/">
-        Back to BridgeOS
+        Back to BridgeGuru
       </Link>
     </div>
   );
@@ -121,7 +121,7 @@ function JoinClassInner() {
         }}
       >
         <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--accent)", fontWeight: 800, fontSize: 15, flex: "0 0 auto" }}>
-          BridgeOS
+          BridgeGuru
         </span>
         <div style={{ flex: "1 1 260px", minWidth: 0 }}>
           <span className="lab" style={{ display: "block", marginBottom: 2 }}>
@@ -132,14 +132,14 @@ function JoinClassInner() {
           </h1>
         </div>
         <a className="btn btn-q btn-sm" href={access.isInstructor ? "/instructor-dashboard" : "/learner-dashboard"}>
-          &larr; Back to BridgeOS
+          &larr; Back to BridgeGuru
         </a>
       </div>
       <div className="note" style={{ margin: "var(--s4) var(--s4) 0" }}>
         <h4>{access.isInstructor ? "Starting this room for the first time?" : "Joining before your instructor?"}</h4>
         <p className="small" style={{ marginTop: "var(--s2)" }}>
           {access.isInstructor
-            ? "The video provider (Jitsi Meet) may ask you to sign in with a personal Google or GitHub account to confirm you’re the host — that’s their own anti-abuse check, separate from your BridgeOS login."
+            ? "The video provider (Jitsi Meet) may ask you to sign in with a personal Google or GitHub account to confirm you’re the host — that’s their own anti-abuse check, separate from your BridgeGuru login."
             : "You may briefly see “waiting for the moderator” until your instructor starts the room — no action needed."}
         </p>
       </div>

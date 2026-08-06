@@ -153,7 +153,7 @@ export async function login(input: LoginInput) {
   const user = await findUserByIdentifier(input.identifier);
 
   if (!user || !user.credentialHash) {
-    throw new HttpError(404, "No BridgeOS account found for that email, phone number, or username");
+    throw new HttpError(404, "No BridgeGuru account found for that email, phone number, or username");
   }
   if (user.status !== "active") {
     throw new HttpError(403, "This account is suspended");

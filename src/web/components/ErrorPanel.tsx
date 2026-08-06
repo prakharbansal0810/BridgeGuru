@@ -6,7 +6,7 @@ export function ErrorPanel({ error }: { error: unknown }) {
   const message =
     error instanceof ApiError || error instanceof Error
       ? error.message
-      : "Something went wrong talking to the BridgeOS API.";
+      : "Something went wrong talking to the BridgeGuru API.";
   return (
     <div className="note" style={{ borderLeftColor: "var(--warn)" }}>
       <h4>Couldn&rsquo;t load this page</h4>

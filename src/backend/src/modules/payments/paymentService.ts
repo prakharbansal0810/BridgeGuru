@@ -25,7 +25,7 @@ export interface RegistrationFeeInput {
  *   see MockPaymentProvider; a real gateway adds real failure reasons).
  */
 export async function payRegistrationFee(payerId: string, input: RegistrationFeeInput) {
-  const result = await getPaymentProvider().charge(input.amount, "BridgeOS registration fee");
+  const result = await getPaymentProvider().charge(input.amount, "BridgeGuru registration fee");
   if (result.status !== "completed") throw new HttpError(402, "Payment failed");
 
   return prisma.payment.create({
@@ -60,7 +60,7 @@ export interface BookingChargeInput {
  *   throwing this back out is what triggers the rollback.
  */
 export async function chargeForBooking(tx: Prisma.TransactionClient, args: BookingChargeInput) {
-  const result = await getPaymentProvider().charge(args.amount, `BridgeOS ${args.purpose.replace("_", " ")}`);
+  const result = await getPaymentProvider().charge(args.amount, `BridgeGuru ${args.purpose.replace("_", " ")}`);
   if (result.status !== "completed") throw new HttpError(402, "Payment failed — booking was not created");
 
   const commissionAmount = Math.round(args.amount * COMMISSION_RATE);
