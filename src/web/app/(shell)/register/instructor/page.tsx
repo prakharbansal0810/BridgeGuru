@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api, type InstructorDraft } from "@/lib/api";
 import { ContactField, contactPayload, EMPTY_CONTACT, type ContactValue } from "@/components/ContactField";
 import { FeeStep } from "@/components/FeeStep";
+import { HolidayBuilder } from "@/components/HolidayBuilder";
 import { SlotBuilder, type SlotDraft } from "@/components/SlotBuilder";
 import { Steps } from "@/components/Steps";
 import { addDaysISO, money, todayISO } from "@/lib/format";
@@ -40,6 +41,7 @@ export default function RegisterInstructorPage() {
   const [scheduleFrom, setScheduleFrom] = useState(todayISO());
   const [scheduleTo, setScheduleTo] = useState(addDaysISO(todayISO(), 180));
   const [slots, setSlots] = useState<SlotDraft[]>([{ day: "Mon", start: 18, end: 20, fmt: "group", cap: 6 }]);
+  const [holidays, setHolidays] = useState<string[]>([]);
   const [rateOne, setRateOne] = useState(1000);
   const [rateGrp, setRateGrp] = useState(500);
   const [evidence, setEvidence] = useState("");
@@ -79,7 +81,7 @@ export default function RegisterInstructorPage() {
       levels,
       scheduleFrom,
       scheduleTo,
-      holidays: [],
+      holidays: holidays.filter(Boolean),
       slots,
       rates: [{ region: REGION, one: rateOne, grp: rateGrp }],
       evidence: evidence.trim(),
@@ -220,6 +222,14 @@ export default function RegisterInstructorPage() {
                 Weekly slots<span className="req">*</span>
               </span>
               <SlotBuilder value={slots} onChange={setSlots} hasFormat />
+              <span className="lab" style={{ display: "block", margin: "var(--s3) 0 var(--s2)" }}>
+                Holidays &amp; breaks
+              </span>
+              <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
+                Classes won&rsquo;t run on these dates — booked learners keep their remaining sessions, the term
+                isn&rsquo;t extended to make up for a skipped date.
+              </p>
+              <HolidayBuilder value={holidays} onChange={setHolidays} />
               <div className="grid g-2">
                 <label className="field">
                   <span className="lab">

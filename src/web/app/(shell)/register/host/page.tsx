@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api, type HostDraft } from "@/lib/api";
 import { ContactField, contactPayload, EMPTY_CONTACT, type ContactValue } from "@/components/ContactField";
 import { FeeStep } from "@/components/FeeStep";
+import { HolidayBuilder } from "@/components/HolidayBuilder";
 import { SlotBuilder, type SlotDraft } from "@/components/SlotBuilder";
 import { Steps } from "@/components/Steps";
 import { addDaysISO, todayISO } from "@/lib/format";
@@ -40,6 +41,7 @@ export default function RegisterHostPage() {
   const [scheduleFrom, setScheduleFrom] = useState(todayISO());
   const [scheduleTo, setScheduleTo] = useState(addDaysISO(todayISO(), 180));
   const [slots, setSlots] = useState<SlotDraft[]>([{ day: "Sat", start: 16, end: 18, cap: 1 }]);
+  const [holidays, setHolidays] = useState<string[]>([]);
   const [fee, setFee] = useState(500);
   const [evidence, setEvidence] = useState("");
   const [profError, setProfError] = useState<string | null>(null);
@@ -79,7 +81,7 @@ export default function RegisterHostPage() {
       modes,
       scheduleFrom,
       scheduleTo,
-      holidays: [],
+      holidays: holidays.filter(Boolean),
       slots,
       rates: [{ region: REGION, fee }],
       evidence: evidence.trim(),
@@ -228,6 +230,14 @@ export default function RegisterHostPage() {
                 Weekly slot(s)<span className="req">*</span>
               </span>
               <SlotBuilder value={slots} onChange={setSlots} hasFormat={false} />
+              <span className="lab" style={{ display: "block", margin: "var(--s3) 0 var(--s2)" }}>
+                Holidays &amp; breaks
+              </span>
+              <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
+                Sessions won&rsquo;t run on these dates — booked seekers keep their remaining sessions, the term
+                isn&rsquo;t extended to make up for a skipped date.
+              </p>
+              <HolidayBuilder value={holidays} onChange={setHolidays} />
               <label className="field">
                 <span className="lab">
                   Per-session fee<span className="req">*</span>
