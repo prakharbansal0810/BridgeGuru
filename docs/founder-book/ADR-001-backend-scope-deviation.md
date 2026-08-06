@@ -1,6 +1,6 @@
 # ADR-001 — Backend MVP scope deviates from Volume 2's cohort model
 
-**Status:** Accepted
+**Status:** Accepted (frontend-framework reasoning below superseded by [ADR-002](ADR-002-frontend-nextjs.md) — the product-shape decision otherwise still stands)
 **Date:** 2026-08-05
 **Deciders:** Prakhar Bansal (founder)
 
