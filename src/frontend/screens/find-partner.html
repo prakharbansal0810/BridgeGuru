@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Find a partner</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/api.js"></script>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.ready.then(function(){
+"use strict";
+var B = Bridge;
+Bridge.initShell("find-partner.html");
+var region = "IN";
+var stage = document.getElementById("stageInner");
+stage.innerHTML = '<div class="phead"><span class="lab">Directory</span><h1>Find a partner</h1></div><p class="small dim">Loading…</p>';
+
+function modeName(m){ return m==="inperson" ? "in-person" : "online"; }
+function rateHTML(x){
+  var r = (x.rates||[]).filter(function(r){return r.region===region;})[0];
+  if(!r) return '<span class="cta">Not offered in '+region+'</span>';
+  return '<span class="amt">'+B.money(region, r.fee)+'</span><span class="unit">/session</span>';
+}
+function card(x){
+  return '<a class="pcard" href="host-profile.html?id='+encodeURIComponent(x.userId)+'">'+
+    '<div class="pc-top"><div class="avatar" style="background:hsl('+B.hue(x.name)+',58%,88%); color:hsl('+B.hue(x.name)+',60%,28%)">'+B.esc((x.name||"?").slice(0,2).toUpperCase())+'</div>'+
+      '<div class="pc-id"><div class="nrow"><h3>'+B.esc(x.name)+'</h3>'+B.ribbon(x)+'</div>'+
+      '<div class="where">'+B.esc(x.city)+' &middot; '+(x.modes||[]).map(modeName).join(", ")+'</div></div></div>'+
+    '<div class="pc-bio">'+B.esc(x.bio)+'</div>'+
+    '<div class="pc-stats">'+B.esc(x.system||"")+'</div>'+
+    '<div class="pc-foot"><span class="pc-fit">'+(B.LEVEL[x.standard]||x.standard)+'</span><div class="pc-price">'+rateHTML(x)+'</div></div>'+
+  '</a>';
+}
+
+B.API.listHosts().then(function(list){
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Directory</span><h1>Find a partner</h1>'+
+    '<p class="sub">'+list.length+' verified host'+(list.length!==1?"s":"")+'. Fees shown for '+B.esc(B.REGIONS[region]?B.REGIONS[region].name:region)+'.</p></div>'+
+    B.ribbonLegend()+
+    (list.length
+      ? '<div class="grid g-2" id="cards">'+list.map(card).join("")+'</div>'
+      : '<div class="note"><h4>No hosts yet</h4><p class="small" style="margin-top:var(--s2)">Try <a href="register-host.html">registering as a host</a> and, once an admin approves it in <a href="admin.html">the admin queue</a>, it will show here.</p></div>');
+}).catch(function(err){ stage.innerHTML = B.errorPanel(err); });
+});
+</script>
+</body>
+</html>

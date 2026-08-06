@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Admin &middot; Verification queue</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/api.js"></script>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.ready.then(function(){
+"use strict";
+var B = Bridge;
+if(!B.hasRole("admin")){ window.location.href = "auth.html"; return; }
+Bridge.initShell("admin.html", "admin");
+var stage = document.getElementById("stageInner");
+
+function load(){
+  stage.innerHTML = '<div class="phead"><span class="lab">Admin</span><h1>Verification queue</h1></div><p class="small dim">Loading…</p>';
+  B.API.pendingApplications().then(function(apps){
+    stage.innerHTML =
+      '<div class="phead"><span class="lab">Admin</span><h1>Verification queue</h1>'+
+      '<p class="sub">'+apps.length+' application'+(apps.length!==1?"s":"")+' awaiting review.</p></div>'+
+      (apps.length ? apps.map(row).join("") : '<p class="small dim">Nothing pending.</p>');
+    wire();
+  }).catch(function(err){ stage.innerHTML = B.errorPanel(err); });
+}
+
+function row(a){
+  var d = a.draftData || {};
+  return '<div class="panel" style="margin-bottom:var(--s3)" data-id="'+a.id+'"><div class="panel-b">'+
+    '<div class="row" style="justify-content:space-between; flex-wrap:wrap">'+
+      '<b>'+B.esc(a.applicant.displayName)+' &middot; '+a.kind+'</b>'+
+      '<span class="small dim">'+B.fmtDate(a.createdAt)+'</span>'+
+    '</div>'+
+    '<p class="small dim" style="margin-top:4px">'+B.esc(a.applicant.email||a.applicant.phone||"")+'</p>'+
+    '<p class="small" style="margin-top:8px">'+B.esc(d.city||"")+' &middot; '+B.esc(d.bio||"")+'</p>'+
+    '<p class="small dim" style="margin-top:4px">Evidence: '+B.esc(a.evidence)+'</p>'+
+    '<div class="row" style="gap:8px; margin-top:var(--s3)">'+
+      '<button class="btn btn-p btn-sm approveBtn" data-id="'+a.id+'">Approve</button>'+
+      '<button class="btn btn-q btn-sm rejectBtn" data-id="'+a.id+'">Reject</button>'+
+    '</div>'+
+    '<div class="rowMsg" style="margin-top:8px"></div>'+
+  '</div></div>';
+}
+
+function wire(){
+  document.querySelectorAll(".approveBtn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      B.API.approveApplication(btn.getAttribute("data-id")).then(load).catch(function(err){
+        btn.closest(".panel-b").querySelector(".rowMsg").innerHTML = '<p class="small" style="color:var(--warn)">'+B.esc(err.message)+'</p>';
+      });
+    });
+  });
+  document.querySelectorAll(".rejectBtn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var reason = prompt("Reason for rejecting?");
+      if(!reason) return;
+      B.API.rejectApplication(btn.getAttribute("data-id"), reason).then(load).catch(function(err){
+        btn.closest(".panel-b").querySelector(".rowMsg").innerHTML = '<p class="small" style="color:var(--warn)">'+B.esc(err.message)+'</p>';
+      });
+    });
+  });
+}
+
+load();
+});
+</script>
+</body>
+</html>

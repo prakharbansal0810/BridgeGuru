@@ -1,0 +1,7 @@
+node_modules
+dist
+.localdb
+.env
+.env.test
+*.log
+coverage

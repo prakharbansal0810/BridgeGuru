@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; My partner bookings</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/api.js"></script>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.ready.then(function(){
+"use strict";
+var B = Bridge;
+if(!B.hasRole("seeker")){ window.location.href = "register-seeker.html"; return; }
+Bridge.initShell("seeker-dashboard.html", "seeker");
+var stage = document.getElementById("stageInner");
+stage.innerHTML = '<p class="small dim">Loading…</p>';
+
+function bookingRow(b){
+  return '<div class="panel" style="margin-bottom:var(--s3)"><div class="panel-b">'+
+    '<div class="row" style="justify-content:space-between; flex-wrap:wrap">'+
+      '<b>'+B.esc(b.hostName)+'</b>'+
+      '<span class="small dim">'+B.fmtDate(b.startDate)+' onward</span>'+
+    '</div>'+
+    (b.day ? '<p class="small dim" style="margin-top:4px">'+b.day+' '+B.fmtHour(b.start)+'&ndash;'+B.fmtHour(b.end)+' &middot; '+b.totalSessions+' sessions</p>' : '')+
+  '</div></div>';
+}
+
+B.API.seekerBookings().then(function(bookings){
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Seeker</span><h1>My partner bookings</h1></div>'+
+    (bookings.length
+      ? bookings.map(bookingRow).join("")
+      : '<div class="note"><h4>No bookings yet</h4><p class="small" style="margin-top:var(--s2)"><a href="find-partner.html">Find a partner</a> and book a slot.</p></div>');
+}).catch(function(err){ stage.innerHTML = B.errorPanel(err); });
+});
+</script>
+</body>
+</html>

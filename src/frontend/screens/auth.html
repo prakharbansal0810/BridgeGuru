@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Sign in</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/api.js"></script>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.ready.then(function(){
+"use strict";
+var B = Bridge;
+Bridge.initShell("auth.html");
+
+// Already signed in (e.g. followed a bookmark back here) — nothing to do.
+if (B.isSignedIn()) { window.location.href = "visitor-home.html"; return; }
+
+var stage = document.getElementById("stageInner");
+
+function shellHTML(bodyHTML){
+  return '<div class="phead">'+
+      '<span class="lab">Account</span>'+
+      '<h1>Sign in, or create an account</h1>'+
+    '</div>'+
+    '<div class="grid g-side">'+
+    '<div class="stack">'+
+    '<div class="grid g-2" style="max-width:640px">'+
+      '<button class="pick" id="pickSignin">'+
+        '<span class="lab">Returning</span>'+
+        '<h3 style="margin-top:var(--s2)">Sign in</h3>'+
+        '<p class="small muted" style="margin-top:var(--s2)">You already registered.</p>'+
+      '</button>'+
+      '<a class="pick" href="register.html">'+
+        '<span class="lab">New here</span>'+
+        '<h3 style="margin-top:var(--s2)">Create an account</h3>'+
+        '<p class="small muted" style="margin-top:var(--s2)">Two to five minutes.</p>'+
+      '</a>'+
+    '</div>'+
+    '<div id="signinPanel" style="display:none; max-width:420px">'+
+      '<div class="panel"><div class="panel-b">'+ bodyHTML +'</div></div>'+
+    '</div>'+
+    '</div>'+
+    '<div class="stack">'+
+      '<div class="note"><h4>Real accounts</h4>'+
+        '<p class="small" style="margin-top:var(--s2)">This talks to the real BridgeOS backend (Postgres-backed, Argon2id-hashed passwords, DB-revocable sessions) — not a demo store. Sign-ups you create here persist for real.</p></div>'+
+      '<div class="note note-k"><h4>One login, several roles</h4>'+
+        '<p class="small" style="margin-top:var(--s2)">A single account can hold a learner, instructor, and host role at once — see "Add a role" in the nav once you’re signed in.</p></div>'+
+    '</div>'+
+    '</div>';
+}
+
+// Takes the active mode so the toggle's highlighted pill always matches the
+// fields actually showing beneath it — each render*Mode() rebuilds this
+// fresh (see shellHTML), so without passing the current mode in, the toggle
+// would silently reset to "Password / PIN" every time regardless of which
+// panel was really on screen.
+function modeTabsHTML(active){
+  return '<div class="seg" style="margin-bottom:var(--s4)" id="modeSeg">'+
+    '<label><input type="radio" name="mode" value="password" '+(active==="password"?"checked":"")+'><span>Password / PIN</span></label>'+
+    '<label><input type="radio" name="mode" value="code" '+(active==="code"?"checked":"")+'><span>One-time code</span></label>'+
+  '</div>';
+}
+
+function renderPasswordMode(){
+  stage.innerHTML = shellHTML(
+    modeTabsHTML("password")+
+    '<label class="field"><span class="lab">Email, phone, or child username<span class="req">*</span></span><input id="signinId" placeholder="you@example.com"></label>'+
+    '<label class="field"><span class="lab">Password or PIN<span class="req">*</span></span><input id="signinPw" type="password" maxlength="128"></label>'+
+    '<div id="signinMsg"></div>'+
+    '<button class="btn btn-p" id="signinGo" style="width:100%">Sign in &rarr;</button>'+
+    '<button class="btn btn-q btn-sm" id="forgotBtn" style="width:100%; margin-top:var(--s2)">Forgotten your password or PIN?</button>'
+  );
+  wireShell();
+  wireModeTabs();
+  document.getElementById("signinGo").addEventListener("click", function(){
+    var msg = document.getElementById("signinMsg"); msg.innerHTML = "";
+    var identifier = document.getElementById("signinId").value.trim();
+    var password = document.getElementById("signinPw").value;
+    B.API.login(identifier, password).then(function(){
+      window.location.href = "visitor-home.html";
+    }).catch(function(err){ msg.innerHTML = errorHTML(err); });
+  });
+  document.getElementById("forgotBtn").addEventListener("click", renderForgotStep1);
+}
+
+function renderCodeMode(){
+  stage.innerHTML = shellHTML(
+    modeTabsHTML("code")+
+    '<label class="field"><span class="lab">Email or phone<span class="req">*</span></span><input id="codeId" placeholder="you@example.com"></label>'+
+    '<p class="small dim" style="margin-bottom:var(--s3)">We’ll send a 6-digit code — child accounts (username + PIN) don’t have an email or phone to send one to, so they sign in with the PIN instead.</p>'+
+    '<div id="codeMsg"></div>'+
+    '<button class="btn btn-p" id="codeSend" style="width:100%">Send code &rarr;</button>'
+  );
+  wireShell();
+  wireModeTabs();
+  document.getElementById("codeSend").addEventListener("click", function(){
+    var msg = document.getElementById("codeMsg"); msg.innerHTML = "";
+    var identifier = document.getElementById("codeId").value.trim();
+    if(!identifier){ msg.innerHTML = '<p class="small" style="color:var(--warn); margin-bottom:var(--s3)">Enter an email or phone first.</p>'; return; }
+    B.API.requestLoginCode(identifier).then(function(){ renderCodeVerify(identifier); })
+      .catch(function(err){ msg.innerHTML = errorHTML(err); });
+  });
+}
+
+function renderCodeVerify(identifier){
+  stage.innerHTML = shellHTML(
+    '<div class="note" style="border-left-color:var(--good); background:var(--good-wash); margin-bottom:var(--s4)"><h4>Code sent</h4>'+
+    '<p class="small" style="margin-top:var(--s2)">Check '+B.esc(identifier)+' — if an account exists for it, a 6-digit code just arrived. Valid for 10 minutes.</p></div>'+
+    '<label class="field"><span class="lab">6-digit code<span class="req">*</span></span><input id="codeValue" class="mono" maxlength="6" placeholder="000000"></label>'+
+    '<div id="verifyMsg"></div>'+
+    '<button class="btn btn-p" id="codeVerify" style="width:100%">Verify &amp; sign in &rarr;</button>'
+  );
+  wireShell();
+  document.getElementById("codeVerify").addEventListener("click", function(){
+    var msg = document.getElementById("verifyMsg"); msg.innerHTML = "";
+    B.API.verifyLoginCode(identifier, document.getElementById("codeValue").value.trim()).then(function(){
+      window.location.href = "visitor-home.html";
+    }).catch(function(err){ msg.innerHTML = errorHTML(err); });
+  });
+}
+
+function renderForgotStep1(){
+  stage.innerHTML = shellHTML(
+    '<h3 style="margin-bottom:var(--s3)">Reset your password or PIN</h3>'+
+    '<label class="field"><span class="lab">Email or phone<span class="req">*</span></span><input id="forgotId" placeholder="you@example.com"></label>'+
+    '<div id="forgotMsg"></div>'+
+    '<button class="btn btn-p" id="forgotSend" style="width:100%">Send reset code &rarr;</button>'+
+    '<button class="btn btn-q btn-sm" id="backToSignin" style="width:100%; margin-top:var(--s2)">&larr; Back to sign in</button>'
+  );
+  wireShell();
+  document.getElementById("backToSignin").addEventListener("click", renderPasswordMode);
+  document.getElementById("forgotSend").addEventListener("click", function(){
+    var msg = document.getElementById("forgotMsg"); msg.innerHTML = "";
+    var identifier = document.getElementById("forgotId").value.trim();
+    if(!identifier){ msg.innerHTML = '<p class="small" style="color:var(--warn); margin-bottom:var(--s3)">Enter an email or phone first.</p>'; return; }
+    B.API.forgotPassword(identifier).then(function(){ renderForgotStep2(identifier); })
+      .catch(function(err){ msg.innerHTML = errorHTML(err); });
+  });
+}
+
+function renderForgotStep2(identifier){
+  stage.innerHTML = shellHTML(
+    '<div class="note" style="border-left-color:var(--good); background:var(--good-wash); margin-bottom:var(--s4)"><h4>Code sent</h4>'+
+    '<p class="small" style="margin-top:var(--s2)">Check '+B.esc(identifier)+' — if an account exists for it, a 6-digit code just arrived. Valid for 15 minutes.</p></div>'+
+    '<label class="field"><span class="lab">6-digit code<span class="req">*</span></span><input id="resetCode" class="mono" maxlength="6" placeholder="000000"></label>'+
+    '<label class="field"><span class="lab">New password or PIN<span class="req">*</span></span><input id="resetNewPw" type="password" maxlength="128" placeholder="At least 8 characters"></label>'+
+    '<div id="resetMsg"></div>'+
+    '<button class="btn btn-p" id="resetGo" style="width:100%">Reset &amp; sign in &rarr;</button>'
+  );
+  wireShell();
+  document.getElementById("resetGo").addEventListener("click", function(){
+    var msg = document.getElementById("resetMsg"); msg.innerHTML = "";
+    var code = document.getElementById("resetCode").value.trim();
+    var newPassword = document.getElementById("resetNewPw").value;
+    B.API.resetPassword(identifier, code, newPassword)
+      .then(function(){ return B.API.login(identifier, newPassword); })
+      .then(function(){ window.location.href = "visitor-home.html"; })
+      .catch(function(err){ msg.innerHTML = errorHTML(err); });
+  });
+}
+
+function errorHTML(err){
+  return '<p class="small" style="color:var(--warn); margin-bottom:var(--s3)">'+B.esc(err.message)+'</p>';
+}
+function wireShell(){
+  document.getElementById("pickSignin").addEventListener("click", function(){
+    document.getElementById("signinPanel").style.display = "block";
+  });
+}
+function wireModeTabs(){
+  document.getElementById("modeSeg").addEventListener("change", function(e){
+    if(e.target.name !== "mode") return;
+    if(e.target.value === "code") renderCodeMode(); else renderPasswordMode();
+  });
+}
+
+renderPasswordMode();
+});
+</script>
+</body>
+</html>

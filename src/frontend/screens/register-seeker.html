@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Register as a seeker</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/api.js"></script>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.ready.then(function(){
+"use strict";
+var B = Bridge;
+Bridge.initShell("register.html");
+var stage = document.getElementById("stageInner");
+var region = "IN";
+var alreadySignedIn = B.isSignedIn();
+
+function steps(now){
+  var labels = ["About you","Annual fee"];
+  return '<div class="steps">'+labels.map(function(l,i){ var n=i+1;
+    return '<span class="'+(n<now?"done":n===now?"now":"")+'">'+l+'</span>'; }).join("")+'</div>';
+}
+
+function renderStep1(){
+  if(alreadySignedIn) return renderStep2();
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; partner seeker &middot; step 1 of 2</span><h1>About you</h1>'+
+    '<p class="sub">You will not be listed anywhere &mdash; this only unlocks browsing and booking hosts. Adults 18+.</p></div>'+ steps(1)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b" style="max-width:560px">'+
+      '<div id="regMsg"></div>'+
+      '<label class="field"><span class="lab">Name<span class="req">*</span></span><input id="regName"></label>'+
+      B.contactFieldHTML("reg")+
+      '<label class="field"><span class="lab">Password<span class="req">*</span></span><input id="regPw" type="password"></label>'+
+      '<button class="btn btn-p" id="continueBtn">Continue &rarr;</button>'+
+    '</div></div>'+
+    '<div class="note"><h4>You will not be listed</h4><p class="small" style="margin-top:var(--s2)">No seeker directory, same as learners.</p></div>'+
+    '</div>';
+
+  B.wireContactField("reg");
+
+  document.getElementById("continueBtn").addEventListener("click", function(){
+    var msg = document.getElementById("regMsg"); msg.innerHTML = "";
+    B.API.signup(Object.assign({
+      password: document.getElementById("regPw").value,
+      displayName: document.getElementById("regName").value.trim(),
+      role: "seeker"
+    }, B.readContactField("reg"))).then(function(){ alreadySignedIn = true; renderStep2(); })
+      .catch(function(err){ msg.innerHTML = '<p class="small" style="color:var(--warn); margin-bottom:var(--s3)">'+B.esc(err.message)+'</p>'; });
+  });
+}
+
+function renderStep2(){
+  var fee = B.FEE_SEEKER[region] || 250;
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; partner seeker &middot; step 2 of 2</span><h1>Last step &mdash; the annual registration fee</h1></div>'+ steps(2)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b">'+
+      '<span class="lab">Annual registration fee</span>'+
+      '<div id="payArea">'+
+        '<label class="field" style="margin-top:var(--s2)"><span class="lab">Amount ('+(B.REGIONS[region]?B.REGIONS[region].sym:region)+')<span class="req">*</span></span><input id="feeAmount" type="number" min="1" value="'+fee+'"></label>'+
+        '<label class="field"><span class="lab">Payment method<span class="req">*</span></span><select id="feeMethod">'+B.paymentMethodOptionsHTML()+'</select></label>'+
+        '<div id="payMsg"></div>'+
+        '<button class="btn btn-p" id="payBtn" style="margin-top:var(--s2)">Pay &amp; activate &rarr;</button>'+
+        '<p class="small muted" style="margin-top:var(--s3)">No real payment gateway is connected yet — this records the payment for real and activates your account, without moving actual money.</p>'+
+      '</div>'+
+    '</div></div>'+
+    '<div class="note note-k"><h4>Same tier as learners</h4><p class="small" style="margin-top:var(--s2)">Both roles pay to use a discovery service rather than to run one.</p></div>'+
+    '</div>';
+
+  document.getElementById("payBtn").addEventListener("click", function(){
+    var msg = document.getElementById("payMsg"); msg.innerHTML = "";
+    var amount = +document.getElementById("feeAmount").value;
+    B.API.payRegistrationFee(amount, region).then(function(){
+      document.getElementById("payArea").innerHTML =
+        '<div class="note" style="border-left-color:var(--good); background:var(--good-wash); margin-top:var(--s2)"><h4>Paid</h4>'+
+        '<p class="small" style="margin-top:var(--s2)">'+B.money(region, amount)+' via '+B.esc(document.getElementById("feeMethod").value)+'. Your account is active.</p></div>'+
+        '<a class="btn btn-p" style="margin-top:var(--s3); display:inline-block" href="find-partner.html">Find a partner &rarr;</a>';
+    }).catch(function(err){ msg.innerHTML = '<p class="small" style="color:var(--warn); margin:var(--s2) 0">'+B.esc(err.message)+'</p>'; });
+  });
+}
+
+renderStep1();
+});
+</script>
+</body>
+</html>

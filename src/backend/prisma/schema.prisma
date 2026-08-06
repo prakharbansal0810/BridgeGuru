@@ -1,0 +1,527 @@
+// BridgeOS backend — Milestone 0 (identity domain only).
+// Scope: docs/founder-book/ADR-001-backend-scope-deviation.md.
+// Mirrors shared/data.js's SESSION/CHILDREN/REGIONS/REG_FEE/FEE_SEEKER shapes
+// so the existing prototype's demo data — and later its frontend swap — map
+// onto this schema without a redesign of the data itself.
+
+generator client {
+  provider = "prisma-client-js"
+  // "native" covers local dev on this machine (darwin); the musl target is
+  // for the Alpine-based Docker image (see backend/Dockerfile) — Prisma's
+  // own auto-detection inside Alpine picked the wrong OpenSSL ABI
+  // ("Could not parse schema engine response") the first time this was
+  // actually run in a container, so it's pinned explicitly here instead of
+  // trusted to guess right.
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  learner
+  instructor
+  host
+  seeker
+  admin
+}
+
+enum ConsentType {
+  account
+  data_processing
+}
+
+enum UserStatus {
+  active
+  suspended
+}
+
+model User {
+  id            String   @id @default(uuid())
+  // At least one of email/phone/username identifies the account; enforced in
+  // the identity service, not the DB, since the three login paths (adult
+  // email/phone signup, child username+PIN) are mutually exclusive by role,
+  // not by a column-level constraint worth expressing in SQL at this size.
+  email         String?  @unique
+  phone         String?  @unique
+  username      String?  @unique // child accounts only (see Guardianship)
+  displayName   String
+  dob           DateTime?
+  // Argon2id hash of either a password (adult accounts) or a PIN (child
+  // accounts) — same field, same hashing, different input length/alphabet
+  // enforced at the service layer. Null only during a signup step that
+  // hasn't set credentials yet (should not persist past that request).
+  credentialHash String?
+  // Null until the corresponding channel is verified (see VerificationToken
+  // below). Not yet enforced as a login/action gate — see the note on
+  // verificationTokens — but every account's true verification state is
+  // real and queryable from day one.
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+  status        UserStatus @default(active)
+  // Marks a row created by prisma/seed.ts's demo data (rich sample
+  // instructors/hosts/learners/bookings/payments so the app isn't empty on
+  // a fresh install) rather than something a real person did. Not a soft-
+  // delete flag on its own — nothing filters on it today — but it's the
+  // hook a future "clean up before going to production" script needs:
+  // `DELETE FROM users WHERE is_demo = true` (cascades to everything the
+  // demo user owns) instead of trying to guess which rows are real from
+  // email addresses. See prisma/seed.ts's own header comment.
+  isDemo        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  roles              RoleGrant[]
+  sessions           Session[]
+  guardianOf         Guardianship[] @relation("Guardian")
+  childOf            Guardianship?  @relation("Child")
+  verificationTokens VerificationToken[]
+  instructorProfile      InstructorProfile?
+  hostProfile            HostProfile?
+  applications           VerificationApplication[] @relation("Applicant")
+  decidedApplications    VerificationApplication[] @relation("Decider")
+  bookingsAsLearner      Booking[]     @relation("Learner")
+  hostBookingsAsSeeker   HostBooking[] @relation("Seeker")
+  attendanceMarkedByMe   Attendance[]  @relation("MarkedBy")
+  authCodes              AuthCode[]
+  payments               Payment[]     @relation("Payer")
+
+  @@map("users")
+}
+
+enum VerificationChannel {
+  email
+  phone
+}
+
+// One row per outstanding (or spent) verification attempt. A fresh token is
+// issued on signup; POST /auth/verify consumes it. No email/SMS provider is
+// wired up yet (Volume 2 recommended Resend; not built at this size yet) —
+// today the "send" step logs the link to the server console instead. The
+// mechanism is real and ready for a real provider to be dropped in later;
+// only the delivery channel is a stub.
+model VerificationToken {
+  id         String              @id @default(uuid())
+  userId     String
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel    VerificationChannel
+  token      String              @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime            @default(now())
+
+  @@index([userId])
+  @@map("verification_tokens")
+}
+
+enum AuthCodePurpose {
+  login           // "sign in with a one-time code" — an alternative to a password, not proof of channel ownership
+  password_reset  // "forgotten your password/PIN" — proves channel ownership well enough to let a new credential be set
+}
+
+// A distinct model from VerificationToken even though the shape is nearly
+// identical, because the two mean different things: consuming a
+// VerificationToken marks emailVerifiedAt/phoneVerifiedAt — a durable fact
+// about the account. Consuming an AuthCode does not; it only proves "the
+// person holding this inbox/phone right now" for one login or one password
+// reset. Reusing VerificationToken for this would have made every
+// "sign in with a code" click also silently (and incorrectly) mark the
+// channel as verified.
+//
+// Always a 6-digit numeric code regardless of channel (unlike
+// VerificationToken, which uses a long hex token for email specifically so
+// it can be a clickable link) — both request-code endpoints below are
+// deliberately enumeration-safe (see identity/authCode.ts), so there is no
+// user-specific link to click; a short code the user types back in is the
+// only sensible email delivery shape here.
+model AuthCode {
+  id         String          @id @default(uuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel    VerificationChannel
+  purpose    AuthCodePurpose
+  code       String          @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime        @default(now())
+
+  @@index([userId])
+  @@map("auth_codes")
+}
+
+model RoleGrant {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role
+  grantedAt DateTime @default(now())
+
+  @@unique([userId, role])
+  @@map("role_grants")
+}
+
+// A guardian has many children; a child has exactly one guardian in this
+// model (matches the prototype's guardian-creates-one-child-account flow —
+// see register-learner.html's isGuardian path).
+model Guardianship {
+  id         String @id @default(uuid())
+  guardianId String
+  // Restrict, not Cascade: deleting a guardian while they still have a
+  // linked child must fail loudly at the database level, not silently drop
+  // the link and leave the child orphaned (see service.ts's deleteUser for
+  // the friendlier application-level error in front of this constraint).
+  guardian     User     @relation("Guardian", fields: [guardianId], references: [id], onDelete: Restrict)
+  childId      String   @unique
+  // Deleting the child themself is different — that's genuinely closing
+  // their account, so the guardianship row (and consent history with it)
+  // should go too. Cascade stays correct in this direction.
+  child        User     @relation("Child", fields: [childId], references: [id], onDelete: Cascade)
+  relationship String   @default("Parent")
+  createdAt    DateTime @default(now())
+
+  consents ConsentRecord[]
+
+  @@map("guardianships")
+}
+
+// Append-only by convention (service layer never updates or deletes a row —
+// a withdrawal is a new row with granted=false, not an edit of the grant).
+model ConsentRecord {
+  id             String       @id @default(uuid())
+  guardianshipId String
+  guardianship   Guardianship @relation(fields: [guardianshipId], references: [id], onDelete: Cascade)
+  consentType    ConsentType
+  granted        Boolean
+  occurredAt     DateTime     @default(now())
+
+  @@map("consent_records")
+}
+
+// DB-revocable session: the cookie holds only this row's id. Deleting the
+// row logs the user out everywhere immediately — the property Volume 2 calls
+// out as necessary for "guardian revokes child's session" and "admin
+// suspends instructor mid-session" (Volume 2 §8.2), adopted here even though
+// the cohort/child-safety machinery around it is not (see ADR-001).
+model Session {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime // absolute lifetime cap, from creation
+  // Updated on use (throttled — see session.ts) so idle sessions expire
+  // independently of the absolute cap: a session dies at whichever of
+  // (expiresAt, lastSeenAt + idle timeout) comes first.
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// Mirrors shared/data.js's REGIONS map.
+model Region {
+  code String @id // "IN", "SG", "GB", ...
+  name String
+  sym  String // currency symbol, e.g. "₹"
+  tz   Float  // UTC offset in hours, matches the prototype's convention
+
+  fees Fee[]
+
+  @@map("regions")
+}
+
+enum FeeType {
+  provider // instructor/host annual activation fee — REG_FEE in shared/data.js
+  seeker   // learner/seeker annual registration fee — FEE_SEEKER in shared/data.js
+}
+
+// Amount is stored in the region's base display unit (e.g. 500 = ₹500),
+// matching shared/data.js exactly — not paise/cents — so Milestone 4's
+// frontend swap needs no unit conversion. Revisit only if real payment
+// integration later demands minor-unit precision.
+model Fee {
+  id         String  @id @default(uuid())
+  regionCode String
+  region     Region  @relation(fields: [regionCode], references: [code], onDelete: Cascade)
+  feeType    FeeType
+  amount     Int
+
+  @@unique([regionCode, feeType])
+  @@map("fees")
+}
+
+// ---------- Milestone 1: instructor/host domain ----------
+// See docs/founder-book/ADR-001-backend-scope-deviation.md. Mirrors
+// shared/data.js's INSTRUCTORS/HOSTS/PENDING/QUEUE shapes.
+
+enum VerificationStatus {
+  applied
+  in_review
+  verified
+  rejected
+}
+
+enum ApplicationKind {
+  instructor
+  host
+}
+
+enum ApplicationStatus {
+  pending
+  approved
+  rejected
+}
+
+// Holding pen for a submitted-but-not-yet-approved profile. No
+// InstructorProfile/HostProfile row exists until an admin approves this —
+// mirrors the prototype exactly: PENDING holds the draft, only
+// approveApplication() pushes it into the public INSTRUCTORS/HOSTS array.
+model VerificationApplication {
+  id         String            @id @default(uuid())
+  applicantId String
+  applicant  User              @relation("Applicant", fields: [applicantId], references: [id], onDelete: Cascade)
+  kind       ApplicationKind
+  // The full draft profile (bio, city, langs, levels, slots, rates, ...) —
+  // shaped like InstructorProfile/HostProfile below, minus the fields only
+  // known at approval time (verifiedAt). Kept as jsonb rather than a
+  // half-populated profile row so "pending" never leaks into a public listing.
+  draftData  Json
+  evidence   String
+  status     ApplicationStatus @default(pending)
+  deciderId  String?
+  decider    User?             @relation("Decider", fields: [deciderId], references: [id])
+  decidedAt  DateTime?
+  rejectionReason String?
+  createdAt  DateTime          @default(now())
+
+  @@index([status])
+  @@map("verification_applications")
+}
+
+// One row per verified, publicly-listed instructor. Does not exist for an
+// applicant still in review or rejected — see VerificationApplication above.
+model InstructorProfile {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city         String
+  timezone     String
+  languages    String
+  credential   String
+  bio          String
+  levels       String[] // "beginner" | "improver" | "competitive"
+  alsoPartner  Boolean  @default(false)
+  taught       Int      @default(0)
+  finished     Int      @default(0)
+  playing      Int      @default(0)
+  years        Int      @default(0)
+  scheduleFrom DateTime
+  scheduleTo   DateTime
+  // Both jsonb, matching shared/data.js's slots/rates/holidays arrays
+  // exactly (see ADR-001's fee-table comment for the same reasoning: cheap
+  // now, revisit only if Milestone 2's booking logic needs to query into
+  // them directly rather than load-and-filter in application code).
+  holidays Json @default("[]")
+  slots    Json @default("[]") // [{day,start,end,fmt,cap,enrolled}]
+  rates    Json @default("[]") // [{region,one,grp}]
+
+  verificationStatus VerificationStatus @default(verified) // row only exists post-approval; see above
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  bookings Booking[]
+
+  @@map("instructor_profiles")
+}
+
+model HostProfile {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city         String
+  timezone     String
+  credential   String
+  bio          String
+  standard     String   // "improver" | "competitive"
+  system       String   // bidding system, free text
+  modes        String[] // "inperson" | "online"
+  scheduleFrom DateTime
+  scheduleTo   DateTime
+  holidays Json @default("[]")
+  slots    Json @default("[]") // [{day,start,end,cap,enrolled}]
+  rates    Json @default("[]") // [{region,fee}]
+
+  verificationStatus VerificationStatus @default(verified)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  bookings HostBooking[]
+
+  @@map("host_profiles")
+}
+
+// ---------- Milestone 2: booking, scheduling & attendance ----------
+// See docs/founder-book/ADR-001-backend-scope-deviation.md. Mirrors shared/data.js's
+// BOOKINGS/HOST_BOOKINGS/ATTENDANCE arrays and the classSessionsFor/
+// instructorOccurrences/markAttendance/getAttendance functions built on them.
+//
+// Deliberate design choice, consistent with the jsonb-slots decision in
+// Milestone 1: individual class *occurrences* (one per booked weekly slot,
+// per week of the term) are NOT persisted as rows. They're deterministic —
+// fully computable from a Booking's slotIndices + startDate + termMonths,
+// the same way the prototype's classSessionsFor() computes them on the fly
+// from BOOKINGS — so materializing potentially hundreds of session rows per
+// booking up front would be pure duplication with no query benefit at this
+// scale. src/modules/booking/occurrences.ts is the server-side equivalent of
+// classSessionsFor/instructorOccurrences. Only Attendance (below) is a real
+// row, because attendance is a genuine fact about the world, not a
+// deterministic function of the booking.
+
+enum BookingStatus {
+  active
+  cancelled
+}
+
+// One learner's recurring enrollment with one instructor: which weekly
+// slot(s) they're in, and for how many months. Mirrors a BOOKINGS entry.
+model Booking {
+  id         String   @id @default(uuid())
+  learnerId  String
+  learner    User     @relation("Learner", fields: [learnerId], references: [id], onDelete: Cascade)
+  instructorId String
+  instructor InstructorProfile @relation(fields: [instructorId], references: [userId], onDelete: Cascade)
+  // Indexes into instructor.slots (the jsonb array) — which weekly slot(s)
+  // this learner occupies. Multiple entries are possible (e.g. a learner
+  // booked into both the Mon and Wed group class). Capacity for each slot
+  // is enforced at booking time in bookingService.ts by reading/writing
+  // instructor.slots[i].enrolled inside the same transaction that creates
+  // this row — see that file's comment on the known small race window.
+  slotIndices  Int[]
+  format       String   // "1to1" | "group" — copied from the slot at booking time for quick display, not authoritative (the slot itself is)
+  perWeek      Int      // slotIndices.length, denormalized for convenient display — kept in sync by bookingService.ts
+  termMonths   Int
+  // slotIndices.length * termMonths * WEEKS_PER_MONTH — computed server-side
+  // at creation (see occurrences.ts), never trusted from the client.
+  totalSessions Int
+  paymentMethod String  // free text, e.g. "Card" — no real payment processing exists yet (see README's Scope section)
+  autoRenew    Boolean  @default(false)
+  region       String
+  startDate    DateTime // first day the weekly recurrence is anchored to; occurrences.ts finds each slot's first occurrence on/after this date
+  status       BookingStatus @default(active)
+  createdAt    DateTime @default(now())
+
+  attendance Attendance[]
+  payments   Payment[]
+
+  @@index([instructorId])
+  @@index([learnerId])
+  @@map("bookings")
+}
+
+// A seeker's booking of a partner-finding host session. Single slot only
+// (unlike instructor bookings, which can span several weekly slots) —
+// mirrors a HOST_BOOKINGS entry exactly.
+model HostBooking {
+  id            String   @id @default(uuid())
+  seekerId      String
+  seeker        User     @relation("Seeker", fields: [seekerId], references: [id], onDelete: Cascade)
+  hostId        String
+  host          HostProfile @relation(fields: [hostId], references: [userId], onDelete: Cascade)
+  slotIndex     Int      // index into host.slots — see Booking.slotIndices' comment; same capacity-check pattern, singular here
+  totalSessions Int
+  paymentMethod String
+  region        String
+  startDate     DateTime
+  status        BookingStatus @default(active)
+  createdAt     DateTime @default(now())
+
+  payments Payment[]
+
+  @@index([hostId])
+  @@index([seekerId])
+  @@map("host_bookings")
+}
+
+// A real fact about the world ("did this learner show up"), so — unlike
+// class occurrences themselves — this genuinely needs a persisted row.
+// One row per (booking, slot, calendar date): mirrors ATTENDANCE's
+// "instrId|slotIdx|date|who" -> boolean map, but as a proper table instead
+// of a string-keyed object, so it can be queried/joined normally.
+model Attendance {
+  id             String   @id @default(uuid())
+  bookingId      String
+  booking        Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  slotIndex      Int
+  // Stored as the same "YYYY-MM-DD" string occurrences.ts computes and the
+  // client displays — not a DateTime — so there's no timezone-of-midnight
+  // ambiguity between "the class on 2026-08-10" and a stored instant.
+  occurrenceDate String
+  present        Boolean
+  markedById     String
+  markedBy       User     @relation("MarkedBy", fields: [markedById], references: [id])
+  markedAt       DateTime @default(now())
+
+  @@unique([bookingId, slotIndex, occurrenceDate])
+  @@map("attendance")
+}
+
+// ---------- Payments (simulated for now) ----------
+// Explicit product decision, not a shortcut taken silently: no real payment
+// gateway (Stripe/Razorpay/etc.) is wired up yet — picking one is deferred.
+// What's real: every payment-shaped action in the app (registration/
+// activation fee, booking a class or a partner session) goes through this
+// same table and the same MockPaymentProvider seam (see
+// src/modules/payments/paymentProvider.ts) that a real gateway will
+// eventually replace — nothing else in the app has to change when that
+// happens, the same way swapping SendGrid for the console-log stub never
+// touched a caller. "Paid" today means "a Payment row exists with
+// status=completed", written by the mock provider the instant the user
+// submits an amount — there is no pending/async state to wait on yet, but
+// the status enum already has room for one once a real gateway's webhooks
+// exist.
+enum PaymentPurpose {
+  registration_fee   // the annual activation/registration fee shown at the end of every registration flow
+  instructor_booking // paid when a learner books an instructor's slot(s)
+  host_booking       // paid when a seeker books a host's slot
+}
+
+enum PaymentStatus {
+  completed // the only status the mock provider ever produces
+  failed    // reachable today only via bad input (e.g. amount <= 0); a real gateway adds real failure modes
+  refunded  // not yet reachable from any endpoint — reserved for a future cancellation/refund flow
+}
+
+model Payment {
+  id          String         @id @default(uuid())
+  payerId     String
+  payer       User           @relation("Payer", fields: [payerId], references: [id], onDelete: Cascade)
+  purpose     PaymentPurpose
+  // Smallest display unit of the region's currency (e.g. 500 = ₹500) — same
+  // convention as Fee.amount in the region/fee admin model, so the two are
+  // directly comparable without a unit conversion.
+  amount      Int
+  region      String
+  status      PaymentStatus  @default(completed)
+  provider    String         @default("mock") // "mock" today; a real integration would say "stripe"/"razorpay" here
+  providerRef String         @unique @default(uuid()) // stands in for a real gateway's transaction/charge id
+  // Only one of these is set, depending on purpose — a registration_fee
+  // payment isn't tied to any booking. Nullable rather than two separate
+  // tables because every other field on this model is identical regardless
+  // of purpose; splitting it would just be the same row shape twice.
+  bookingId     String?
+  booking       Booking?     @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  hostBookingId String?
+  hostBooking   HostBooking? @relation(fields: [hostBookingId], references: [id], onDelete: SetNull)
+  // BridgeOS's cut — 10% flat, matching the commission rate stated
+  // throughout the prototype's copy ("BridgeOS takes 10%"). Computed and
+  // stored at payment time (not derived at read time) so a future change
+  // to the commission rate never silently reprices a historical payment.
+  // Null for registration_fee payments — BridgeOS keeps 100% of those,
+  // there's no instructor/host on the other side of an activation fee.
+  commissionAmount Int?
+  netAmount        Int? // amount - commissionAmount; what the instructor/host actually earns from this payment
+  createdAt   DateTime       @default(now())
+
+  @@index([payerId])
+  @@index([bookingId])
+  @@index([hostBookingId])
+  @@map("payments")
+}

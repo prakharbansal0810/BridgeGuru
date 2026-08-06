@@ -1,0 +1,76 @@
+# Brings up the whole stack — Postgres, this API, and the static frontend —
+# with one command: `docker compose up --build`. See src/backend/README.md's
+# Deploy section for the full walkthrough. Verified end-to-end (build, boot,
+# migrate, real signup/login round trip) via Colima + the native macOS
+# Virtualization framework — see the README for why plain Docker Desktop /
+# Homebrew wasn't the install path on this machine.
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bridgeos
+      POSTGRES_PASSWORD: bridgeos_dev
+      POSTGRES_DB: bridgeos
+    ports:
+      - "5432:5432"
+    volumes:
+      - bridgeos_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bridgeos -d bridgeos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      DATABASE_URL: postgresql://bridgeos:bridgeos_dev@postgres:5432/bridgeos?schema=public
+      # ${VAR:?message} — docker compose refuses to start without this set
+      # in the shell/.env next to this file, the same fail-fast reasoning
+      # as CORS_ORIGINS/VIDEO_ROOM_SECRET's own checks inside the app
+      # (see src/app.ts and src/modules/video/roomAccess.ts) — a silently
+      # defaulted secret in a real deployment is a real hole, not a
+      # convenience worth having.
+      VIDEO_ROOM_SECRET: ${VIDEO_ROOM_SECRET:?set a long random value in a .env file next to this compose file}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8901}
+      SESSION_COOKIE_NAME: bos_session
+      SESSION_TTL_DAYS: "30"
+      SESSION_IDLE_TIMEOUT_DAYS: "7"
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      # Provider credentials are optional — omitted here means the
+      # console-log stub is used (see src/modules/notify/), same as local
+      # dev. Set these in a .env file next to this compose file to send
+      # real email/SMS from the containerized backend.
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
+      SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+  frontend:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8901:80"
+    volumes:
+      # Serves the prototype directly, read-only — no build step, since
+      # it's plain static HTML/CSS/JS. api.js auto-detects the backend at
+      # `<same-hostname>:4000`, which is exactly what the backend service's
+      # own port mapping above publishes, so no extra config is needed for
+      # the default all-on-one-host case this compose file sets up.
+      - ../frontend/screens:/usr/share/nginx/html:ro
+
+volumes:
+  bridgeos_pg_data:

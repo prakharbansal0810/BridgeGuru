@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; My schedule</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/api.js"></script>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.ready.then(function(){
+"use strict";
+var B = Bridge;
+if(!B.isSignedIn()){ window.location.href = "auth.html"; return; }
+Bridge.initShell("learner-dashboard.html", B.isChild() ? "child" : "learner");
+var stage = document.getElementById("stageInner");
+stage.innerHTML = '<p class="small dim">Loading…</p>';
+
+function sessionRow(s){
+  var joinHTML = s.status === "today"
+    ? '<button class="btn btn-p btn-sm joinBtn" data-instr="'+s.instructorId+'" data-slot="'+s.slotIndex+'" data-date="'+s.date+'" style="margin-top:6px">Join class &rarr;</button>'
+    : "";
+  return '<div class="panel" style="margin-bottom:var(--s3)"><div class="panel-b">'+
+    '<div class="row" style="justify-content:space-between; flex-wrap:wrap">'+
+      '<b>'+B.esc(s.instructorName)+' &middot; '+s.day+' '+B.fmtDate(s.date)+'</b>'+
+      '<span class="small dim">'+s.status+'</span>'+
+    '</div>'+
+    '<p class="small dim" style="margin-top:4px">'+B.fmtHour(s.start)+'&ndash;'+B.fmtHour(s.end)+'</p>'+
+    joinHTML+
+  '</div></div>';
+}
+
+B.API.learnerSessions().then(function(sessions){
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">'+(B.isChild()?"My classes":"Learner")+'</span><h1>My schedule</h1></div>'+
+    (sessions.length
+      ? sessions.map(sessionRow).join("")
+      : '<div class="note"><h4>No classes booked yet</h4><p class="small" style="margin-top:var(--s2)"><a href="find-instructor.html">Find an instructor</a> and book a slot.</p></div>');
+  document.querySelectorAll(".joinBtn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      B.API.joinClass(btn.getAttribute("data-instr"), btn.getAttribute("data-slot"), btn.getAttribute("data-date"))
+        .then(function(){ window.open("join-class.html?instr="+btn.getAttribute("data-instr")+"&slot="+btn.getAttribute("data-slot")+"&date="+btn.getAttribute("data-date"), "_blank"); })
+        .catch(function(err){ alert(err.message); });
+    });
+  });
+}).catch(function(err){ stage.innerHTML = B.errorPanel(err); });
+});
+</script>
+</body>
+</html>

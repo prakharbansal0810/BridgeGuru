@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BridgeOS &middot; Register as an instructor</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+<body>
+<script src="shared/api.js"></script>
+<script src="shared/data.js"></script>
+<script src="shared/nav.js"></script>
+<script>
+Bridge.ready.then(function(){
+"use strict";
+var B = Bridge;
+Bridge.initShell("register.html");
+var stage = document.getElementById("stageInner");
+var region = "IN";
+var alreadySignedIn = B.isSignedIn();
+var slotsDraft = [{day:"Mon", start:18, end:20, fmt:"group", cap:6, enrolled:0}];
+
+function steps(now){
+  var labels = ["Account","Profile & schedule","Fee"];
+  return '<div class="steps">'+labels.map(function(l,i){ var n=i+1;
+    return '<span class="'+(n<now?"done":n===now?"now":"")+'">'+l+'</span>'; }).join("")+'</div>';
+}
+
+function renderAccountStep(){
+  if(alreadySignedIn){ return renderProfileStep(); }
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 1 of 3</span><h1>Create your account</h1></div>'+ steps(1)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b" style="max-width:560px">'+
+      '<div id="acctMsg"></div>'+
+      '<label class="field"><span class="lab">Your name<span class="req">*</span></span><input id="acctName"></label>'+
+      B.contactFieldHTML("acct")+
+      '<label class="field"><span class="lab">Password<span class="req">*</span></span><input id="acctPw" type="password"></label>'+
+      '<button class="btn btn-p" id="acctGo">Continue &rarr;</button>'+
+    '</div></div>'+
+    '<div class="note"><h4>Already have an account?</h4><p class="small" style="margin-top:var(--s2)"><a href="auth.html">Sign in</a> first, then come back here to add the instructor role.</p></div>'+
+    '</div>';
+  B.wireContactField("acct");
+  document.getElementById("acctGo").addEventListener("click", function(){
+    var msg = document.getElementById("acctMsg"); msg.innerHTML = "";
+    B.API.signup(Object.assign({
+      password: document.getElementById("acctPw").value,
+      displayName: document.getElementById("acctName").value.trim(),
+      role: "instructor"
+    }, B.readContactField("acct"))).then(function(){ alreadySignedIn = true; renderProfileStep(); })
+      .catch(function(err){ msg.innerHTML = '<p class="small" style="color:var(--warn); margin-bottom:var(--s3)">'+B.esc(err.message)+'</p>'; });
+  });
+}
+
+function renderProfileStep(){
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 2 of 3</span><h1>Your profile &amp; schedule</h1>'+
+    '<p class="sub">This becomes your application — a BridgeOS admin reviews it before you appear in the directory.</p></div>'+ steps(2)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b" style="max-width:640px">'+
+      '<div id="profMsg"></div>'+
+      '<div class="grid g-2">'+
+        '<label class="field"><span class="lab">City<span class="req">*</span></span><input id="pCity" value="Pune"></label>'+
+        '<label class="field"><span class="lab">Timezone label<span class="req">*</span></span><input id="pTz" value="IST"></label>'+
+      '</div>'+
+      '<label class="field"><span class="lab">Languages<span class="req">*</span></span><input id="pLangs" value="English"></label>'+
+      '<label class="field"><span class="lab">Credential (federation, master points — optional)</span><input id="pCred" placeholder="e.g. BFI 640 master points"></label>'+
+      '<label class="field"><span class="lab">Bio<span class="req">*</span></span><textarea id="pBio" maxlength="400" rows="3">I teach the way I wish I had been taught.</textarea></label>'+
+      '<span class="lab" style="display:block; margin:var(--s3) 0 var(--s2)">Levels you teach<span class="req">*</span></span>'+
+      '<div class="stack-s" style="margin-bottom:var(--s4)">'+
+        '<label class="chk"><input type="checkbox" value="beginner" checked> Beginners</label>'+
+        '<label class="chk"><input type="checkbox" value="improver"> Improvers</label>'+
+        '<label class="chk"><input type="checkbox" value="competitive"> Competitive</label>'+
+      '</div>'+
+      '<div class="grid g-2">'+
+        '<label class="field"><span class="lab">Schedule starts<span class="req">*</span></span><input id="pFrom" type="date" value="'+B.todayISO()+'"></label>'+
+        '<label class="field"><span class="lab">Schedule ends<span class="req">*</span></span><input id="pTo" type="date" value="'+B.addDaysISO(B.todayISO(),180)+'"></label>'+
+      '</div>'+
+      '<span class="lab" style="display:block; margin-bottom:var(--s2)">Weekly slots<span class="req">*</span></span>'+
+      '<div id="slotRows"></div>'+
+      '<button class="btn btn-q btn-sm" id="slotAdd" style="margin:var(--s2) 0 var(--s4)">+ Add a slot</button>'+
+      '<div class="grid g-2">'+
+        '<label class="field"><span class="lab">1:1 rate ('+B.money(region,1).replace(/[\d,]/g,"")+'/hr)<span class="req">*</span></span><input id="pRateOne" type="number" min="0" value="1000"></label>'+
+        '<label class="field"><span class="lab">Group rate ('+B.money(region,1).replace(/[\d,]/g,"")+'/hr)<span class="req">*</span></span><input id="pRateGrp" type="number" min="0" value="500"></label>'+
+      '</div>'+
+      '<label class="field"><span class="lab">Evidence for review<span class="req">*</span></span><input id="pEvidence" placeholder="e.g. 2 references, Mumbai Bridge Club"></label>'+
+      '<button class="btn btn-p" id="profGo">Submit application &rarr;</button>'+
+    '</div></div>'+
+    '<div class="note"><h4>What review checks</h4><p class="small" style="margin-top:var(--s2)">An admin reads your evidence and approves or rejects — see the verification ribbon meaning on the directory pages.</p></div>'+
+    '</div>';
+
+  B.mountScheduler("slotRows","slotAdd",slotsDraft,true,function(d){ slotsDraft = d; });
+
+  document.getElementById("profGo").addEventListener("click", function(){
+    var msg = document.getElementById("profMsg"); msg.innerHTML = "";
+    var levels = Array.prototype.slice.call(document.querySelectorAll('#stageInner .chk input:checked')).map(function(c){return c.value;});
+    var draft = {
+      city: document.getElementById("pCity").value.trim(),
+      timezone: document.getElementById("pTz").value.trim(),
+      languages: document.getElementById("pLangs").value.trim(),
+      credential: document.getElementById("pCred").value.trim(),
+      bio: document.getElementById("pBio").value.trim(),
+      levels: levels,
+      scheduleFrom: document.getElementById("pFrom").value,
+      scheduleTo: document.getElementById("pTo").value,
+      holidays: [],
+      slots: slotsDraft,
+      rates: [{ region: region, one: +document.getElementById("pRateOne").value, grp: +document.getElementById("pRateGrp").value }],
+      evidence: document.getElementById("pEvidence").value.trim()
+    };
+    if(!draft.city || !draft.bio || !levels.length || !draft.evidence || !slotsDraft.length){
+      msg.innerHTML = '<p class="small" style="color:var(--warn); margin-bottom:var(--s3)">Please fill in every required field and keep at least one slot.</p>';
+      return;
+    }
+    B.API.applyAsInstructor(draft).then(function(){ renderDoneStep(); })
+      .catch(function(err){ msg.innerHTML = '<p class="small" style="color:var(--warn); margin-bottom:var(--s3)">'+B.esc(err.message)+'</p>'; });
+  });
+}
+
+function renderDoneStep(){
+  var fee = B.REG_FEE[region] || 500;
+  stage.innerHTML =
+    '<div class="phead"><span class="lab">Register &middot; instructor &middot; step 3 of 3</span><h1>Application submitted</h1></div>'+ steps(3)+
+    '<div class="grid g-side"><div class="panel"><div class="panel-b">'+
+      '<div class="note" style="border-left-color:var(--good); background:var(--good-wash); margin-bottom:var(--s4)"><h4>Pending review</h4>'+
+      '<p class="small" style="margin-top:var(--s2)">An admin will approve or reject it — check status any time on your <a href="instructor-dashboard.html">instructor dashboard</a>.</p></div>'+
+      '<span class="lab">Annual activation fee</span>'+
+      '<div id="payArea">'+
+        '<label class="field" style="margin-top:var(--s2)"><span class="lab">Amount ('+(B.REGIONS[region]?B.REGIONS[region].sym:region)+')<span class="req">*</span></span><input id="feeAmount" type="number" min="1" value="'+fee+'"></label>'+
+        '<label class="field"><span class="lab">Payment method<span class="req">*</span></span><select id="feeMethod">'+B.paymentMethodOptionsHTML()+'</select></label>'+
+        '<div id="payMsg"></div>'+
+        '<button class="btn btn-p" id="payBtn" style="margin-top:var(--s2)">Pay &amp; continue &rarr;</button>'+
+        '<p class="small muted" style="margin-top:var(--s3)">No real payment gateway is connected yet — this records the payment for real, without moving actual money.</p>'+
+      '</div>'+
+    '</div></div>'+
+    '<div class="note note-k"><h4>10% commission</h4><p class="small" style="margin-top:var(--s2)">Same as every host — BridgeOS takes 10% of each booked class.</p></div>'+
+    '</div>';
+
+  document.getElementById("payBtn").addEventListener("click", function(){
+    var msg = document.getElementById("payMsg"); msg.innerHTML = "";
+    var amount = +document.getElementById("feeAmount").value;
+    B.API.payRegistrationFee(amount, region).then(function(){
+      document.getElementById("payArea").innerHTML =
+        '<div class="note" style="border-left-color:var(--good); background:var(--good-wash); margin-top:var(--s2)"><h4>Paid</h4>'+
+        '<p class="small" style="margin-top:var(--s2)">'+B.money(region, amount)+' via '+B.esc(document.getElementById("feeMethod").value)+'.</p></div>'+
+        '<a class="btn btn-p" style="margin-top:var(--s3); display:inline-block" href="instructor-dashboard.html">Go to my dashboard &rarr;</a>';
+    }).catch(function(err){ msg.innerHTML = '<p class="small" style="color:var(--warn); margin:var(--s2) 0">'+B.esc(err.message)+'</p>'; });
+  });
+}
+
+renderAccountStep();
+});
+</script>
+</body>
+</html>

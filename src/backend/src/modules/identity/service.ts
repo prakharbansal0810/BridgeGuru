@@ -1,0 +1,274 @@
+import { Role, User } from "@prisma/client";
+import { prisma } from "../../db";
+import { logger } from "../../logger";
+import { HttpError } from "../../middleware/errorHandler";
+import { hashCredential, verifyCredential } from "./password";
+import { createVerificationToken, deliverVerification } from "./verification";
+
+const SESSION_TTL_DAYS = Number(process.env.SESSION_TTL_DAYS ?? 30);
+
+export interface AdultSignupInput {
+  email?: string;
+  phone?: string;
+  password: string;
+  displayName: string;
+  dob?: string; // ISO date
+  role: Exclude<Role, "admin">; // admin is never self-served
+}
+
+export interface LoginInput {
+  identifier: string; // email, phone, or child username
+  password: string;
+}
+
+export interface ChildSignupInput {
+  guardianId: string;
+  name: string;
+  relationship?: string;
+}
+
+export function toPublicUser(user: User, roles: Role[]) {
+  return {
+    id: user.id,
+    displayName: user.displayName,
+    email: user.email,
+    phone: user.phone,
+    username: user.username,
+    dob: user.dob,
+    roles,
+    createdAt: user.createdAt,
+    // Not yet a gate on login/actions — see the schema comment on
+    // emailVerifiedAt/phoneVerifiedAt — but real and visible to the client
+    // from day one, so the frontend can show "verify your email" banners
+    // whenever that becomes worth building.
+    emailVerified: user.emailVerifiedAt !== null,
+    phoneVerified: user.phoneVerifiedAt !== null,
+  };
+}
+
+/**
+ * Register a new adult account (learner/instructor/host/seeker — never
+ * admin) with a password, grant the requested role, and kick off email/phone
+ * verification. Does not log the account in — callers issue a session
+ * themselves (see routes.ts) so signup and session-issuance stay separately testable.
+ * @throws HttpError 400 if neither email nor phone is given, 409 on a duplicate.
+ * @returns the public-shaped user object (see toPublicUser).
+ */
+export async function signupAdult(input: AdultSignupInput) {
+  if (!input.email && !input.phone) {
+    throw new HttpError(400, "email or phone is required");
+  }
+  if (input.email) {
+    const existing = await prisma.user.findUnique({ where: { email: input.email } });
+    if (existing) throw new HttpError(409, "An account with this email already exists");
+  }
+  if (input.phone) {
+    const existing = await prisma.user.findUnique({ where: { phone: input.phone } });
+    if (existing) throw new HttpError(409, "An account with this phone number already exists");
+  }
+
+  const credentialHash = await hashCredential(input.password);
+  const channel = input.email ? "email" : "phone";
+  const recipient = input.email ?? input.phone;
+  if (!recipient) throw new HttpError(400, "email or phone is required"); // narrows the type below; unreachable given the check above
+
+  // User + role grant + verification token all commit together — the bug
+  // this fixes: issuing the token as a separate call after user.create()
+  // meant a crash in between left a real account in the database with no
+  // successful signup response and no way to prove that to the caller.
+  const { user, token } = await prisma.$transaction(async (tx) => {
+    const created = await tx.user.create({
+      data: {
+        email: input.email,
+        phone: input.phone,
+        displayName: input.displayName,
+        dob: input.dob ? new Date(input.dob) : undefined,
+        credentialHash,
+        roles: { create: { role: input.role } },
+      },
+      include: { roles: true },
+    });
+    const verificationToken = await createVerificationToken(tx, created.id, channel);
+    return { user: created, token: verificationToken };
+  });
+
+  // Delivery happens only after the transaction has committed, and its
+  // failure must never fail signup — the account is already real at this
+  // point (see verification.ts's comment on the same tradeoff). It DOES
+  // need to be logged though — a silently swallowed catch here was a real
+  // bug: a real SendGrid failure produced no error anywhere, making it
+  // indistinguishable from "delivered fine" until someone checked an inbox
+  // that never got anything.
+  try {
+    await deliverVerification(channel, recipient, token);
+  } catch (err) {
+    logger.error({ err, userId: user.id, channel }, "Verification delivery failed");
+  }
+
+  return toPublicUser(user, user.roles.map((r) => r.role));
+}
+
+/**
+ * Look up a user by any of the three identifiers a caller might sign in
+ * with — email, phone, or a child's username. Shared by login, the OTP
+ * login flow, and password-reset (authCode.ts) so the "which of the three
+ * columns does this string match" logic lives in exactly one place.
+ */
+export async function findUserByIdentifier(identifier: string) {
+  return prisma.user.findFirst({
+    where: {
+      OR: [
+        { email: identifier },
+        { phone: identifier },
+        { username: identifier.trim().toLowerCase() },
+      ],
+    },
+    include: { roles: true },
+  });
+}
+
+/**
+ * Verify credentials for an email, phone, or child-username identifier.
+ *
+ * Previously enumeration-safe (an unknown identifier and a wrong password
+ * returned the exact same 401) — deliberately changed on direct user
+ * request to name which one it was, because a real user hitting "incorrect
+ * credentials" for an account that was simply never created (e.g. they
+ * tried to sign in with a phone number they never actually registered)
+ * had no way to tell "you mistyped the password" from "there's nothing to
+ * sign into" apart. That is a real, deliberate security trade-off: an
+ * attacker can now use this endpoint to test which emails/phones/usernames
+ * have accounts. The mitigations that stay in place are the two rate
+ * limiters in front of this (loginIpLimiter, loginIdentifierLimiter,
+ * see routes.ts) — they make bulk enumeration slow, not impossible. If this
+ * ever needs to be enumeration-safe again, revert this one function; the
+ * new OTP/reset flows below are unaffected either way since they were
+ * designed enumeration-safe from the start (see authCode.ts).
+ *
+ * @throws HttpError 404 if no account matches the identifier at all.
+ * @throws HttpError 403 if the account is suspended.
+ * @throws HttpError 401 if the identifier matches but the password is wrong.
+ */
+export async function login(input: LoginInput) {
+  const user = await findUserByIdentifier(input.identifier);
+
+  if (!user || !user.credentialHash) {
+    throw new HttpError(404, "No BridgeOS account found for that email, phone number, or username");
+  }
+  if (user.status !== "active") {
+    throw new HttpError(403, "This account is suspended");
+  }
+  const ok = await verifyCredential(user.credentialHash, input.password);
+  if (!ok) {
+    throw new HttpError(401, "Incorrect password");
+  }
+
+  return toPublicUser(user, user.roles.map((r) => r.role));
+}
+
+/** Create a new DB-backed session row with an absolute expiry SESSION_TTL_DAYS out. */
+export async function issueSession(userId: string) {
+  const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
+  return prisma.session.create({ data: { userId, expiresAt } });
+}
+
+/** Log a session out by deleting its row — instantly invalid everywhere it's used. */
+export async function revokeSession(sessionId: string) {
+  // Deleting rather than marking revoked — matches the "DB-revocable session"
+  // property (ADR-001): a missing row is unambiguously logged out, no status
+  // field to forget to check somewhere else in the codebase.
+  await prisma.session.delete({ where: { id: sessionId } }).catch(() => undefined);
+}
+
+/**
+ * Full self-profile for GET /auth/me: the public user shape plus this
+ * user's children (if a guardian) or guardian (if a child).
+ * @throws HttpError 404 if the user no longer exists (e.g. deleted mid-session).
+ */
+export async function getUserWithRoles(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: {
+      roles: true,
+      guardianOf: { include: { child: true } },
+      childOf: { include: { guardian: true } },
+    },
+  });
+  if (!user) throw new HttpError(404, "User not found");
+  return {
+    ...toPublicUser(user, user.roles.map((r) => r.role)),
+    children: user.guardianOf.map((g) => ({ id: g.child.id, name: g.child.displayName, username: g.child.username })),
+    guardian: user.childOf ? { id: user.childOf.guardian.id, name: user.childOf.guardian.displayName } : null,
+  };
+}
+
+// No route calls this yet — account deletion isn't a built feature in M0 —
+// but it exists now, guarded, so that whenever admin tooling or a
+// self-service "delete my account" flow is built (or someone reaches for
+// Prisma directly, the way this exact bug was first found), it's
+// structurally impossible to orphan a child by deleting their guardian.
+// The schema's onDelete:Restrict is the real backstop; this pre-check just
+// turns that into a message a UI can show instead of a raw FK error.
+export async function deleteUser(userId: string): Promise<void> {
+  const guardianships = await prisma.guardianship.count({ where: { guardianId: userId } });
+  if (guardianships > 0) {
+    throw new HttpError(
+      409,
+      "This account still has children linked to it. Remove or reassign their guardianship before deleting it."
+    );
+  }
+  await prisma.user.delete({ where: { id: userId } });
+}
+
+// Mirrors createChildAccount in shared/data.js: generates a slug-based
+// username and a numeric PIN, both shown to the guardian once at creation
+// and never retrievable again (only the hash is stored).
+/**
+ * Create a child account under a guardian: generates a username + 6-digit
+ * PIN (never accepted from the client — see routes.ts), links the
+ * Guardianship, and records implicit consent.
+ * @returns `{ id, username, pin, name }` — the only time the PIN is ever
+ *   available in the clear; only its argon2 hash is persisted.
+ */
+export async function signupChild(input: ChildSignupInput) {
+  const slug =
+    input.name
+      .toLowerCase()
+      .replace(/[^a-z]+/g, ".")
+      .replace(/^\.+|\.+$/g, "") || "learner";
+  const suffix = Math.floor(100 + Math.random() * 900);
+  const username = `${slug}${suffix}`;
+  const pin = String(Math.floor(100000 + Math.random() * 900000));
+  const credentialHash = await hashCredential(pin);
+
+  const child = await prisma.$transaction(async (tx) => {
+    const created = await tx.user.create({
+      data: {
+        username,
+        displayName: input.name,
+        credentialHash,
+        roles: { create: { role: "learner" } },
+      },
+    });
+    const guardianship = await tx.guardianship.create({
+      data: {
+        guardianId: input.guardianId,
+        childId: created.id,
+        relationship: input.relationship ?? "Parent",
+      },
+    });
+    // Consent is implicit in the guardian completing this flow; recorded
+    // explicitly here rather than inferred later from the guardianship row.
+    await tx.consentRecord.create({
+      data: { guardianshipId: guardianship.id, consentType: "account", granted: true },
+    });
+    await tx.consentRecord.create({
+      data: { guardianshipId: guardianship.id, consentType: "data_processing", granted: true },
+    });
+    return created;
+  });
+
+  // pin is returned once, in the clear, for the guardian to save — it is
+  // never stored or logged anywhere except as the argon2 hash above.
+  return { id: child.id, username, pin, name: input.name };
+}
