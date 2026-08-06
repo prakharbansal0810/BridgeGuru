@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { api, type HostDraft } from "@/lib/api";
+import { api, type HostDraft, type HostRate } from "@/lib/api";
 import { ContactField, contactPayload, EMPTY_CONTACT, type ContactValue } from "@/components/ContactField";
 import { FeeStep } from "@/components/FeeStep";
 import { HolidayBuilder } from "@/components/HolidayBuilder";
+import { RateBuilder } from "@/components/RateBuilder";
 import { SlotBuilder, type SlotDraft } from "@/components/SlotBuilder";
 import { Steps } from "@/components/Steps";
 import { addDaysISO, todayISO } from "@/lib/format";
@@ -20,7 +21,7 @@ const MODE_OPTIONS: { value: string; label: string }[] = [
 
 export default function RegisterHostPage() {
   const { isSignedIn, refresh } = useSession();
-  const { providerFee } = useRegions();
+  const { regions, providerFee } = useRegions();
   const [step, setStep] = useState<1 | 2 | 3>(isSignedIn ? 2 : 1);
 
   // Step 1 — account
@@ -42,7 +43,7 @@ export default function RegisterHostPage() {
   const [scheduleTo, setScheduleTo] = useState(addDaysISO(todayISO(), 180));
   const [slots, setSlots] = useState<SlotDraft[]>([{ day: "Sat", start: 16, end: 18, cap: 1 }]);
   const [holidays, setHolidays] = useState<string[]>([]);
-  const [fee, setFee] = useState(500);
+  const [rates, setRates] = useState<HostRate[]>([{ region: REGION, fee: 500 }]);
   const [evidence, setEvidence] = useState("");
   const [profError, setProfError] = useState<string | null>(null);
   const [profBusy, setProfBusy] = useState(false);
@@ -67,8 +68,8 @@ export default function RegisterHostPage() {
 
   async function submitProfile() {
     setProfError(null);
-    if (!city.trim() || !bio.trim() || !modes.length || !evidence.trim() || !slots.length) {
-      setProfError("Please fill in every required field and keep at least one slot.");
+    if (!city.trim() || !bio.trim() || !modes.length || !evidence.trim() || !slots.length || !rates.length) {
+      setProfError("Please fill in every required field and keep at least one slot and one region rate.");
       return;
     }
     const draft: HostDraft & { evidence: string } = {
@@ -83,7 +84,7 @@ export default function RegisterHostPage() {
       scheduleTo,
       holidays: holidays.filter(Boolean),
       slots,
-      rates: [{ region: REGION, fee }],
+      rates,
       evidence: evidence.trim(),
     };
     setProfBusy(true);
@@ -238,12 +239,19 @@ export default function RegisterHostPage() {
                 isn&rsquo;t extended to make up for a skipped date.
               </p>
               <HolidayBuilder value={holidays} onChange={setHolidays} />
-              <label className="field">
-                <span className="lab">
-                  Per-session fee<span className="req">*</span>
-                </span>
-                <input type="number" min={0} value={fee} onChange={(e) => setFee(+e.target.value)} />
-              </label>
+              <span className="lab" style={{ display: "block", margin: "var(--s3) 0 var(--s2)" }}>
+                Per-session fee by region<span className="req">*</span>
+              </span>
+              <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
+                A seeker sees whichever region&rsquo;s fee matches their own account.
+              </p>
+              <RateBuilder
+                value={rates}
+                onChange={setRates}
+                regions={regions}
+                fields={[{ key: "fee", label: "Fee" }]}
+                emptyRow={{ region: REGION, fee: 500 }}
+              />
               <label className="field">
                 <span className="lab">
                   Evidence for review<span className="req">*</span>

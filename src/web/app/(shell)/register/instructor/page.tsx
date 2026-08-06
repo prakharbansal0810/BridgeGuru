@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { api, type InstructorDraft } from "@/lib/api";
+import { api, type InstructorDraft, type InstructorRate } from "@/lib/api";
 import { ContactField, contactPayload, EMPTY_CONTACT, type ContactValue } from "@/components/ContactField";
 import { FeeStep } from "@/components/FeeStep";
 import { HolidayBuilder } from "@/components/HolidayBuilder";
+import { RateBuilder } from "@/components/RateBuilder";
 import { SlotBuilder, type SlotDraft } from "@/components/SlotBuilder";
 import { Steps } from "@/components/Steps";
-import { addDaysISO, money, todayISO } from "@/lib/format";
+import { addDaysISO, todayISO } from "@/lib/format";
 import { useRegions, useSession } from "@/lib/session";
 
 const REGION = "IN";
@@ -42,8 +43,7 @@ export default function RegisterInstructorPage() {
   const [scheduleTo, setScheduleTo] = useState(addDaysISO(todayISO(), 180));
   const [slots, setSlots] = useState<SlotDraft[]>([{ day: "Mon", start: 18, end: 20, fmt: "group", cap: 6 }]);
   const [holidays, setHolidays] = useState<string[]>([]);
-  const [rateOne, setRateOne] = useState(1000);
-  const [rateGrp, setRateGrp] = useState(500);
+  const [rates, setRates] = useState<InstructorRate[]>([{ region: REGION, one: 1000, grp: 500 }]);
   const [evidence, setEvidence] = useState("");
   const [profError, setProfError] = useState<string | null>(null);
   const [profBusy, setProfBusy] = useState(false);
@@ -68,8 +68,8 @@ export default function RegisterInstructorPage() {
 
   async function submitProfile() {
     setProfError(null);
-    if (!city.trim() || !bio.trim() || !levels.length || !evidence.trim() || !slots.length) {
-      setProfError("Please fill in every required field and keep at least one slot.");
+    if (!city.trim() || !bio.trim() || !levels.length || !evidence.trim() || !slots.length || !rates.length) {
+      setProfError("Please fill in every required field and keep at least one slot and one region rate.");
       return;
     }
     const draft: InstructorDraft & { evidence: string } = {
@@ -83,7 +83,7 @@ export default function RegisterInstructorPage() {
       scheduleTo,
       holidays: holidays.filter(Boolean),
       slots,
-      rates: [{ region: REGION, one: rateOne, grp: rateGrp }],
+      rates,
       evidence: evidence.trim(),
     };
     setProfBusy(true);
@@ -96,8 +96,6 @@ export default function RegisterInstructorPage() {
       setProfBusy(false);
     }
   }
-
-  const moneyUnit = money(regions, REGION, 1).replace(/[\d,]/g, "");
 
   if (step === 3) {
     return (
@@ -230,20 +228,23 @@ export default function RegisterInstructorPage() {
                 isn&rsquo;t extended to make up for a skipped date.
               </p>
               <HolidayBuilder value={holidays} onChange={setHolidays} />
-              <div className="grid g-2">
-                <label className="field">
-                  <span className="lab">
-                    1:1 rate ({moneyUnit}/hr)<span className="req">*</span>
-                  </span>
-                  <input type="number" min={0} value={rateOne} onChange={(e) => setRateOne(+e.target.value)} />
-                </label>
-                <label className="field">
-                  <span className="lab">
-                    Group rate ({moneyUnit}/hr)<span className="req">*</span>
-                  </span>
-                  <input type="number" min={0} value={rateGrp} onChange={(e) => setRateGrp(+e.target.value)} />
-                </label>
-              </div>
+              <span className="lab" style={{ display: "block", margin: "var(--s3) 0 var(--s2)" }}>
+                Rates by region<span className="req">*</span>
+              </span>
+              <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
+                An hourly 1:1 rate and an hourly group rate, per region &mdash; a learner sees whichever region&rsquo;s
+                rate matches their own account.
+              </p>
+              <RateBuilder
+                value={rates}
+                onChange={setRates}
+                regions={regions}
+                fields={[
+                  { key: "one", label: "1:1/hr" },
+                  { key: "grp", label: "Group/hr" },
+                ]}
+                emptyRow={{ region: REGION, one: 1000, grp: 500 }}
+              />
               <label className="field">
                 <span className="lab">
                   Evidence for review<span className="req">*</span>
