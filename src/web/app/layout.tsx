@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
-import { AppShell } from "@/components/AppShell";
 import { BridgeProvider } from "@/lib/session";
 import "./globals.css";
 
@@ -32,9 +31,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body>
-        <BridgeProvider>
-          <AppShell>{children}</AppShell>
-        </BridgeProvider>
+        <BridgeProvider>{children}</BridgeProvider>
       </body>
     </html>
   );

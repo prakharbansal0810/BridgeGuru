@@ -1,0 +1,232 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { ErrorPanel } from "@/components/ErrorPanel";
+import { Ribbon } from "@/components/Ribbon";
+import { api, PAYMENT_METHOD_OPTIONS, type PaymentMethod, type PublicHost } from "@/lib/api";
+import { fmtDate, fmtHour, LEVEL, money } from "@/lib/format";
+import { useRegions, useSession } from "@/lib/session";
+
+const REGION = "IN";
+
+function modeName(m: string): string {
+  return m === "inperson" ? "in-person" : "online";
+}
+
+export default function HostProfilePage() {
+  return (
+    <Suspense>
+      <HostProfileInner />
+    </Suspense>
+  );
+}
+
+function HostProfileInner() {
+  const searchParams = useSearchParams();
+  const { isSignedIn, hasRole, user } = useSession();
+  const { regions } = useRegions();
+  // "My profile" in the nav links here with no ?id= — falls back to the
+  // signed-in host's own profile in that case.
+  const id = searchParams.get("id") || (hasRole("host") ? user?.id : null) || null;
+
+  const [host, setHost] = useState<PublicHost | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [chosenSlot, setChosenSlot] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    api.getHost(id).then(setHost, setError);
+  }, [id]);
+
+  if (!id) return <ErrorPanel error={new Error("No host specified.")} />;
+  if (error) return <ErrorPanel error={error} />;
+  if (!host) return <p className="small dim">Loading&hellip;</p>;
+
+  const rate = host.rates.find((r) => r.region === REGION);
+
+  return (
+    <>
+      <div className="phead">
+        <span className="lab">Host</span>
+        <h1>
+          {host.name} <Ribbon verificationStatus={host.verificationStatus} credential={host.credential} />
+        </h1>
+        <p className="sub">
+          {host.city} &middot; {host.modes.map(modeName).join(", ")} &middot; {LEVEL[host.standard] || host.standard}
+        </p>
+      </div>
+      <div className="grid g-side">
+        <div className="stack">
+          <div className="panel">
+            <div className="panel-b">
+              <p>{host.bio}</p>
+              <p className="small dim" style={{ marginTop: "var(--s3)" }}>
+                Bidding system: {host.system || "—"}
+              </p>
+              <p className="small dim" style={{ marginTop: "var(--s2)" }}>
+                Published {fmtDate(host.scheduleFrom)} &ndash; {fmtDate(host.scheduleTo)}.
+              </p>
+            </div>
+          </div>
+          <div className="panel">
+            <div className="panel-b">
+              <span className="lab" style={{ display: "block", marginBottom: "var(--s3)" }}>
+                Weekly schedule
+              </span>
+              {host.slots.map((s, i) => {
+                const vac = Math.max(0, s.cap - s.enrolled);
+                return (
+                  <label
+                    className="chk"
+                    style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--rule)" }}
+                    key={i}
+                  >
+                    <span>
+                      <input
+                        type="radio"
+                        name="hostSlot"
+                        disabled={vac <= 0}
+                        checked={chosenSlot === i}
+                        onChange={() => setChosenSlot(i)}
+                      />{" "}
+                      {s.day} {fmtHour(s.start)}&ndash;{fmtHour(s.end)}
+                    </span>
+                    <span className={`small ${vac <= 0 ? "dim" : ""}`}>{vac > 0 ? `${vac} open` : "full"}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <div className="stack">
+          {isSignedIn ? (
+            <BookingPanel
+              hostId={id}
+              rateLabel={rate ? money(regions, REGION, rate.fee) : "—"}
+              rateOffered={!!rate}
+              defaultAmount={rate ? rate.fee : 0}
+              regionSym={regions[REGION]?.sym ?? REGION}
+              chosenSlot={chosenSlot}
+            />
+          ) : (
+            <div className="note">
+              <h4>Sign in to book</h4>
+              <p className="small" style={{ marginTop: "var(--s2)" }}>
+                <Link href="/auth">Sign in</Link> or <Link href="/register/seeker">register as a seeker</Link> first.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function BookingPanel({
+  hostId,
+  rateLabel,
+  rateOffered,
+  defaultAmount,
+  regionSym,
+  chosenSlot,
+}: {
+  hostId: string;
+  rateLabel: string;
+  rateOffered: boolean;
+  defaultAmount: number;
+  regionSym: string;
+  chosenSlot: number | null;
+}) {
+  const [totalSessions, setTotalSessions] = useState(8);
+  const [amount, setAmount] = useState(defaultAmount);
+  const [method, setMethod] = useState<PaymentMethod>("Card");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  async function book() {
+    setError(null);
+    if (chosenSlot === null) {
+      setError("Pick a slot.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.bookHost(hostId, {
+        slotIndex: chosenSlot,
+        totalSessions,
+        paymentMethod: method,
+        amount,
+        region: REGION,
+      });
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <div className="panel">
+        <div className="panel-b">
+          <div className="note" style={{ borderLeftColor: "var(--good)", background: "var(--good-wash)", marginTop: "var(--s2)" }}>
+            <h4>Paid &amp; booked</h4>
+            <p className="small" style={{ marginTop: "var(--s2)" }}>
+              See it on your <Link href="/seeker-dashboard">seeker dashboard</Link>.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="panel">
+      <div className="panel-b">
+        <span className="lab">Book this partner</span>
+        <div className="metric" style={{ marginTop: "var(--s2)" }}>
+          <span className="v">{rateLabel}</span>
+          <span className="k lab">{rateOffered ? `/session in ${REGION}` : "not offered here"}</span>
+        </div>
+        <label className="field" style={{ marginTop: "var(--s2)" }}>
+          <span className="lab">Number of sessions</span>
+          <input type="number" min={1} value={totalSessions} onChange={(e) => setTotalSessions(+e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="lab">
+            Amount to pay ({regionSym})<span className="req">*</span>
+          </span>
+          <input type="number" min={1} value={amount} onChange={(e) => setAmount(+e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="lab">
+            Payment method<span className="req">*</span>
+          </span>
+          <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
+            {PAYMENT_METHOD_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {error && (
+          <p className="small" style={{ color: "var(--warn)", margin: "var(--s2) 0" }}>
+            {error}
+          </p>
+        )}
+        <button className="btn btn-p" style={{ width: "100%", marginTop: "var(--s2)" }} disabled={busy} onClick={book}>
+          Pay &amp; book &rarr;
+        </button>
+        <p className="small muted" style={{ marginTop: "var(--s2)" }}>
+          No real payment gateway is connected yet — this records the payment for real and books the slot, without
+          moving actual money.
+        </p>
+      </div>
+    </div>
+  );
+}

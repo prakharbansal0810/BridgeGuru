@@ -1,0 +1,149 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { ApiError, api, type JoinAccess } from "@/lib/api";
+import { useSession } from "@/lib/session";
+
+declare global {
+  interface Window {
+    JitsiMeetExternalAPI?: new (domain: string, options: Record<string, unknown>) => unknown;
+  }
+}
+
+/**
+ * Ported from src/frontend/screens/join-class.html — deliberately outside
+ * the (shell) route group (see app/(shell)/layout.tsx), so it renders
+ * without the rail nav: a full-viewport video page, same as the legacy
+ * page's own <style> override.
+ *
+ * Unlike the original prototype (which computed the room name client-side
+ * from a decoded token), this page never computes or guesses a room. It
+ * asks the real backend "am I allowed into this specific class" (GET
+ * /instructors/:id/occurrences/:slot/:date/join) and only ever embeds
+ * whatever room that endpoint hands back — a 403/404 there means a clean
+ * "can't open this class" fallback, not a guess at a room name.
+ */
+export default function JoinClassPage() {
+  return (
+    <Suspense>
+      <JoinClassInner />
+    </Suspense>
+  );
+}
+
+function Fallback({ message }: { message: string }) {
+  return (
+    <div style={{ padding: "var(--s6) var(--s5)", maxWidth: 520 }}>
+      <div className="phead">
+        <span className="lab">Class</span>
+        <h1>Can&rsquo;t open this class</h1>
+        <p className="sub">{message}</p>
+      </div>
+      <Link className="btn btn-p" href="/">
+        Back to BridgeOS
+      </Link>
+    </div>
+  );
+}
+
+function JoinClassInner() {
+  const params = useSearchParams();
+  const { isSignedIn, loading } = useSession();
+  const instrId = params.get("instr");
+  const slotIndex = params.get("slot");
+  const date = params.get("date");
+
+  const [access, setAccess] = useState<JoinAccess | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const mountedApiRef = useRef(false);
+
+  // Access-check on mount, gated on session resolving first — the same
+  // "load once" pattern as lib/session.tsx's bootstrap fetch, not a
+  // render-triggered cascade. Several early-return setState calls below,
+  // hence one disable covering the whole effect rather than a per-line one.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (loading) return;
+    if (!isSignedIn) {
+      setErrorMessage("You need to be signed in to join a class.");
+      return;
+    }
+    if (!instrId || slotIndex === null || !date) {
+      setErrorMessage("This class link isn’t valid — it may have been typed or copied incorrectly.");
+      return;
+    }
+    api.joinClass(instrId, +slotIndex, date).then(setAccess, (err: unknown) => {
+      const status = err instanceof ApiError ? err.status : null;
+      setErrorMessage(status === 403 ? "You’re not part of this class." : "This class no longer exists.");
+    });
+  }, [loading, isSignedIn, instrId, slotIndex, date]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  useEffect(() => {
+    if (!access || !rootRef.current || mountedApiRef.current) return;
+    mountedApiRef.current = true;
+
+    const script = document.createElement("script");
+    script.src = "https://meet.jit.si/external_api.js";
+    script.onload = () => {
+      if (!window.JitsiMeetExternalAPI || !rootRef.current) return;
+      new window.JitsiMeetExternalAPI("meet.jit.si", {
+        roomName: access.roomName,
+        parentNode: rootRef.current,
+        width: "100%",
+        height: "100%",
+        configOverwrite: { subject: access.subject, prejoinPageEnabled: true, hideConferenceSubject: false },
+        interfaceConfigOverwrite: { SHOW_JITSI_WATERMARK: false, SHOW_WATERMARK_FOR_GUESTS: false },
+      });
+    };
+    script.onerror = () => setErrorMessage("The video provider didn’t load — check your connection and try again.");
+    document.body.appendChild(script);
+  }, [access]);
+
+  if (errorMessage) return <Fallback message={errorMessage} />;
+  if (!access) return null;
+
+  return (
+    <div style={{ height: "100vh", margin: 0, display: "flex", flexDirection: "column" }}>
+      <div
+        style={{
+          padding: "var(--s3) var(--s4)",
+          borderBottom: "1px solid var(--rule)",
+          display: "flex",
+          alignItems: "center",
+          gap: "var(--s4)",
+          flexWrap: "wrap",
+          background: "var(--surface)",
+          flex: "0 0 auto",
+        }}
+      >
+        <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--accent)", fontWeight: 800, fontSize: 15, flex: "0 0 auto" }}>
+          BridgeOS
+        </span>
+        <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+          <span className="lab" style={{ display: "block", marginBottom: 2 }}>
+            Class
+          </span>
+          <h1 style={{ fontSize: "var(--fs-h2)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {access.subject}
+          </h1>
+        </div>
+        <a className="btn btn-q btn-sm" href={access.isInstructor ? "/instructor-dashboard" : "/learner-dashboard"}>
+          &larr; Back to BridgeOS
+        </a>
+      </div>
+      <div className="note" style={{ margin: "var(--s4) var(--s4) 0" }}>
+        <h4>{access.isInstructor ? "Starting this room for the first time?" : "Joining before your instructor?"}</h4>
+        <p className="small" style={{ marginTop: "var(--s2)" }}>
+          {access.isInstructor
+            ? "The video provider (Jitsi Meet) may ask you to sign in with a personal Google or GitHub account to confirm you’re the host — that’s their own anti-abuse check, separate from your BridgeOS login."
+            : "You may briefly see “waiting for the moderator” until your instructor starts the room — no action needed."}
+        </p>
+      </div>
+      <div ref={rootRef} style={{ flex: "1 1 auto", minHeight: 0 }} />
+    </div>
+  );
+}

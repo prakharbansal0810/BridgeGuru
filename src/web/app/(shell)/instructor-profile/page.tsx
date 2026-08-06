@@ -1,0 +1,241 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { ErrorPanel } from "@/components/ErrorPanel";
+import { Ribbon } from "@/components/Ribbon";
+import { api, PAYMENT_METHOD_OPTIONS, type PaymentMethod, type PublicInstructor } from "@/lib/api";
+import { fmtDate, fmtHour, money } from "@/lib/format";
+import { useRegions, useSession } from "@/lib/session";
+
+const REGION = "IN";
+
+export default function InstructorProfilePage() {
+  return (
+    <Suspense>
+      <InstructorProfileInner />
+    </Suspense>
+  );
+}
+
+function InstructorProfileInner() {
+  const searchParams = useSearchParams();
+  const { isSignedIn, hasRole, user } = useSession();
+  const { regions } = useRegions();
+  // "My profile" in the nav links here with no ?id= — falls back to the
+  // signed-in instructor's own profile in that case.
+  const id = searchParams.get("id") || (hasRole("instructor") ? user?.id : null) || null;
+
+  const [instructor, setInstructor] = useState<PublicInstructor | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [chosenSlots, setChosenSlots] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (!id) return;
+    api.getInstructor(id).then(setInstructor, setError);
+  }, [id]);
+
+  if (!id) return <ErrorPanel error={new Error("No instructor specified.")} />;
+  if (error) return <ErrorPanel error={error} />;
+  if (!instructor) return <p className="small dim">Loading&hellip;</p>;
+
+  const rate = instructor.rates.find((r) => r.region === REGION);
+  const defaultAmount = rate ? rate.one || rate.grp : 0;
+
+  function toggleSlot(i: number) {
+    setChosenSlots((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]));
+  }
+
+  return (
+    <>
+      <div className="phead">
+        <span className="lab">Instructor</span>
+        <h1>
+          {instructor.name} <Ribbon verificationStatus={instructor.verificationStatus} credential={instructor.credential} />
+        </h1>
+        <p className="sub">
+          {instructor.city} &middot; {instructor.languages} &middot; {instructor.years || 0} years teaching
+        </p>
+      </div>
+      <div className="grid g-side">
+        <div className="stack">
+          <div className="panel">
+            <div className="panel-b">
+              <p>{instructor.bio}</p>
+              <p className="small dim" style={{ marginTop: "var(--s3)" }}>
+                Published {fmtDate(instructor.scheduleFrom)} &ndash; {fmtDate(instructor.scheduleTo)}.
+              </p>
+            </div>
+          </div>
+          <div className="panel">
+            <div className="panel-b">
+              <span className="lab" style={{ display: "block", marginBottom: "var(--s3)" }}>
+                Weekly schedule
+              </span>
+              {instructor.slots.map((s, i) => {
+                const vac = Math.max(0, s.cap - s.enrolled);
+                return (
+                  <label
+                    className="chk"
+                    style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--rule)" }}
+                    key={i}
+                  >
+                    <span>
+                      <input
+                        type="checkbox"
+                        disabled={vac <= 0}
+                        checked={chosenSlots.includes(i)}
+                        onChange={() => toggleSlot(i)}
+                      />{" "}
+                      {s.day} {fmtHour(s.start)}&ndash;{fmtHour(s.end)} &middot; {s.fmt === "1to1" ? "1:1" : "group"}
+                    </span>
+                    <span className={`small ${vac <= 0 ? "dim" : ""}`}>{vac > 0 ? `${vac} open` : "full"}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <div className="stack">
+          {isSignedIn ? (
+            <BookingPanel
+              instructorId={id}
+              rateLabel={rate ? money(regions, REGION, rate.one || rate.grp) : "—"}
+              rateOffered={!!rate}
+              defaultAmount={defaultAmount}
+              regionSym={regions[REGION]?.sym ?? REGION}
+              chosenSlots={chosenSlots}
+            />
+          ) : (
+            <div className="note">
+              <h4>Sign in to book</h4>
+              <p className="small" style={{ marginTop: "var(--s2)" }}>
+                <Link href="/auth">Sign in</Link> or <Link href="/register/learner">register as a learner</Link> first.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function BookingPanel({
+  instructorId,
+  rateLabel,
+  rateOffered,
+  defaultAmount,
+  regionSym,
+  chosenSlots,
+}: {
+  instructorId: string;
+  rateLabel: string;
+  rateOffered: boolean;
+  defaultAmount: number;
+  regionSym: string;
+  chosenSlots: number[];
+}) {
+  const [term, setTerm] = useState(1);
+  const [autoRenew, setAutoRenew] = useState(false);
+  const [amount, setAmount] = useState(defaultAmount);
+  const [method, setMethod] = useState<PaymentMethod>("Card");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  async function book() {
+    setError(null);
+    if (!chosenSlots.length) {
+      setError("Pick at least one slot.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.bookInstructor(instructorId, {
+        slotIndices: chosenSlots,
+        termMonths: term,
+        paymentMethod: method,
+        amount,
+        autoRenew,
+        region: REGION,
+      });
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <div className="panel">
+        <div className="panel-b">
+          <div className="note" style={{ borderLeftColor: "var(--good)", background: "var(--good-wash)", marginTop: "var(--s2)" }}>
+            <h4>Paid &amp; booked</h4>
+            <p className="small" style={{ marginTop: "var(--s2)" }}>
+              See your schedule on the <Link href="/learner-dashboard">learner dashboard</Link>.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="panel">
+      <div className="panel-b">
+        <span className="lab">Book this instructor</span>
+        <div className="metric" style={{ marginTop: "var(--s2)" }}>
+          <span className="v">{rateLabel}</span>
+          <span className="k lab">{rateOffered ? `/hr in ${REGION}` : "not offered here"}</span>
+        </div>
+        <p className="small dim" style={{ margin: "var(--s2) 0" }}>
+          Tick one or more slots above, then:
+        </p>
+        <label className="field">
+          <span className="lab">Term</span>
+          <select value={term} onChange={(e) => setTerm(+e.target.value)}>
+            <option value={1}>1 month</option>
+            <option value={2}>2 months</option>
+            <option value={3}>3 months</option>
+          </select>
+        </label>
+        <label className="chk" style={{ margin: "var(--s2) 0" }}>
+          <input type="checkbox" checked={autoRenew} onChange={(e) => setAutoRenew(e.target.checked)} /> Auto-renew monthly
+        </label>
+        <label className="field">
+          <span className="lab">
+            Amount to pay ({regionSym})<span className="req">*</span>
+          </span>
+          <input type="number" min={1} value={amount} onChange={(e) => setAmount(+e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="lab">
+            Payment method<span className="req">*</span>
+          </span>
+          <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
+            {PAYMENT_METHOD_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {error && (
+          <p className="small" style={{ color: "var(--warn)", margin: "var(--s2) 0" }}>
+            {error}
+          </p>
+        )}
+        <button className="btn btn-p" style={{ width: "100%", marginTop: "var(--s2)" }} disabled={busy} onClick={book}>
+          Pay &amp; book &rarr;
+        </button>
+        <p className="small muted" style={{ marginTop: "var(--s2)" }}>
+          No real payment gateway is connected yet — this records the payment for real and books the slot, without
+          moving actual money.
+        </p>
+      </div>
+    </div>
+  );
+}
