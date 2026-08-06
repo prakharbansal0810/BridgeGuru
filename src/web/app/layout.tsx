@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { AppShell } from "@/components/AppShell";
+import { BridgeProvider } from "@/lib/session";
 import "./globals.css";
 
 // Self-hosted via next/font: no external request at runtime, no layout
@@ -29,7 +31,11 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body>{children}</body>
+      <body>
+        <BridgeProvider>
+          <AppShell>{children}</AppShell>
+        </BridgeProvider>
+      </body>
     </html>
   );
 }

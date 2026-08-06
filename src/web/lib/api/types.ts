@@ -9,6 +9,10 @@
 
 export type Role = "learner" | "instructor" | "host" | "seeker" | "admin";
 
+// GET /auth/me returns toPublicUser's fields plus children/guardian (see
+// identityService.getUserWithRoles) — every other endpoint that hands back
+// a user (signup/login/verify-code) returns the bare toPublicUser shape
+// without those two, so they're optional here rather than on a separate type.
 export interface PublicUser {
   id: string;
   displayName: string;
@@ -20,6 +24,8 @@ export interface PublicUser {
   createdAt: string;
   emailVerified: boolean;
   phoneVerified: boolean;
+  children?: { id: string; name: string; username: string | null }[];
+  guardian?: { id: string; name: string } | null;
 }
 
 // The only time the PIN is ever available in the clear — only its argon2

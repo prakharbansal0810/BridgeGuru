@@ -3,10 +3,10 @@
 // and runs while the app shell / API client / nav are being wired up.
 export default function Home() {
   return (
-    <main style={{ padding: "var(--s6)" }}>
-      <p className="lab">bridgeos</p>
+    <div className="phead">
+      <span className="lab">bridgeos</span>
       <h1>Stage A scaffold is up.</h1>
-      <p className="muted">Screens are being ported one at a time — see the task list.</p>
-    </main>
+      <p className="sub">Screens are being ported one at a time — see the task list.</p>
+    </div>
   );
 }
