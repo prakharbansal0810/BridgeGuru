@@ -7,6 +7,8 @@
  * the two apps agree the wire format is.
  */
 
+import type { HostDraft, InstructorDraft } from "./drafts";
+
 export type Role = "learner" | "instructor" | "host" | "seeker" | "admin";
 
 // GET /auth/me returns toPublicUser's fields plus children/guardian (see
@@ -133,7 +135,10 @@ export interface VerificationApplication {
   status: ApplicationStatus;
   applicantId: string;
   applicant?: { displayName: string; email: string | null; phone: string | null };
-  draftData: unknown;
+  draftData: Partial<InstructorDraft & HostDraft>;
+  // Stored as its own column, not part of draftData — see
+  // marketplace/routes.ts: `const { evidence, ...draft } = ...Schema.parse(...)`.
+  evidence: string;
   createdAt: string;
 }
 

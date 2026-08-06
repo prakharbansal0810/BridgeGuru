@@ -1,0 +1,161 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ErrorPanel } from "@/components/ErrorPanel";
+import { api, type ApplicantStatus, type InstructorOccurrence } from "@/lib/api";
+import { fmtDate, fmtHour } from "@/lib/format";
+import { useSession } from "@/lib/session";
+
+// Ported from src/frontend/screens/instructor-dashboard.html.
+
+function StatusBanner({ status }: { status: ApplicantStatus }) {
+  if (status === "verified") return null;
+  if (status === "pending")
+    return (
+      <div className="note note-k" style={{ marginBottom: "var(--s4)" }}>
+        <h4>Application pending</h4>
+        <p className="small" style={{ marginTop: "var(--s2)" }}>
+          A BridgeOS admin hasn&rsquo;t decided yet — check back soon.
+        </p>
+      </div>
+    );
+  if (status === "rejected")
+    return (
+      <div className="note" style={{ borderLeftColor: "var(--warn)", marginBottom: "var(--s4)" }}>
+        <h4>Application rejected</h4>
+        <p className="small" style={{ marginTop: "var(--s2)" }}>
+          You can <Link href="/register/instructor">submit a new application</Link>.
+        </p>
+      </div>
+    );
+  return (
+    <div className="note" style={{ marginBottom: "var(--s4)" }}>
+      <h4>No application yet</h4>
+      <p className="small" style={{ marginTop: "var(--s2)" }}>
+        <Link href="/register/instructor">Apply to become an instructor</Link>.
+      </p>
+    </div>
+  );
+}
+
+export default function InstructorDashboardPage() {
+  const router = useRouter();
+  const { user, hasRole, loading: sessionLoading } = useSession();
+  const isInstructor = hasRole("instructor");
+  const [status, setStatus] = useState<ApplicantStatus | null>(null);
+  const [occurrences, setOccurrences] = useState<InstructorOccurrence[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [marked, setMarked] = useState<Record<string, "present" | "absent">>({});
+
+  useEffect(() => {
+    if (!sessionLoading && !isInstructor) router.replace("/register/instructor");
+  }, [sessionLoading, isInstructor, router]);
+
+  useEffect(() => {
+    if (!isInstructor) return;
+    Promise.all([api.myInstructorStatus(), api.instructorOccurrences().catch(() => [])]).then(
+      ([s, occ]) => {
+        setStatus(s);
+        setOccurrences(occ);
+      },
+      setError
+    );
+  }, [isInstructor]);
+
+  async function markAttendance(bookingId: string, slotIndex: number, date: string, present: boolean) {
+    try {
+      await api.markAttendance(bookingId, slotIndex, date, present);
+      setMarked((m) => ({ ...m, [bookingId + slotIndex + date]: present ? "present" : "absent" }));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Something went wrong.");
+    }
+  }
+
+  async function joinClass(slotIndex: number, date: string) {
+    if (!user) return;
+    try {
+      await api.joinClass(user.id, slotIndex, date);
+      window.open(`/join-class?instr=${user.id}&slot=${slotIndex}&date=${date}`, "_blank");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Something went wrong.");
+    }
+  }
+
+  if (!isInstructor) return null;
+  if (error) return <ErrorPanel error={error} />;
+
+  return (
+    <>
+      <div className="phead">
+        <span className="lab">Instructor</span>
+        <h1>My bookings</h1>
+      </div>
+      {status === null || occurrences === null ? (
+        <p className="small dim">Loading&hellip;</p>
+      ) : (
+        <>
+          <StatusBanner status={status} />
+          {occurrences.length === 0 ? (
+            <p className="small dim">
+              No classes booked yet{status === "verified" ? " — share your profile link once someone books you." : "."}
+            </p>
+          ) : (
+            occurrences.map((o, i) => {
+              const rosterHTML = o.roster.map((r) => r.learnerName).join(", ");
+              return (
+                <div className="panel" style={{ marginBottom: "var(--s3)" }} key={i}>
+                  <div className="panel-b">
+                    <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+                      <b>
+                        {o.day} {fmtDate(o.date)} &middot; {fmtHour(o.start)}&ndash;{fmtHour(o.end)}
+                      </b>
+                      <span className="small dim">{o.status}</span>
+                    </div>
+                    <p className="small dim" style={{ marginTop: 4 }}>
+                      {rosterHTML}
+                    </p>
+                    {o.status === "today" && (
+                      <button className="btn btn-p btn-sm" style={{ marginTop: 6 }} onClick={() => joinClass(o.slotIndex, o.date)}>
+                        Join class &rarr;
+                      </button>
+                    )}
+                    {o.status !== "upcoming" &&
+                      o.roster.map((r) => {
+                        const key = r.bookingId + o.slotIndex + o.date;
+                        const state = marked[key];
+                        return (
+                          <div className="row" style={{ gap: 6, alignItems: "center", marginTop: 4 }} key={r.bookingId}>
+                            <span className="small">{r.learnerName}:</span>
+                            {state ? (
+                              <span className="small">{state === "present" ? "Marked present ✓" : "Marked absent ✓"}</span>
+                            ) : (
+                              <>
+                                <button
+                                  className="btn btn-q btn-sm"
+                                  onClick={() => markAttendance(r.bookingId, o.slotIndex, o.date, true)}
+                                >
+                                  Present
+                                </button>
+                                <button
+                                  className="btn btn-q btn-sm"
+                                  onClick={() => markAttendance(r.bookingId, o.slotIndex, o.date, false)}
+                                >
+                                  Absent
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </>
+      )}
+    </>
+  );
+}
