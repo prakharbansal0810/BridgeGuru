@@ -11,12 +11,11 @@ TypeScript + Express + Prisma + PostgreSQL.
 ## Run the full stack (backend + frontend)
 
 Per `docs/founder-book/ADR-002-frontend-nextjs.md`, the frontend is
-migrating from static HTML (`src/frontend/`) to Next.js (`src/web/`) in two
-stages. During Stage A, `src/web` calls this API over `fetch` exactly like
-the legacy static frontend did — both can run side by side against the same
-backend while screens are ported one at a time.
-
-**Preferred (Stage A, Next.js):**
+Next.js (`src/web/`) — Stage A (calling this API over `fetch`, same origin
+split as before) is complete; every screen that used to live in
+`src/frontend/` (retired) has been ported. Stage B (folding this API into
+Next.js Route Handlers, one deployable) is tracked separately and not yet
+started.
 
 ```bash
 # 1. Postgres (from src/backend/, one-time npm install first — see Local setup below)
@@ -29,27 +28,18 @@ npm run dev            # http://localhost:4000
 npm run dev            # http://localhost:3000
 ```
 
-**Legacy (pre-migration, still functional until every screen is ported):**
-
-```bash
-# 3'. The old static frontend (from src/frontend/screens/)
-python3 -m http.server 8901   # http://localhost:8901
-```
-
-Open `http://localhost:3000` (or `http://localhost:8901/visitor-home.html`
-for the legacy version) in a browser. Everything from there on is real: sign
-up, register as an instructor or host, sign in as the seeded admin
-(`admin@bridgeos.local` / `dev-admin-password`) to approve applications,
-browse the directory, book a real slot, mark attendance, join a class's real
-Jitsi room. `CORS_ORIGINS` in `src/backend/.env` must list whatever
-origin(s) actually serve a frontend — `3000` (Next.js) and `8901` (legacy
-static) are both allow-listed by default in `.env.example`.
+Open `http://localhost:3000` in a browser. Everything from there on is
+real: sign up, register as an instructor or host, sign in as the seeded
+admin (`admin@bridgeos.local` / `dev-admin-password`) to approve
+applications, browse the directory, book a real slot, mark attendance, join
+a class's real Jitsi room. `CORS_ORIGINS` in `src/backend/.env` must list
+whatever origin(s) actually serve the frontend — `3000` is allow-listed by
+default in `.env.example`.
 
 Payments are simulated (`MockPaymentProvider` — no real gateway is
 connected; see the Scope section below) but otherwise real: registration
 fees and booking payments create real `Payment` rows with real 10%
-commission math, and `instructor-earnings.html`/`host-earnings.html` (and
-their Stage A equivalents once ported) render that real ledger.
+commission math, rendered on `/instructor-earnings` and `/host-earnings`.
 
 ## Deploy
 
@@ -65,8 +55,9 @@ a specific provider if you want to pick one.
 What's ready right now:
 
 **Docker Compose** (`backend/docker-compose.yml`) — brings up Postgres,
-this API, and the frontend (nginx serving `src/frontend/screens`
-directly) with one command. Verified end-to-end with a real `docker
+this API, and the Next.js frontend (`src/web`, built and run via its own
+Dockerfile — `output:"standalone"`, so the runtime image needs no
+`npm install`) with one command. Verified end-to-end with a real `docker
 compose up --build` (Docker itself installed via direct binary download —
 Colima + docker CLI + compose plugin — bypassing Homebrew, which has no
 prebuilt bottle for qemu on this machine's exact OS/arch combination and
@@ -77,6 +68,21 @@ and Prisma's engine auto-detection picked the wrong OpenSSL ABI inside it
 ("Could not parse schema engine response") — fixed by installing `openssl`
 in the image and pinning `binaryTargets` in `prisma/schema.prisma`
 explicitly rather than trusting auto-detection a second time.
+
+The binary-install Docker CLI on this machine has no `buildx` plugin, so
+`docker compose build` silently falls back to the legacy (non-BuildKit)
+builder — confirmed via its own `Docker Compose requires buildx plugin to
+be installed` warning. Two real consequences, not just cosmetic: build
+output doesn't stream cleanly through a piped/backgrounded shell (looks
+hung when it isn't — check `docker stats` for real CPU/memory activity
+before assuming a stall), and file-heavy `COPY` layers (e.g. `src/web`'s
+`.next/standalone`, which carries its own `node_modules` subset) are
+noticeably slower across Colima's VM filesystem boundary than the
+equivalent bare-metal copy. Neither blocks a build — the frontend image
+above took roughly 20 minutes cold on this machine, most of it in `next
+build` and the standalone `COPY` steps — but budget for it, and don't kill
+a build that's merely slow. Installing `buildx` would fix the streaming
+and likely improve caching; not done here since it wasn't blocking.
 
 ```bash
 cd backend
@@ -93,7 +99,7 @@ docker compose up --build -d
 npm run prisma:seed
 ```
 
-Then open `http://localhost:8901`. `docker compose down` to stop,
+Then open `http://localhost:3000`. `docker compose down` to stop,
 `docker compose down -v` to also drop the Postgres volume (start clean).
 
 **A plain VPS** (a DigitalOcean/Linode/Hetzner droplet, an EC2 instance,
@@ -116,9 +122,10 @@ without a platform-specific account, if you already have one of these:
 5. Put a reverse proxy (nginx or Caddy) in front for TLS — Caddy in
    particular gets you free auto-renewing HTTPS from a `Caddyfile` as
    short as `yourdomain.com { reverse_proxy localhost:4000 }`.
-6. Serve `src/frontend/screens` as static files from the same or a
-   second reverse-proxied domain/path; make sure `CORS_ORIGINS` lists
-   exactly wherever that ends up.
+6. Build and run `src/web` (`npm ci && npm run build && npm start`, or its
+   own Dockerfile) on the same box or a second reverse-proxied domain/path,
+   with `NEXT_PUBLIC_API_URL` set to this API's public URL at build time;
+   make sure `CORS_ORIGINS` lists wherever the frontend ends up.
 
 **Managed platforms** (Render, Railway, Fly.io, etc.) — usually the
 easiest real path to a public URL: point one at this repo's `backend/`
@@ -339,8 +346,10 @@ learner booked into a different slot, and a nonexistent occurrence).
 
 ## Scope
 
-This backend serves the **individual instructor/host booking** product in
-`src/frontend/screens/` — not the cohort-based product described in
+This backend serves the **individual instructor/host booking** product,
+originally prototyped in `src/frontend/` (retired — see
+`docs/founder-book/ADR-002-frontend-nextjs.md`) and now served by
+`src/web` (Next.js) — not the cohort-based product described in
 `docs/founder-book/BridgeOS_Volume_2_Technical_Architecture.md`. See
 `docs/founder-book/ADR-001-backend-scope-deviation.md` for why, and what was kept
 from Volume 2 anyway (Prisma, Postgres, DB-revocable sessions, Argon2id,

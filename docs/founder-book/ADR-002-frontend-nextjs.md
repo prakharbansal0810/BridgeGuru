@@ -1,6 +1,6 @@
 # ADR-002 — Frontend moves to Next.js (React); ADR-001's stack section partially superseded
 
-**Status:** Accepted
+**Status:** Accepted — Stage A complete (2026-08-06, same day); Stage B not started
 **Date:** 2026-08-06
 **Deciders:** Prakhar Bansal (founder)
 
@@ -36,7 +36,8 @@ Target hosting/cost profile for a near-zero-cost, low-ops posture (see also Volu
 
 ## Consequences
 
-- `src/frontend/` (HTML/JS) is superseded going forward; new screen work should land as a Next.js app rather than new HTML files. Existing HTML screens are not deleted immediately — they stay as the working reference until each is ported.
-- The backend keeps its current shape (Express + Prisma + Postgres, `src/backend/`) through Stage A; no test or route rewrite is required to start the frontend migration.
+- `src/frontend/` (HTML/JS) is superseded going forward; new screen work lands as a Next.js app rather than new HTML files. It stayed in place as the working reference through the port and has now been deleted — every screen it had (visitor-home, auth, all four registration wizards, all four dashboards, both admin screens, discovery, profiles/booking, join-class, both earnings pages) exists in `src/web` and was verified live against the real backend before the old copy was removed.
+- The backend keeps its current shape (Express + Prisma + Postgres, `src/backend/`) through Stage A; no test or route rewrite was required — the 103 backend tests are untouched.
+- Docker Compose's `frontend` service now builds and runs `src/web` (its own multi-stage Dockerfile, `next build`'s `output:"standalone"`) instead of nginx serving static files, on port 3000 (was 8901).
 - Stage B, when it happens, is itself a proper migration deserving its own review pass — this ADR authorizes the direction, not a specific cutover date.
 - This ADR does not revisit ADR-001's product-shape decision (individual-booking model over Volume 2's cohort model) — that remains in force. Only the frontend-framework portion of ADR-001's reasoning is superseded.

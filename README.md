@@ -10,9 +10,10 @@ backed by a real API (not a click-through prototype).
 BridgeOS/
 ├── docs/                      Non-code documentation
 │   ├── founder-book/          Product vision, architecture, PRD, GTM, business
-│   │                          model, investor deck, and ADR-001 (which records
-│   │                          why the shipped backend deviates from Volume 2's
-│   │                          cohort-based architecture — read this first).
+│   │                          model, investor deck, and two ADRs: ADR-001
+│   │                          (why the shipped backend deviates from Volume 2's
+│   │                          cohort-based architecture) and ADR-002 (the
+│   │                          frontend's move to Next.js) — read both first.
 │   └── design/                Spec audit + earlier design-stage reference
 │                               material (superseded wireframes/hi-fi, kept
 │                               for history, not built against anymore).
@@ -27,17 +28,12 @@ BridgeOS/
 │   │                            src/backend/README.md for setup, Docker, and
 │   │                            deploy instructions.
 │   │
-│   └── frontend/                Hand-built HTML/CSS/vanilla-JS screens that
-│                                 call the backend's real API (shared/api.js).
-│                                 No framework — see the note on scope below.
+│   └── web/                    Next.js (App Router) + TypeScript frontend,
+│                                calling the backend's real API. Every screen
+│                                of the product lives here — the earlier
+│                                static-HTML prototype (src/frontend/) has
+│                                been fully ported and retired; see ADR-002.
 ```
-
-## Frontend stack note
-
-The frontend is plain HTML/JS, not React. There's no ADR or design doc in
-this repo committing to React — if that was decided elsewhere, treat it as a
-separate, larger follow-on project (a full rewrite of ~20 screens), not
-something folded silently into a restructuring pass.
 
 ## Getting started
 
