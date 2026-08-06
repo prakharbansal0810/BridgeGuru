@@ -1,4 +1,4 @@
-import { get, post } from "./client";
+import { del, get, post } from "./client";
 import type { ChildAccount, PublicUser } from "./types";
 
 export interface AdultSignupInput {
@@ -25,4 +25,5 @@ export const identityApi = {
   verify: (token: string) => get<{ verified: "email" | "phone" }>(`/auth/verify?token=${encodeURIComponent(token)}`),
   createChild: (name: string, relationship?: string) =>
     post<{ child: ChildAccount }>("/auth/children", { name, relationship }).then((r) => r.child),
+  deleteAccount: () => del<null>("/auth/me"),
 };

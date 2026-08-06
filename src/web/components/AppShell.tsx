@@ -133,6 +133,11 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
             <span className="rname">Theme</span>
             <span className="rsub">{theme}</span>
           </button>
+          {isSignedIn && !isChild && (
+            <Link className="role-btn" href="/account" onClick={closeRail}>
+              <span className="rname">My account</span>
+            </Link>
+          )}
           {isSignedIn && (
             <button className="role-btn" onClick={handleLogout}>
               <span className="rname">Log out</span>

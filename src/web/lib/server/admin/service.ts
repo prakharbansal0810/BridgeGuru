@@ -145,3 +145,62 @@ export async function updateFees(code: string, providerFee: number, seekerFee: n
 export async function listRegions() {
   return prisma.region.findMany({ include: { fees: true }, orderBy: { code: "asc" } });
 }
+
+/**
+ * Every user account, most recently created first, with enough to identify
+ * and act on one from an admin list (roles, status) without a second call.
+ * Explicit `select` (not `include`) — this is an admin-facing list, but
+ * still no reason to ever pull credentialHash out of the database at all.
+ * @param query - optional case-insensitive substring match against
+ *   displayName/email/phone/username — the admin "search for a user" box.
+ */
+export async function listUsers(query?: string) {
+  return prisma.user.findMany({
+    where: query
+      ? {
+          OR: [
+            { displayName: { contains: query, mode: "insensitive" } },
+            { email: { contains: query, mode: "insensitive" } },
+            { phone: { contains: query, mode: "insensitive" } },
+            { username: { contains: query, mode: "insensitive" } },
+          ],
+        }
+      : undefined,
+    select: {
+      id: true,
+      displayName: true,
+      email: true,
+      phone: true,
+      username: true,
+      status: true,
+      createdAt: true,
+      roles: { select: { role: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 200, // an admin search box, not a paginated table — plenty for this project's scale
+  });
+}
+
+/**
+ * Suspend or reactivate a user account. Suspending does NOT revoke existing
+ * sessions by itself — login() already refuses a suspended account
+ * (identity/service.ts), which is the enforcement point that matters, but a
+ * session issued before suspension stays valid for its own requests until
+ * it naturally expires. Acceptable for this project's scale/threat model
+ * (an admin acting on abuse can also revoke sessions directly via Prisma
+ * Studio if that one edge case ever matters); tightening it to cascade-kill
+ * live sessions is a scoped future change, not silently assumed here.
+ * @throws HttpError 404 if no such user.
+ * @throws HttpError 400 if trying to suspend an admin account (never
+ *   reachable through this UI, but guarded here too — an admin locking
+ *   themselves, or every admin, out is a self-inflicted outage worth
+ *   refusing outright rather than trusting the client not to attempt it).
+ */
+export async function setUserStatus(userId: string, status: "active" | "suspended") {
+  const user = await prisma.user.findUnique({ where: { id: userId }, include: { roles: true } });
+  if (!user) throw new HttpError(404, "User not found");
+  if (status === "suspended" && user.roles.some((r) => r.role === "admin")) {
+    throw new HttpError(400, "Admin accounts can't be suspended through this screen");
+  }
+  return prisma.user.update({ where: { id: userId }, data: { status } });
+}

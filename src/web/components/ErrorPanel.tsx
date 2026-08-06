@@ -11,8 +11,7 @@ export function ErrorPanel({ error }: { error: unknown }) {
     <div className="note" style={{ borderLeftColor: "var(--warn)" }}>
       <h4>Couldn&rsquo;t load this page</h4>
       <p className="small" style={{ marginTop: "var(--s2)" }}>
-        {message} If the API server isn&rsquo;t running, see{" "}
-        <code className="mono">src/backend/README.md</code>&rsquo;s &ldquo;Run the full stack&rdquo; section.
+        {message} If the dev server isn&rsquo;t running, see <code className="mono">src/web/README.md</code>.
       </p>
     </div>
   );

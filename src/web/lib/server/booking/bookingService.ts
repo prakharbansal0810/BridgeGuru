@@ -219,3 +219,46 @@ export async function getAttendance(bookingId: string, slotIndex: number, date: 
   });
   return row ? row.present : null;
 }
+
+/**
+ * Self-service cancellation: a learner cancels their own booking. Frees
+ * every slot vacancy the booking was holding (the mirror image of
+ * createInstructorBooking's enrolled-count increments) and marks the
+ * booking cancelled — future occurrence-calendar reads simply stop
+ * including it (getInstructorOccurrences/getLearnerOccurrences only ever
+ * query `status: "active"` bookings), no separate cleanup needed.
+ *
+ * No refund is issued — this project's payments are simulated (see
+ * paymentService.ts's header comment); there is no real charge to reverse,
+ * and a fake-refund Payment row would misrepresent the earnings ledger it
+ * feeds. A real payment provider's refund call is the natural place to add
+ * one later, at this exact point in the transaction.
+ *
+ * @throws HttpError 404 if the booking doesn't exist or isn't this learner's.
+ * @throws HttpError 409 if the booking is already cancelled.
+ */
+export async function cancelInstructorBooking(learnerId: string, bookingId: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const booking = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (!booking || booking.learnerId !== learnerId) throw new HttpError(404, "Booking not found");
+    if (booking.status !== "active") throw new HttpError(409, "This booking is already cancelled");
+
+    const profile = await tx.instructorProfile.findUnique({ where: { userId: booking.instructorId } });
+    if (profile) {
+      const slots = profile.slots as unknown as Slot[];
+      const updatedSlots = slots.map((slot, idx) =>
+        booking.slotIndices.includes(idx) ? { ...slot, enrolled: Math.max(0, slot.enrolled - 1) } : slot
+      );
+      await tx.instructorProfile.update({
+        where: { userId: booking.instructorId },
+        data: { slots: updatedSlots as unknown as Prisma.InputJsonValue },
+      });
+    }
+    // profile can be null if the instructor's profile was somehow removed
+    // after this booking was made — cancelling the booking itself should
+    // still succeed rather than getting stuck behind a slot count that no
+    // longer has anywhere to live.
+
+    await tx.booking.update({ where: { id: bookingId }, data: { status: "cancelled" } });
+  });
+}

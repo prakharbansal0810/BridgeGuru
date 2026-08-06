@@ -67,6 +67,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     items: [
       ["/admin", "Verification queue"],
       ["/admin/regions", "Countries & regions"],
+      ["/admin/users", "Manage accounts"],
     ],
   },
 };

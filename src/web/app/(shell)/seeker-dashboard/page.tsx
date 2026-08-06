@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type SeekerHostBookingSummary } from "@/lib/api";
 import { fmtDate, fmtHour } from "@/lib/format";
@@ -14,15 +14,32 @@ export default function SeekerDashboardPage() {
   const isSeeker = hasRole("seeker");
   const [bookings, setBookings] = useState<SeekerHostBookingSummary[] | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [cancelling, setCancelling] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    api.seekerBookings().then(setBookings, setError);
+  }, []);
 
   useEffect(() => {
     if (!sessionLoading && !isSeeker) router.replace("/register/seeker");
   }, [sessionLoading, isSeeker, router]);
 
   useEffect(() => {
-    if (!isSeeker) return;
-    api.seekerBookings().then(setBookings, setError);
-  }, [isSeeker]);
+    if (isSeeker) load();
+  }, [isSeeker, load]);
+
+  async function cancel(bookingId: string) {
+    if (!confirm("Cancel this booking? This can't be undone.")) return;
+    setCancelling(bookingId);
+    try {
+      await api.cancelHostBooking(bookingId);
+      load();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setCancelling(null);
+    }
+  }
 
   if (!isSeeker) return null;
   if (error) return <ErrorPanel error={error} />;
@@ -55,6 +72,14 @@ export default function SeekerDashboardPage() {
                   {b.day} {fmtHour(b.start ?? 0)}&ndash;{fmtHour(b.end ?? 0)} &middot; {b.totalSessions} sessions
                 </p>
               )}
+              <button
+                className="btn btn-q btn-sm"
+                style={{ marginTop: 6 }}
+                disabled={cancelling === b.bookingId}
+                onClick={() => cancel(b.bookingId)}
+              >
+                Cancel booking
+              </button>
             </div>
           </div>
         ))

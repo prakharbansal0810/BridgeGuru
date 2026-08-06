@@ -142,6 +142,18 @@ export interface VerificationApplication {
   createdAt: string;
 }
 
+/** GET /admin/users row — the admin "manage accounts" screen's data source. */
+export interface AdminUser {
+  id: string;
+  displayName: string;
+  email: string | null;
+  phone: string | null;
+  username: string | null;
+  status: "active" | "suspended";
+  createdAt: string;
+  roles: Role[];
+}
+
 // POST /instructors/:id/bookings and POST /hosts/:id/bookings both return
 // the raw Prisma row (createInstructorBooking/createHostBooking's `return
 // booking` — no display-friendly shaping happens at creation time, only on
@@ -213,6 +225,7 @@ export interface InstructorOccurrence {
 }
 
 export interface LearnerOccurrence {
+  bookingId: string;
   slotIndex: number;
   date: string;
   day: string;

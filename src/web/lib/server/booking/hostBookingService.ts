@@ -134,6 +134,37 @@ export async function getSeekerHostBookings(seekerId: string) {
   });
 }
 
+/**
+ * Self-service cancellation: a seeker cancels their own host booking. See
+ * bookingService.ts's cancelInstructorBooking for the identical reasoning
+ * (slot vacancy released, no refund issued since payments are simulated) —
+ * a host booking only ever has one slotIndex, so there's no array to map
+ * over, just the one slot.
+ * @throws HttpError 404 if the booking doesn't exist or isn't this seeker's.
+ * @throws HttpError 409 if the booking is already cancelled.
+ */
+export async function cancelHostBooking(seekerId: string, bookingId: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const booking = await tx.hostBooking.findUnique({ where: { id: bookingId } });
+    if (!booking || booking.seekerId !== seekerId) throw new HttpError(404, "Booking not found");
+    if (booking.status !== "active") throw new HttpError(409, "This booking is already cancelled");
+
+    const profile = await tx.hostProfile.findUnique({ where: { userId: booking.hostId } });
+    if (profile) {
+      const slots = profile.slots as unknown as Slot[];
+      const updatedSlots = slots.map((slot, idx) =>
+        idx === booking.slotIndex ? { ...slot, enrolled: Math.max(0, slot.enrolled - 1) } : slot
+      );
+      await tx.hostProfile.update({
+        where: { userId: booking.hostId },
+        data: { slots: updatedSlots as unknown as Prisma.InputJsonValue },
+      });
+    }
+
+    await tx.hostBooking.update({ where: { id: bookingId }, data: { status: "cancelled" } });
+  });
+}
+
 // Re-exported for callers that want the raw per-booking occurrence list
 // (e.g. a future dated calendar for the seeker side) rather than the
 // instructor-grouped roster shape.

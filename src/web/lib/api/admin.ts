@@ -1,5 +1,5 @@
 import { get, patch, post } from "./client";
-import type { Region, VerificationApplication } from "./types";
+import type { AdminUser, Region, VerificationApplication } from "./types";
 
 export interface CreateRegionInput {
   code: string;
@@ -23,4 +23,9 @@ export const adminApi = {
   createRegion: (input: CreateRegionInput) => post<{ region: Region }>("/admin/regions", input).then((r) => r.region),
   updateFees: (code: string, providerFee: number, seekerFee: number) =>
     patch<null>(`/admin/regions/${code}/fees`, { providerFee, seekerFee }),
+  listUsers: (query?: string) =>
+    get<{ users: AdminUser[] }>(`/admin/users${query ? `?q=${encodeURIComponent(query)}` : ""}`).then(
+      (r) => r.users
+    ),
+  setUserStatus: (id: string, status: "active" | "suspended") => patch<null>(`/admin/users/${id}`, { status }),
 };

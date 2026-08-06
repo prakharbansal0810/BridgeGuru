@@ -35,10 +35,12 @@ export const bookingApi = {
   learnerSessions: () => get<{ sessions: LearnerOccurrence[] }>("/learners/me/sessions").then((r) => r.sessions),
   markAttendance: (bookingId: string, slotIndex: number, date: string, present: boolean) =>
     post<null>("/instructors/me/attendance", { bookingId, slotIndex, date, present }),
+  cancelInstructorBooking: (bookingId: string) => post<null>(`/learners/me/bookings/${bookingId}/cancel`),
 
   bookHost: (hostId: string, input: CreateHostBookingInput) =>
     post<{ booking: HostBookingRecord }>(`/hosts/${hostId}/bookings`, input).then((r) => r.booking),
   hostOccurrences: () => get<{ occurrences: HostOccurrence[] }>("/hosts/me/occurrences").then((r) => r.occurrences),
   seekerBookings: () =>
     get<{ bookings: SeekerHostBookingSummary[] }>("/seekers/me/bookings").then((r) => r.bookings),
+  cancelHostBooking: (bookingId: string) => post<null>(`/seekers/me/bookings/${bookingId}/cancel`),
 };
