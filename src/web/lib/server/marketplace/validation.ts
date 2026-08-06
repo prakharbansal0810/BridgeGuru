@@ -1,0 +1,46 @@
+import "server-only";
+import { z } from "zod";
+
+// Ported from src/backend/src/modules/marketplace/routes.ts. Validates the
+// request body shape before it ever reaches instructorService.ts/
+// hostService.ts; the services never re-validate.
+
+/** One published availability slot within an instructor's/host's schedule. */
+const slotSchema = z.object({
+  day: z.string(),
+  start: z.number(),
+  end: z.number(),
+  cap: z.number().int().nonnegative(),
+  enrolled: z.number().int().nonnegative().default(0),
+  fmt: z.string().optional(), // instructor slots only ("group" | "1to1")
+});
+
+/** Fields common to both instructor and host application drafts. */
+const draftBaseSchema = z.object({
+  city: z.string().min(1),
+  timezone: z.string().min(1),
+  credential: z.string().default(""),
+  bio: z.string().min(1).max(400),
+  scheduleFrom: z.string().min(1),
+  scheduleTo: z.string().min(1),
+  holidays: z.array(z.unknown()).default([]),
+  slots: z.array(slotSchema).min(1, "At least one published slot is required"),
+  evidence: z.string().min(1),
+});
+
+/** draftBaseSchema plus the instructor-only fields (languages, levels, rates shape). */
+export const instructorApplySchema = draftBaseSchema.extend({
+  languages: z.string().min(1),
+  levels: z.array(z.enum(["beginner", "improver", "competitive"])).min(1),
+  alsoPartner: z.boolean().default(false),
+  years: z.number().int().nonnegative().default(0),
+  rates: z.array(z.object({ region: z.string(), one: z.number(), grp: z.number() })),
+});
+
+/** draftBaseSchema plus the host-only fields (standard, system, modes, rates shape). */
+export const hostApplySchema = draftBaseSchema.extend({
+  standard: z.enum(["improver", "competitive"]),
+  system: z.string().min(1),
+  modes: z.array(z.enum(["inperson", "online"])).min(1),
+  rates: z.array(z.object({ region: z.string(), fee: z.number() })),
+});

@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  // Overrides the base config's `exclude` (tests/prisma, kept out of
+  // `next build`'s type-check for build-speed and separation of concerns —
+  // see tsconfig.json's own comment-free exclude list) so `npm run
+  // typecheck:test` can still type-check them on their own, the same
+  // split src/backend had via its tsconfig.test.json.
+  "exclude": ["node_modules"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "tests/**/*.ts", "prisma/**/*.ts"]
+}

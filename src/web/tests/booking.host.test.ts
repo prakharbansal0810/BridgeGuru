@@ -1,0 +1,130 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { request } from "./helpers/testRequest";
+
+import { prisma } from "@/lib/server/db";
+// See booking.instructor.test.ts's identical import for why this is needed.
+import { signupIpLimiter } from "@/lib/server/rateLimit";
+import { getSessionCookie } from "./helpers/cookie";
+import { resetDb } from "./helpers/resetDb";
+
+async function signup(email: string, role: "seeker" | "host" = "seeker") {
+  const res = await request().post("/auth/signup").send({
+    email,
+    password: "password1",
+    displayName: `Test ${role}`,
+    role,
+  });
+  return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
+}
+
+async function createVerifiedHost(userId: string) {
+  await prisma.hostProfile.create({
+    data: {
+      userId,
+      city: "Bengaluru",
+      timezone: "IST",
+      credential: "ACBL 300 master points",
+      bio: "Test host bio.",
+      standard: "improver",
+      system: "2/1 Game Force",
+      modes: ["online"],
+      scheduleFrom: new Date("2026-08-01"),
+      scheduleTo: new Date("2027-02-01"),
+      slots: [{ day: "Tue", start: 19, end: 20, cap: 1, enrolled: 0 }],
+      rates: [{ region: "IN", fee: 400 }],
+    },
+  });
+}
+
+beforeEach(async () => {
+  await resetDb();
+  signupIpLimiter.resetKey("direct");
+});
+
+describe("POST /hosts/:userId/bookings", () => {
+  it("creates a host booking and increments the slot's enrolled count", async () => {
+    const host = await signup("host1@example.in", "host");
+    await createVerifiedHost(host.userId);
+    const seeker = await signup("seeker1@example.in");
+
+    const res = await request()
+      .post(`/hosts/${host.userId}/bookings`)
+      .set("Cookie", seeker.cookie)
+      .send({ slotIndex: 0, totalSessions: 8, paymentMethod: "Card", amount: 1000, region: "IN", startDate: "2026-08-11" });
+
+    expect(res.status).toBe(201);
+    expect(res.body.booking.totalSessions).toBe(8);
+
+    const profile = await prisma.hostProfile.findUniqueOrThrow({ where: { userId: host.userId } });
+    const slots = profile.slots as unknown as { enrolled: number }[];
+    expect(slots[0]?.enrolled).toBe(1);
+  });
+
+  it("refuses to overbook a full (cap:1) slot", async () => {
+    const host = await signup("host2@example.in", "host");
+    await createVerifiedHost(host.userId);
+    const seekerA = await signup("seekerA2@example.in");
+    const seekerB = await signup("seekerB2@example.in");
+
+    const first = await request()
+      .post(`/hosts/${host.userId}/bookings`)
+      .set("Cookie", seekerA.cookie)
+      .send({ slotIndex: 0, totalSessions: 4, paymentMethod: "Card", amount: 1000, region: "IN" });
+    expect(first.status).toBe(201);
+
+    const second = await request()
+      .post(`/hosts/${host.userId}/bookings`)
+      .set("Cookie", seekerB.cookie)
+      .send({ slotIndex: 0, totalSessions: 4, paymentMethod: "Card", amount: 1000, region: "IN" });
+    expect(second.status).toBe(409);
+  });
+
+  it("404s against a host with no verified profile", async () => {
+    const host = await signup("host3@example.in", "host"); // never verified
+    const seeker = await signup("seeker3@example.in");
+
+    const res = await request()
+      .post(`/hosts/${host.userId}/bookings`)
+      .set("Cookie", seeker.cookie)
+      .send({ slotIndex: 0, totalSessions: 4, paymentMethod: "Card", amount: 1000, region: "IN" });
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("GET /hosts/me/occurrences", () => {
+  it("reports the exact booked week count as dated occurrences", async () => {
+    const host = await signup("host4@example.in", "host");
+    await createVerifiedHost(host.userId);
+    const seeker = await signup("seeker4@example.in");
+
+    await request()
+      .post(`/hosts/${host.userId}/bookings`)
+      .set("Cookie", seeker.cookie)
+      .send({ slotIndex: 0, totalSessions: 6, paymentMethod: "Card", amount: 1000, region: "IN", startDate: "2026-08-11" });
+
+    const view = await request().get("/hosts/me/occurrences").set("Cookie", host.cookie);
+    expect(view.status).toBe(200);
+    expect(view.body.occurrences).toHaveLength(6);
+    expect(view.body.occurrences[0].roster[0].learnerId).toBe(seeker.userId);
+  });
+});
+
+describe("GET /seekers/me/bookings", () => {
+  it("lists the signed-in seeker's own host bookings", async () => {
+    const host = await signup("host5@example.in", "host");
+    await createVerifiedHost(host.userId);
+    const seeker = await signup("seeker5@example.in");
+
+    await request()
+      .post(`/hosts/${host.userId}/bookings`)
+      .set("Cookie", seeker.cookie)
+      .send({ slotIndex: 0, totalSessions: 6, paymentMethod: "Card", amount: 1000, region: "IN", startDate: "2026-08-11" });
+
+    const res = await request().get("/seekers/me/bookings").set("Cookie", seeker.cookie);
+    expect(res.status).toBe(200);
+    expect(res.body.bookings).toHaveLength(1);
+    expect(res.body.bookings[0].hostId).toBe(host.userId);
+    expect(res.body.bookings[0].day).toBe("Tue");
+    expect(res.body.bookings[0].totalSessions).toBe(6);
+  });
+});

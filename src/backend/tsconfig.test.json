@@ -1,9 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  // Overrides the base config's rootDir:"src" back to ".", since this
-  // project also spans tests/ and prisma/seed.ts — that's fine here
-  // because this config is only ever run with --noEmit (see package.json's
-  // lint:test script), so there's no dist/ layout for rootDir to shape.
-  "compilerOptions": { "rootDir": "." },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "prisma/seed.ts"]
-}

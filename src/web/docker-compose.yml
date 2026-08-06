@@ -1,0 +1,63 @@
+# Brings up the whole stack — Postgres and this app (UI + API in one
+# Next.js service) — with one command: `docker compose up --build`. See
+# README.md's Deploy section for the full walkthrough.
+#
+# Stage B: previously this was two services (a separate Express `backend`
+# + a `frontend`), each with a docker-compose.yml of their own under
+# src/backend/. Now there's one `web` service — the Route Handlers under
+# app/api/* replaced the standalone Express API (see ADR-002 and the
+# founder-book Stage A/B notes) — so every env var that used to belong to
+# `backend` now belongs here, and there's no NEXT_PUBLIC_API_URL build arg
+# anymore since the API is same-origin.
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bridgeos
+      POSTGRES_PASSWORD: bridgeos_dev
+      POSTGRES_DB: bridgeos
+    ports:
+      - "5432:5432"
+    volumes:
+      - bridgeos_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bridgeos -d bridgeos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://bridgeos:bridgeos_dev@postgres:5432/bridgeos?schema=public
+      # ${VAR:?message} — docker compose refuses to start without this set
+      # in the shell/.env next to this file, the same fail-fast reasoning
+      # as the old backend service had for the same variable — a silently
+      # defaulted secret in a real deployment is a real hole, not a
+      # convenience worth having (see lib/server/video/roomAccess.ts).
+      VIDEO_ROOM_SECRET: ${VIDEO_ROOM_SECRET:?set a long random value in a .env file next to this compose file}
+      SESSION_COOKIE_NAME: bos_session
+      SESSION_TTL_DAYS: "30"
+      SESSION_IDLE_TIMEOUT_DAYS: "7"
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      # Provider credentials are optional — omitted here means the
+      # console-log stub is used (see lib/server/notify/), same as local
+      # dev. Set these in a .env file next to this compose file to send
+      # real email/SMS from the containerized app.
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
+      SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+volumes:
+  bridgeos_pg_data:

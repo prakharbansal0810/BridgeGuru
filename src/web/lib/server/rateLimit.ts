@@ -1,0 +1,72 @@
+import "server-only";
+import { NextRequest, NextResponse } from "next/server";
+
+// Stage B port of src/backend's middleware/rateLimit.ts. express-rate-limit
+// is Express-specific, so this is a small hand-rolled fixed-window limiter
+// with the same shape (per-key counter, resettable, 429 + Retry-After-style
+// body) rather than a new dependency for four call sites.
+//
+// Numbers follow Volume 2 §8.2's login policy (kept even though Volume 2
+// itself isn't binding here — see ADR-001 — because the reasoning is
+// independent of product shape): a login endpoint is the one place brute
+// force actually pays off for an attacker, so it gets two limiters stacked
+// — by IP (stops one machine hammering many accounts, or one account fast)
+// and by the identifier being attempted (stops a distributed attack aimed
+// at one specific account, which the IP limiter alone misses).
+class RateLimiter {
+  private buckets = new Map<string, { count: number; resetAt: number }>();
+
+  constructor(
+    private windowMs: number,
+    private limit: number
+  ) {}
+
+  check(key: string): { allowed: boolean; retryAfterSeconds: number } {
+    const now = Date.now();
+    let bucket = this.buckets.get(key);
+    if (!bucket || bucket.resetAt <= now) {
+      bucket = { count: 0, resetAt: now + this.windowMs };
+      this.buckets.set(key, bucket);
+    }
+    bucket.count++;
+    if (bucket.count > this.limit) {
+      return { allowed: false, retryAfterSeconds: Math.ceil((bucket.resetAt - now) / 1000) };
+    }
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
+
+  /** Test-only: clears one key's counter so test files don't bleed rate-limit state into each other. */
+  resetKey(key: string): void {
+    this.buckets.delete(key);
+  }
+}
+
+export const loginIpLimiter = new RateLimiter(60 * 1000, 5); // 1 minute, 5 attempts
+export const loginIdentifierLimiter = new RateLimiter(60 * 60 * 1000, 10); // 1 hour, 10 attempts
+export const signupIpLimiter = new RateLimiter(60 * 60 * 1000, 10); // 1 hour, 10 signups
+export const verifyLimiter = new RateLimiter(15 * 60 * 1000, 20); // 15 minutes, 20 attempts
+
+/**
+ * Best-effort client IP for rate-limit keying. Route Handlers (unlike
+ * Express, which had direct socket access) only see what's on the request
+ * — `x-forwarded-for`, set by any real reverse proxy in front of this app
+ * (see the Deploy section: nginx/Caddy in production). With no proxy in
+ * front (bare `next start`, or a container exposed directly with nothing
+ * reverse-proxying it), there's no header to read and every caller shares
+ * one "direct" bucket — strictly safer than no limiting at all, but not
+ * per-client. A real deployment always has a reverse proxy in front for
+ * TLS anyway, so this degrades exactly in the case that shouldn't occur in
+ * production.
+ */
+export function clientIp(req: NextRequest): string {
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) return xff.split(",")[0].trim();
+  return "direct";
+}
+
+export function rateLimitResponse(scopeLabel: string, retryAfterSeconds: number): NextResponse {
+  return NextResponse.json(
+    { error: `Too many attempts (${scopeLabel}). Please wait before trying again.`, retryAfterSeconds },
+    { status: 429 }
+  );
+}

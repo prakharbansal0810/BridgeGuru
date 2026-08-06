@@ -1,0 +1,218 @@
+import "server-only";
+// Instructor-booking domain: creating a recurring weekly enrollment,
+// listing an instructor's/learner's occurrence calendar, and marking
+// attendance. See the Milestone 2 comment block in prisma/schema.prisma for
+// the "occurrences are computed, not stored" design decision this all rests on.
+import { Prisma } from "@prisma/client";
+import { HttpError } from "../http";
+import { prisma } from "../db";
+import { chargeForBooking } from "../payments/paymentService";
+import { todayISO } from "./dateUtils";
+import {
+  InstructorOccurrence,
+  LearnerOccurrence,
+  Occurrence,
+  Slot,
+  WEEKS_PER_MONTH,
+  instructorOccurrences as computeInstructorOccurrences,
+  learnerOccurrences as computeLearnerOccurrences,
+  occurrencesForBooking,
+} from "./occurrences";
+
+export interface CreateBookingInput {
+  slotIndices: number[];
+  termMonths: number;
+  paymentMethod: string;
+  autoRenew?: boolean;
+  region: string;
+  startDate?: string; // "YYYY-MM-DD"; defaults to today
+  // The learner-entered/confirmed charge for this booking — simulated
+  // today (see paymentService.ts), but the amount itself is real: whatever
+  // the frontend showed as the rate × sessions, not server-recalculated
+  // here, so what the learner saw is exactly what gets charged and recorded.
+  amount: number;
+}
+
+/**
+ * Book a learner into one or more of an instructor's recurring weekly
+ * slots for a fixed number of months.
+ *
+ * Reads the instructor's current `slots` jsonb, checks every requested slot
+ * still has a vacancy, then writes the incremented enrolled counts and the
+ * new Booking row inside one transaction. This narrows but does not fully
+ * close a race: two learners requesting the last opening in the same slot
+ * at nearly the same instant could both read "1 vacancy" before either
+ * writes back. Acceptable at this project's scale/traffic (matches the
+ * jsonb-for-slots tradeoff already made in Milestone 1); if this ever needs
+ * to be airtight, the fix is a `SELECT ... FOR UPDATE` on the profile row
+ * (Prisma requires raw SQL for that) or moving slot capacity into its own
+ * table with a real row lock.
+ *
+ * @throws HttpError 404 if the instructor has no verified profile.
+ * @throws HttpError 400 if slotIndices is empty or references a slot that doesn't exist.
+ * @throws HttpError 409 if any requested slot is already full.
+ * @throws HttpError 402 if the (simulated) payment fails — see paymentService.ts's chargeForBooking.
+ */
+export async function createInstructorBooking(learnerId: string, instructorId: string, input: CreateBookingInput) {
+  if (!input.slotIndices.length) throw new HttpError(400, "At least one slot must be selected");
+
+  return prisma.$transaction(async (tx) => {
+    const profile = await tx.instructorProfile.findUnique({ where: { userId: instructorId } });
+    if (!profile) throw new HttpError(404, "Instructor not found");
+
+    const slots = profile.slots as unknown as Slot[];
+    for (const idx of input.slotIndices) {
+      const slot = slots[idx];
+      if (!slot) throw new HttpError(400, `Slot ${idx} does not exist on this instructor's schedule`);
+      if (slot.enrolled >= slot.cap) throw new HttpError(409, `Slot ${idx} (${slot.day}) is already full`);
+    }
+
+    // Every requested slot has room — commit the enrollment increments.
+    const updatedSlots = slots.map((slot, idx) =>
+      input.slotIndices.includes(idx) ? { ...slot, enrolled: slot.enrolled + 1 } : slot
+    );
+    await tx.instructorProfile.update({
+      where: { userId: instructorId },
+      data: { slots: updatedSlots as unknown as Prisma.InputJsonValue },
+    });
+
+    const firstSlot = slots[input.slotIndices[0] as number] as Slot;
+    const booking = await tx.booking.create({
+      data: {
+        learnerId,
+        instructorId,
+        slotIndices: input.slotIndices,
+        format: firstSlot.fmt ?? "group",
+        perWeek: input.slotIndices.length,
+        termMonths: input.termMonths,
+        totalSessions: input.slotIndices.length * input.termMonths * WEEKS_PER_MONTH,
+        paymentMethod: input.paymentMethod,
+        autoRenew: input.autoRenew ?? false,
+        region: input.region,
+        startDate: new Date(input.startDate ?? todayISO()),
+      },
+    });
+
+    // Charged last, inside the same transaction: a failed charge rolls
+    // back the slot-capacity increment and the booking row together — no
+    // "booking exists but nobody paid" state is reachable.
+    await chargeForBooking(tx, {
+      payerId: learnerId,
+      amount: input.amount,
+      region: input.region,
+      purpose: "instructor_booking",
+      bookingId: booking.id,
+    });
+
+    return booking;
+  });
+}
+
+/**
+ * An instructor's full occurrence calendar across all their active
+ * bookings, each occurrence carrying its attendance mark if one exists yet.
+ */
+export async function getInstructorOccurrences(
+  instructorId: string
+): Promise<(InstructorOccurrence & { present: boolean | null })[]> {
+  const profile = await prisma.instructorProfile.findUnique({ where: { userId: instructorId } });
+  if (!profile) throw new HttpError(404, "Instructor not found");
+
+  const bookings = await prisma.booking.findMany({
+    where: { instructorId, status: "active" },
+    include: { learner: { select: { displayName: true } } },
+  });
+
+  const occurrences = computeInstructorOccurrences(
+    bookings.map((b) => ({
+      id: b.id,
+      slotIndices: b.slotIndices,
+      occurrenceWeeks: b.termMonths * WEEKS_PER_MONTH,
+      startDate: b.startDate,
+      learnerId: b.learnerId,
+      learnerName: b.learner.displayName,
+    })),
+    profile.slots as unknown as Slot[]
+  );
+
+  const bookingIds = bookings.map((b) => b.id);
+  const attendanceRows = bookingIds.length
+    ? await prisma.attendance.findMany({ where: { bookingId: { in: bookingIds } } })
+    : [];
+  const attendanceByKey = new Map(attendanceRows.map((a) => [`${a.bookingId}|${a.slotIndex}|${a.occurrenceDate}`, a.present]));
+
+  return occurrences.map((occ) => ({
+    ...occ,
+    // Roster entries share (slotIndex, date) but each has its own bookingId,
+    // so attendance is really per-roster-entry, not per-occurrence-row —
+    // exposed here as the first roster entry's mark for a single-learner
+    // (1:1) occurrence; group-class callers should read per-roster-entry
+    // attendance via POST /api/instructors/me/attendance instead.
+    present: occ.roster[0] ? attendanceByKey.get(`${occ.roster[0].bookingId}|${occ.slotIndex}|${occ.date}`) ?? null : null,
+  }));
+}
+
+/** All of one learner's sessions across every instructor they've booked, most recent first. */
+export async function getLearnerOccurrences(learnerId: string): Promise<LearnerOccurrence[]> {
+  const bookings = await prisma.booking.findMany({
+    where: { learnerId, status: "active" },
+    include: { instructor: { include: { user: { select: { displayName: true } } } } },
+  });
+
+  return computeLearnerOccurrences(
+    bookings.map((b) => ({
+      id: b.id,
+      slotIndices: b.slotIndices,
+      occurrenceWeeks: b.termMonths * WEEKS_PER_MONTH,
+      startDate: b.startDate,
+      instructorId: b.instructorId,
+      instructorName: b.instructor.user.displayName,
+      slots: b.instructor.slots as unknown as Slot[],
+    }))
+  );
+}
+
+/**
+ * Record whether a specific learner showed up to a specific class occurrence.
+ *
+ * @param instructorId - must be the instructor who owns the booking (checked here, not just at the route layer).
+ * @param bookingId - which learner's enrollment this occurrence belongs to.
+ * @param slotIndex - which weekly slot.
+ * @param date - "YYYY-MM-DD"; must be today or in the past.
+ * @throws HttpError 404 if the booking doesn't belong to this instructor, or the (slotIndex, date) pair isn't a real occurrence of it.
+ * @throws HttpError 400 if `date` is in the future.
+ */
+export async function markAttendance(
+  instructorId: string,
+  bookingId: string,
+  slotIndex: number,
+  date: string,
+  present: boolean
+): Promise<void> {
+  const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+  if (!booking || booking.instructorId !== instructorId) throw new HttpError(404, "Booking not found");
+
+  if (date > todayISO()) throw new HttpError(400, "Cannot mark attendance for a class that hasn't happened yet");
+
+  const profile = await prisma.instructorProfile.findUniqueOrThrow({ where: { userId: instructorId } });
+  const occurrences: Occurrence[] = occurrencesForBooking(
+    { id: booking.id, slotIndices: booking.slotIndices, occurrenceWeeks: booking.termMonths * WEEKS_PER_MONTH, startDate: booking.startDate },
+    profile.slots as unknown as Slot[]
+  );
+  const isRealOccurrence = occurrences.some((o) => o.slotIndex === slotIndex && o.date === date);
+  if (!isRealOccurrence) throw new HttpError(404, "No class occurrence at that slot/date for this booking");
+
+  await prisma.attendance.upsert({
+    where: { bookingId_slotIndex_occurrenceDate: { bookingId, slotIndex, occurrenceDate: date } },
+    create: { bookingId, slotIndex, occurrenceDate: date, present, markedById: instructorId },
+    update: { present, markedById: instructorId, markedAt: new Date() },
+  });
+}
+
+/** The attendance mark for one specific occurrence, or null if never marked. */
+export async function getAttendance(bookingId: string, slotIndex: number, date: string): Promise<boolean | null> {
+  const row = await prisma.attendance.findUnique({
+    where: { bookingId_slotIndex_occurrenceDate: { bookingId, slotIndex, occurrenceDate: date } },
+  });
+  return row ? row.present : null;
+}

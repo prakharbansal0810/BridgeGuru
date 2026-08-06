@@ -1,20 +1,14 @@
 /**
- * BridgeGuru API — low-level fetch wrapper (Stage A).
+ * BridgeGuru API — low-level fetch wrapper.
  *
- * Ported from src/frontend/screens/shared/api.js. Every call goes straight
- * to the real Express/Prisma backend (src/backend) with
- * `credentials: "include"` so the httpOnly session cookie travels — this
- * layer never touches a token or password after signup/login hands off to
- * that cookie. See docs/founder-book/ADR-002-frontend-nextjs.md: Stage A is
- * "Next.js calls the existing Express API over fetch, same as the legacy
- * frontend did" — this file is that contract, just typed.
- *
- * BASE_URL comes from NEXT_PUBLIC_API_URL (see .env.local.example) rather
- * than the legacy same-host-port-4000 auto-detection, since Next.js already
- * has a standard env-var convention for this.
+ * Stage B: the API is this same app's Route Handlers (app/api/*, backed by
+ * lib/server/*) — same origin, so BASE_URL is just "/api" and
+ * `credentials: "include"` (kept for parity/safety) doesn't even need to
+ * cross an origin boundary anymore. See
+ * docs/founder-book/ADR-002-frontend-nextjs.md.
  */
 
-export const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+export const BASE_URL = "/api";
 
 /** Thrown by request() for any non-2xx response; carries the parsed error body. */
 export class ApiError extends Error {

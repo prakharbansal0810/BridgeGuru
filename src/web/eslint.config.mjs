@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Plain CommonJS Node tooling scripts, not part of the app's TS/ESM
+    // surface — require() is the correct, idiomatic form here, not a rule
+    // violation to work around.
+    "scripts/**/*.js",
   ]),
 ]);
 
