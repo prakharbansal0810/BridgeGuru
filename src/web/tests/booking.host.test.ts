@@ -17,7 +17,7 @@ async function signup(email: string, role: "seeker" | "host" = "seeker") {
   return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
 }
 
-async function createVerifiedHost(userId: string) {
+async function createVerifiedHost(userId: string, holidays: string[] = []) {
   await prisma.hostProfile.create({
     data: {
       userId,
@@ -32,6 +32,7 @@ async function createVerifiedHost(userId: string) {
       scheduleTo: new Date("2027-02-01"),
       slots: [{ day: "Tue", start: 19, end: 20, cap: 1, enrolled: 0 }],
       rates: [{ region: "IN", fee: 400 }],
+      holidays,
     },
   });
 }
@@ -106,6 +107,24 @@ describe("GET /hosts/me/occurrences", () => {
     expect(view.status).toBe(200);
     expect(view.body.occurrences).toHaveLength(6);
     expect(view.body.occurrences[0].roster[0].learnerId).toBe(seeker.userId);
+  });
+
+  it("skips a declared holiday date", async () => {
+    // Slot 0 is Tue 19-20; 6 weekly sessions from 2026-08-11 (a Tuesday)
+    // imply 08-11, 08-18, 08-25, 09-01, 09-08, 09-15 — declare the third a
+    // holiday and expect exactly 5 occurrences back, not 6.
+    const host = await signup("host6@example.in", "host");
+    await createVerifiedHost(host.userId, ["2026-08-25"]);
+    const seeker = await signup("seeker6@example.in");
+
+    await request()
+      .post(`/hosts/${host.userId}/bookings`)
+      .set("Cookie", seeker.cookie)
+      .send({ slotIndex: 0, totalSessions: 6, paymentMethod: "Card", amount: 1000, region: "IN", startDate: "2026-08-11" });
+
+    const view = await request().get("/hosts/me/occurrences").set("Cookie", host.cookie);
+    expect(view.body.occurrences).toHaveLength(5);
+    expect(view.body.occurrences.map((o: { date: string }) => o.date)).not.toContain("2026-08-25");
   });
 });
 

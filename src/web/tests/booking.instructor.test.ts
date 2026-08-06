@@ -22,7 +22,7 @@ async function signup(email: string, role: "learner" | "instructor" = "learner")
 }
 
 /** Creates a verified InstructorProfile directly (bypassing the apply/approve flow — already covered in marketplace.instructor.test.ts). */
-async function createVerifiedInstructor(userId: string) {
+async function createVerifiedInstructor(userId: string, holidays: string[] = []) {
   await prisma.instructorProfile.create({
     data: {
       userId,
@@ -39,6 +39,7 @@ async function createVerifiedInstructor(userId: string) {
         { day: "Wed", start: 10, end: 11, fmt: "1to1", cap: 1, enrolled: 0 },
       ],
       rates: [{ region: "IN", one: 1000, grp: 500 }],
+      holidays,
     },
   });
 }
@@ -177,6 +178,30 @@ describe("GET /instructors/me/occurrences and /learners/me/sessions", () => {
     const view = await request().get("/instructors/me/occurrences").set("Cookie", instructor.cookie);
     expect(view.body.occurrences).toHaveLength(4);
     expect(view.body.occurrences[0].roster).toHaveLength(2);
+  });
+
+  it("skips a declared holiday date on both the instructor and learner side", async () => {
+    // Slot 0 is Mon 18-20; a 1-month (4-week) booking from 2026-08-10 (a
+    // Monday) implies 08-10, 08-17, 08-24, 08-31 — declare the second of
+    // those a holiday and expect exactly 3 occurrences back, not 4, and not
+    // a term silently extended to make up the skipped date (see
+    // occurrences.ts's occurrencesForBooking doc comment).
+    const instructor = await signup("instr9@example.in", "instructor");
+    await createVerifiedInstructor(instructor.userId, ["2026-08-17"]);
+    const learner = await signup("learner9@example.in");
+
+    await request()
+      .post(`/instructors/${instructor.userId}/bookings`)
+      .set("Cookie", learner.cookie)
+      .send({ slotIndices: [0], termMonths: 1, paymentMethod: "Card", amount: 1000, region: "IN", startDate: "2026-08-10" });
+
+    const instructorView = await request().get("/instructors/me/occurrences").set("Cookie", instructor.cookie);
+    expect(instructorView.body.occurrences).toHaveLength(3);
+    expect(instructorView.body.occurrences.map((o: { date: string }) => o.date)).not.toContain("2026-08-17");
+
+    const learnerView = await request().get("/learners/me/sessions").set("Cookie", learner.cookie);
+    expect(learnerView.body.sessions).toHaveLength(3);
+    expect(learnerView.body.sessions.map((s: { date: string }) => s.date)).not.toContain("2026-08-17");
   });
 });
 

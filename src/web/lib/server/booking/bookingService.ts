@@ -132,7 +132,8 @@ export async function getInstructorOccurrences(
       learnerId: b.learnerId,
       learnerName: b.learner.displayName,
     })),
-    profile.slots as unknown as Slot[]
+    profile.slots as unknown as Slot[],
+    profile.holidays as unknown as string[]
   );
 
   const bookingIds = bookings.map((b) => b.id);
@@ -168,6 +169,7 @@ export async function getLearnerOccurrences(learnerId: string): Promise<LearnerO
       instructorId: b.instructorId,
       instructorName: b.instructor.user.displayName,
       slots: b.instructor.slots as unknown as Slot[],
+      holidays: b.instructor.holidays as unknown as string[],
     }))
   );
 }
@@ -197,7 +199,8 @@ export async function markAttendance(
   const profile = await prisma.instructorProfile.findUniqueOrThrow({ where: { userId: instructorId } });
   const occurrences: Occurrence[] = occurrencesForBooking(
     { id: booking.id, slotIndices: booking.slotIndices, occurrenceWeeks: booking.termMonths * WEEKS_PER_MONTH, startDate: booking.startDate },
-    profile.slots as unknown as Slot[]
+    profile.slots as unknown as Slot[],
+    profile.holidays as unknown as string[]
   );
   const isRealOccurrence = occurrences.some((o) => o.slotIndex === slotIndex && o.date === date);
   if (!isRealOccurrence) throw new HttpError(404, "No class occurrence at that slot/date for this booking");

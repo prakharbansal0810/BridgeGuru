@@ -97,7 +97,8 @@ export async function getHostOccurrences(hostId: string) {
       learnerId: b.seekerId,
       learnerName: b.seeker.displayName,
     })),
-    profile.slots as unknown as Slot[]
+    profile.slots as unknown as Slot[],
+    profile.holidays as unknown as string[]
   );
 }
 

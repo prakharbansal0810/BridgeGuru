@@ -45,15 +45,25 @@ export interface Occurrence {
 
 /**
  * Every dated occurrence implied by one booking: one row per booked weekly
- * slot, per week of the term.
+ * slot, per week of the term — minus any date the instructor/host has
+ * declared a holiday/break on.
+ *
+ * Declared holidays are skipped, not compressed: a term booked for 12 weeks
+ * still produces up to 12 dated rows minus however many land on a holiday,
+ * it does NOT extend the term to make up the difference. That mirrors how
+ * the registration wizard presents holidays ("classes won't run these
+ * dates," not "your term is extended to compensate") — see
+ * app/(shell)/register/instructor/page.tsx's HolidayBuilder.
  *
  * @param booking - the booking whose slotIndices/termMonths/startDate drive the schedule.
  * @param slots - the instructor/host's full slots array (booking.slotIndices index into this).
+ * @param holidays - "YYYY-MM-DD" dates to skip, from the instructor/host's own `holidays` jsonb column.
  */
-export function occurrencesForBooking(booking: OccurrenceSourceBooking, slots: Slot[]): Occurrence[] {
+export function occurrencesForBooking(booking: OccurrenceSourceBooking, slots: Slot[], holidays: string[] = []): Occurrence[] {
   const startIso = toISODate(booking.startDate);
   const weeks = booking.occurrenceWeeks;
   const today = todayISO();
+  const holidaySet = new Set(holidays);
   const out: Occurrence[] = [];
 
   for (const slotIndex of booking.slotIndices) {
@@ -62,6 +72,7 @@ export function occurrencesForBooking(booking: OccurrenceSourceBooking, slots: S
     const first = nextWeekdayOnOrAfter(startIso, slot.day);
     for (let w = 0; w < weeks; w++) {
       const date = addDaysISO(first, w * 7);
+      if (holidaySet.has(date)) continue;
       out.push({
         bookingId: booking.id,
         slotIndex,
@@ -105,15 +116,17 @@ export interface InstructorOccurrence {
  * @param bookings - every active Booking for this instructor, each carrying
  *   its learner's id/displayName (already joined by the caller).
  * @param slots - the instructor's slots array.
+ * @param holidays - the instructor's declared holiday/break dates ("YYYY-MM-DD"), applied to every booking equally since they all share one instructor.
  */
 export function instructorOccurrences(
   bookings: (OccurrenceSourceBooking & { learnerId: string; learnerName: string })[],
-  slots: Slot[]
+  slots: Slot[],
+  holidays: string[] = []
 ): InstructorOccurrence[] {
   const map = new Map<string, InstructorOccurrence>();
 
   for (const booking of bookings) {
-    for (const occ of occurrencesForBooking(booking, slots)) {
+    for (const occ of occurrencesForBooking(booking, slots, holidays)) {
       const key = `${occ.slotIndex}|${occ.date}`;
       let entry = map.get(key);
       if (!entry) {
@@ -144,13 +157,18 @@ export interface LearnerOccurrence extends Occurrence {
 /**
  * Every dated session across all of one learner's bookings (with any
  * instructor), most recent first.
+ *
+ * @param bookings - each carries its own instructor's `slots` AND
+ *   `holidays`, unlike instructorOccurrences' single shared holidays list —
+ *   one learner's bookings can span several different instructors, each
+ *   with their own declared dates.
  */
 export function learnerOccurrences(
-  bookings: (OccurrenceSourceBooking & { instructorId: string; instructorName: string; slots: Slot[] })[]
+  bookings: (OccurrenceSourceBooking & { instructorId: string; instructorName: string; slots: Slot[]; holidays?: string[] })[]
 ): LearnerOccurrence[] {
   const out: LearnerOccurrence[] = [];
   for (const booking of bookings) {
-    for (const occ of occurrencesForBooking(booking, booking.slots)) {
+    for (const occ of occurrencesForBooking(booking, booking.slots, booking.holidays ?? [])) {
       out.push({ ...occ, instructorId: booking.instructorId, instructorName: booking.instructorName });
     }
   }
