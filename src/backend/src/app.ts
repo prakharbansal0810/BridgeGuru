@@ -34,7 +34,7 @@ function resolveAllowedOrigins(): string[] {
     );
   }
 
-  return ["http://localhost:8901"]; // src/frontend/screens' python http.server default
+  return ["http://localhost:3000", "http://localhost:8901"]; // src/web (Next.js dev) + src/frontend/screens' legacy python http.server
 }
 
 export function createApp(): Express {

@@ -1,0 +1,25 @@
+// Single import point for every screen: `import { api } from "@/lib/api"`.
+// Grouped by backend module (mirrors src/backend/src/modules/*) rather than
+// flattened, so it's obvious which Express route family a call hits.
+import { adminApi } from "./admin";
+import { bookingApi } from "./booking";
+import { identityApi } from "./identity";
+import { marketplaceApi } from "./marketplace";
+import { paymentsApi } from "./payments";
+import { videoApi } from "./video";
+
+export const api = {
+  ...identityApi,
+  ...marketplaceApi,
+  ...bookingApi,
+  ...videoApi,
+  ...paymentsApi,
+  ...adminApi,
+};
+
+export { ApiError, BASE_URL } from "./client";
+export * from "./types";
+export * from "./drafts";
+export { PAYMENT_METHOD_OPTIONS, type PaymentMethod } from "./payments";
+export type { AdultSignupInput } from "./identity";
+export type { CreateHostBookingInput, CreateInstructorBookingInput } from "./booking";

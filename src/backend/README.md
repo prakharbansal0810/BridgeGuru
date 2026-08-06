@@ -8,38 +8,48 @@ production build, Docker, and this Deploy section) of the incremental build
 described in `docs/founder-book/ADR-001-backend-scope-deviation.md`. Node.js +
 TypeScript + Express + Prisma + PostgreSQL.
 
-## Run the full stack (backend + real frontend)
+## Run the full stack (backend + frontend)
 
-Three things run at once — Postgres, this API, and the frontend's static
-file server — each on its own terminal/background process:
+Per `docs/founder-book/ADR-002-frontend-nextjs.md`, the frontend is
+migrating from static HTML (`src/frontend/`) to Next.js (`src/web/`) in two
+stages. During Stage A, `src/web` calls this API over `fetch` exactly like
+the legacy static frontend did — both can run side by side against the same
+backend while screens are ported one at a time.
+
+**Preferred (Stage A, Next.js):**
 
 ```bash
-# 1. Postgres (from backend/, one-time npm install first — see Local setup below)
+# 1. Postgres (from src/backend/, one-time npm install first — see Local setup below)
 npm run db:start
 
-# 2. This API (from backend/)
+# 2. This API (from src/backend/)
 npm run dev            # http://localhost:4000
 
-# 3. The frontend (from src/frontend/screens/)
+# 3. The frontend (from src/web/, one-time npm install + cp .env.local.example .env.local first)
+npm run dev            # http://localhost:3000
+```
+
+**Legacy (pre-migration, still functional until every screen is ported):**
+
+```bash
+# 3'. The old static frontend (from src/frontend/screens/)
 python3 -m http.server 8901   # http://localhost:8901
 ```
 
-Open `http://localhost:8901/visitor-home.html` in a browser. Everything
-from there on is real: sign up, register as an instructor or host, sign in
-as the seeded admin (`admin@bridgeos.local` / `dev-admin-password`) to
-approve applications, browse the directory, book a real slot, mark
-attendance, join a class's real Jitsi room. `src/frontend/screens/README`-
-equivalent notes live in `shared/api.js`'s header comment — in short, the
-frontend auto-detects the API at `http://<same-host>:4000`; override via
-`<meta name="bridgeos-api-base" content="...">` in a page's `<head>` if
-deploying the two on different hosts. `CORS_ORIGINS` in `src/backend/.env` must
-list whatever origin actually serves the frontend (`8901` is the default
-here).
+Open `http://localhost:3000` (or `http://localhost:8901/visitor-home.html`
+for the legacy version) in a browser. Everything from there on is real: sign
+up, register as an instructor or host, sign in as the seeded admin
+(`admin@bridgeos.local` / `dev-admin-password`) to approve applications,
+browse the directory, book a real slot, mark attendance, join a class's real
+Jitsi room. `CORS_ORIGINS` in `src/backend/.env` must list whatever
+origin(s) actually serve a frontend — `3000` (Next.js) and `8901` (legacy
+static) are both allow-listed by default in `.env.example`.
 
-`instructor-earnings.html`/`host-earnings.html` are the two prototype pages
-**not** wired to real data — there is no payment processing anywhere in
-this backend, so those pages now say so plainly instead of showing the
-original mock figures. Every other page is real.
+Payments are simulated (`MockPaymentProvider` — no real gateway is
+connected; see the Scope section below) but otherwise real: registration
+fees and booking payments create real `Payment` rows with real 10%
+commission math, and `instructor-earnings.html`/`host-earnings.html` (and
+their Stage A equivalents once ported) render that real ledger.
 
 ## Deploy
 

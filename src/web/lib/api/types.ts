@@ -1,0 +1,266 @@
+/**
+ * Response shapes returned by the Express API (src/backend). Kept hand
+ * -written and deliberately narrow (mirrors each route's actual JSON, not
+ * the full Prisma model) rather than sharing Prisma-generated types across
+ * the HTTP boundary — Stage B (see ADR-002) is where that boundary
+ * disappears; until then this file is the single source of truth for what
+ * the two apps agree the wire format is.
+ */
+
+export type Role = "learner" | "instructor" | "host" | "seeker" | "admin";
+
+export interface PublicUser {
+  id: string;
+  displayName: string;
+  email: string | null;
+  phone: string | null;
+  username: string | null;
+  dob: string | null;
+  roles: Role[];
+  createdAt: string;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+}
+
+// The only time the PIN is ever available in the clear — only its argon2
+// hash is persisted (see identityService.signupChild). Show it to the
+// guardian once and don't try to fetch it again.
+export interface ChildAccount {
+  id: string;
+  name: string;
+  username: string;
+  pin: string;
+}
+
+export interface Fee {
+  id: string;
+  regionCode: string;
+  feeType: "provider" | "seeker";
+  amount: number; // base display unit (e.g. 500 = ₹500), not paise/cents
+}
+
+export interface Region {
+  code: string; // "IN", "SG", "GB", ...
+  name: string;
+  sym: string; // currency symbol, e.g. "₹"
+  tz: number; // UTC offset in hours
+  fees: Fee[];
+}
+
+// Shapes below verified against live responses (curl against the real
+// Docker backend), not just read off the service code — the two disagreed
+// in a few places (e.g. Slot's hours are numbers, not "HH:MM" strings; rate
+// shapes differ between instructors and hosts).
+
+export interface Slot {
+  day: string; // "Mon".."Sun"
+  start: number; // hour, 0-23
+  end: number;
+  cap: number;
+  enrolled: number;
+  fmt?: "1to1" | "group"; // instructor slots only; hosts are always table play
+}
+
+/** Instructor rate: "one" = 1:1 rate, "grp" = group rate (0 if not offered), per region. */
+export interface InstructorRate {
+  region: string;
+  one: number;
+  grp: number;
+}
+
+/** Host rate: a single table-play fee per region. */
+export interface HostRate {
+  region: string;
+  fee: number;
+}
+
+// row only exists once approved, so this is "applied"/"in_review" only
+// transiently — see schema.prisma's VerificationStatus enum comment.
+export type ProfileVerificationStatus = "applied" | "in_review" | "verified" | "rejected";
+export type ApplicationStatus = "pending" | "approved" | "rejected";
+/** What an applicant's own "where's my application" check returns — see marketplace/routes.ts's /me/status. */
+export type ApplicantStatus = "none" | "pending" | "rejected" | "verified";
+
+export interface PublicInstructor {
+  userId: string;
+  name: string;
+  city: string;
+  timezone: string;
+  languages: string;
+  credential: string;
+  bio: string;
+  levels: string[];
+  alsoPartner: boolean;
+  taught: number;
+  finished: number;
+  playing: number;
+  years: number;
+  scheduleFrom: string;
+  scheduleTo: string;
+  holidays: unknown[];
+  slots: Slot[];
+  rates: InstructorRate[];
+  verificationStatus: ProfileVerificationStatus;
+}
+
+export interface PublicHost {
+  userId: string;
+  name: string;
+  city: string;
+  timezone: string;
+  credential: string;
+  bio: string;
+  standard: string;
+  system: string;
+  modes: string[];
+  scheduleFrom: string;
+  scheduleTo: string;
+  holidays: unknown[];
+  slots: Slot[];
+  rates: HostRate[];
+  verificationStatus: ProfileVerificationStatus;
+}
+
+export interface VerificationApplication {
+  id: string;
+  kind: "instructor" | "host";
+  status: ApplicationStatus;
+  applicantId: string;
+  applicant?: { displayName: string; email: string | null; phone: string | null };
+  draftData: unknown;
+  createdAt: string;
+}
+
+// POST /instructors/:id/bookings and POST /hosts/:id/bookings both return
+// the raw Prisma row (createInstructorBooking/createHostBooking's `return
+// booking` — no display-friendly shaping happens at creation time, only on
+// the listing endpoints below). Field lists mirror the Booking/HostBooking
+// Prisma models in schema.prisma.
+export interface BookingRecord {
+  id: string;
+  learnerId: string;
+  instructorId: string;
+  slotIndices: number[];
+  format: "1to1" | "group";
+  perWeek: number;
+  termMonths: number;
+  totalSessions: number;
+  paymentMethod: string;
+  autoRenew: boolean;
+  region: string;
+  startDate: string;
+  status: "active" | "cancelled" | "completed";
+  createdAt: string;
+}
+
+export interface HostBookingRecord {
+  id: string;
+  seekerId: string;
+  hostId: string;
+  slotIndex: number;
+  totalSessions: number;
+  paymentMethod: string;
+  region: string;
+  startDate: string;
+  status: "active" | "cancelled" | "completed";
+  createdAt: string;
+}
+
+/** GET /seekers/me/bookings — display-shaped, unlike the raw creation response above. */
+export interface SeekerHostBookingSummary {
+  bookingId: string;
+  hostId: string;
+  hostName: string;
+  day: string | null;
+  start: number | null;
+  end: number | null;
+  totalSessions: number;
+  startDate: string;
+  region: string;
+}
+
+export type OccurrenceStatus = "completed" | "today" | "upcoming";
+
+export interface RosterEntry {
+  bookingId: string;
+  learnerId: string;
+  learnerName: string;
+}
+
+/** One row per (slotIndex, date) — a group class with several learners is one row, multi-entry roster. */
+export interface InstructorOccurrence {
+  slotIndex: number;
+  date: string; // "YYYY-MM-DD"
+  day: string;
+  start: number; // hour, 0-23
+  end: number;
+  fmt?: string;
+  status: OccurrenceStatus;
+  roster: RosterEntry[];
+  /** The first roster entry's attendance mark; group classes should read per-entry via a future dedicated endpoint. */
+  present: boolean | null;
+}
+
+export interface LearnerOccurrence {
+  slotIndex: number;
+  date: string;
+  day: string;
+  start: number;
+  end: number;
+  fmt?: string;
+  status: OccurrenceStatus;
+  instructorId: string;
+  instructorName: string;
+}
+
+// getHostOccurrences reuses the same grouped-occurrence shape as
+// instructors (roster entries keyed learnerId/learnerName even though the
+// booker is called "seeker" on the host side) — see hostBookingService.ts.
+export interface HostOccurrence {
+  slotIndex: number;
+  date: string;
+  day: string;
+  start: number;
+  end: number;
+  fmt?: string;
+  status: OccurrenceStatus;
+  roster: RosterEntry[];
+}
+
+export interface JoinAccess {
+  roomName: string;
+  roomUrl: string;
+  subject: string;
+  isInstructor: boolean;
+}
+
+export interface Payment {
+  id: string;
+  payerId: string;
+  purpose: "registration_fee" | "instructor_booking" | "host_booking";
+  amount: number;
+  region: string;
+  status: "completed" | "failed" | "refunded";
+  provider: string;
+  providerRef: string;
+  commissionAmount: number | null;
+  netAmount: number | null;
+  createdAt: string;
+}
+
+export interface EarningsPayment {
+  id: string;
+  amount: number;
+  commissionAmount: number;
+  netAmount: number;
+  region: string;
+  createdAt: string;
+  payerName: string;
+}
+
+export interface EarningsSummary {
+  grossTotal: number;
+  commissionTotal: number;
+  netTotal: number;
+  payments: EarningsPayment[];
+}

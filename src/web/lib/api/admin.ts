@@ -1,0 +1,26 @@
+import { get, patch, post } from "./client";
+import type { Region, VerificationApplication } from "./types";
+
+export interface CreateRegionInput {
+  code: string;
+  name: string;
+  sym: string;
+  tz: number;
+  providerFee: number;
+  seekerFee: number;
+}
+
+export const adminApi = {
+  pendingApplications: () =>
+    get<{ applications: VerificationApplication[] }>("/admin/verifications").then((r) => r.applications),
+  approveApplication: (id: string) =>
+    post<{ application: VerificationApplication }>(`/admin/verifications/${id}/approve`).then((r) => r.application),
+  rejectApplication: (id: string, reason: string) =>
+    post<{ application: VerificationApplication }>(`/admin/verifications/${id}/reject`, { reason }).then(
+      (r) => r.application
+    ),
+  adminListRegions: () => get<{ regions: Region[] }>("/admin/regions").then((r) => r.regions),
+  createRegion: (input: CreateRegionInput) => post<{ region: Region }>("/admin/regions", input).then((r) => r.region),
+  updateFees: (code: string, providerFee: number, seekerFee: number) =>
+    patch<null>(`/admin/regions/${code}/fees`, { providerFee, seekerFee }),
+};
