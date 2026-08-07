@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { request } from "./helpers/testRequest";
 
+import { prisma } from "@/lib/server/db";
+import { hashCredential } from "@/lib/server/identity/password";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
 
@@ -27,6 +29,22 @@ async function signupHost(email: string) {
     role: "host",
   });
   return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
+}
+
+/** Same pattern as marketplace.instructor.test.ts's signupAdmin — admin is never self-served. */
+async function signupAdmin() {
+  await prisma.user.create({
+    data: {
+      email: "admin-hosttest@example.in",
+      displayName: "Admin",
+      credentialHash: await hashCredential("adminpass1"),
+      roles: { create: { role: "admin" } },
+    },
+  });
+  const res = await request()
+    .post("/auth/login")
+    .send({ identifier: "admin-hosttest@example.in", password: "adminpass1" });
+  return getSessionCookie(res);
 }
 
 beforeEach(async () => {
@@ -58,6 +76,29 @@ describe("host application lifecycle", () => {
 
     const res = await request().post("/hosts/apply").set("Cookie", cookie).send(validDraft);
     expect(res.status).toBe(403);
+  });
+
+  it("defaults country to IN when not specified", async () => {
+    const { cookie, userId } = await signupHost("host2@example.in");
+    await request().post("/hosts/apply").set("Cookie", cookie).send(validDraft);
+
+    const application = await prisma.verificationApplication.findFirstOrThrow({ where: { applicantId: userId } });
+    const draft = application.draftData as unknown as { country: string };
+    expect(draft.country).toBe("IN");
+  });
+
+  it("approving carries a non-default country through to the public profile", async () => {
+    const { cookie, userId } = await signupHost("host3@example.in");
+    await request()
+      .post("/hosts/apply")
+      .set("Cookie", cookie)
+      .send({ ...validDraft, country: "AU" });
+    const adminCookie = await signupAdmin();
+    const application = await prisma.verificationApplication.findFirstOrThrow({ where: { applicantId: userId } });
+    await request().post(`/admin/verifications/${application.id}/approve`).set("Cookie", adminCookie);
+
+    const detail = await request().get(`/hosts/${userId}`);
+    expect(detail.body.host.country).toBe("AU");
   });
 
   it("404s for an unknown host userId", async () => {

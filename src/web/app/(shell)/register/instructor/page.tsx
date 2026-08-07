@@ -6,6 +6,7 @@ import { api, type InstructorDraft, type InstructorRate } from "@/lib/api";
 import { ContactField, contactPayload, EMPTY_CONTACT, type ContactValue } from "@/components/ContactField";
 import { FeeStep } from "@/components/FeeStep";
 import { HolidayBuilder } from "@/components/HolidayBuilder";
+import { LocationListBuilder } from "@/components/LocationListBuilder";
 import { RateBuilder } from "@/components/RateBuilder";
 import { SlotBuilder, type SlotDraft } from "@/components/SlotBuilder";
 import { Steps } from "@/components/Steps";
@@ -18,6 +19,10 @@ const LEVEL_OPTIONS: { value: string; label: string }[] = [
   { value: "beginner", label: "Beginners" },
   { value: "improver", label: "Improvers" },
   { value: "competitive", label: "Competitive" },
+];
+const MODE_OPTIONS: { value: string; label: string }[] = [
+  { value: "online", label: "Online (video)" },
+  { value: "inperson", label: "In-person" },
 ];
 
 export default function RegisterInstructorPage() {
@@ -34,11 +39,14 @@ export default function RegisterInstructorPage() {
 
   // Step 2 — profile & schedule
   const [city, setCity] = useState("Pune");
+  const [country, setCountry] = useState(REGION);
   const [tz, setTz] = useState("IST");
   const [langs, setLangs] = useState("English");
   const [credential, setCredential] = useState("");
   const [bio, setBio] = useState("I teach the way I wish I had been taught.");
   const [levels, setLevels] = useState<string[]>(["beginner"]);
+  const [modes, setModes] = useState<string[]>(["online"]);
+  const [offlineLocations, setOfflineLocations] = useState<string[]>([]);
   const [scheduleFrom, setScheduleFrom] = useState(todayISO());
   const [scheduleTo, setScheduleTo] = useState(addDaysISO(todayISO(), 180));
   const [slots, setSlots] = useState<SlotDraft[]>([{ day: "Mon", start: 18, end: 20, fmt: "group", cap: 6 }]);
@@ -66,19 +74,32 @@ export default function RegisterInstructorPage() {
     setLevels((prev) => (prev.includes(value) ? prev.filter((l) => l !== value) : [...prev, value]));
   }
 
+  function toggleMode(value: string) {
+    setModes((prev) => (prev.includes(value) ? prev.filter((m) => m !== value) : [...prev, value]));
+  }
+
+  const cleanedOfflineLocations = offlineLocations.map((l) => l.trim()).filter(Boolean);
+
   async function submitProfile() {
     setProfError(null);
-    if (!city.trim() || !bio.trim() || !levels.length || !evidence.trim() || !slots.length || !rates.length) {
+    if (!city.trim() || !bio.trim() || !levels.length || !evidence.trim() || !slots.length || !rates.length || !modes.length) {
       setProfError("Please fill in every required field and keep at least one slot and one region rate.");
+      return;
+    }
+    if (modes.includes("inperson") && !cleanedOfflineLocations.length) {
+      setProfError("Add at least one location you can teach in-person, or remove the in-person mode.");
       return;
     }
     const draft: InstructorDraft & { evidence: string } = {
       city: city.trim(),
+      country,
       timezone: tz.trim(),
       languages: langs.trim(),
       credential: credential.trim(),
       bio: bio.trim(),
       levels,
+      modes,
+      offlineLocations: cleanedOfflineLocations,
       scheduleFrom,
       scheduleTo,
       holidays: holidays.filter(Boolean),
@@ -166,11 +187,25 @@ export default function RegisterInstructorPage() {
                 </label>
                 <label className="field">
                   <span className="lab">
-                    Timezone label<span className="req">*</span>
+                    Country<span className="req">*</span>
                   </span>
-                  <input value={tz} onChange={(e) => setTz(e.target.value)} />
+                  <select value={country} onChange={(e) => setCountry(e.target.value)}>
+                    {Object.keys(regions)
+                      .sort()
+                      .map((c) => (
+                        <option key={c} value={c}>
+                          {regions[c]?.name ?? c}
+                        </option>
+                      ))}
+                  </select>
                 </label>
               </div>
+              <label className="field">
+                <span className="lab">
+                  Timezone label<span className="req">*</span>
+                </span>
+                <input value={tz} onChange={(e) => setTz(e.target.value)} />
+              </label>
               <label className="field">
                 <span className="lab">
                   Languages<span className="req">*</span>
@@ -202,6 +237,29 @@ export default function RegisterInstructorPage() {
                   </label>
                 ))}
               </div>
+              <span className="lab" style={{ display: "block", margin: "var(--s3) 0 var(--s2)" }}>
+                How you teach<span className="req">*</span>
+              </span>
+              <div className="stack-s" style={{ marginBottom: "var(--s3)" }}>
+                {MODE_OPTIONS.map((m) => (
+                  <label className="chk" key={m.value}>
+                    <input type="checkbox" checked={modes.includes(m.value)} onChange={() => toggleMode(m.value)} />{" "}
+                    {m.label}
+                  </label>
+                ))}
+              </div>
+              {modes.includes("inperson") && (
+                <>
+                  <span className="lab" style={{ display: "block", marginBottom: "var(--s2)" }}>
+                    In-person locations<span className="req">*</span>
+                  </span>
+                  <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
+                    Cities or areas you can teach in-person &mdash; message a learner to agree on an exact venue
+                    before class.
+                  </p>
+                  <LocationListBuilder value={offlineLocations} onChange={setOfflineLocations} />
+                </>
+              )}
               <div className="grid g-2">
                 <label className="field">
                   <span className="lab">

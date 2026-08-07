@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
+import { MessageButton } from "@/components/MessageButton";
 import { Ribbon } from "@/components/Ribbon";
 import { api, PAYMENT_METHOD_OPTIONS, type PaymentMethod, type PublicHost } from "@/lib/api";
 import { fmtDate, fmtHour, LEVEL, money } from "@/lib/format";
@@ -54,7 +55,8 @@ function HostProfileInner() {
           {host.name} <Ribbon verificationStatus={host.verificationStatus} credential={host.credential} />
         </h1>
         <p className="sub">
-          {host.city} &middot; {host.modes.map(modeName).join(", ")} &middot; {LEVEL[host.standard] || host.standard}
+          {host.city}, {regions[host.country]?.name ?? host.country} &middot; {host.modes.map(modeName).join(", ")}{" "}
+          &middot; {LEVEL[host.standard] || host.standard}
         </p>
       </div>
       <div className="grid g-side">
@@ -102,14 +104,17 @@ function HostProfileInner() {
         </div>
         <div className="stack">
           {isSignedIn ? (
-            <BookingPanel
-              hostId={id}
-              rateLabel={rate ? money(regions, REGION, rate.fee) : "—"}
-              rateOffered={!!rate}
-              defaultAmount={rate ? rate.fee : 0}
-              regionSym={regions[REGION]?.sym ?? REGION}
-              chosenSlot={chosenSlot}
-            />
+            <>
+              <BookingPanel
+                hostId={id}
+                rateLabel={rate ? money(regions, REGION, rate.fee) : "—"}
+                rateOffered={!!rate}
+                defaultAmount={rate ? rate.fee : 0}
+                regionSym={regions[REGION]?.sym ?? REGION}
+                chosenSlot={chosenSlot}
+              />
+              {user?.id !== id && <MessageButton recipientId={id} recipientName={host.name} />}
+            </>
           ) : (
             <div className="note">
               <h4>Sign in to book</h4>

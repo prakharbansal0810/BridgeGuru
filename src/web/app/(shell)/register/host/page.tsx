@@ -33,6 +33,7 @@ export default function RegisterHostPage() {
 
   // Step 2 — profile & schedule
   const [city, setCity] = useState("Mumbai");
+  const [country, setCountry] = useState(REGION);
   const [tz, setTz] = useState("IST");
   const [credential, setCredential] = useState("");
   const [bio, setBio] = useState("Looking for a steady partner for regular club nights.");
@@ -74,6 +75,7 @@ export default function RegisterHostPage() {
     }
     const draft: HostDraft & { evidence: string } = {
       city: city.trim(),
+      country,
       timezone: tz.trim(),
       credential: credential.trim(),
       bio: bio.trim(),
@@ -166,11 +168,25 @@ export default function RegisterHostPage() {
                 </label>
                 <label className="field">
                   <span className="lab">
-                    Timezone label<span className="req">*</span>
+                    Country<span className="req">*</span>
                   </span>
-                  <input value={tz} onChange={(e) => setTz(e.target.value)} />
+                  <select value={country} onChange={(e) => setCountry(e.target.value)}>
+                    {Object.keys(regions)
+                      .sort()
+                      .map((c) => (
+                        <option key={c} value={c}>
+                          {regions[c]?.name ?? c}
+                        </option>
+                      ))}
+                  </select>
                 </label>
               </div>
+              <label className="field">
+                <span className="lab">
+                  Timezone label<span className="req">*</span>
+                </span>
+                <input value={tz} onChange={(e) => setTz(e.target.value)} />
+              </label>
               <label className="field">
                 <span className="lab">Credential (optional)</span>
                 <input
@@ -205,6 +221,12 @@ export default function RegisterHostPage() {
               <span className="lab" style={{ display: "block", margin: "var(--s3) 0 var(--s2)" }}>
                 Modes<span className="req">*</span>
               </span>
+              {modes.includes("inperson") && (
+                <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
+                  In-person seekers will see your city and country above as your base — message a seeker to agree on
+                  an exact meeting spot before you play.
+                </p>
+              )}
               <div className="stack-s" style={{ marginBottom: "var(--s4)" }}>
                 {MODE_OPTIONS.map((m) => (
                   <label className="chk" key={m.value}>

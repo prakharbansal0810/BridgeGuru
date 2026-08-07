@@ -4,12 +4,17 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
+import { MessageButton } from "@/components/MessageButton";
 import { Ribbon } from "@/components/Ribbon";
 import { api, PAYMENT_METHOD_OPTIONS, type PaymentMethod, type PublicInstructor } from "@/lib/api";
 import { fmtDate, fmtHour, money } from "@/lib/format";
 import { useRegions, useSession } from "@/lib/session";
 
 const REGION = "IN";
+
+function modeName(m: string): string {
+  return m === "inperson" ? "in-person" : "online";
+}
 
 export default function InstructorProfilePage() {
   return (
@@ -55,7 +60,8 @@ function InstructorProfileInner() {
           {instructor.name} <Ribbon verificationStatus={instructor.verificationStatus} credential={instructor.credential} />
         </h1>
         <p className="sub">
-          {instructor.city} &middot; {instructor.languages} &middot; {instructor.years || 0} years teaching
+          {instructor.city}, {regions[instructor.country]?.name ?? instructor.country} &middot; {instructor.languages}{" "}
+          &middot; {instructor.years || 0} years teaching &middot; {instructor.modes.map(modeName).join(", ")}
         </p>
       </div>
       <div className="grid g-side">
@@ -66,6 +72,20 @@ function InstructorProfileInner() {
               <p className="small dim" style={{ marginTop: "var(--s3)" }}>
                 Published {fmtDate(instructor.scheduleFrom)} &ndash; {fmtDate(instructor.scheduleTo)}.
               </p>
+              {instructor.modes.includes("inperson") && instructor.offlineLocations.length > 0 && (
+                <>
+                  <span className="lab" style={{ display: "block", marginTop: "var(--s3)", marginBottom: "var(--s2)" }}>
+                    In-person locations
+                  </span>
+                  <ul style={{ margin: 0, paddingLeft: "1.2em" }}>
+                    {instructor.offlineLocations.map((loc, i) => (
+                      <li key={i} className="small">
+                        {loc}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
           </div>
           <div className="panel">
@@ -99,14 +119,17 @@ function InstructorProfileInner() {
         </div>
         <div className="stack">
           {isSignedIn ? (
-            <BookingPanel
-              instructorId={id}
-              rateLabel={rate ? money(regions, REGION, rate.one || rate.grp) : "—"}
-              rateOffered={!!rate}
-              defaultAmount={defaultAmount}
-              regionSym={regions[REGION]?.sym ?? REGION}
-              chosenSlots={chosenSlots}
-            />
+            <>
+              <BookingPanel
+                instructorId={id}
+                rateLabel={rate ? money(regions, REGION, rate.one || rate.grp) : "—"}
+                rateOffered={!!rate}
+                defaultAmount={defaultAmount}
+                regionSym={regions[REGION]?.sym ?? REGION}
+                chosenSlots={chosenSlots}
+              />
+              {user?.id !== id && <MessageButton recipientId={id} recipientName={instructor.name} />}
+            </>
           ) : (
             <div className="note">
               <h4>Sign in to book</h4>

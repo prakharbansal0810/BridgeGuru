@@ -1,10 +1,11 @@
-// Mirrors InstructorDraft/HostDraft in src/backend/src/modules/marketplace/
+// Mirrors InstructorDraft/HostDraft in lib/server/marketplace/
 // {instructorService,hostService}.ts — the shape of an application draft as
 // submitted by the applicant, stored verbatim as jsonb until an admin
 // approves it into a real profile.
 
 export interface InstructorDraft {
   city: string;
+  country: string;
   timezone: string;
   languages: string;
   credential: string;
@@ -17,10 +18,13 @@ export interface InstructorDraft {
   holidays?: unknown[];
   slots: unknown[];
   rates: unknown[];
+  modes: string[]; // "inperson" | "online"
+  offlineLocations?: string[];
 }
 
 export interface HostDraft {
   city: string;
+  country: string;
   timezone: string;
   credential: string;
   bio: string;

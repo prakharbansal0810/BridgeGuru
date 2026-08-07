@@ -11,6 +11,7 @@ import { prisma } from "../db";
 /** Shape of an instructor application draft, as submitted by the applicant. */
 export interface InstructorDraft {
   city: string;
+  country: string;
   timezone: string;
   languages: string;
   credential: string;
@@ -23,6 +24,8 @@ export interface InstructorDraft {
   holidays?: unknown[];
   slots: unknown[];
   rates: unknown[];
+  modes: string[]; // "inperson" | "online"
+  offlineLocations?: string[];
 }
 
 /**
@@ -118,11 +121,14 @@ function toPublicInstructor(
     userId: profile.userId,
     name: profile.user.displayName,
     city: profile.city,
+    country: profile.country,
     timezone: profile.timezone,
     languages: profile.languages,
     credential: profile.credential,
     bio: profile.bio,
     levels: profile.levels,
+    modes: profile.modes,
+    offlineLocations: profile.offlineLocations,
     alsoPartner: profile.alsoPartner,
     taught: profile.taught,
     finished: profile.finished,

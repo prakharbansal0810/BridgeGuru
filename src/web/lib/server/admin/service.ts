@@ -41,11 +41,14 @@ export async function approveApplication(applicationId: string, deciderId: strin
         data: {
           userId: application.applicantId,
           city: draft.city,
+          country: draft.country,
           timezone: draft.timezone,
           languages: draft.languages,
           credential: draft.credential,
           bio: draft.bio,
           levels: draft.levels,
+          modes: draft.modes,
+          offlineLocations: draft.offlineLocations ?? [],
           alsoPartner: draft.alsoPartner ?? false,
           years: draft.years ?? 0,
           scheduleFrom: new Date(draft.scheduleFrom),
@@ -61,6 +64,7 @@ export async function approveApplication(applicationId: string, deciderId: strin
         data: {
           userId: application.applicantId,
           city: draft.city,
+          country: draft.country,
           timezone: draft.timezone,
           credential: draft.credential,
           bio: draft.bio,

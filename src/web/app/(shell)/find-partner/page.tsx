@@ -65,7 +65,7 @@ export default function FindPartnerPage() {
                       <Ribbon verificationStatus={x.verificationStatus} credential={x.credential} />
                     </div>
                     <div className="where">
-                      {x.city} &middot; {x.modes.map(modeName).join(", ")}
+                      {x.city}, {regions[x.country]?.name ?? x.country} &middot; {x.modes.map(modeName).join(", ")}
                     </div>
                   </div>
                 </div>

@@ -93,11 +93,14 @@ export interface PublicInstructor {
   userId: string;
   name: string;
   city: string;
+  country: string;
   timezone: string;
   languages: string;
   credential: string;
   bio: string;
   levels: string[];
+  modes: string[]; // "inperson" | "online"
+  offlineLocations: string[];
   alsoPartner: boolean;
   taught: number;
   finished: number;
@@ -115,6 +118,7 @@ export interface PublicHost {
   userId: string;
   name: string;
   city: string;
+  country: string;
   timezone: string;
   credential: string;
   bio: string;
@@ -287,4 +291,24 @@ export interface EarningsSummary {
   commissionTotal: number;
   netTotal: number;
   payments: EarningsPayment[];
+}
+
+// GET /messages/threads row — one per counterpart this user has ever
+// exchanged a message with, most recently active first.
+export interface MessageThread {
+  counterpartId: string;
+  counterpartName: string;
+  lastMessage: string;
+  lastMessageAt: string;
+  lastMessageMine: boolean;
+  unreadCount: number;
+}
+
+export interface DirectMessage {
+  id: string;
+  senderId: string;
+  recipientId: string;
+  body: string;
+  readAt: string | null;
+  createdAt: string;
 }

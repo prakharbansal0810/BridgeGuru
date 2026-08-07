@@ -86,6 +86,8 @@ model User {
   attendanceMarkedByMe   Attendance[]  @relation("MarkedBy")
   authCodes              AuthCode[]
   payments               Payment[]     @relation("Payer")
+  messagesSent           Message[]     @relation("Sender")
+  messagesReceived       Message[]     @relation("Recipient")
 
   @@map("users")
 }
@@ -304,11 +306,30 @@ model InstructorProfile {
   userId       String   @id
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   city         String
+  // Region code (matches Region.code, e.g. "IN") — the instructor's own
+  // home country, distinct from `rates`' region keys (which region(s) they
+  // charge in, not where they are). Defaults to "IN" for the same
+  // near-zero-friction reasoning as the rest of this project's region
+  // defaults, not because every instructor is actually in India.
+  country      String   @default("IN")
   timezone     String
   languages    String
   credential   String
   bio          String
   levels       String[] // "beginner" | "improver" | "competitive"
+  // "online" | "inperson" — mirrors HostProfile.modes below. Was missing
+  // entirely until this column: every instructor was implicitly
+  // online-only (Jitsi), with no way to say "I also teach in person" or
+  // where. Defaults to online-only so existing rows (and any draft that
+  // predates this field) keep their current, correct behavior.
+  modes            String[] @default(["online"])
+  // Cities/areas this instructor can teach in-person in — plural, unlike
+  // HostProfile.city (a host states one home city; an instructor may
+  // travel to or hold classes in several). Empty unless "inperson" is one
+  // of `modes`; not enforced at the DB level (see marketplace/validation.ts
+  // for where that's actually checked) since jsonb-free-array validation
+  // belongs in application code the same way slots/rates/holidays already do.
+  offlineLocations String[] @default([])
   alsoPartner  Boolean  @default(false)
   taught       Int      @default(0)
   finished     Int      @default(0)
@@ -337,6 +358,8 @@ model HostProfile {
   userId       String   @id
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   city         String
+  // See InstructorProfile.country's comment — same field, same reasoning.
+  country      String   @default("IN")
   timezone     String
   credential   String
   bio          String
@@ -524,4 +547,36 @@ model Payment {
   @@index([bookingId])
   @@index([hostBookingId])
   @@map("payments")
+}
+
+// A direct message between two users — the mechanism for a learner/seeker
+// and an offline instructor/host to exchange messages and agree on a
+// meeting location before (or instead of) booking a fixed weekly slot.
+// Deliberately NOT a separate Conversation table: any two users can message
+// each other directly (see the "Message" button on public profile pages,
+// no prior booking required), so a "conversation" is just every Message
+// between one pair of users, grouped in application code
+// (messagingService.ts's listThreads) — one fewer table and one fewer join
+// for what would otherwise be a trivial 1:1 relation.
+model Message {
+  id          String    @id @default(uuid())
+  senderId    String
+  sender      User      @relation("Sender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId String
+  recipient   User      @relation("Recipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  body        String
+  // Null until the recipient opens the thread — see messagingService.ts's
+  // getThread, which marks every unread message TO the viewer as read the
+  // moment the thread is fetched. Read receipts aren't shown to the sender
+  // (no UI for it); this field exists purely to compute the unread badge
+  // count on the inbox.
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  // Powers listThreads' "most recent message per counterpart" query
+  // (WHERE senderId=:me OR recipientId=:me, ORDER BY createdAt) and the
+  // unread-count query (WHERE recipientId=:me AND readAt IS NULL).
+  @@index([senderId, recipientId, createdAt])
+  @@index([recipientId, readAt])
+  @@map("messages")
 }

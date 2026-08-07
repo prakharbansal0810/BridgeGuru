@@ -5,6 +5,7 @@ import { adminApi } from "./admin";
 import { bookingApi } from "./booking";
 import { identityApi } from "./identity";
 import { marketplaceApi } from "./marketplace";
+import { messagesApi } from "./messages";
 import { paymentsApi } from "./payments";
 import { videoApi } from "./video";
 
@@ -15,6 +16,7 @@ export const api = {
   ...videoApi,
   ...paymentsApi,
   ...adminApi,
+  ...messagesApi,
 };
 
 export { ApiError, BASE_URL } from "./client";

@@ -27,6 +27,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
       ["/learner-dashboard", "Home"],
       ["/find-instructor", "Find an instructor"],
       ["/find-partner", "Find a partner"],
+      ["/messages", "Messages"],
     ],
   },
   child: {
@@ -45,6 +46,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
       // reach it but typing the URL) — added here since an unreachable
       // earnings page isn't a faithful port so much as a carried-over gap.
       ["/instructor-earnings", "Earnings"],
+      ["/messages", "Messages"],
     ],
   },
   seeker: {
@@ -52,6 +54,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     items: [
       ["/seeker-dashboard", "Home"],
       ["/find-partner", "Find a partner"],
+      ["/messages", "Messages"],
     ],
   },
   host: {
@@ -60,6 +63,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
       ["/host-dashboard", "Bookings"],
       ["/host-profile", "My profile"],
       ["/host-earnings", "Earnings"],
+      ["/messages", "Messages"],
     ],
   },
   admin: {

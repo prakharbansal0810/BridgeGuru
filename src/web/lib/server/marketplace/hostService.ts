@@ -11,6 +11,7 @@ import { prisma } from "../db";
 /** Shape of a host application draft, as submitted by the applicant. */
 export interface HostDraft {
   city: string;
+  country: string;
   timezone: string;
   credential: string;
   bio: string;
@@ -93,6 +94,7 @@ function toPublicHost(profile: Prisma.HostProfileGetPayload<{ include: { user: {
     userId: profile.userId,
     name: profile.user.displayName,
     city: profile.city,
+    country: profile.country,
     timezone: profile.timezone,
     credential: profile.credential,
     bio: profile.bio,

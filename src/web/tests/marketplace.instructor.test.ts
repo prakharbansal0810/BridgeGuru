@@ -3,6 +3,10 @@ import { request } from "./helpers/testRequest";
 
 import { prisma } from "@/lib/server/db";
 import { hashCredential } from "@/lib/server/identity/password";
+// This file now signs up more than 10 accounts (the production
+// signupIpLimiter threshold) across its test cases — see
+// booking.instructor.test.ts's identical import for the same reasoning.
+import { signupIpLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
 
@@ -51,6 +55,7 @@ async function signupAdmin() {
 
 beforeEach(async () => {
   await resetDb();
+  signupIpLimiter.resetKey("direct");
 });
 
 describe("POST /instructors/apply", () => {
@@ -102,6 +107,40 @@ describe("POST /instructors/apply", () => {
       .send({ ...validDraft, slots: [] });
     expect(res.status).toBe(400);
   });
+
+  it("defaults to online-only with no country override when neither is specified", async () => {
+    const { cookie, userId } = await signupInstructor("apply5@example.in");
+    const res = await request().post("/instructors/apply").set("Cookie", cookie).send(validDraft);
+    expect(res.status).toBe(201);
+
+    const application = await prisma.verificationApplication.findFirstOrThrow({ where: { applicantId: userId } });
+    const draft = application.draftData as unknown as { modes: string[]; country: string };
+    expect(draft.modes).toEqual(["online"]);
+    expect(draft.country).toBe("IN");
+  });
+
+  it("rejects an in-person mode with no offline locations", async () => {
+    const { cookie } = await signupInstructor("apply6@example.in");
+    const res = await request()
+      .post("/instructors/apply")
+      .set("Cookie", cookie)
+      .send({ ...validDraft, modes: ["inperson"], offlineLocations: [] });
+    expect(res.status).toBe(400);
+  });
+
+  it("accepts an in-person mode with at least one offline location", async () => {
+    const { cookie, userId } = await signupInstructor("apply7@example.in");
+    const res = await request()
+      .post("/instructors/apply")
+      .set("Cookie", cookie)
+      .send({ ...validDraft, country: "GB", modes: ["online", "inperson"], offlineLocations: ["Pune — Deccan Gymkhana"] });
+    expect(res.status).toBe(201);
+
+    const application = await prisma.verificationApplication.findFirstOrThrow({ where: { applicantId: userId } });
+    const draft = application.draftData as unknown as { offlineLocations: string[]; country: string };
+    expect(draft.offlineLocations).toEqual(["Pune — Deccan Gymkhana"]);
+    expect(draft.country).toBe("GB");
+  });
 });
 
 describe("admin verification workflow", () => {
@@ -132,6 +171,22 @@ describe("admin verification workflow", () => {
     // instead of inferring "verified" from the row merely existing.
     expect(detail.body.instructor.verificationStatus).toBe("verified");
     expect(listing.body.instructors[0].verificationStatus).toBe("verified");
+  });
+
+  it("approving carries modes/offlineLocations/country through to the public profile", async () => {
+    const { cookie, userId } = await signupInstructor("approve2@example.in");
+    await request()
+      .post("/instructors/apply")
+      .set("Cookie", cookie)
+      .send({ ...validDraft, country: "SG", modes: ["online", "inperson"], offlineLocations: ["Pune — Deccan Gymkhana"] });
+    const adminCookie = await signupAdmin();
+    const application = await prisma.verificationApplication.findFirstOrThrow({ where: { applicantId: userId } });
+    await request().post(`/admin/verifications/${application.id}/approve`).set("Cookie", adminCookie);
+
+    const detail = await request().get(`/instructors/${userId}`);
+    expect(detail.body.instructor.country).toBe("SG");
+    expect(detail.body.instructor.modes).toEqual(["online", "inperson"]);
+    expect(detail.body.instructor.offlineLocations).toEqual(["Pune — Deccan Gymkhana"]);
   });
 
   it("rejecting records a reason and never creates a profile", async () => {

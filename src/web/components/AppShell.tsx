@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandMark } from "./BrandMark";
+import { api } from "@/lib/api";
 import { NAV, type NavRoleKey } from "@/lib/nav";
 import { useSession } from "@/lib/session";
 
@@ -39,6 +40,10 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
   // railOpen/rail-toggle above) — remembered across visits, not just this
   // session, the same way theme already persists via localStorage.
   const [collapsed, setCollapsed] = useState(false);
+  // Polled on mount/navigation, not pushed — see
+  // lib/server/messaging/service.ts's header comment on why this project
+  // doesn't have a real-time layer to push this instead.
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     if (theme === "auto") document.documentElement.removeAttribute("data-theme");
@@ -53,6 +58,15 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
   useEffect(() => {
     localStorage.setItem(RAIL_COLLAPSED_KEY, collapsed ? "1" : "0");
   }, [collapsed]);
+
+  useEffect(() => {
+    if (!isSignedIn) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setUnreadCount(0);
+      return;
+    }
+    api.unreadCount().then(setUnreadCount, () => undefined);
+  }, [isSignedIn, pathname]);
 
   // Auth-dependent chrome (nav table, switch-role, add-role) only settles
   // once session bootstrap resolves — render the visitor rail meanwhile
@@ -128,6 +142,7 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
             >
               <span className="tick" />
               {label}
+              {href === "/messages" && unreadCount > 0 && <span className="pill">{unreadCount}</span>}
             </Link>
           ))}
         </div>

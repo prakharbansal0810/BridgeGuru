@@ -10,6 +10,10 @@ import { useRegions } from "@/lib/session";
 
 const REGION = "IN";
 
+function modeName(m: string): string {
+  return m === "inperson" ? "in-person" : "online";
+}
+
 // Ported from src/frontend/screens/find-instructor.html.
 export default function FindInstructorPage() {
   const { regions } = useRegions();
@@ -64,7 +68,8 @@ export default function FindInstructorPage() {
                       <Ribbon verificationStatus={x.verificationStatus} credential={x.credential} />
                     </div>
                     <div className="where">
-                      {x.city} &middot; {x.languages}
+                      {x.city}, {regions[x.country]?.name ?? x.country} &middot; {x.languages} &middot;{" "}
+                      {x.modes.map(modeName).join(", ")}
                     </div>
                   </div>
                 </div>
