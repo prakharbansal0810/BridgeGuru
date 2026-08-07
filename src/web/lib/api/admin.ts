@@ -1,5 +1,5 @@
 import { get, patch, post } from "./client";
-import type { AdminUser, MessageReport, Region, ReportStatus, VerificationApplication } from "./types";
+import type { AdminUser, AnalyticsSummary, MessageReport, Region, ReportStatus, VerificationApplication } from "./types";
 
 export interface CreateRegionInput {
   code: string;
@@ -33,4 +33,5 @@ export const adminApi = {
     get<{ reports: MessageReport[] }>(`/admin/reports?status=${status}`).then((r) => r.reports),
   resolveReport: (id: string, status: "reviewed" | "dismissed") =>
     post<{ report: MessageReport }>(`/admin/reports/${id}/resolve`, { status }).then((r) => r.report),
+  analytics: () => get<{ analytics: AnalyticsSummary }>("/admin/analytics").then((r) => r.analytics),
 };

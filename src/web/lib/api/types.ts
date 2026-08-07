@@ -357,3 +357,37 @@ export interface MessageReport {
   reviewedAt: string | null;
   reviewedById: string | null;
 }
+
+export interface RevenueByMonth {
+  /** "YYYY-MM" */
+  month: string;
+  gross: number;
+  commission: number;
+}
+
+// GET /admin/analytics response — the admin analytics dashboard's data source.
+export interface AnalyticsSummary {
+  usersByRole: Record<Role, number>;
+  revenue: {
+    grossTotal: number;
+    commissionTotal: number;
+    netTotal: number;
+    byMonth: RevenueByMonth[];
+  };
+  bookings: {
+    instructorActive: number;
+    instructorCancelled: number;
+    hostActive: number;
+    hostCancelled: number;
+  };
+  applications: {
+    pending: number;
+    approved: number;
+    rejected: number;
+    approvalRate: number | null;
+  };
+  reports: {
+    open: number;
+    resolved: number;
+  };
+}
