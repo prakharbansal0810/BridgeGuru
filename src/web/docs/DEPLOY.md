@@ -1,0 +1,263 @@
+# Production deployment runbook
+
+A concrete, follow-along path to a real public URL — not the "several
+options" survey in the root [`README.md`](../README.md#deploy) (keep using
+that for local dev and a quick evaluation deploy). This assumes you're
+starting from nothing but a domain name and a credit card.
+
+No infrastructure was provisioned as part of writing this — there's no
+account/server access to do that autonomously. Everything below has been
+checked against this repo's actual `Dockerfile`/`docker-compose.yml` and
+the two real Docker quirks already documented in the README's Deploy
+section (musl/OpenSSL, the `prisma` CLI trace gap); it hasn't been run
+against a live VPS.
+
+## 1. Pick a target
+
+**Recommended: a small VPS** — Hetzner CX22 (2 vCPU / 4GB, ~€4/mo),
+DigitalOcean Basic Droplet (2GB, ~$12/mo), or a Linode Nanode (~$12/mo).
+Any of these comfortably run Postgres + this app + Caddy on one box at the
+traffic this project is built for. Ubuntu 22.04/24.04 LTS image.
+
+Why a VPS over a managed platform (Render/Railway/Fly.io) for this
+project specifically: full control over the Postgres backup strategy
+(§5) and the reverse proxy, and no per-service pricing surprises once a
+managed Postgres addon is added. If you'd rather not manage a box at all,
+the README's "Managed platforms" section is the faster path — this
+runbook doesn't cover that further.
+
+## 2. Point DNS at the box
+
+Create an `A` record for your domain (and `www` if you want it) pointing
+at the VPS's public IPv4 address. Caddy (§4) needs this to already resolve
+before it can get a certificate — do this first and let it propagate
+(usually minutes, occasionally longer) while you do the rest of this setup.
+
+## 3. Provision the box
+
+```bash
+# as root, or a sudo user, on the fresh VPS
+apt update && apt upgrade -y
+curl -fsSL https://get.docker.com | sh          # installs Docker + the Compose plugin
+apt install -y ufw
+ufw allow OpenSSH
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw enable                                       # only SSH/HTTP/HTTPS reach the box — Postgres never does (see §4)
+
+useradd -m -s /bin/bash -G docker bridgeguru     # don't run this as root day-to-day
+su - bridgeguru
+git clone <this-repo-url> app
+cd app/src/web
+```
+
+## 4. Configure: env vars + Caddy
+
+### 4a. `.env.prod` (secrets — never commit this)
+
+```bash
+cp .env.local.example .env.prod
+```
+
+Fill in `.env.prod` using the checklist in §6. At minimum, before this
+will start at all:
+
+- `POSTGRES_PASSWORD` — pick a real one (this file also seeds the compose
+  overlay below; keep it in sync with the `DATABASE_URL` you set).
+- `VIDEO_ROOM_SECRET` — `openssl rand -hex 32`. `docker-compose.yml`
+  refuses to start without this set (by design — see
+  `lib/server/video/roomAccess.ts`).
+- `APP_BASE_URL` — `https://yourdomain.com`.
+- `DOMAIN` — `yourdomain.com` (read by the Caddy service in
+  `docker-compose.prod.yml` below to fill in the Caddyfile).
+
+### 4b. `Caddyfile`
+
+Already checked into this repo at `deploy/Caddyfile`:
+
+```caddyfile
+{$DOMAIN} {
+	reverse_proxy web:3000
+}
+```
+
+That's the entire reverse-proxy config. Caddy handles the ACME HTTP-01
+challenge and certificate renewal automatically — nothing else to set up
+for HTTPS. If you're also serving `www.yourdomain.com`, either add a
+second block with a redirect or list both hosts on one line
+(`{$DOMAIN}, www.{$DOMAIN} { ... }`) and point a second DNS record at it.
+
+### 4c. `docker-compose.prod.yml`
+
+Already checked into this repo — an **overlay**, not a replacement, for
+the existing `docker-compose.yml`:
+
+```yaml
+# Run alongside the base file: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Adds: Caddy (automatic HTTPS, §4b) in front of `web`, and removes
+# Postgres's host port mapping — nothing but Caddy and `web` itself can
+# reach it once this overlay is applied (the base file's ports: "5432:5432"
+# is meant for local dev, where reaching Postgres directly from the host
+# is the point).
+services:
+  postgres:
+    ports: !reset []  # drop the base file's host port mapping in prod
+
+  web:
+    restart: always
+    # no host port mapping either — only Caddy is reachable from outside;
+    # requests to `web` go through the Docker network Caddy also joins.
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set your real domain in .env.prod}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data       # the ACME account + certificates — back this up too, or Caddy just re-issues on next start
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
+```
+
+(`!reset []` is Compose's way to fully clear a list from the base file
+rather than merge into it — needed here because YAML anchors/merges would
+otherwise append to the base file's `ports:` instead of removing it.)
+
+## 5. Bring it up
+
+```bash
+docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+```
+
+Migrations run automatically on container start (see `Dockerfile`).
+Seeding does not, and the runtime image can't run it either — the seed
+script needs `ts-node` and a couple of dev-only files that `.next/standalone`
+deliberately never bundles into the slim runtime stage (see the
+`Dockerfile`'s own comments on why devDependencies are excluded). That's
+the right default: most real deployments should never load the demo cast
+(`isDemo`-flagged rows) into a production database. If you do want them
+anyway (e.g. a staging deploy), run the seed from a full local checkout
+instead, pointed at the deployed database:
+
+```bash
+# from your own machine, not the server — npm ci first if you haven't
+DATABASE_URL="postgresql://bridgeos:<your POSTGRES_PASSWORD>@yourdomain.com:5432/bridgeos" \
+  npx prisma db seed
+```
+
+(This requires temporarily exposing Postgres's port, which
+`docker-compose.prod.yml` deliberately doesn't — either add a one-off
+`ports: ["5432:5432"]` override for the duration, or tunnel over SSH:
+`ssh -L 5433:localhost:5432 bridgeguru@yourdomain.com`, then point
+`DATABASE_URL` at `localhost:5433` instead.)
+
+Then open `https://yourdomain.com` — Caddy's first request triggers
+certificate issuance, which takes a few seconds.
+
+**Creating the first admin** (no self-service admin signup exists, by
+design — every admin route is behind `requireRole("admin")`, and nothing
+lets a signup request that role for itself; see
+`lib/server/identity/validation.ts`'s signup schema). Sign up a normal
+account through the app first, then promote it directly in Postgres:
+
+```bash
+docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml exec postgres \
+  psql -U bridgeos -d bridgeos -c \
+  "INSERT INTO role_grants (id, \"userId\", role, \"grantedAt\") VALUES (gen_random_uuid(), '<the user's id from the users table>', 'admin', now());"
+```
+
+(Find the user's id first with `SELECT id, email FROM users WHERE email = '...';`
+in the same `psql` session.) A one-time, one-row operation — not worth a
+CLI script for.
+
+## 6. Environment variable checklist
+
+All of these are read by the `web` service; set them in `.env.prod`
+(§4a) unless noted otherwise.
+
+| Variable | Required? | What happens if unset |
+|---|---|---|
+| `DATABASE_URL` | **Required** | App won't start (Prisma throws at first query). |
+| `VIDEO_ROOM_SECRET` | **Required** | `docker-compose.yml` refuses to start the `web` service at all. |
+| `APP_BASE_URL` | **Required in prod** | Verification email links fall back to the request's own `Host` header — untrustworthy behind a proxy, so set this explicitly once deployed. |
+| `POSTGRES_PASSWORD` (and matching password in `DATABASE_URL`) | **Required** | Postgres container refuses to start with no password. |
+| `SESSION_COOKIE_NAME`, `SESSION_TTL_DAYS`, `SESSION_IDLE_TIMEOUT_DAYS` | Optional | Falls back to the compose file's own defaults (`bos_session`, 30, 7). |
+| `SENDGRID_API_KEY` + `SENDGRID_FROM_EMAIL` | Optional | Emails (verification, transactional — see `lib/server/notify/transactional.ts`) log to stdout instead of sending. **Set both for a real deployment** — nobody can verify their account otherwise. |
+| `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` + `TWILIO_FROM_NUMBER` | Optional | SMS falls back to the same log-only stub. Only needed if you want phone-based signup/verification to actually deliver. |
+| `JAAS_APP_ID` + `JAAS_API_KEY_ID` + `JAAS_PRIVATE_KEY` | Optional | Video calls fall back to plain `meet.jit.si`, which disconnects embedded calls after 5 minutes (see `lib/server/video/jaasProvider.ts`). **Set all three for a real deployment** — that cap makes the core product (a class) unusable past 5 minutes otherwise. |
+| `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` | Optional | Payments fall back to the mock provider (no real money moves — see `lib/server/payments/paymentProvider.ts`'s header comment for exactly what real-Razorpay coverage exists today). |
+| `DOMAIN` | **Required** (Caddy) | The `caddy` service refuses to start without it (§4c). |
+| `LOG_LEVEL` | Optional | Defaults to `info`. |
+
+The three "optional but you'll want it in prod" rows (SendGrid, JaaS,
+Razorpay) are exactly the three provider integrations this project's own
+MVP-gap work added real credentials support for — leaving them unset is a
+legitimate choice for a staging/demo deployment, not for the real thing.
+
+## 7. Postgres backup strategy
+
+The `bridgeos_pg_data` Docker volume is the only copy of the database once
+this is running for real — losing the box loses everything without a
+backup. Two layers, both worth having:
+
+**Nightly `pg_dump`, shipped off-box.** A single cron job on the host
+(not inside the container, so it survives `docker compose down`):
+
+```bash
+# /etc/cron.d/bridgeos-backup — runs as the bridgeguru user, 03:00 daily
+0 3 * * * bridgeguru /home/bridgeguru/app/src/web/deploy/backup.sh >> /var/log/bridgeos-backup.log 2>&1
+```
+
+`deploy/backup.sh` (already checked into this repo) does the dump,
+14-day local retention, and has the off-box shipping step ready to
+uncomment once you've configured `rclone` (or your own tool of choice)
+— read it before relying on it, particularly the `rclone copy` line
+near the bottom, which does nothing until configured.
+
+A local-disk-only backup doesn't protect against losing the VPS itself
+(disk failure, accidental `docker compose down -v`, provider incident) —
+the `rclone copy` line is what actually makes this a real backup strategy
+rather than a false sense of one. Configure it before relying on this.
+
+**Restore procedure** (test this once, before you need it for real):
+
+```bash
+gunzip -c /home/bridgeguru/backups/bridgeos-<STAMP>.sql.gz | \
+  docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T postgres \
+  psql -U bridgeos bridgeos
+```
+
+Run against a fresh/empty database (a new `docker compose up postgres`
+with the volume cleared, or a throwaway local Postgres) to confirm a
+backup actually restores cleanly, not just that the cron job runs without
+error — those are different guarantees.
+
+**Volume snapshots** (belt-and-suspenders, provider-dependent): most VPS
+providers (Hetzner, DigitalOcean, Linode) offer scheduled disk snapshots
+for a few dollars/month — enabling one on the box gives you a whole-disk
+point-in-time restore independent of the `pg_dump` cadence above. Worth
+turning on; it's not a substitute for the off-box `pg_dump` copies (a
+snapshot restore brings back the whole box, not just today's data, and
+most providers retain only a handful of recent snapshots).
+
+## 8. Updating a running deployment
+
+```bash
+cd ~/app && git pull
+docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+# migrations run automatically on the new container's start, same as initial deploy
+```
+
+Take a backup (§7) before pulling a change that includes a Prisma
+migration — `prisma migrate deploy` doesn't roll back on its own if a
+later step in the same deploy fails.

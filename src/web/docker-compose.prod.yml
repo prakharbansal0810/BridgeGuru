@@ -1,0 +1,44 @@
+# Production overlay — run alongside the base file, never alone:
+#   docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+# See docs/DEPLOY.md §4c for the full runbook this belongs to.
+#
+# What this changes from the base docker-compose.yml:
+#   - Adds a `caddy` service in front of `web` for automatic HTTPS
+#     (deploy/Caddyfile) — this is the only service with a host port.
+#   - Removes `postgres`'s and `web`'s host port mappings — in local dev
+#     (the base file alone) reaching Postgres/the app directly from the
+#     host is the point; in prod nothing but Caddy should be reachable
+#     from outside the box.
+#   - `restart: always` (vs. the base file's `unless-stopped`) — a prod
+#     box should come back up after a reboot even if the service was
+#     manually stopped right before, e.g. mid-maintenance.
+services:
+  postgres:
+    restart: always
+    ports: !reset []
+
+  web:
+    restart: always
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set your real domain in .env.prod}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The ACME account + issued certificates — back these up too (or
+      # Caddy just re-issues fresh ones on next start, which works but
+      # burns against Let's Encrypt's rate limits if it happens often).
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

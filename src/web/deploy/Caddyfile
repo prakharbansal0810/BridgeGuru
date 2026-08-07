@@ -1,0 +1,9 @@
+# Reverse proxy + automatic HTTPS for the `web` service — see
+# docs/DEPLOY.md §4b for the full setup this belongs to. {$DOMAIN} is
+# substituted from the DOMAIN env var (set in .env.prod, wired to the
+# caddy service in docker-compose.prod.yml). Caddy handles ACME
+# certificate issuance and renewal for it automatically — nothing else to
+# configure for HTTPS.
+{$DOMAIN} {
+	reverse_proxy web:3000
+}

@@ -107,6 +107,11 @@ booking.
 
 ## Deploy
 
+For a real production deployment (a VPS, automatic HTTPS via Caddy, an
+env var checklist, and a Postgres backup strategy), see
+[`docs/DEPLOY.md`](docs/DEPLOY.md). What follows here is the quicker,
+local-dev-and-evaluation path.
+
 **Docker Compose** (`docker-compose.yml`) — brings up Postgres and this app
 (UI + API, one image, `output:"standalone"`) with one command:
 

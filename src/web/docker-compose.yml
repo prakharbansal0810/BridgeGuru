@@ -15,7 +15,11 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: bridgeos
-      POSTGRES_PASSWORD: bridgeos_dev
+      # Overridable so docker-compose.prod.yml's deployment can set a real
+      # password via .env.prod (see docs/DEPLOY.md §6) — defaults to the
+      # same value local dev has always used, so plain `docker compose up`
+      # with no .env file keeps working exactly as before.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bridgeos_dev}
       POSTGRES_DB: bridgeos
     ports:
       - "5432:5432"
@@ -37,7 +41,9 @@ services:
       - "3000:3000"
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://bridgeos:bridgeos_dev@postgres:5432/bridgeos?schema=public
+      # Same overridability as POSTGRES_PASSWORD above — if you set one in
+      # .env.prod, set this to match (docs/DEPLOY.md §6 says so too).
+      DATABASE_URL: ${DATABASE_URL:-postgresql://bridgeos:bridgeos_dev@postgres:5432/bridgeos?schema=public}
       # ${VAR:?message} — docker compose refuses to start without this set
       # in the shell/.env next to this file, the same fail-fast reasoning
       # as the old backend service had for the same variable — a silently
