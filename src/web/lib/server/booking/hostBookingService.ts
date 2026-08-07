@@ -8,6 +8,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { HttpError } from "../http";
 import { prisma } from "../db";
+import { notifyHostBookingConfirmed } from "../notify/transactional";
 import { chargeForBooking, refundPaymentForBooking } from "../payments/paymentService";
 import { todayISO } from "./dateUtils";
 import { Slot, instructorOccurrences as computeGroupedOccurrences, occurrencesForBooking } from "./occurrences";
@@ -66,6 +67,11 @@ export async function createHostBooking(seekerId: string, hostId: string, input:
       hostBookingId: booking.id,
     });
 
+    return booking;
+  }).then(async (booking) => {
+    // Outside the transaction, deliberately — see
+    // notifyInstructorBookingConfirmed's module doc comment for why.
+    await notifyHostBookingConfirmed(seekerId, hostId);
     return booking;
   });
 }

@@ -6,6 +6,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { HttpError } from "../http";
 import { prisma } from "../db";
+import { notifyInstructorBookingConfirmed } from "../notify/transactional";
 import { chargeForBooking, refundPaymentForBooking } from "../payments/paymentService";
 import { todayISO } from "./dateUtils";
 import {
@@ -104,6 +105,12 @@ export async function createInstructorBooking(learnerId: string, instructorId: s
       bookingId: booking.id,
     });
 
+    return booking;
+  }).then(async (booking) => {
+    // Outside the transaction, deliberately: a failed notification must
+    // never roll back a booking that already committed (see
+    // notifyInstructorBookingConfirmed's own module doc comment).
+    await notifyInstructorBookingConfirmed(learnerId, instructorId);
     return booking;
   });
 }

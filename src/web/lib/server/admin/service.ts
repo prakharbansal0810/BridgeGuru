@@ -4,6 +4,7 @@ import { HostDraft } from "../marketplace/hostService";
 import { HttpError } from "../http";
 import { prisma } from "../db";
 import { revokeAllSessions } from "../identity/service";
+import { notifyApplicationDecided } from "../notify/transactional";
 
 // Admin-only service layer: deciding pending instructor/host applications,
 // and CRUD on region/fee reference data. Every route calling into this
@@ -87,6 +88,11 @@ export async function approveApplication(applicationId: string, deciderId: strin
       where: { id: applicationId },
       data: { status: "approved", deciderId, decidedAt: new Date() },
     });
+  }).then(async (result) => {
+    // Outside the transaction, deliberately — see
+    // notifyInstructorBookingConfirmed's module doc comment for why.
+    await notifyApplicationDecided(application.applicantId, application.kind, "approved");
+    return result;
   });
 }
 
@@ -101,10 +107,12 @@ export async function rejectApplication(applicationId: string, deciderId: string
   if (!application) throw new HttpError(404, "Application not found");
   if (application.status !== "pending") throw new HttpError(409, "This application has already been decided");
 
-  return prisma.verificationApplication.update({
+  const result = await prisma.verificationApplication.update({
     where: { id: applicationId },
     data: { status: "rejected", deciderId, decidedAt: new Date(), rejectionReason: reason },
   });
+  await notifyApplicationDecided(application.applicantId, application.kind, "rejected", reason);
+  return result;
 }
 
 /**

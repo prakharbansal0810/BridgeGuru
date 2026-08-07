@@ -14,6 +14,7 @@ import "server-only";
 // that should be the first to add one.
 import { HttpError } from "../http";
 import { prisma } from "../db";
+import { notifyAdminsNewReport } from "../notify/transactional";
 import { checkMessageContent } from "./contentFilter";
 
 export interface ThreadSummary {
@@ -215,5 +216,10 @@ export async function fileReport(reporterId: string, reportedId: string, reason:
   const reported = await prisma.user.findUnique({ where: { id: reportedId }, select: { id: true } });
   if (!reported) throw new HttpError(404, "User not found");
 
-  return prisma.messageReport.create({ data: { reporterId, reportedId, reason } });
+  const report = await prisma.messageReport.create({ data: { reporterId, reportedId, reason } });
+  // Outside the write, deliberately — see notifyInstructorBookingConfirmed's
+  // module doc comment for why a failed notification never blocks the
+  // action that already committed.
+  await notifyAdminsNewReport(reporterId, reportedId);
+  return report;
 }
