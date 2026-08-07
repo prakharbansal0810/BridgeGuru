@@ -23,6 +23,7 @@ export interface HostDraft {
   holidays?: unknown[];
   slots: unknown[];
   rates: unknown[];
+  accomplishments?: string[];
 }
 
 /**
@@ -107,6 +108,7 @@ function toPublicHost(profile: Prisma.HostProfileGetPayload<{ include: typeof ho
     standard: profile.standard,
     system: profile.system,
     modes: profile.modes,
+    accomplishments: profile.accomplishments,
     scheduleFrom: profile.scheduleFrom,
     scheduleTo: profile.scheduleTo,
     holidays: profile.holidays,

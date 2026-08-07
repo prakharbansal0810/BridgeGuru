@@ -101,6 +101,20 @@ describe("host application lifecycle", () => {
     expect(detail.body.host.country).toBe("AU");
   });
 
+  it("approving carries accomplishments through to the public profile", async () => {
+    const { cookie, userId } = await signupHost("host4@example.in");
+    await request()
+      .post("/hosts/apply")
+      .set("Cookie", cookie)
+      .send({ ...validDraft, accomplishments: ["Club champion 2022"] });
+    const adminCookie = await signupAdmin();
+    const application = await prisma.verificationApplication.findFirstOrThrow({ where: { applicantId: userId } });
+    await request().post(`/admin/verifications/${application.id}/approve`).set("Cookie", adminCookie);
+
+    const detail = await request().get(`/hosts/${userId}`);
+    expect(detail.body.host.accomplishments).toEqual(["Club champion 2022"]);
+  });
+
   it("404s for an unknown host userId", async () => {
     const res = await request().get("/hosts/00000000-0000-0000-0000-000000000000");
     expect(res.status).toBe(404);

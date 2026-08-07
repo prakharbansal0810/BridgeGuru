@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api, type HostDraft, type HostRate } from "@/lib/api";
+import { AccomplishmentListBuilder } from "@/components/AccomplishmentListBuilder";
 import { ContactField, contactPayload, EMPTY_CONTACT, type ContactValue } from "@/components/ContactField";
 import { FeeStep } from "@/components/FeeStep";
 import { HolidayBuilder } from "@/components/HolidayBuilder";
@@ -44,6 +45,7 @@ export default function RegisterHostPage() {
   const [scheduleTo, setScheduleTo] = useState(addDaysISO(todayISO(), 180));
   const [slots, setSlots] = useState<SlotDraft[]>([{ day: "Sat", start: 16, end: 18, cap: 1 }]);
   const [holidays, setHolidays] = useState<string[]>([]);
+  const [accomplishments, setAccomplishments] = useState<string[]>([]);
   const [rates, setRates] = useState<HostRate[]>([{ region: REGION, fee: 500 }]);
   const [evidence, setEvidence] = useState("");
   const [profError, setProfError] = useState<string | null>(null);
@@ -85,6 +87,7 @@ export default function RegisterHostPage() {
       scheduleFrom,
       scheduleTo,
       holidays: holidays.filter(Boolean),
+      accomplishments: accomplishments.map((a) => a.trim()).filter(Boolean),
       slots,
       rates,
       evidence: evidence.trim(),
@@ -261,6 +264,14 @@ export default function RegisterHostPage() {
                 isn&rsquo;t extended to make up for a skipped date.
               </p>
               <HolidayBuilder value={holidays} onChange={setHolidays} />
+              <span className="lab" style={{ display: "block", margin: "var(--s3) 0 var(--s2)" }}>
+                Accomplishments &amp; experience
+              </span>
+              <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
+                Titles, master points, years playing, notable results &mdash; shown on your public profile and seen
+                by the admin reviewing your application.
+              </p>
+              <AccomplishmentListBuilder value={accomplishments} onChange={setAccomplishments} />
               <span className="lab" style={{ display: "block", margin: "var(--s3) 0 var(--s2)" }}>
                 Per-session fee by region<span className="req">*</span>
               </span>

@@ -60,6 +60,16 @@ model User {
   // real and queryable from day one.
   emailVerifiedAt DateTime?
   phoneVerifiedAt DateTime?
+  // Null until a learner completes the placement quiz (learnerQuiz.ts) —
+  // "beginner"|"improver"|"competitive", the same three values instructors
+  // already declare they teach (InstructorProfile.levels) and hosts
+  // declare as their own play level (HostProfile.standard). Deliberately
+  // just two plain fields on User rather than a whole quiz-attempt history
+  // table — this project's scale doesn't need one yet (see ADR-001's
+  // reasoning for the jsonb slots/rates/holidays fields, same call here);
+  // a retake simply overwrites both.
+  learnerLevel         String?
+  learnerLevelAssessedAt DateTime?
   status        UserStatus @default(active)
   // Marks a row created by prisma/seed.ts's demo data (rich sample
   // instructors/hosts/learners/bookings/payments so the app isn't empty on
@@ -333,6 +343,14 @@ model InstructorProfile {
   // for where that's actually checked) since jsonb-free-array validation
   // belongs in application code the same way slots/rates/holidays already do.
   offlineLocations String[] @default([])
+  // Item-by-item Bridge accomplishments/experience ("Runner-up, State
+  // Championship 2023", "15 years teaching", ...), added dynamically at
+  // registration — the alternative to a placement quiz for this persona:
+  // the admin-approval application (evidence field) is already the vetting
+  // step, so what was missing was somewhere to actually list credentials
+  // one at a time instead of cramming them into the single `credential`
+  // free-text line.
+  accomplishments String[] @default([])
   alsoPartner  Boolean  @default(false)
   taught       Int      @default(0)
   finished     Int      @default(0)
@@ -369,6 +387,8 @@ model HostProfile {
   standard     String   // "improver" | "competitive"
   system       String   // bidding system, free text
   modes        String[] // "inperson" | "online"
+  // See InstructorProfile.accomplishments' comment — same field, same reasoning.
+  accomplishments String[] @default([])
   scheduleFrom DateTime
   scheduleTo   DateTime
   holidays Json @default("[]")

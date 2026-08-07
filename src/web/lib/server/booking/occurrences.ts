@@ -94,6 +94,11 @@ export interface RosterEntry {
   bookingId: string;
   learnerId: string;
   learnerName: string;
+  // Null if the learner hasn't taken the placement quiz yet — see
+  // lib/server/learnerQuiz/service.ts. Surfaced here so an instructor
+  // running a class can actually see who they're teaching is levelled at,
+  // instead of finding out the hard way mid-class.
+  learnerLevel: string | null;
 }
 
 export interface InstructorOccurrence {
@@ -119,7 +124,7 @@ export interface InstructorOccurrence {
  * @param holidays - the instructor's declared holiday/break dates ("YYYY-MM-DD"), applied to every booking equally since they all share one instructor.
  */
 export function instructorOccurrences(
-  bookings: (OccurrenceSourceBooking & { learnerId: string; learnerName: string })[],
+  bookings: (OccurrenceSourceBooking & { learnerId: string; learnerName: string; learnerLevel: string | null })[],
   slots: Slot[],
   holidays: string[] = []
 ): InstructorOccurrence[] {
@@ -142,7 +147,12 @@ export function instructorOccurrences(
         };
         map.set(key, entry);
       }
-      entry.roster.push({ bookingId: booking.id, learnerId: booking.learnerId, learnerName: booking.learnerName });
+      entry.roster.push({
+        bookingId: booking.id,
+        learnerId: booking.learnerId,
+        learnerName: booking.learnerName,
+        learnerLevel: booking.learnerLevel,
+      });
     }
   }
 

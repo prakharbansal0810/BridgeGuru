@@ -26,8 +26,23 @@ export interface PublicUser {
   createdAt: string;
   emailVerified: boolean;
   phoneVerified: boolean;
+  // Null until the learner placement quiz is completed — see
+  // lib/server/learnerQuiz/service.ts.
+  learnerLevel: string | null;
   children?: { id: string; name: string; username: string | null }[];
   guardian?: { id: string; name: string } | null;
+}
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+}
+
+export interface QuizResult {
+  level: "beginner" | "improver" | "competitive";
+  score: number;
+  total: number;
 }
 
 // The only time the PIN is ever available in the clear — only its argon2
@@ -101,6 +116,7 @@ export interface PublicInstructor {
   levels: string[];
   modes: string[]; // "inperson" | "online"
   offlineLocations: string[];
+  accomplishments: string[];
   alsoPartner: boolean;
   // True only when this person also has a live, verified HostProfile —
   // not just the self-reported alsoPartner flag above.
@@ -128,6 +144,7 @@ export interface PublicHost {
   standard: string;
   system: string;
   modes: string[];
+  accomplishments: string[];
   scheduleFrom: string;
   scheduleTo: string;
   holidays: unknown[];
@@ -217,6 +234,9 @@ export interface RosterEntry {
   bookingId: string;
   learnerId: string;
   learnerName: string;
+  // Null if that learner hasn't taken the placement quiz yet — see
+  // lib/server/learnerQuiz/service.ts.
+  learnerLevel: string | null;
 }
 
 /** One row per (slotIndex, date) — a group class with several learners is one row, multi-entry roster. */

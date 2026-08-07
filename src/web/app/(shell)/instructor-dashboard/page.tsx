@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type ApplicantStatus, type InstructorOccurrence } from "@/lib/api";
-import { fmtDate, fmtHour } from "@/lib/format";
+import { fmtDate, fmtHour, LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
 // Ported from src/frontend/screens/instructor-dashboard.html.
@@ -103,7 +103,9 @@ export default function InstructorDashboardPage() {
             </p>
           ) : (
             occurrences.map((o, i) => {
-              const rosterHTML = o.roster.map((r) => r.learnerName).join(", ");
+              const rosterHTML = o.roster
+                .map((r) => `${r.learnerName} (${r.learnerLevel ? LEVEL[r.learnerLevel] || r.learnerLevel : "not yet assessed"})`)
+                .join(", ");
               return (
                 <div className="panel" style={{ marginBottom: "var(--s3)" }} key={i}>
                   <div className="panel-b">

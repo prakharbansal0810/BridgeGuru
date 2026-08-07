@@ -96,6 +96,9 @@ export async function getHostOccurrences(hostId: string) {
       startDate: b.startDate,
       learnerId: b.seekerId,
       learnerName: b.seeker.displayName,
+      // Not a learner-role concept — a seeker never takes the placement
+      // quiz (see occurrences.ts's RosterEntry.learnerLevel comment).
+      learnerLevel: null,
     })),
     profile.slots as unknown as Slot[],
     profile.holidays as unknown as string[]

@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { MessageButton } from "@/components/MessageButton";
 import { Ribbon } from "@/components/Ribbon";
-import { api, PAYMENT_METHOD_OPTIONS, type PaymentMethod, type PublicInstructor } from "@/lib/api";
+import { api, PAYMENT_METHOD_OPTIONS, type PaymentMethod, type PublicInstructor, type Slot } from "@/lib/api";
 import { fmtDate, fmtHour, money } from "@/lib/format";
 import { useRegions, useSession } from "@/lib/session";
 import { localOffsetHours, slotFitsViewer } from "@/lib/timezoneFit";
@@ -88,6 +88,20 @@ function InstructorProfileInner() {
               <p className="small dim" style={{ marginTop: "var(--s3)" }}>
                 Published {fmtDate(instructor.scheduleFrom)} &ndash; {fmtDate(instructor.scheduleTo)}.
               </p>
+              {instructor.accomplishments.length > 0 && (
+                <>
+                  <span className="lab" style={{ display: "block", marginTop: "var(--s3)", marginBottom: "var(--s2)" }}>
+                    Accomplishments &amp; experience
+                  </span>
+                  <ul style={{ margin: 0, paddingLeft: "1.2em" }}>
+                    {instructor.accomplishments.map((a, i) => (
+                      <li key={i} className="small">
+                        {a}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
               {instructor.modes.includes("inperson") && instructor.offlineLocations.length > 0 && (
                 <>
                   <span className="lab" style={{ display: "block", marginTop: "var(--s3)", marginBottom: "var(--s2)" }}>
@@ -150,6 +164,7 @@ function InstructorProfileInner() {
                 rateOffered={!!rate}
                 defaultAmount={defaultAmount}
                 regionSym={regions[REGION]?.sym ?? REGION}
+                slots={instructor.slots}
                 chosenSlots={chosenSlots}
               />
               {user?.id !== id && (
@@ -180,6 +195,7 @@ function BookingPanel({
   rateOffered,
   defaultAmount,
   regionSym,
+  slots,
   chosenSlots,
 }: {
   instructorId: string;
@@ -187,6 +203,7 @@ function BookingPanel({
   rateOffered: boolean;
   defaultAmount: number;
   regionSym: string;
+  slots: Slot[];
   chosenSlots: number[];
 }) {
   const [term, setTerm] = useState(1);
@@ -196,11 +213,29 @@ function BookingPanel({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  // Live report from the field: a student picked slot(s) and paid without
+  // ever actively registering which format (1:1 vs group) they were
+  // booking — the format was only ever a small inline label next to the
+  // slot checkbox above. This makes it a distinct, required decision
+  // instead of something easy to click past. Resets whenever the slot
+  // selection changes, so confirming once doesn't cover a later re-pick.
+  const [formatConfirmed, setFormatConfirmed] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFormatConfirmed(false);
+  }, [chosenSlots]);
+
+  const chosenSlotDetails = chosenSlots.map((i) => slots[i]).filter((s): s is Slot => !!s);
+  const formats = [...new Set(chosenSlotDetails.map((s) => s.fmt ?? "group"))];
 
   async function book() {
     setError(null);
     if (!chosenSlots.length) {
       setError("Pick at least one slot.");
+      return;
+    }
+    if (!formatConfirmed) {
+      setError("Confirm the class format below before paying.");
       return;
     }
     setBusy(true);
@@ -276,12 +311,37 @@ function BookingPanel({
             ))}
           </select>
         </label>
+        {chosenSlotDetails.length > 0 && (
+          <div className="note" style={{ margin: "var(--s2) 0" }}>
+            <h4>You&rsquo;re about to book</h4>
+            <ul style={{ margin: "var(--s2) 0 0", paddingLeft: "1.2em" }}>
+              {chosenSlotDetails.map((s, i) => (
+                <li key={i} className="small" style={{ marginBottom: 4 }}>
+                  {s.day} {fmtHour(s.start)}&ndash;{fmtHour(s.end)} &middot;{" "}
+                  <span className={`badge ${s.fmt === "1to1" ? "badge-w" : "badge-g"}`}>
+                    {s.fmt === "1to1" ? "1:1 private" : "Group class"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <label className="chk" style={{ marginTop: "var(--s3)" }}>
+              <input type="checkbox" checked={formatConfirmed} onChange={(e) => setFormatConfirmed(e.target.checked)} />
+              I confirm I want to book the {formats.length > 1 ? "class formats" : formats[0] === "1to1" ? "1:1 private class" : "group class"}{" "}
+              shown above
+            </label>
+          </div>
+        )}
         {error && (
           <p className="small" style={{ color: "var(--warn)", margin: "var(--s2) 0" }}>
             {error}
           </p>
         )}
-        <button className="btn btn-p" style={{ width: "100%", marginTop: "var(--s2)" }} disabled={busy} onClick={book}>
+        <button
+          className="btn btn-p"
+          style={{ width: "100%", marginTop: "var(--s2)" }}
+          disabled={busy || !chosenSlots.length || !formatConfirmed}
+          onClick={book}
+        >
           Pay &amp; book &rarr;
         </button>
         <p className="small muted" style={{ marginTop: "var(--s2)" }}>

@@ -6,7 +6,9 @@ import { hashCredential } from "@/lib/server/identity/password";
 // This file now signs up more than 10 accounts (the production
 // signupIpLimiter threshold) across its test cases — see
 // booking.instructor.test.ts's identical import for the same reasoning.
-import { signupIpLimiter } from "@/lib/server/rateLimit";
+// loginIpLimiter (5/min) is reset for the same reason: enough tests call
+// signupAdmin (which logs in as the freshly-created admin) to exceed it too.
+import { loginIpLimiter, signupIpLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
 
@@ -56,6 +58,7 @@ async function signupAdmin() {
 beforeEach(async () => {
   await resetDb();
   signupIpLimiter.resetKey("direct");
+  loginIpLimiter.resetKey("direct");
 });
 
 describe("POST /instructors/apply", () => {
@@ -187,6 +190,31 @@ describe("admin verification workflow", () => {
     expect(detail.body.instructor.country).toBe("SG");
     expect(detail.body.instructor.modes).toEqual(["online", "inperson"]);
     expect(detail.body.instructor.offlineLocations).toEqual(["Pune — Deccan Gymkhana"]);
+  });
+
+  it("approving carries accomplishments through to the public profile", async () => {
+    const { cookie, userId } = await signupInstructor("approve3@example.in");
+    await request()
+      .post("/instructors/apply")
+      .set("Cookie", cookie)
+      .send({ ...validDraft, accomplishments: ["Runner-up, State Championship 2023", "15 years teaching"] });
+    const adminCookie = await signupAdmin();
+    const application = await prisma.verificationApplication.findFirstOrThrow({ where: { applicantId: userId } });
+    await request().post(`/admin/verifications/${application.id}/approve`).set("Cookie", adminCookie);
+
+    const detail = await request().get(`/instructors/${userId}`);
+    expect(detail.body.instructor.accomplishments).toEqual(["Runner-up, State Championship 2023", "15 years teaching"]);
+  });
+
+  it("defaults accomplishments to an empty list when omitted", async () => {
+    const { cookie, userId } = await signupInstructor("approve4@example.in");
+    await request().post("/instructors/apply").set("Cookie", cookie).send(validDraft);
+    const adminCookie = await signupAdmin();
+    const application = await prisma.verificationApplication.findFirstOrThrow({ where: { applicantId: userId } });
+    await request().post(`/admin/verifications/${application.id}/approve`).set("Cookie", adminCookie);
+
+    const detail = await request().get(`/instructors/${userId}`);
+    expect(detail.body.instructor.accomplishments).toEqual([]);
   });
 
   it("rejecting records a reason and never creates a profile", async () => {

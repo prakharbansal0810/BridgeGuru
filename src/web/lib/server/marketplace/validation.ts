@@ -33,6 +33,11 @@ const draftBaseSchema = z.object({
   holidays: z.array(z.unknown()).default([]),
   slots: z.array(slotSchema).min(1, "At least one published slot is required"),
   evidence: z.string().min(1),
+  // Item-by-item accomplishments/experience — see
+  // InstructorProfile.accomplishments' schema comment. Blank rows (an
+  // empty add-then-never-filled-in row in the builder UI) are dropped
+  // client-side before submit, but filtered again here defensively.
+  accomplishments: z.array(z.string().min(1)).default([]),
 });
 
 /** draftBaseSchema plus the instructor-only fields (languages, levels, rates shape). */

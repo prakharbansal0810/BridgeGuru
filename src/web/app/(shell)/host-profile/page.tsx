@@ -84,6 +84,20 @@ function HostProfileInner() {
               <p className="small dim" style={{ marginTop: "var(--s2)" }}>
                 Published {fmtDate(host.scheduleFrom)} &ndash; {fmtDate(host.scheduleTo)}.
               </p>
+              {host.accomplishments.length > 0 && (
+                <>
+                  <span className="lab" style={{ display: "block", marginTop: "var(--s3)", marginBottom: "var(--s2)" }}>
+                    Accomplishments &amp; experience
+                  </span>
+                  <ul style={{ margin: 0, paddingLeft: "1.2em" }}>
+                    {host.accomplishments.map((a, i) => (
+                      <li key={i} className="small">
+                        {a}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
           </div>
           <div className="panel">

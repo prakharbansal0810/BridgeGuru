@@ -44,6 +44,11 @@ export function toPublicUser(user: User, roles: Role[]) {
     // whenever that becomes worth building.
     emailVerified: user.emailVerifiedAt !== null,
     phoneVerified: user.phoneVerifiedAt !== null,
+    // Null until the placement quiz is completed (learnerQuiz/service.ts) —
+    // "beginner"|"improver"|"competitive", the same three values used
+    // elsewhere in the marketplace (InstructorProfile.levels,
+    // HostProfile.standard).
+    learnerLevel: user.learnerLevel,
   };
 }
 

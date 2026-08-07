@@ -26,6 +26,7 @@ export interface InstructorDraft {
   rates: unknown[];
   modes: string[]; // "inperson" | "online"
   offlineLocations?: string[];
+  accomplishments?: string[];
 }
 
 /**
@@ -136,6 +137,7 @@ function toPublicInstructor(profile: Prisma.InstructorProfileGetPayload<{ includ
     levels: profile.levels,
     modes: profile.modes,
     offlineLocations: profile.offlineLocations,
+    accomplishments: profile.accomplishments,
     // The self-reported "I'd also like to be a partner" flag captured at
     // application time — kept for record-keeping, but the badge shown to
     // visitors is `alsoHost` below, which only trusts a profile that

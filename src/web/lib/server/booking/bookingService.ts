@@ -120,7 +120,7 @@ export async function getInstructorOccurrences(
 
   const bookings = await prisma.booking.findMany({
     where: { instructorId, status: "active" },
-    include: { learner: { select: { displayName: true } } },
+    include: { learner: { select: { displayName: true, learnerLevel: true } } },
   });
 
   const occurrences = computeInstructorOccurrences(
@@ -131,6 +131,7 @@ export async function getInstructorOccurrences(
       startDate: b.startDate,
       learnerId: b.learnerId,
       learnerName: b.learner.displayName,
+      learnerLevel: b.learner.learnerLevel,
     })),
     profile.slots as unknown as Slot[],
     profile.holidays as unknown as string[]

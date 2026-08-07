@@ -20,6 +20,7 @@ export interface InstructorDraft {
   rates: unknown[];
   modes: string[]; // "inperson" | "online"
   offlineLocations?: string[];
+  accomplishments?: string[];
 }
 
 export interface HostDraft {
@@ -31,6 +32,7 @@ export interface HostDraft {
   standard: string;
   system: string;
   modes: string[];
+  accomplishments?: string[];
   scheduleFrom: string;
   scheduleTo: string;
   holidays?: unknown[];

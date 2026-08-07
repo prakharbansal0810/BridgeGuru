@@ -1,18 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { ReminderBanner } from "@/components/ReminderBanner";
 import { api, type LearnerOccurrence } from "@/lib/api";
 import { isInProgress, isReminderWorthy } from "@/lib/bookingReminders";
-import { fmtDate, fmtHour } from "@/lib/format";
+import { fmtDate, fmtHour, LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
 // Ported from src/frontend/screens/learner-dashboard.html.
 export default function LearnerDashboardPage() {
   const router = useRouter();
-  const { isSignedIn, isChild, loading: sessionLoading } = useSession();
+  const { isSignedIn, isChild, user, loading: sessionLoading } = useSession();
   const [sessions, setSessions] = useState<LearnerOccurrence[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
@@ -77,8 +78,22 @@ export default function LearnerDashboardPage() {
       <div className="phead">
         <span className="lab">{isChild ? "My classes" : "Learner"}</span>
         <h1>My schedule</h1>
+        {user?.learnerLevel && (
+          <p className="sub">Your level: {LEVEL[user.learnerLevel] || user.learnerLevel}</p>
+        )}
       </div>
       {reminder && <ReminderBanner message={reminder} />}
+      {user && !user.learnerLevel && (
+        <div className="note" style={{ marginBottom: "var(--s4)" }}>
+          <h4>Find your level</h4>
+          <p className="small" style={{ marginTop: "var(--s2)" }}>
+            A quick placement quiz so classes match what you&rsquo;re actually ready for — instructors see this too.
+          </p>
+          <Link href="/learner-quiz" className="btn btn-p btn-sm" style={{ marginTop: "var(--s2)" }}>
+            Take the quiz &rarr;
+          </Link>
+        </div>
+      )}
       {sessions === null ? (
         <p className="small dim">Loading&hellip;</p>
       ) : sessions.length === 0 ? (
