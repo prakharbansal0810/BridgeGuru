@@ -8,11 +8,13 @@ import type { NextConfig } from "next";
 // Deliberately NOT porting helmet's Content-Security-Policy globally: it
 // was only ever applied to an API with no pages to break, and this app's
 // join-class page loads a real, tested external script
-// (https://meet.jit.si/external_api.js) for the Jitsi embed — a strict
-// script-src 'self' CSP would silently break that. A CSP scoped correctly
-// for both the app's own assets and Jitsi's script/frame origins is a
-// real piece of work deserving its own pass, not a default carried over
-// by inertia from a context where it happened to be safe.
+// (https://meet.jit.si/external_api.js, or https://8x8.vc/external_api.js
+// once JaaS is configured — see lib/server/video/jaasProvider.ts) for the
+// Jitsi embed — a strict script-src 'self' CSP would silently break that.
+// A CSP scoped correctly for both the app's own assets and Jitsi's
+// script/frame origins is a real piece of work deserving its own pass, not
+// a default carried over by inertia from a context where it happened to
+// be safe.
 const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },

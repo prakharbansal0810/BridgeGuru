@@ -18,6 +18,6 @@ export const GET = withRoute<{ userId: string; slotIndex: string; date: string }
   const session = await requireAuth(req);
   const { userId, slotIndex, date } = await ctx.params;
   const parsed = joinParamsSchema.parse({ slotIndex, date });
-  const access = await resolveJoinAccess(session.user.id, userId, parsed.slotIndex, parsed.date);
+  const access = await resolveJoinAccess(session.user.id, session.user.displayName, userId, parsed.slotIndex, parsed.date);
   return NextResponse.json(access);
 });

@@ -281,10 +281,14 @@ export interface HostOccurrence {
 }
 
 export interface JoinAccess {
+  /** "8x8.vc" (JaaS, configured) or "meet.jit.si" (fallback) — see lib/server/video/jaasProvider.ts. */
+  domain: string;
   roomName: string;
   roomUrl: string;
   subject: string;
   isInstructor: boolean;
+  /** Set only when JaaS is configured. */
+  jwt: string | null;
 }
 
 export interface Payment {

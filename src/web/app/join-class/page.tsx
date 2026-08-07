@@ -86,15 +86,23 @@ function JoinClassInner() {
     if (!access || !rootRef.current || mountedApiRef.current) return;
     mountedApiRef.current = true;
 
+    // `access.domain` is "8x8.vc" once JaaS is configured server-side
+    // (see lib/server/video/jaasProvider.ts), or the original "meet.jit.si"
+    // fallback otherwise — external_api.js has to be loaded from whichever
+    // domain the call itself connects to. `access.jwt` is only non-null for
+    // JaaS; meet.jit.si never expected one, so omitting the option there
+    // (rather than passing `jwt: null`) keeps that path byte-for-byte what
+    // it always was.
     const script = document.createElement("script");
-    script.src = "https://meet.jit.si/external_api.js";
+    script.src = `https://${access.domain}/external_api.js`;
     script.onload = () => {
       if (!window.JitsiMeetExternalAPI || !rootRef.current) return;
-      new window.JitsiMeetExternalAPI("meet.jit.si", {
+      new window.JitsiMeetExternalAPI(access.domain, {
         roomName: access.roomName,
         parentNode: rootRef.current,
         width: "100%",
         height: "100%",
+        ...(access.jwt ? { jwt: access.jwt } : {}),
         configOverwrite: { subject: access.subject, prejoinPageEnabled: true, hideConferenceSubject: false },
         interfaceConfigOverwrite: { SHOW_JITSI_WATERMARK: false, SHOW_WATERMARK_FOR_GUESTS: false },
       });
@@ -139,7 +147,13 @@ function JoinClassInner() {
         <h4>{access.isInstructor ? "Starting this room for the first time?" : "Joining before your instructor?"}</h4>
         <p className="small" style={{ marginTop: "var(--s2)" }}>
           {access.isInstructor
-            ? "The video provider (Jitsi Meet) may ask you to sign in with a personal Google or GitHub account to confirm you’re the host — that’s their own anti-abuse check, separate from your BridgeGuru login."
+            ? // The Google/GitHub moderator-login prompt is meet.jit.si's own
+              // anti-abuse check when no JWT is presented — JaaS grants
+              // moderator status straight from the JWT's own claim instead,
+              // so it never shows once access.jwt is set.
+              access.jwt
+              ? "You’ll join as the moderator automatically — no extra sign-in needed."
+              : "The video provider (Jitsi Meet) may ask you to sign in with a personal Google or GitHub account to confirm you’re the host — that’s their own anti-abuse check, separate from your BridgeGuru login."
             : "You may briefly see “waiting for the moderator” until your instructor starts the room — no action needed."}
         </p>
       </div>

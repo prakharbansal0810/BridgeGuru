@@ -8,6 +8,7 @@ import crypto from "crypto";
 import { HttpError } from "../http";
 import { prisma } from "../db";
 import { Slot, WEEKS_PER_MONTH, occurrencesForBooking } from "../booking/occurrences";
+import { mintVideoAccess } from "./jaasProvider";
 
 // HMAC, not a reversible-ish string hash — this backend can keep a real
 // secret server-side, so the room name can be made genuinely unguessable
@@ -35,10 +36,15 @@ function videoRoomName(instructorId: string, slotIndex: number, date: string): s
 }
 
 export interface JoinAccess {
+  /** The domain the client's JitsiMeetExternalAPI should connect to — "8x8.vc" (JaaS) or "meet.jit.si" (fallback). */
+  domain: string;
+  /** The room name to hand to JitsiMeetExternalAPI — already prefixed with the JaaS AppID when applicable. */
   roomName: string;
   roomUrl: string;
   subject: string;
   isInstructor: boolean;
+  /** Set only when JaaS is configured — see jaasProvider.ts. Null means the client connects unauthenticated, same as before. */
+  jwt: string | null;
 }
 
 /**
@@ -48,6 +54,10 @@ export interface JoinAccess {
  * trusts whatever this function returned.
  *
  * @param callerId - the signed-in user asking to join.
+ * @param callerName - their display name, passed straight through to
+ *   JaaS as the in-call participant name when JaaS is configured (see
+ *   jaasProvider.ts) — not looked up again here since the caller's own
+ *   session already has it (see the route handler).
  * @param instructorId - whose class this is.
  * @param slotIndex - which of the instructor's weekly slots.
  * @param date - "YYYY-MM-DD" — which specific dated occurrence.
@@ -61,6 +71,7 @@ export interface JoinAccess {
  */
 export async function resolveJoinAccess(
   callerId: string,
+  callerName: string,
   instructorId: string,
   slotIndex: number,
   date: string
@@ -100,13 +111,16 @@ export async function resolveJoinAccess(
     throw new HttpError(403, "You're not part of this class");
   }
 
-  const roomName = videoRoomName(instructorId, slotIndex, date);
+  const internalRoomName = videoRoomName(instructorId, slotIndex, date);
   const subject = `${profile.user.displayName} · ${date} · ${slot.start}:00–${slot.end}:00`;
+  const video = mintVideoAccess(internalRoomName, callerName, isInstructor);
 
   return {
-    roomName,
-    roomUrl: `https://meet.jit.si/${roomName}`,
+    domain: video.domain,
+    roomName: video.roomName,
+    roomUrl: `https://${video.domain}/${video.roomName}`,
     subject,
     isInstructor,
+    jwt: video.jwt,
   };
 }

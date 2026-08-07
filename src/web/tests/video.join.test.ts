@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { request } from "./helpers/testRequest";
 
+import crypto from "crypto";
 import { prisma } from "@/lib/server/db";
 import { signupIpLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
@@ -57,6 +58,10 @@ describe("GET /instructors/:userId/occurrences/:slotIndex/:date/join", () => {
     expect(res.body.isInstructor).toBe(true);
     expect(res.body.roomName).toMatch(/^BridgeOS-[0-9a-f]{32}$/);
     expect(res.body.roomUrl).toBe(`https://meet.jit.si/${res.body.roomName}`);
+    // Without JaaS env vars set (the default test/dev state), this is the
+    // plain meet.jit.si fallback — see jaasProvider.ts.
+    expect(res.body.domain).toBe("meet.jit.si");
+    expect(res.body.jwt).toBeNull();
   });
 
   it("lets a learner booked into that occurrence in", async () => {
@@ -170,5 +175,42 @@ describe("GET /instructors/:userId/occurrences/:slotIndex/:date/join", () => {
 
     const res = await request().get(`/instructors/${instructor.userId}/occurrences/0/2026-08-10/join`);
     expect(res.status).toBe(401);
+  });
+
+  describe("with JaaS configured", () => {
+    const ORIGINAL_ENV = { ...process.env };
+
+    afterEach(() => {
+      process.env = { ...ORIGINAL_ENV };
+    });
+
+    it("returns an 8x8.vc room and a JWT instead of the meet.jit.si fallback", async () => {
+      const { privateKey } = crypto.generateKeyPairSync("rsa", {
+        modulusLength: 2048,
+        publicKeyEncoding: { type: "spki", format: "pem" },
+        privateKeyEncoding: { type: "pkcs1", format: "pem" },
+      });
+      process.env.JAAS_APP_ID = "vpaas-magic-cookie-test";
+      process.env.JAAS_API_KEY_ID = "test-kid";
+      process.env.JAAS_PRIVATE_KEY = privateKey;
+
+      const instructor = await signup("vinstr8@example.in", "instructor");
+      await createVerifiedInstructor(instructor.userId);
+      const learner = await signup("vlearn8@example.in");
+      await request()
+        .post(`/instructors/${instructor.userId}/bookings`)
+        .set("Cookie", learner.cookie)
+        .send({ slotIndices: [0], termMonths: 1, paymentMethod: "Card", amount: 1000, region: "IN", startDate: "2026-08-10" });
+
+      const res = await request()
+        .get(`/instructors/${instructor.userId}/occurrences/0/2026-08-10/join`)
+        .set("Cookie", instructor.cookie);
+
+      expect(res.status).toBe(200);
+      expect(res.body.domain).toBe("8x8.vc");
+      expect(res.body.roomName).toBe(`vpaas-magic-cookie-test/${res.body.roomName.split("/")[1]}`);
+      expect(typeof res.body.jwt).toBe("string");
+      expect(res.body.roomUrl).toBe(`https://8x8.vc/${res.body.roomName}`);
+    });
   });
 });

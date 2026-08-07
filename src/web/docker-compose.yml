@@ -57,6 +57,13 @@ services:
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      # Also optional — omitted means video calls fall back to plain
+      # meet.jit.si (5-minute embedded-call cap; see
+      # lib/server/video/jaasProvider.ts). Set all three in a .env file
+      # next to this compose file to use JaaS instead.
+      JAAS_APP_ID: ${JAAS_APP_ID:-}
+      JAAS_API_KEY_ID: ${JAAS_API_KEY_ID:-}
+      JAAS_PRIVATE_KEY: ${JAAS_PRIVATE_KEY:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
 
 volumes:
