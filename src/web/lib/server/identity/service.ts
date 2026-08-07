@@ -1,5 +1,5 @@
 import "server-only";
-import { Role, User, VerificationChannel } from "@prisma/client";
+import { Prisma, Role, User, VerificationChannel } from "@prisma/client";
 import { HttpError } from "../http";
 import { prisma } from "../db";
 import { logger } from "../logger";
@@ -223,6 +223,77 @@ export async function resendVerification(userId: string): Promise<{ resent: Veri
 
   await Promise.all(targets.map((t) => issueVerificationToken(userId, t.channel, t.recipient)));
   return { resent: targets.map((t) => t.channel) };
+}
+
+export interface UpdateProfileInput {
+  displayName?: string;
+  email?: string;
+  phone?: string;
+}
+
+/**
+ * Self-service profile edit (observation from live testing: nothing on the
+ * account page was actually editable). `displayName` changes freely — it's
+ * just a label, nothing trusts it for anything security-sensitive. Changing
+ * `email`/`phone` is different: it re-opens the verification gate on that
+ * channel rather than silently accepting an unproven new address/number —
+ * a "verified" badge that survives an unverified change would be worse
+ * than not having verification at all. Roles are deliberately not editable
+ * here (that's the admin-approval application flow, not a profile field).
+ * @throws HttpError 404 if the user doesn't exist (shouldn't happen for a
+ *   caller with a valid session, but guards Prisma throwing something less
+ *   clear if it somehow does).
+ * @throws HttpError 409 if the new email/phone belongs to a different account.
+ */
+export async function updateProfile(userId: string, input: UpdateProfileInput) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new HttpError(404, "User not found");
+
+  const data: Prisma.UserUpdateInput = {};
+  if (input.displayName !== undefined) data.displayName = input.displayName;
+
+  const reverify: { channel: VerificationChannel; recipient: string }[] = [];
+  if (input.email !== undefined && input.email !== user.email) {
+    const existing = await prisma.user.findUnique({ where: { email: input.email } });
+    if (existing && existing.id !== userId) throw new HttpError(409, "An account with this email already exists");
+    data.email = input.email;
+    data.emailVerifiedAt = null;
+    reverify.push({ channel: "email", recipient: input.email });
+  }
+  if (input.phone !== undefined && input.phone !== user.phone) {
+    const existing = await prisma.user.findUnique({ where: { phone: input.phone } });
+    if (existing && existing.id !== userId) throw new HttpError(409, "An account with this phone number already exists");
+    data.phone = input.phone;
+    data.phoneVerifiedAt = null;
+    reverify.push({ channel: "phone", recipient: input.phone });
+  }
+
+  const updated = await prisma.user.update({ where: { id: userId }, data, include: { roles: true } });
+  // Same non-transactional, delivery-failure-swallowed reasoning as
+  // resendVerification above — a changed email/phone is already saved
+  // either way; a bounced verification send is a "request a new one" gap,
+  // not a reason to fail the profile update that already succeeded.
+  await Promise.all(reverify.map((r) => issueVerificationToken(userId, r.channel, r.recipient)));
+
+  return toPublicUser(updated, updated.roles.map((r) => r.role));
+}
+
+/**
+ * Self-service password change for a signed-in user — distinct from the
+ * OTP-based forgot/reset flow (authCode.ts), which is for someone who
+ * can't sign in at all. Requires the current password so a hijacked,
+ * still-logged-in session can't be used to lock the real owner out.
+ * @throws HttpError 400 if the current password doesn't match.
+ */
+export async function changePassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user || !user.credentialHash) throw new HttpError(404, "User not found");
+
+  const ok = await verifyCredential(user.credentialHash, currentPassword);
+  if (!ok) throw new HttpError(400, "Current password is incorrect");
+
+  const credentialHash = await hashCredential(newPassword);
+  await prisma.user.update({ where: { id: userId }, data: { credentialHash } });
 }
 
 // No route calls this yet — account deletion isn't a built feature in M0 —

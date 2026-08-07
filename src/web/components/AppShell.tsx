@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandMark } from "./BrandMark";
+import { UserMenu } from "./UserMenu";
 import { api } from "@/lib/api";
 import { NAV, type NavRoleKey } from "@/lib/nav";
 import { useSession } from "@/lib/session";
@@ -92,6 +93,7 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
 
   return (
     <div id="app">
+      <UserMenu />
       <div className="mobile-topbar">
         <BrandMark size={34} />
         <button

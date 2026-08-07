@@ -52,3 +52,14 @@ export const childSignupSchema = z.object({
   name: z.string().min(1),
   relationship: z.string().min(1).optional(),
 });
+
+export const updateProfileSchema = z.object({
+  displayName: z.string().min(1).optional(),
+  email: z.string().email().optional(),
+  phone: z.string().regex(E164_PHONE, "Phone must be in E.164 format, e.g. +919876543210").optional(),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: passwordSchema,
+});

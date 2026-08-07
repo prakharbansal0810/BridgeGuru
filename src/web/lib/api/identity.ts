@@ -1,5 +1,11 @@
-import { del, get, post } from "./client";
+import { del, get, patch, post } from "./client";
 import type { ChildAccount, PublicUser } from "./types";
+
+export interface UpdateProfileInput {
+  displayName?: string;
+  email?: string;
+  phone?: string;
+}
 
 export interface AdultSignupInput {
   displayName: string;
@@ -27,4 +33,7 @@ export const identityApi = {
   createChild: (name: string, relationship?: string) =>
     post<{ child: ChildAccount }>("/auth/children", { name, relationship }).then((r) => r.child),
   deleteAccount: () => del<null>("/auth/me"),
+  updateProfile: (input: UpdateProfileInput) => patch<{ user: PublicUser }>("/auth/me", input).then((r) => r.user),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    post<null>("/auth/password/change", { currentPassword, newPassword }),
 };

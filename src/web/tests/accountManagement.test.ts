@@ -259,3 +259,80 @@ describe("DELETE /auth/me", () => {
     expect(stillExists).not.toBeNull();
   });
 });
+
+describe("PATCH /auth/me", () => {
+  it("updates the display name without touching verification status", async () => {
+    const learner = await signup("editname@example.in");
+    // Verify email first so we can confirm renaming alone doesn't reset it.
+    const token = (await prisma.verificationToken.findFirstOrThrow({ where: { userId: learner.userId } })).token;
+    await request().get("/auth/verify").query({ token });
+
+    const res = await request().patch("/auth/me").set("Cookie", learner.cookie).send({ displayName: "New Name" });
+    expect(res.status).toBe(200);
+    expect(res.body.user.displayName).toBe("New Name");
+    expect(res.body.user.emailVerified).toBe(true);
+  });
+
+  it("changing email resets emailVerified and issues a fresh token", async () => {
+    const learner = await signup("editemail@example.in");
+    const token = (await prisma.verificationToken.findFirstOrThrow({ where: { userId: learner.userId } })).token;
+    await request().get("/auth/verify").query({ token });
+
+    const res = await request()
+      .patch("/auth/me")
+      .set("Cookie", learner.cookie)
+      .send({ email: "editemail-new@example.in" });
+    expect(res.status).toBe(200);
+    expect(res.body.user.email).toBe("editemail-new@example.in");
+    expect(res.body.user.emailVerified).toBe(false);
+
+    const newTokenCount = await prisma.verificationToken.count({
+      where: { userId: learner.userId, channel: "email", consumedAt: null },
+    });
+    expect(newTokenCount).toBe(1);
+  });
+
+  it("refuses to change email to one already in use", async () => {
+    await signup("taken@example.in");
+    const learner = await signup("wants-taken@example.in");
+
+    const res = await request().patch("/auth/me").set("Cookie", learner.cookie).send({ email: "taken@example.in" });
+    expect(res.status).toBe(409);
+  });
+
+  it("requires authentication", async () => {
+    const res = await request().patch("/auth/me").send({ displayName: "x" });
+    expect(res.status).toBe(401);
+  });
+});
+
+describe("POST /auth/password/change", () => {
+  it("changes the password and the new one works for login", async () => {
+    const learner = await signup("changepw@example.in");
+
+    const res = await request()
+      .post("/auth/password/change")
+      .set("Cookie", learner.cookie)
+      .send({ currentPassword: "password1", newPassword: "newpassword2" });
+    expect(res.status).toBe(204);
+
+    loginIpLimiter.resetKey("direct");
+    const login = await request().post("/auth/login").send({ identifier: "changepw@example.in", password: "newpassword2" });
+    expect(login.status).toBe(200);
+  });
+
+  it("refuses with the wrong current password", async () => {
+    const learner = await signup("changepwwrong@example.in");
+
+    const res = await request()
+      .post("/auth/password/change")
+      .set("Cookie", learner.cookie)
+      .send({ currentPassword: "wrongpassword", newPassword: "newpassword2" });
+    expect(res.status).toBe(400);
+  });
+
+  it("requires authentication", async () => {
+    const res = await request().post("/auth/password/change").send({ currentPassword: "a", newPassword: "newpassword2" });
+    expect(res.status).toBe(401);
+  });
+});
