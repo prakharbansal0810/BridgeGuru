@@ -6,7 +6,7 @@
 // logic is unchanged.
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandMark } from "./BrandMark";
 import { UserMenu } from "./UserMenu";
@@ -32,9 +32,8 @@ function primaryRole(
 }
 
 export function AppShell({ children, roleOverride }: { children: React.ReactNode; roleOverride?: NavRoleKey }) {
-  const { isSignedIn, isChild, hasRole, myPersonas, logout, loading } = useSession();
+  const { isSignedIn, isChild, hasRole, myPersonas, loading } = useSession();
   const pathname = usePathname();
-  const router = useRouter();
   const [railOpen, setRailOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>("auto");
   // Desktop-only sidebar collapse (mobile already has its own drawer via
@@ -84,11 +83,6 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
 
   function closeRail() {
     setRailOpen(false);
-  }
-
-  async function handleLogout() {
-    await logout();
-    router.push("/auth");
   }
 
   return (
@@ -178,16 +172,6 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
             <span className="rname">Theme</span>
             <span className="rsub">{theme}</span>
           </button>
-          {isSignedIn && !isChild && (
-            <Link className="role-btn" href="/account" onClick={closeRail}>
-              <span className="rname">My account</span>
-            </Link>
-          )}
-          {isSignedIn && (
-            <button className="role-btn" onClick={handleLogout}>
-              <span className="rname">Log out</span>
-            </button>
-          )}
         </div>
       </nav>
       <div id="stage">

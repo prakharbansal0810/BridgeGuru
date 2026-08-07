@@ -7,8 +7,14 @@
 // desktop (see AppShell.tsx), so a header-anchored menu isn't structurally
 // available; a floating top-right button is the same pattern the existing
 // rail-collapse/rail-expand buttons already use.
+//
+// Also the only place "My profile"/"Log out" live — the left rail's
+// bottom-left rail-foot used to duplicate both (as "My account" and its
+// own "Log out"), which was redundant now that this menu exists; removed
+// there per direct user request, this is the one place for both now.
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { hue } from "@/lib/format";
@@ -40,7 +46,8 @@ async function fetchNextClass(role: "learner" | "instructor" | "seeker" | "host"
 }
 
 export function UserMenu() {
-  const { user, isSignedIn, isChild, hasRole } = useSession();
+  const { user, isSignedIn, isChild, hasRole, logout } = useSession();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [nextClass, setNextClass] = useState<NextClassEntry | null | undefined>(undefined); // undefined = not loaded yet
   const [loadError, setLoadError] = useState(false);
@@ -77,6 +84,12 @@ export function UserMenu() {
   if (!isSignedIn || !user) return null;
 
   const h = hue(user.displayName);
+
+  async function handleLogout() {
+    setOpen(false);
+    await logout();
+    router.push("/auth");
+  }
 
   return (
     <div ref={ref} className="user-menu-anchor">
@@ -115,6 +128,9 @@ export function UserMenu() {
             <Link href="/account" className="role-btn" style={{ width: "100%" }} onClick={() => setOpen(false)}>
               <span className="rname">My profile</span>
             </Link>
+            <button className="role-btn" style={{ width: "100%", marginTop: "var(--s2)" }} onClick={handleLogout}>
+              <span className="rname">Log out</span>
+            </button>
           </div>
         </div>
       )}
