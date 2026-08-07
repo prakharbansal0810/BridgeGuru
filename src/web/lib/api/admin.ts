@@ -1,5 +1,5 @@
 import { get, patch, post } from "./client";
-import type { AdminUser, Region, VerificationApplication } from "./types";
+import type { AdminUser, MessageReport, Region, ReportStatus, VerificationApplication } from "./types";
 
 export interface CreateRegionInput {
   code: string;
@@ -28,4 +28,8 @@ export const adminApi = {
       (r) => r.users
     ),
   setUserStatus: (id: string, status: "active" | "suspended") => patch<null>(`/admin/users/${id}`, { status }),
+  listReports: (status: ReportStatus = "open") =>
+    get<{ reports: MessageReport[] }>(`/admin/reports?status=${status}`).then((r) => r.reports),
+  resolveReport: (id: string, status: "reviewed" | "dismissed") =>
+    post<{ report: MessageReport }>(`/admin/reports/${id}/resolve`, { status }).then((r) => r.report),
 };

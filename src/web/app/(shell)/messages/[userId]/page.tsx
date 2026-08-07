@@ -3,6 +3,8 @@
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
+import { MessageComposer } from "@/components/MessageComposer";
+import { ReportButton } from "@/components/ReportButton";
 import { api, type DirectMessage } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
@@ -18,10 +20,6 @@ export default function MessageThreadPage() {
   const [counterpartName, setCounterpartName] = useState<string | null>(null);
   const [messages, setMessages] = useState<DirectMessage[] | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [body, setBody] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
-
   const load = useCallback(() => {
     api.getThread(counterpartId).then((r) => {
       setCounterpartName(r.counterpartName);
@@ -37,21 +35,6 @@ export default function MessageThreadPage() {
     if (isSignedIn) load();
   }, [isSignedIn, load]);
 
-  async function send() {
-    setSendError(null);
-    if (!body.trim()) return;
-    setBusy(true);
-    try {
-      await api.sendMessage(counterpartId, body.trim());
-      setBody("");
-      load();
-    } catch (err) {
-      setSendError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   if (!isSignedIn) return null;
   if (error) return <ErrorPanel error={error} />;
 
@@ -60,6 +43,9 @@ export default function MessageThreadPage() {
       <div className="phead">
         <span className="lab">Messages</span>
         <h1>{counterpartName ?? "Conversation"}</h1>
+        <div style={{ marginTop: "var(--s2)" }}>
+          <ReportButton reportedId={counterpartId} />
+        </div>
       </div>
       <div className="panel">
         <div className="panel-b">
@@ -91,15 +77,7 @@ export default function MessageThreadPage() {
               })}
             </div>
           )}
-          {sendError && (
-            <p className="small" style={{ color: "var(--warn)", marginBottom: "var(--s2)" }}>
-              {sendError}
-            </p>
-          )}
-          <textarea rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message..." />
-          <button className="btn btn-p" style={{ marginTop: "var(--s2)" }} disabled={busy} onClick={send}>
-            Send &rarr;
-          </button>
+          <MessageComposer recipientId={counterpartId} onSent={load} />
         </div>
       </div>
     </>

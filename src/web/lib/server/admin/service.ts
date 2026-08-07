@@ -208,3 +208,41 @@ export async function setUserStatus(userId: string, status: "active" | "suspende
   }
   return prisma.user.update({ where: { id: userId }, data: { status } });
 }
+
+/**
+ * The report review queue — open reports (or a specific status) with
+ * reporter/reported display names, oldest first so nothing sits unread
+ * indefinitely. This screen doesn't itself suspend anyone — an admin who
+ * decides action is warranted does that from the existing "manage
+ * accounts" screen (setUserStatus above); this is deliberately just
+ * triage, not a second place that can suspend a user.
+ */
+export async function listReports(status?: "open" | "reviewed" | "dismissed") {
+  return prisma.messageReport.findMany({
+    where: status ? { status } : undefined,
+    include: {
+      reporter: { select: { displayName: true, email: true } },
+      reported: { select: { displayName: true, email: true } },
+    },
+    orderBy: { createdAt: "asc" },
+    take: 200,
+  });
+}
+
+/**
+ * Marks a report reviewed or dismissed — the only state transition this
+ * screen makes; the report itself is never deleted so there's always a
+ * durable record of what was reported and by whom.
+ * @throws HttpError 404 if no such report.
+ * @throws HttpError 409 if it's already been decided.
+ */
+export async function resolveReport(reportId: string, reviewerId: string, status: "reviewed" | "dismissed") {
+  const report = await prisma.messageReport.findUnique({ where: { id: reportId } });
+  if (!report) throw new HttpError(404, "Report not found");
+  if (report.status !== "open") throw new HttpError(409, "This report has already been decided");
+
+  return prisma.messageReport.update({
+    where: { id: reportId },
+    data: { status, reviewedAt: new Date(), reviewedById: reviewerId },
+  });
+}

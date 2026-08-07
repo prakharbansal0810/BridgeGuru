@@ -88,6 +88,9 @@ model User {
   payments               Payment[]     @relation("Payer")
   messagesSent           Message[]     @relation("Sender")
   messagesReceived       Message[]     @relation("Recipient")
+  reportsFiled           MessageReport[] @relation("ReportsFiled")
+  reportsReceived        MessageReport[] @relation("ReportsReceived")
+  reportsReviewed        MessageReport[] @relation("ReportsReviewed")
 
   @@map("users")
 }
@@ -579,4 +582,35 @@ model Message {
   @@index([senderId, recipientId, createdAt])
   @@index([recipientId, readAt])
   @@map("messages")
+}
+
+enum ReportStatus {
+  open
+  reviewed
+  dismissed
+}
+
+// The human backstop for whatever the automated content filter
+// (contentFilter.ts) can't catch — a determined evasion (spelled-out
+// digits, indirect hints, anything creative) always beats a regex
+// eventually; this is what makes that not a dead end. Reports a person,
+// not one specific message — the reporter's own account of what happened
+// (`reason`) is what an admin reviews, not an attempt to pinpoint a single
+// offending row.
+model MessageReport {
+  id           String       @id @default(uuid())
+  reporterId   String
+  reporter     User         @relation("ReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedId   String
+  reported     User         @relation("ReportsReceived", fields: [reportedId], references: [id], onDelete: Cascade)
+  reason       String
+  status       ReportStatus @default(open)
+  createdAt    DateTime     @default(now())
+  reviewedAt   DateTime?
+  reviewedById String?
+  reviewedBy   User?        @relation("ReportsReviewed", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  // Powers the admin queue's default view (open reports, oldest first).
+  @@index([status, createdAt])
+  @@map("message_reports")
 }

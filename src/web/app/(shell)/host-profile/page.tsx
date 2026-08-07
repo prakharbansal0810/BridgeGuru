@@ -135,7 +135,13 @@ function HostProfileInner() {
                 regionSym={regions[REGION]?.sym ?? REGION}
                 chosenSlot={chosenSlot}
               />
-              {user?.id !== id && <MessageButton recipientId={id} recipientName={host.name} />}
+              {user?.id !== id && (
+                <MessageButton
+                  recipientId={id}
+                  recipientName={host.name}
+                  meetingLocations={host.modes.includes("inperson") ? [host.city] : []}
+                />
+              )}
             </>
           ) : (
             <div className="note">

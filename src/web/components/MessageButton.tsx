@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { api } from "@/lib/api";
+import { MessageComposer } from "@/components/MessageComposer";
+import { ProposeMeetingButton } from "@/components/ProposeMeetingButton";
 
 // A small inline compose box on a public instructor/host profile page —
 // the mechanism for a learner/seeker and an offline instructor/host to
@@ -11,36 +12,29 @@ import { api } from "@/lib/api";
 // no prior booking required (see lib/server/messaging/service.ts's
 // sendMessage doc comment) — this is deliberately reachable regardless of
 // whether the BookingPanel next to it is even shown.
-export function MessageButton({ recipientId, recipientName }: { recipientId: string; recipientName: string }) {
-  const [body, setBody] = useState("");
-  const [busy, setBusy] = useState(false);
+//
+// Free text here goes through the server-side content filter (contact
+// info / off-platform routing / profanity — see contentFilter.ts); for
+// actually agreeing on a real address, ProposeMeetingButton next to this
+// is the structured, filter-free path (see that component's doc comment).
+export function MessageButton({
+  recipientId,
+  recipientName,
+  meetingLocations = [],
+}: {
+  recipientId: string;
+  recipientName: string;
+  /** The recipient's own declared in-person locations — [] hides "Propose a meeting" entirely. */
+  meetingLocations?: string[];
+}) {
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function send() {
-    setError(null);
-    if (!body.trim()) {
-      setError("Write a message first.");
-      return;
-    }
-    setBusy(true);
-    try {
-      await api.sendMessage(recipientId, body.trim());
-      setSent(true);
-      setBody("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <div className="panel">
       <div className="panel-b">
         <span className="lab">Message {recipientName}</span>
         {sent ? (
-          <div className="note" style={{ borderLeftColor: "var(--good)", background: "var(--good-wash)", marginTop: "var(--s2)" }}>
+          <div className="note" style={{ borderLeftColor: "var(--good)", background: "var(--good-wash)", marginTop: "var(--s2)", marginBottom: "var(--s3)" }}>
             <h4>Sent</h4>
             <p className="small" style={{ marginTop: "var(--s2)" }}>
               <Link href={`/messages/${encodeURIComponent(recipientId)}`}>View the conversation</Link> or send
@@ -49,24 +43,13 @@ export function MessageButton({ recipientId, recipientName }: { recipientId: str
           </div>
         ) : (
           <p className="small dim" style={{ margin: "var(--s2) 0" }}>
-            Agree on a meeting location for an in-person class or match before you book, or ask a question first.
+            Ask a question before you book.
+            {meetingLocations.length > 0 &&
+              " To agree on a meeting location, use “Propose a meeting” below instead of typing an address."}
           </p>
         )}
-        <textarea
-          rows={3}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder={`Hi ${recipientName}, ...`}
-          style={{ marginTop: sent ? "var(--s3)" : 0 }}
-        />
-        {error && (
-          <p className="small" style={{ color: "var(--warn)", margin: "var(--s2) 0" }}>
-            {error}
-          </p>
-        )}
-        <button className="btn btn-q" style={{ width: "100%", marginTop: "var(--s2)" }} disabled={busy} onClick={send}>
-          Send message &rarr;
-        </button>
+        <MessageComposer recipientId={recipientId} placeholder={`Hi ${recipientName}, ...`} onSent={() => setSent(true)} />
+        <ProposeMeetingButton recipientId={recipientId} locations={meetingLocations} onSent={() => setSent(true)} />
       </div>
     </div>
   );

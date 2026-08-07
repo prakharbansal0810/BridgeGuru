@@ -10,9 +10,16 @@ import { logger } from "./logger";
 
 export class HttpError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  // Extra JSON fields merged alongside `error` in the response — e.g. the
+  // content filter's {violations, suggested} payload (see
+  // messaging/contentFilter.ts) needs to hand structured data back to the
+  // client, not just a message string. Optional and empty for every other
+  // HttpError site in the codebase.
+  extra?: Record<string, unknown>;
+  constructor(status: number, message: string, extra?: Record<string, unknown>) {
     super(message);
     this.status = status;
+    this.extra = extra;
   }
 }
 
@@ -41,7 +48,7 @@ export function withRoute<P = Record<string, string>>(handler: RouteHandler<P>):
 
 function toErrorResponse(err: unknown): NextResponse {
   if (err instanceof HttpError) {
-    return NextResponse.json({ error: err.message }, { status: err.status });
+    return NextResponse.json({ error: err.message, ...(err.extra ?? {}) }, { status: err.status });
   }
   if (err instanceof ZodError) {
     return NextResponse.json({ error: "Invalid request", details: err.flatten() }, { status: 400 });

@@ -70,6 +70,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     label: "Admin",
     items: [
       ["/admin", "Verification queue"],
+      ["/admin/reports", "Reports"],
       ["/admin/regions", "Countries & regions"],
       ["/admin/users", "Manage accounts"],
     ],

@@ -152,7 +152,13 @@ function InstructorProfileInner() {
                 regionSym={regions[REGION]?.sym ?? REGION}
                 chosenSlots={chosenSlots}
               />
-              {user?.id !== id && <MessageButton recipientId={id} recipientName={instructor.name} />}
+              {user?.id !== id && (
+                <MessageButton
+                  recipientId={id}
+                  recipientName={instructor.name}
+                  meetingLocations={instructor.modes.includes("inperson") ? instructor.offlineLocations : []}
+                />
+              )}
             </>
           ) : (
             <div className="note">

@@ -14,6 +14,7 @@ import "server-only";
 // that should be the first to add one.
 import { HttpError } from "../http";
 import { prisma } from "../db";
+import { checkMessageContent } from "./contentFilter";
 
 export interface ThreadSummary {
   counterpartId: string;
@@ -32,12 +33,81 @@ export interface ThreadSummary {
  * on a location *before* there's anything to book.
  * @throws HttpError 400 if the recipient is the sender themself.
  * @throws HttpError 404 if the recipient doesn't exist.
+ * @throws HttpError 422 (extra: {violations, suggested}) if the message
+ *   looks like it's sharing contact info or routing the conversation
+ *   off-platform, or contains disallowed language — see contentFilter.ts.
+ *   Nothing is persisted in that case; the caller re-submits `suggested`
+ *   (or their own edit) to actually send.
  */
 export async function sendMessage(senderId: string, recipientId: string, body: string) {
   if (senderId === recipientId) throw new HttpError(400, "You can't message yourself");
   const recipient = await prisma.user.findUnique({ where: { id: recipientId }, select: { id: true } });
   if (!recipient) throw new HttpError(404, "Recipient not found");
 
+  const check = checkMessageContent(body);
+  if (check.blocked) {
+    throw new HttpError(422, "This message can't be sent as written.", {
+      violations: check.violations,
+      suggested: check.suggested,
+    });
+  }
+
+  return prisma.message.create({ data: { senderId, recipientId, body } });
+}
+
+const MEETING_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function formatMeetingDate(dateISO: string): string {
+  const [y, m, d] = dateISO.split("-").map(Number);
+  return `${d} ${MEETING_MONTHS[m - 1]} ${y}`;
+}
+
+/**
+ * Sends a fixed-template "propose a meeting" message — the structured,
+ * filter-free counterpart to sendMessage's free text (see
+ * contentFilter.ts's module comment on why free text is filtered at all).
+ * `location`, `date`, and `time` are never user-typed prose: `location`
+ * must be one of the recipient's own declared meeting places (their
+ * InstructorProfile.offlineLocations, or their HostProfile.city — checked
+ * against the recipient's real profile row here, not trusted from the
+ * caller), and `date`/`time` are validated as real calendar values by the
+ * route's zod schema before this ever runs. Because every value going into
+ * the message body is a whitelisted choice rather than free text, there is
+ * no channel here for smuggling contact info through — nothing to filter.
+ * @throws HttpError 400 if the recipient is the sender, or `location`
+ *   isn't one of the recipient's own declared locations.
+ * @throws HttpError 404 if the recipient doesn't exist or offers no
+ *   in-person location at all (no InstructorProfile.offlineLocations and
+ *   no HostProfile).
+ */
+export async function proposeMeeting(
+  senderId: string,
+  recipientId: string,
+  location: string,
+  dateISO: string,
+  time: string
+) {
+  if (senderId === recipientId) throw new HttpError(400, "You can't message yourself");
+
+  const recipient = await prisma.user.findUnique({
+    where: { id: recipientId },
+    select: {
+      instructorProfile: { select: { offlineLocations: true } },
+      hostProfile: { select: { city: true } },
+    },
+  });
+  if (!recipient) throw new HttpError(404, "Recipient not found");
+
+  const allowedLocations = [
+    ...(recipient.instructorProfile?.offlineLocations ?? []),
+    ...(recipient.hostProfile ? [recipient.hostProfile.city] : []),
+  ];
+  if (allowedLocations.length === 0) throw new HttpError(404, "This person hasn't listed any in-person location");
+  if (!allowedLocations.includes(location)) {
+    throw new HttpError(400, "That isn't one of this person's listed locations");
+  }
+
+  const body = `📍 Proposed meeting: ${location} on ${formatMeetingDate(dateISO)} at ${time}.`;
   return prisma.message.create({ data: { senderId, recipientId, body } });
 }
 
@@ -130,4 +200,20 @@ export async function getThread(userId: string, counterpartId: string) {
 /** Total unread messages across every thread — the nav badge count. */
 export async function getUnreadCount(userId: string): Promise<number> {
   return prisma.message.count({ where: { recipientId: userId, readAt: null } });
+}
+
+/**
+ * Files a report against another user — the human backstop for whatever
+ * the automated content filter can't catch (see contentFilter.ts's module
+ * comment). Deliberately not tied to one specific message: the reporter's
+ * own account of what happened is what an admin reviews.
+ * @throws HttpError 400 if reporting yourself.
+ * @throws HttpError 404 if the reported user doesn't exist.
+ */
+export async function fileReport(reporterId: string, reportedId: string, reason: string) {
+  if (reporterId === reportedId) throw new HttpError(400, "You can't report yourself");
+  const reported = await prisma.user.findUnique({ where: { id: reportedId }, select: { id: true } });
+  if (!reported) throw new HttpError(404, "User not found");
+
+  return prisma.messageReport.create({ data: { reporterId, reportedId, reason } });
 }

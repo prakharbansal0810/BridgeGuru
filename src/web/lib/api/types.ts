@@ -317,3 +317,19 @@ export interface DirectMessage {
   readAt: string | null;
   createdAt: string;
 }
+
+export type ReportStatus = "open" | "reviewed" | "dismissed";
+
+// GET /admin/reports row — the report triage queue's data source.
+export interface MessageReport {
+  id: string;
+  reporterId: string;
+  reporter: { displayName: string; email: string | null };
+  reportedId: string;
+  reported: { displayName: string; email: string | null };
+  reason: string;
+  status: ReportStatus;
+  createdAt: string;
+  reviewedAt: string | null;
+  reviewedById: string | null;
+}
