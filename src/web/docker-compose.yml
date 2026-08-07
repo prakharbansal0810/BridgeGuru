@@ -64,6 +64,11 @@ services:
       JAAS_APP_ID: ${JAAS_APP_ID:-}
       JAAS_API_KEY_ID: ${JAAS_API_KEY_ID:-}
       JAAS_PRIVATE_KEY: ${JAAS_PRIVATE_KEY:-}
+      # Also optional — omitted means payments fall back to the mock
+      # provider (see lib/server/payments/paymentProvider.ts). Set both to
+      # use real Razorpay Orders/Refunds instead.
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
 
 volumes:

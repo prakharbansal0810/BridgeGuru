@@ -116,6 +116,7 @@ describe("instructor booking payment", () => {
     expect(payment.status).toBe("completed");
     expect(payment.purpose).toBe("instructor_booking");
     expect(payment.payerId).toBe(learner.userId);
+    expect(payment.provider).toBe("mock"); // no RAZORPAY_KEY_ID/SECRET configured in tests
   });
 
   it("leaves no booking, payment, or slot-capacity change behind when the amount is invalid", async () => {
@@ -222,5 +223,63 @@ describe("GET /payments/me", () => {
     const res = await request().get("/payments/me").set("Cookie", learner.cookie);
     expect(res.status).toBe(200);
     expect(res.body.payments).toHaveLength(2);
+  });
+});
+
+describe("refund on booking cancellation", () => {
+  it("refunds the linked payment when an instructor booking is cancelled", async () => {
+    const instructor = await signup("payrefund-instr1@example.in", "instructor");
+    await createVerifiedInstructor(instructor.userId);
+    const learner = await signup("payrefund-learn1@example.in");
+
+    const booking = await request()
+      .post(`/instructors/${instructor.userId}/bookings`)
+      .set("Cookie", learner.cookie)
+      .send({ slotIndices: [0], termMonths: 1, paymentMethod: "Card", amount: 1000, region: "IN" });
+    const bookingId = booking.body.booking.id as string;
+
+    const cancel = await request().post(`/learners/me/bookings/${bookingId}/cancel`).set("Cookie", learner.cookie);
+    expect(cancel.status).toBe(204);
+
+    const payment = await prisma.payment.findFirstOrThrow({ where: { bookingId } });
+    expect(payment.status).toBe("refunded");
+  });
+
+  it("refunds the linked payment when a host booking is cancelled", async () => {
+    const host = await signup("payrefund-host1@example.in", "host");
+    await createVerifiedHost(host.userId);
+    const seeker = await signup("payrefund-seek1@example.in", "seeker");
+
+    const booking = await request()
+      .post(`/hosts/${host.userId}/bookings`)
+      .set("Cookie", seeker.cookie)
+      .send({ slotIndex: 0, totalSessions: 4, paymentMethod: "Card", amount: 800, region: "IN" });
+    const bookingId = booking.body.booking.id as string;
+
+    const cancel = await request().post(`/seekers/me/bookings/${bookingId}/cancel`).set("Cookie", seeker.cookie);
+    expect(cancel.status).toBe(204);
+
+    const payment = await prisma.payment.findFirstOrThrow({ where: { hostBookingId: bookingId } });
+    expect(payment.status).toBe("refunded");
+  });
+
+  it("cancellation still succeeds even if there's no completed payment to refund", async () => {
+    // e.g. a booking created some other way with no Payment row — the
+    // slot-freeing part of cancellation must not be blocked by a missing
+    // or already-refunded payment (see refundPaymentForBooking's own doc
+    // comment on why this never throws).
+    const instructor = await signup("payrefund-instr2@example.in", "instructor");
+    await createVerifiedInstructor(instructor.userId);
+    const learner = await signup("payrefund-learn2@example.in");
+
+    const booking = await request()
+      .post(`/instructors/${instructor.userId}/bookings`)
+      .set("Cookie", learner.cookie)
+      .send({ slotIndices: [0], termMonths: 1, paymentMethod: "Card", amount: 1000, region: "IN" });
+    const bookingId = booking.body.booking.id as string;
+    await prisma.payment.deleteMany({ where: { bookingId } });
+
+    const cancel = await request().post(`/learners/me/bookings/${bookingId}/cancel`).set("Cookie", learner.cookie);
+    expect(cancel.status).toBe(204);
   });
 });

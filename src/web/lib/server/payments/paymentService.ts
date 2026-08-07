@@ -5,8 +5,9 @@ import "server-only";
 // the actual charge() call underneath is a stand-in.
 import { Prisma, PaymentPurpose } from "@prisma/client";
 import { HttpError } from "../http";
+import { logger } from "../logger";
 import { prisma } from "../db";
-import { getPaymentProvider } from "./paymentProvider";
+import { currentProviderName, getPaymentProvider } from "./paymentProvider";
 
 // BridgeGuru's flat commission, matching the rate stated throughout the
 // app's own copy ("BridgeGuru takes 10%, same as instructors").
@@ -36,6 +37,7 @@ export async function payRegistrationFee(payerId: string, input: RegistrationFee
       amount: input.amount,
       region: input.region,
       status: "completed",
+      provider: currentProviderName(),
       providerRef: result.providerRef,
     },
   });
@@ -74,6 +76,7 @@ export async function chargeForBooking(tx: Prisma.TransactionClient, args: Booki
       amount: args.amount,
       region: args.region,
       status: "completed",
+      provider: currentProviderName(),
       providerRef: result.providerRef,
       bookingId: args.bookingId,
       hostBookingId: args.hostBookingId,
@@ -81,6 +84,39 @@ export async function chargeForBooking(tx: Prisma.TransactionClient, args: Booki
       netAmount,
     },
   });
+}
+
+/**
+ * Refunds the completed payment tied to a cancelled booking, if any, and
+ * marks it "refunded". Called from inside the same transaction as the
+ * booking cancellation itself (see bookingService.ts's
+ * cancelInstructorBooking / hostBookingService.ts's cancelHostBooking) —
+ * but deliberately never throws: a failed refund call (declined by the
+ * gateway, or — see RazorpayPaymentProvider's own doc comment — a
+ * providerRef that isn't yet a real captured payment id) should not block
+ * the cancellation itself from going through and freeing the slot. The
+ * Payment row simply stays "completed" and is left for manual
+ * reconciliation; this is logged so that's visible, not silent.
+ */
+export async function refundPaymentForBooking(
+  tx: Prisma.TransactionClient,
+  args: { bookingId?: string; hostBookingId?: string }
+): Promise<void> {
+  const payment = await tx.payment.findFirst({
+    where: {
+      status: "completed",
+      ...(args.bookingId ? { bookingId: args.bookingId } : {}),
+      ...(args.hostBookingId ? { hostBookingId: args.hostBookingId } : {}),
+    },
+  });
+  if (!payment) return; // nothing was ever charged for this booking (or it was already refunded) — nothing to do
+
+  const result = await getPaymentProvider().refund(payment.providerRef, payment.amount);
+  if (result.status === "refunded") {
+    await tx.payment.update({ where: { id: payment.id }, data: { status: "refunded" } });
+  } else {
+    logger.warn({ paymentId: payment.id, providerRef: payment.providerRef }, "Refund failed — payment left completed for manual follow-up");
+  }
 }
 
 /** Every payment the given user has ever made, most recent first — a "my payments" view. */

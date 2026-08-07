@@ -8,7 +8,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { HttpError } from "../http";
 import { prisma } from "../db";
-import { chargeForBooking } from "../payments/paymentService";
+import { chargeForBooking, refundPaymentForBooking } from "../payments/paymentService";
 import { todayISO } from "./dateUtils";
 import { Slot, instructorOccurrences as computeGroupedOccurrences, occurrencesForBooking } from "./occurrences";
 
@@ -165,6 +165,7 @@ export async function cancelHostBooking(seekerId: string, bookingId: string): Pr
     }
 
     await tx.hostBooking.update({ where: { id: bookingId }, data: { status: "cancelled" } });
+    await refundPaymentForBooking(tx, { hostBookingId: bookingId });
   });
 }
 
