@@ -10,6 +10,7 @@ import { HolidayBuilder } from "@/components/HolidayBuilder";
 import { RateBuilder } from "@/components/RateBuilder";
 import { SlotBuilder, type SlotDraft } from "@/components/SlotBuilder";
 import { Steps } from "@/components/Steps";
+import { VerifyGate } from "@/components/VerifyGate";
 import { addDaysISO, todayISO } from "@/lib/format";
 import { useRegions, useSession } from "@/lib/session";
 
@@ -21,7 +22,7 @@ const MODE_OPTIONS: { value: string; label: string }[] = [
 ];
 
 export default function RegisterHostPage() {
-  const { isSignedIn, refresh } = useSession();
+  const { isSignedIn, isVerified, refresh } = useSession();
   const { regions, providerFee } = useRegions();
   const [step, setStep] = useState<1 | 2 | 3>(isSignedIn ? 2 : 1);
 
@@ -162,6 +163,7 @@ export default function RegisterHostPage() {
                   {profError}
                 </p>
               )}
+              {!isVerified && <VerifyGate action="submit your application" />}
               <div className="grid g-2">
                 <label className="field">
                   <span className="lab">
@@ -295,7 +297,7 @@ export default function RegisterHostPage() {
                   placeholder="e.g. club membership since 2015"
                 />
               </label>
-              <button className="btn btn-p" disabled={profBusy} onClick={submitProfile}>
+              <button className="btn btn-p" disabled={profBusy || !isVerified} onClick={submitProfile}>
                 Submit application &rarr;
               </button>
             </div>

@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { MessageButton } from "@/components/MessageButton";
 import { Ribbon } from "@/components/Ribbon";
+import { VerifyNotice } from "@/components/VerifyNotice";
 import { api, PAYMENT_METHOD_OPTIONS, type PaymentMethod, type PublicInstructor, type Slot } from "@/lib/api";
 import { fmtDate, fmtHour, money } from "@/lib/format";
 import { useRegions, useSession } from "@/lib/session";
@@ -206,6 +207,7 @@ function BookingPanel({
   slots: Slot[];
   chosenSlots: number[];
 }) {
+  const { isVerified } = useSession();
   const [term, setTerm] = useState(1);
   const [autoRenew, setAutoRenew] = useState(false);
   const [amount, setAmount] = useState(defaultAmount);
@@ -279,6 +281,7 @@ function BookingPanel({
           <span className="v">{rateLabel}</span>
           <span className="k lab">{rateOffered ? `/hr in ${REGION}` : "not offered here"}</span>
         </div>
+        {!isVerified && <VerifyNotice action="book a class" />}
         <p className="small dim" style={{ margin: "var(--s2) 0" }}>
           Tick one or more slots above, then:
         </p>
@@ -339,7 +342,7 @@ function BookingPanel({
         <button
           className="btn btn-p"
           style={{ width: "100%", marginTop: "var(--s2)" }}
-          disabled={busy || !chosenSlots.length || !formatConfirmed}
+          disabled={busy || !chosenSlots.length || !formatConfirmed || !isVerified}
           onClick={book}
         >
           Pay &amp; book &rarr;

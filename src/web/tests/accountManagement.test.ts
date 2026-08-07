@@ -6,10 +6,15 @@ import { hashCredential } from "@/lib/server/identity/password";
 // This file signs up far more than 10 accounts (the production
 // signupIpLimiter threshold) across its test cases — see
 // booking.instructor.test.ts's identical import for the same reasoning.
-import { loginIpLimiter, signupIpLimiter } from "@/lib/server/rateLimit";
+import { loginIpLimiter, signupIpLimiter, verifyLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
+import { verifyEmail } from "./helpers/verify";
 
+// Some flows below (booking cancellation starts from a real booking) go
+// through assertVerified (see lib/server/session.ts) — verify immediately
+// so this file exercises account management itself, not the gate (that's
+// tests/verificationGate.test.ts's job).
 async function signup(email: string, role: "learner" | "instructor" | "seeker" | "host" = "learner") {
   const res = await request().post("/auth/signup").send({
     email,
@@ -17,6 +22,7 @@ async function signup(email: string, role: "learner" | "instructor" | "seeker" |
     displayName: `Test ${role}`,
     role,
   });
+  await verifyEmail(email);
   return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
 }
 
@@ -75,6 +81,7 @@ beforeEach(async () => {
   await resetDb();
   signupIpLimiter.resetKey("direct");
   loginIpLimiter.resetKey("direct");
+  verifyLimiter.resetKey("direct");
 });
 
 describe("POST /learners/me/bookings/:id/cancel", () => {

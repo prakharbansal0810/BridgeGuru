@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { todayISO } from "@/lib/format";
+import { useSession } from "@/lib/session";
 
 /**
  * The structured, filter-free way to agree on a real address (see
@@ -21,6 +22,7 @@ export function ProposeMeetingButton({
   locations: string[];
   onSent?: () => void;
 }) {
+  const { isVerified } = useSession();
   const [open, setOpen] = useState(false);
   const [location, setLocation] = useState(locations[0] ?? "");
   const [date, setDate] = useState("");
@@ -93,7 +95,7 @@ export function ProposeMeetingButton({
           </p>
         )}
         <div className="row" style={{ gap: "var(--s2)" }}>
-          <button className="btn btn-p btn-sm" disabled={busy} onClick={send}>
+          <button className="btn btn-p btn-sm" disabled={busy || !isVerified} onClick={send}>
             Send proposal
           </button>
           <button className="btn btn-q btn-sm" disabled={busy} onClick={() => setOpen(false)}>

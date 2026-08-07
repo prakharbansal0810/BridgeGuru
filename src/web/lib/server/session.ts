@@ -22,6 +22,12 @@ export interface SessionUser {
   id: string;
   displayName: string;
   roles: Role[];
+  // True if this account has no email/phone to verify at all (child
+  // accounts, vouched for by their guardian's own verified contact) OR at
+  // least one of email/phone it does have is verified. False only for an
+  // adult account that gave an email/phone at signup and never confirmed
+  // either — see assertVerified below, the enforcement point.
+  isVerified: boolean;
 }
 
 export interface Session {
@@ -64,12 +70,16 @@ export async function getSession(req: NextRequest): Promise<Session | null> {
     await prisma.session.update({ where: { id: session.id }, data: { lastSeenAt: now } }).catch(() => undefined);
   }
 
+  const hasContactChannel = session.user.email !== null || session.user.phone !== null;
+  const hasVerifiedChannel = session.user.emailVerifiedAt !== null || session.user.phoneVerifiedAt !== null;
+
   return {
     sessionId: session.id,
     user: {
       id: session.user.id,
       displayName: session.user.displayName,
       roles: session.user.roles.map((r) => r.role),
+      isVerified: !hasContactChannel || hasVerifiedChannel,
     },
   };
 }
@@ -77,6 +87,30 @@ export async function getSession(req: NextRequest): Promise<Session | null> {
 export async function requireAuth(req: NextRequest): Promise<Session> {
   const session = await getSession(req);
   if (!session) throw new HttpError(401, "Not signed in");
+  return session;
+}
+
+// Enforcement point for observation #1 of the MVP gap list: verification
+// was tracked and resendable but never actually gated anything. Checked
+// against the session's own isVerified flag (computed in getSession, no
+// extra DB round trip) rather than a fresh lookup — a session that's gone
+// stale mid-request isn't this function's problem, requireAuth's idle/
+// expiry check already owns that.
+// @throws HttpError 403 if the account has an email/phone on file and
+//   neither is verified.
+export function assertVerified(session: Session): void {
+  if (!session.user.isVerified) {
+    throw new HttpError(
+      403,
+      "Verify your email or phone before doing this — resend the link/code from your account page."
+    );
+  }
+}
+
+/** requireAuth + assertVerified in one call, for routes that don't also need a role check. */
+export async function requireVerified(req: NextRequest): Promise<Session> {
+  const session = await requireAuth(req);
+  assertVerified(session);
   return session;
 }
 

@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { MessageButton } from "@/components/MessageButton";
 import { Ribbon } from "@/components/Ribbon";
+import { VerifyNotice } from "@/components/VerifyNotice";
 import { api, PAYMENT_METHOD_OPTIONS, type PaymentMethod, type PublicHost } from "@/lib/api";
 import { fmtDate, fmtHour, LEVEL, money } from "@/lib/format";
 import { useRegions, useSession } from "@/lib/session";
@@ -186,6 +187,7 @@ function BookingPanel({
   regionSym: string;
   chosenSlot: number | null;
 }) {
+  const { isVerified } = useSession();
   const [totalSessions, setTotalSessions] = useState(8);
   const [amount, setAmount] = useState(defaultAmount);
   const [method, setMethod] = useState<PaymentMethod>("Card");
@@ -239,6 +241,7 @@ function BookingPanel({
           <span className="v">{rateLabel}</span>
           <span className="k lab">{rateOffered ? `/session in ${REGION}` : "not offered here"}</span>
         </div>
+        {!isVerified && <VerifyNotice action="book a session" />}
         <label className="field" style={{ marginTop: "var(--s2)" }}>
           <span className="lab">Number of sessions</span>
           <input type="number" min={1} value={totalSessions} onChange={(e) => setTotalSessions(+e.target.value)} />
@@ -266,7 +269,12 @@ function BookingPanel({
             {error}
           </p>
         )}
-        <button className="btn btn-p" style={{ width: "100%", marginTop: "var(--s2)" }} disabled={busy} onClick={book}>
+        <button
+          className="btn btn-p"
+          style={{ width: "100%", marginTop: "var(--s2)" }}
+          disabled={busy || !isVerified}
+          onClick={book}
+        >
           Pay &amp; book &rarr;
         </button>
         <p className="small muted" style={{ marginTop: "var(--s2)" }}>

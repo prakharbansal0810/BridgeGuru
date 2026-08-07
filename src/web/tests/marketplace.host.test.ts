@@ -5,6 +5,7 @@ import { prisma } from "@/lib/server/db";
 import { hashCredential } from "@/lib/server/identity/password";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
+import { verifyEmail } from "./helpers/verify";
 
 const validDraft = {
   city: "Mumbai",
@@ -21,6 +22,9 @@ const validDraft = {
   evidence: "Club membership since 2015",
 };
 
+// /hosts/apply is gated by assertVerified (see lib/server/session.ts) —
+// verify immediately so these tests exercise apply itself, not the gate
+// (that's tests/verificationGate.test.ts's job).
 async function signupHost(email: string) {
   const res = await request().post("/auth/signup").send({
     email,
@@ -28,6 +32,7 @@ async function signupHost(email: string) {
     displayName: "Test Host",
     role: "host",
   });
+  await verifyEmail(email);
   return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
 }
 

@@ -7,10 +7,15 @@ import { prisma } from "@/lib/server/db";
 // loopback address between tests is the same pattern auth.rateLimit.test.ts
 // establishes for testing the limiter itself; here it's just so the limiter
 // doesn't interfere with tests that aren't about rate limiting at all.
-import { signupIpLimiter } from "@/lib/server/rateLimit";
+import { signupIpLimiter, verifyLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
+import { verifyEmail } from "./helpers/verify";
 
+// Booking is gated by assertVerified (see lib/server/session.ts) — every
+// account signed up here immediately verifies its email so the tests below
+// exercise booking itself, not the verification gate (that's
+// tests/verificationGate.test.ts's job).
 async function signup(email: string, role: "learner" | "instructor" = "learner") {
   const res = await request().post("/auth/signup").send({
     email,
@@ -18,6 +23,7 @@ async function signup(email: string, role: "learner" | "instructor" = "learner")
     displayName: `Test ${role}`,
     role,
   });
+  await verifyEmail(email);
   return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
 }
 
@@ -47,6 +53,7 @@ async function createVerifiedInstructor(userId: string, holidays: string[] = [])
 beforeEach(async () => {
   await resetDb();
   signupIpLimiter.resetKey("direct");
+  verifyLimiter.resetKey("direct");
 });
 
 describe("POST /instructors/:userId/bookings", () => {

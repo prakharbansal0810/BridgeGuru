@@ -3,10 +3,12 @@ import { request } from "./helpers/testRequest";
 
 import { prisma } from "@/lib/server/db";
 // See booking.instructor.test.ts's identical import for why this is needed.
-import { signupIpLimiter } from "@/lib/server/rateLimit";
+import { signupIpLimiter, verifyLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
+import { verifyEmail } from "./helpers/verify";
 
+// See booking.instructor.test.ts's signup() for why this verifies immediately.
 async function signup(email: string, role: "seeker" | "host" = "seeker") {
   const res = await request().post("/auth/signup").send({
     email,
@@ -14,6 +16,7 @@ async function signup(email: string, role: "seeker" | "host" = "seeker") {
     displayName: `Test ${role}`,
     role,
   });
+  await verifyEmail(email);
   return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
 }
 
@@ -40,6 +43,7 @@ async function createVerifiedHost(userId: string, holidays: string[] = []) {
 beforeEach(async () => {
   await resetDb();
   signupIpLimiter.resetKey("direct");
+  verifyLimiter.resetKey("direct");
 });
 
 describe("POST /hosts/:userId/bookings", () => {

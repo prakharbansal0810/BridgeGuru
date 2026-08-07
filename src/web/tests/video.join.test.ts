@@ -3,10 +3,15 @@ import { request } from "./helpers/testRequest";
 
 import crypto from "crypto";
 import { prisma } from "@/lib/server/db";
-import { signupIpLimiter } from "@/lib/server/rateLimit";
+import { signupIpLimiter, verifyLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
+import { verifyEmail } from "./helpers/verify";
 
+// Booking (which is how a learner gets into an occurrence's roster) is
+// gated by assertVerified (see lib/server/session.ts) — verify immediately
+// so these tests exercise join access itself, not the gate (that's
+// tests/verificationGate.test.ts's job).
 async function signup(email: string, role: "learner" | "instructor" = "learner") {
   const res = await request().post("/auth/signup").send({
     email,
@@ -14,6 +19,7 @@ async function signup(email: string, role: "learner" | "instructor" = "learner")
     displayName: `Test ${role}`,
     role,
   });
+  await verifyEmail(email);
   return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
 }
 
@@ -38,6 +44,7 @@ async function createVerifiedInstructor(userId: string) {
 beforeEach(async () => {
   await resetDb();
   signupIpLimiter.resetKey("direct");
+  verifyLimiter.resetKey("direct");
 });
 
 describe("GET /instructors/:userId/occurrences/:slotIndex/:date/join", () => {

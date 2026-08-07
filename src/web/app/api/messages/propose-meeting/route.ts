@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withRoute } from "@/lib/server/http";
-import { requireAuth } from "@/lib/server/session";
+import { assertVerified, requireAuth } from "@/lib/server/session";
 import { proposeMeeting } from "@/lib/server/messaging/service";
 
 // location is deliberately not further constrained here (max length only)
@@ -20,6 +20,7 @@ const proposeSchema = z.object({
 // proposeMeeting's own doc comment for why no free text is involved).
 export const POST = withRoute(async (req: NextRequest) => {
   const session = await requireAuth(req);
+  assertVerified(session);
   const { recipientId, location, date, time } = proposeSchema.parse(await req.json());
   const message = await proposeMeeting(session.user.id, recipientId, location, date, time);
   return NextResponse.json({ message }, { status: 201 });

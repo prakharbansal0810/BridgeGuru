@@ -21,6 +21,14 @@ interface SessionContextValue {
   isSignedIn: boolean;
   hasRole: (role: Role) => boolean;
   isChild: boolean;
+  /**
+   * Mirrors the server's assertVerified gate (lib/server/session.ts):
+   * true if the account has no email/phone at all (child accounts — nothing
+   * to verify), or if at least one channel it does have is verified. Used
+   * to show a proactive "verify to unlock this" notice before the user
+   * attempts a gated action, rather than only reacting to a 403.
+   */
+  isVerified: boolean;
   myPersonas: Persona[];
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
@@ -94,6 +102,12 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
 
   const hasRole = useCallback((role: Role) => !!user && user.roles.includes(role), [user]);
   const isChild = !!user?.guardian;
+  const isVerified = useMemo(() => {
+    if (!user) return true; // signed-out — not this hook's concern, don't block on it
+    const hasContactChannel = user.email !== null || user.phone !== null;
+    const hasVerifiedChannel = user.emailVerified || user.phoneVerified;
+    return !hasContactChannel || hasVerifiedChannel;
+  }, [user]);
 
   const myPersonas = useMemo<Persona[]>(() => {
     if (!user) return [];
@@ -115,6 +129,7 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
     isSignedIn: !!user,
     hasRole,
     isChild,
+    isVerified,
     myPersonas,
     refresh: loadSession,
     logout,

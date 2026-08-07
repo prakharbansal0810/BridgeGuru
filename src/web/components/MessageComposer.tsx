@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { api, ApiError, type DirectMessage } from "@/lib/api";
+import { VerifyNotice } from "@/components/VerifyNotice";
+import { useSession } from "@/lib/session";
 
 interface ContentViolation {
   violations: string[];
@@ -35,6 +37,7 @@ export function MessageComposer({
   onSent?: (message: DirectMessage) => void;
   buttonLabel?: string;
 }) {
+  const { isVerified } = useSession();
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +81,7 @@ export function MessageComposer({
 
   return (
     <div>
+      {!isVerified && <VerifyNotice action="send messages" />}
       {violation && (
         <div
           className="note"
@@ -118,7 +122,12 @@ export function MessageComposer({
         </p>
       )}
       <textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder={placeholder ?? "Write a message..."} />
-      <button className="btn btn-p" style={{ marginTop: "var(--s2)" }} disabled={busy || !body.trim()} onClick={send}>
+      <button
+        className="btn btn-p"
+        style={{ marginTop: "var(--s2)" }}
+        disabled={busy || !body.trim() || !isVerified}
+        onClick={send}
+      >
         {buttonLabel}
       </button>
     </div>

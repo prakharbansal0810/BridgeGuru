@@ -3,10 +3,14 @@ import { request } from "./helpers/testRequest";
 
 import { prisma } from "@/lib/server/db";
 import { hashCredential } from "@/lib/server/identity/password";
-import { signupIpLimiter } from "@/lib/server/rateLimit";
+import { signupIpLimiter, verifyLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
+import { verifyEmail } from "./helpers/verify";
 
+// Messaging is gated by assertVerified (see lib/server/session.ts) — verify
+// immediately so these tests exercise the content filter itself, not the
+// verification gate (that's tests/verificationGate.test.ts's job).
 async function signup(email: string, name: string) {
   const res = await request().post("/auth/signup").send({
     email,
@@ -14,6 +18,7 @@ async function signup(email: string, name: string) {
     displayName: name,
     role: "learner",
   });
+  await verifyEmail(email);
   return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
 }
 
@@ -78,6 +83,7 @@ async function makeHost(email: string, city: string) {
 beforeEach(async () => {
   await resetDb();
   signupIpLimiter.resetKey("direct");
+  verifyLimiter.resetKey("direct");
 });
 
 describe("Message content filter", () => {

@@ -2,10 +2,15 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { request } from "./helpers/testRequest";
 
 import { prisma } from "@/lib/server/db";
-import { signupIpLimiter } from "@/lib/server/rateLimit";
+import { signupIpLimiter, verifyLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
+import { verifyEmail } from "./helpers/verify";
 
+// Booking (which is what creates the payments this file tests) is gated by
+// assertVerified (see lib/server/session.ts) — verify immediately so these
+// tests exercise payment recording itself, not the gate (that's
+// tests/verificationGate.test.ts's job).
 async function signup(email: string, role: "learner" | "instructor" | "host" | "seeker" = "learner") {
   const res = await request().post("/auth/signup").send({
     email,
@@ -13,6 +18,7 @@ async function signup(email: string, role: "learner" | "instructor" | "host" | "
     displayName: `Test ${role}`,
     role,
   });
+  await verifyEmail(email);
   return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
 }
 
@@ -56,6 +62,7 @@ async function createVerifiedHost(userId: string) {
 beforeEach(async () => {
   await resetDb();
   signupIpLimiter.resetKey("direct");
+  verifyLimiter.resetKey("direct");
 });
 
 describe("POST /payments/registration-fee", () => {

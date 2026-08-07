@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { request } from "./helpers/testRequest";
 
+import { signupIpLimiter, verifyLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
+import { verifyEmail } from "./helpers/verify";
 
+// Messaging is gated by assertVerified (see lib/server/session.ts) — verify
+// immediately so these tests exercise messaging itself, not the gate
+// (that's tests/verificationGate.test.ts's job).
 async function signup(email: string, name: string) {
   const res = await request().post("/auth/signup").send({
     email,
@@ -11,11 +16,14 @@ async function signup(email: string, name: string) {
     displayName: name,
     role: "learner",
   });
+  await verifyEmail(email);
   return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
 }
 
 beforeEach(async () => {
   await resetDb();
+  signupIpLimiter.resetKey("direct");
+  verifyLimiter.resetKey("direct");
 });
 
 describe("POST /messages", () => {

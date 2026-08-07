@@ -199,8 +199,8 @@ export default function AccountPage() {
               <div className="note" style={{ borderLeftColor: "var(--warn)", margin: "var(--s4) 0" }}>
                 <h4>Verify your {user.email && !user.emailVerified ? "email" : "phone"}</h4>
                 <p className="small" style={{ marginTop: "var(--s2)" }}>
-                  Check what you were sent for the verification link/code. It doesn&rsquo;t block anything yet, but
-                  it will be required for some actions in future.
+                  Check what you were sent for the verification link/code. This is required before you can apply as
+                  an instructor/host, book a class or session, or send messages.
                 </p>
                 {resendMessage && (
                   <p className="small" style={{ color: "var(--good)", marginTop: "var(--s2)" }}>

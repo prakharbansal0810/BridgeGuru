@@ -8,9 +8,10 @@ import { hashCredential } from "@/lib/server/identity/password";
 // booking.instructor.test.ts's identical import for the same reasoning.
 // loginIpLimiter (5/min) is reset for the same reason: enough tests call
 // signupAdmin (which logs in as the freshly-created admin) to exceed it too.
-import { loginIpLimiter, signupIpLimiter } from "@/lib/server/rateLimit";
+import { loginIpLimiter, signupIpLimiter, verifyLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
+import { verifyEmail } from "./helpers/verify";
 
 const validDraft = {
   city: "Pune",
@@ -27,6 +28,9 @@ const validDraft = {
   evidence: "2 references, Mumbai Bridge Club",
 };
 
+// /instructors/apply is gated by assertVerified (see lib/server/session.ts)
+// — verify immediately so these tests exercise apply itself, not the gate
+// (that's tests/verificationGate.test.ts's job).
 async function signupInstructor(email: string) {
   const res = await request().post("/auth/signup").send({
     email,
@@ -34,6 +38,7 @@ async function signupInstructor(email: string) {
     displayName: "Test Instructor",
     role: "instructor",
   });
+  await verifyEmail(email);
   return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
 }
 
@@ -59,6 +64,7 @@ beforeEach(async () => {
   await resetDb();
   signupIpLimiter.resetKey("direct");
   loginIpLimiter.resetKey("direct");
+  verifyLimiter.resetKey("direct");
 });
 
 describe("POST /instructors/apply", () => {
