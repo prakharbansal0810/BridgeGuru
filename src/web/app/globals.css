@@ -21,7 +21,7 @@
 @media (prefers-color-scheme:dark){
   :root{
     --paper:#141110; --surface:#1C1917; --surface-2:#232019;
-    --ink:#F2EEE9; --ink-2:#A79E95; --ink-3:#948A81;
+    --ink:#F2EEE9; --ink-2:#A79E95; --ink-3:#A89E93;
     --rule:#2F2A25; --rule-strong:#443D36;
     --accent:#E8484E; --accent-hover:#F26A6F; --accent-wash:#2B1614;
     --good:#5FAA84; --good-wash:#16241C; --warn:#C99B45; --warn-wash:#2A2114;
@@ -66,12 +66,44 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 #app{display:flex; min-height:100vh}
 #rail{width:var(--rail-w); flex:0 0 var(--rail-w); border-right:1px solid var(--rule);
   background:var(--surface); display:flex; flex-direction:column; position:sticky; top:0;
-  height:100vh; overflow-y:auto}
-.rail-brand{padding:var(--s5) var(--s5) var(--s4); border-bottom:1px solid var(--rule); display:flex; gap:10px; align-items:flex-start}
-.rail-brand .logo{flex:0 0 auto; margin-top:2px; color:var(--accent)}
-.rail-brand .bname{font-size:var(--fs-h2); font-weight:800; letter-spacing:-.03em}
+  height:100vh; overflow-y:auto; transition:width .16s var(--ease), flex-basis .16s var(--ease)}
+.rail-brand{padding:var(--s4) var(--s5) var(--s3); border-bottom:1px solid var(--rule); display:flex; gap:8px; align-items:center}
+.rail-brand .logo{flex:0 0 auto}
+.rail-brand .bname{font-size:var(--fs-h2); font-weight:800; letter-spacing:-.03em; line-height:1.15}
 .rail-brand .bname i{font-style:normal; color:var(--accent)}
+.rail-brand .btag{margin-top:5px; font-size:9.5px; font-weight:600; letter-spacing:.02em;
+  text-transform:uppercase; color:var(--ink-2); line-height:1.2}
 .rail-brand .lab{margin-top:var(--s1); display:block; line-height:1.4}
+
+/* Brand unit shared by .rail-brand and .mobile-topbar (BrandMark.tsx) — the
+   icon's own height (set via Logo's `size` prop at each call site) is
+   picked to roughly bracket this two-line text block's total height
+   (wordmark + tagline), not just centered next to a taller icon with the
+   tagline hanging out the bottom of it. */
+.brand-text{display:flex; flex-direction:column; justify-content:center}
+.btag .sep{margin:0 4px; opacity:.7}
+
+/* Desktop-only collapse (mobile already has its own drawer toggle, see
+   .rail-toggle/#railScrim) — collapsed hides the rail's content via
+   display:none (not just width:0) so it also drops out of tab order/the
+   accessibility tree, not just visually. */
+.rail-collapse-btn{margin-left:auto; align-self:flex-start; flex:0 0 auto; width:22px; height:22px;
+  border:1px solid var(--rule-strong); border-radius:3px; background:var(--surface); color:var(--ink-2);
+  cursor:pointer; font-size:15px; line-height:1; display:flex; align-items:center; justify-content:center; padding:0}
+.rail-collapse-btn:hover{background:var(--surface-2); color:var(--ink)}
+#rail.rail-collapsed{width:0; flex:0 0 0; border-right:none}
+#rail.rail-collapsed > *{display:none}
+/* Positioned to clear .stage-inner's own padding-top/padding-left
+   (var(--s6), 32px — see .stage-inner below) with room to spare, so it
+   never sits over the first line of page content (e.g. a .phead .lab
+   caption like "Directory") once the rail is collapsed and that content
+   starts flush at the page's top-left corner. */
+.rail-expand-btn{position:fixed; top:6px; left:6px; z-index:15; width:22px; height:22px;
+  border:1px solid var(--rule-strong); border-radius:3px; background:var(--surface); color:var(--ink-2);
+  cursor:pointer; font-size:14px; line-height:1; display:flex; align-items:center; justify-content:center;
+  box-shadow:var(--shadow-sm); padding:0}
+.rail-expand-btn:hover{background:var(--surface-2); color:var(--ink)}
+@media (max-width:860px){.rail-collapse-btn, .rail-expand-btn{display:none}}
 .rail-group{padding:var(--s4) var(--s3) var(--s3); border-bottom:1px solid var(--rule)}
 .rail-group > .lab{padding:0 var(--s3) var(--s2); display:block}
 .rail-link{display:flex; align-items:center; gap:var(--s2); padding:6px var(--s3); border-radius:2px;
@@ -324,8 +356,10 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
   .mobile-topbar{display:flex; align-items:center; gap:9px; padding:12px var(--s4); border-bottom:1px solid var(--rule);
     background:var(--surface); position:sticky; top:0; z-index:20; width:100%; flex:none}
   .mobile-topbar .logo{color:var(--accent); flex:0 0 auto}
-  .mobile-topbar .bname{font-size:16px; font-weight:800; letter-spacing:-.03em}
+  .mobile-topbar .bname{font-size:16px; font-weight:800; letter-spacing:-.03em; line-height:1.15}
   .mobile-topbar .bname i{font-style:normal; color:var(--accent)}
+  .mobile-topbar .btag{margin-top:4px; font-size:8.5px; font-weight:600; letter-spacing:.02em;
+    text-transform:uppercase; color:var(--ink-2); line-height:1.2}
   .rail-toggle{margin-left:auto; border:1px solid var(--rule-strong); background:var(--surface); border-radius:2px;
     padding:7px 12px; cursor:pointer; font-family:var(--sans); font-size:12.5px; font-weight:600; color:var(--ink)}
   #app{position:relative}

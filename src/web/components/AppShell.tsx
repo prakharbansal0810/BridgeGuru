@@ -8,12 +8,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Logo } from "./Logo";
+import { BrandMark } from "./BrandMark";
 import { NAV, type NavRoleKey } from "@/lib/nav";
 import { useSession } from "@/lib/session";
 
 type ThemeMode = "auto" | "light" | "dark";
 const THEME_ORDER: ThemeMode[] = ["auto", "light", "dark"];
+const RAIL_COLLAPSED_KEY = "bridgeguru:railCollapsed";
 
 function primaryRole(
   isChild: boolean,
@@ -34,11 +35,24 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
   const router = useRouter();
   const [railOpen, setRailOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>("auto");
+  // Desktop-only sidebar collapse (mobile already has its own drawer via
+  // railOpen/rail-toggle above) — remembered across visits, not just this
+  // session, the same way theme already persists via localStorage.
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     if (theme === "auto") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (localStorage.getItem(RAIL_COLLAPSED_KEY) === "1") setCollapsed(true);
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(RAIL_COLLAPSED_KEY, collapsed ? "1" : "0");
+  }, [collapsed]);
 
   // Auth-dependent chrome (nav table, switch-role, add-role) only settles
   // once session bootstrap resolves — render the visitor rail meanwhile
@@ -65,10 +79,7 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
   return (
     <div id="app">
       <div className="mobile-topbar">
-        <Logo className="logo" size={26} />
-        <span className="bname">
-          Bridge<i>Guru</i>
-        </span>
+        <BrandMark size={34} />
         <button
           className="rail-toggle"
           aria-expanded={railOpen}
@@ -79,14 +90,31 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
         </button>
       </div>
       <div id="railScrim" className={railOpen ? "on" : ""} onClick={closeRail} />
-      <nav id="rail" aria-label="Primary" className={railOpen ? "rail-open" : ""}>
+      {collapsed && (
+        <button
+          className="rail-expand-btn"
+          onClick={() => setCollapsed(false)}
+          aria-label="Expand navigation"
+          title="Expand navigation"
+        >
+          &rsaquo;
+        </button>
+      )}
+      <nav
+        id="rail"
+        aria-label="Primary"
+        className={[railOpen ? "rail-open" : "", collapsed ? "rail-collapsed" : ""].filter(Boolean).join(" ")}
+      >
         <div className="rail-brand">
-          <Logo className="logo" size={34} />
-          <div>
-            <div className="bname">
-              Bridge<i>Guru</i>
-            </div>
-          </div>
+          <BrandMark size={42} />
+          <button
+            className="rail-collapse-btn"
+            onClick={() => setCollapsed(true)}
+            aria-label="Collapse navigation"
+            title="Collapse navigation"
+          >
+            &lsaquo;
+          </button>
         </div>
         <div className="rail-group">
           <span className="lab">{def.label}</span>
