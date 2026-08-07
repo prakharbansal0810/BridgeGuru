@@ -99,6 +99,24 @@ describe("Message content filter", () => {
     expect(messageCount).toBe(0); // nothing was persisted
   });
 
+  // Regression: reported live — no "@" and no ".com" anywhere, so the
+  // canonical/obfuscated EMAIL_RE alone missed it entirely. A bare mention
+  // of a known email provider now blocks on its own.
+  it("blocks a bare email-provider mention with no @ or domain suffix", async () => {
+    const a = await signup("filter-a1b@example.in", "Alice");
+    const b = await signup("filter-b1b@example.in", "Bob");
+
+    const res = await request()
+      .post("/messages")
+      .set("Cookie", a.cookie)
+      .send({ recipientId: b.userId, body: "Hello please send me email at pbansal4u its on gmail" });
+
+    expect(res.status).toBe(422);
+    expect(res.body.violations).toContain("a phone number or email address");
+    expect(res.body.suggested).not.toContain("pbansal4u");
+    expect(res.body.suggested).not.toContain("gmail");
+  });
+
   it("blocks a message containing a phone number", async () => {
     const a = await signup("filter-a2@example.in", "Alice");
     const b = await signup("filter-b2@example.in", "Bob");

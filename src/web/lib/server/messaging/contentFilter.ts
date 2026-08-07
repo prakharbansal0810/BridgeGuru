@@ -38,6 +38,55 @@ const DOT = "\\s*(?:\\.|dot|\\(dot\\)|\\[dot\\])\\s*";
 const DOMAIN = `${DOMSEG}(?:${DOT}${DOMSEG})+`;
 const EMAIL_RE = new RegExp(`\\b${LOCAL}${AT}${DOMAIN}\\b`, "gi");
 
+// Bare mention of a well-known email provider — "reach me on gmail",
+// "pbansal4u its on gmail" — is itself a strong enough signal to block on
+// its own, independent of whether a full local@domain.tld shape appears
+// anywhere. Found live: EMAIL_RE alone missed "email at pbansal4u its on
+// gmail" entirely (no "@", no ".com" — the "domain" is just the bare word
+// "gmail"), so this is a separate, deliberately low-noise keyword list
+// rather than trying to stretch EMAIL_RE to cover it. "outlook" is
+// intentionally excluded bare (unlike the others, it's an ordinary English
+// word — "the outlook for Saturday's match" — so only its unambiguous
+// forms are matched).
+const EMAIL_PROVIDERS =
+  "gmail|g mail|yahoo mail|yahoo|hotmail|rediffmail|protonmail|icloud mail|aol mail|outlook mail|outlook\\.com";
+const EMAIL_PROVIDER_RE = new RegExp(`\\b(?:${EMAIL_PROVIDERS})\\b`, "gi");
+// Filler words skipped when widening a provider match backward to catch an
+// adjacent handle/username — "pbansal4u its on gmail" should redact the
+// whole phrase, not just "gmail", or the username leaks through into the
+// "cleaned" suggestion the user is offered.
+const HANDLE_STOPWORDS = new Set([
+  "is",
+  "are",
+  "its",
+  "it's",
+  "on",
+  "at",
+  "the",
+  "a",
+  "my",
+  "id",
+  "me",
+  "send",
+  "please",
+  "your",
+  "you",
+  "and",
+  "to",
+]);
+
+/** Widens a provider-keyword match backward to include an adjacent handle/username, skipping filler words. */
+function widenProviderMatchStart(body: string, matchStart: number): number {
+  const windowStart = Math.max(0, matchStart - 40);
+  const words = [...body.slice(windowStart, matchStart).matchAll(/[a-z0-9._%-]+/gi)];
+  for (let i = words.length - 1, scanned = 0; i >= 0 && scanned < 5; i--, scanned++) {
+    const word = words[i][0].toLowerCase();
+    if (HANDLE_STOPWORDS.has(word)) continue;
+    return windowStart + words[i].index!;
+  }
+  return matchStart;
+}
+
 // A run of 9+ digits (with optional +country code and spaces/dashes/dots
 // between digits) — long enough to catch Indian 10-digit mobile numbers
 // (with or without +91) without also flagging short numeric mentions like
@@ -116,6 +165,14 @@ function findRegexSpans(body: string, re: RegExp, reason: Span["reason"]): Span[
   return [...body.matchAll(re)].map((m) => ({ start: m.index!, end: m.index! + m[0].length, reason }));
 }
 
+function findEmailProviderSpans(body: string): Span[] {
+  return [...body.matchAll(EMAIL_PROVIDER_RE)].map((m) => ({
+    start: widenProviderMatchStart(body, m.index!),
+    end: m.index! + m[0].length,
+    reason: "contact",
+  }));
+}
+
 /** Drops later spans that overlap an earlier (already-kept) one, after sorting by start. */
 function dedupeOverlaps(spans: Span[]): Span[] {
   const sorted = [...spans].sort((a, b) => a.start - b.start);
@@ -141,6 +198,7 @@ const VIOLATION_LABEL: Record<Span["reason"], string> = {
 export function checkMessageContent(body: string): ContentCheckResult {
   const spans = dedupeOverlaps([
     ...findRegexSpans(body, EMAIL_RE, "contact"),
+    ...findEmailProviderSpans(body),
     ...findRegexSpans(body, PHONE_RE, "contact"),
     ...findRegexSpans(body, SPELLED_PHONE_RE, "contact"),
     ...findRegexSpans(body, EXTERNAL_KEYWORD_RE, "external"),
