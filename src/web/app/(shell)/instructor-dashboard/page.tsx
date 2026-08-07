@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type ApplicantStatus, type InstructorOccurrence } from "@/lib/api";
 import { fmtDate, fmtHour, LEVEL } from "@/lib/format";
+import { usePollWhileFocused } from "@/lib/usePoll";
 import { useSession } from "@/lib/session";
+
+const POLL_MS = 20_000;
 
 // Ported from src/frontend/screens/instructor-dashboard.html.
 
@@ -53,8 +56,7 @@ export default function InstructorDashboardPage() {
     if (!sessionLoading && !isInstructor) router.replace("/register/instructor");
   }, [sessionLoading, isInstructor, router]);
 
-  useEffect(() => {
-    if (!isInstructor) return;
+  const load = useCallback(() => {
     Promise.all([api.myInstructorStatus(), api.instructorOccurrences().catch(() => [])]).then(
       ([s, occ]) => {
         setStatus(s);
@@ -62,7 +64,13 @@ export default function InstructorDashboardPage() {
       },
       setError
     );
-  }, [isInstructor]);
+  }, []);
+
+  useEffect(() => {
+    if (isInstructor) load();
+  }, [isInstructor, load]);
+
+  usePollWhileFocused(isInstructor ? load : () => {}, POLL_MS);
 
   async function markAttendance(bookingId: string, slotIndex: number, date: string, present: boolean) {
     try {

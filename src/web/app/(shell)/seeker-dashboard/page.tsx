@@ -7,7 +7,10 @@ import { ReminderBanner } from "@/components/ReminderBanner";
 import { api, type SeekerHostBookingSummary } from "@/lib/api";
 import { isInProgress, isReminderWorthy } from "@/lib/bookingReminders";
 import { DAYS, fmtDate, fmtHour, todayISO } from "@/lib/format";
+import { usePollWhileFocused } from "@/lib/usePoll";
 import { useSession } from "@/lib/session";
+
+const POLL_MS = 20_000;
 
 // Ported from src/frontend/screens/seeker-dashboard.html.
 export default function SeekerDashboardPage() {
@@ -29,6 +32,8 @@ export default function SeekerDashboardPage() {
   useEffect(() => {
     if (isSeeker) load();
   }, [isSeeker, load]);
+
+  usePollWhileFocused(isSeeker ? load : () => {}, POLL_MS);
 
   async function cancel(bookingId: string) {
     if (!confirm("Cancel this booking? This can't be undone.")) return;

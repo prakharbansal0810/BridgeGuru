@@ -6,7 +6,10 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type MessageThread } from "@/lib/api";
 import { hue } from "@/lib/format";
+import { usePollWhileFocused } from "@/lib/usePoll";
 import { useSession } from "@/lib/session";
+
+const POLL_MS = 20_000;
 
 // Inbox: every thread this user has, most recently active first. Poll-on-
 // page-visit, not real-time — see lib/server/messaging/service.ts's header
@@ -29,6 +32,8 @@ export default function MessagesPage() {
   useEffect(() => {
     if (isSignedIn) load();
   }, [isSignedIn, load]);
+
+  usePollWhileFocused(isSignedIn ? load : () => {}, POLL_MS);
 
   if (!isSignedIn) return null;
   if (error) return <ErrorPanel error={error} />;

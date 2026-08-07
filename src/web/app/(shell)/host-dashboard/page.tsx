@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type ApplicantStatus, type HostOccurrence } from "@/lib/api";
 import { fmtDate, fmtHour } from "@/lib/format";
+import { usePollWhileFocused } from "@/lib/usePoll";
 import { useSession } from "@/lib/session";
+
+const POLL_MS = 20_000;
 
 // Ported from src/frontend/screens/host-dashboard.html.
 
@@ -52,8 +55,7 @@ export default function HostDashboardPage() {
     if (!sessionLoading && !isHost) router.replace("/register/host");
   }, [sessionLoading, isHost, router]);
 
-  useEffect(() => {
-    if (!isHost) return;
+  const load = useCallback(() => {
     Promise.all([api.myHostStatus(), api.hostOccurrences().catch(() => [])]).then(
       ([s, occ]) => {
         setStatus(s);
@@ -61,7 +63,13 @@ export default function HostDashboardPage() {
       },
       setError
     );
-  }, [isHost]);
+  }, []);
+
+  useEffect(() => {
+    if (isHost) load();
+  }, [isHost, load]);
+
+  usePollWhileFocused(isHost ? load : () => {}, POLL_MS);
 
   if (!isHost) return null;
   if (error) return <ErrorPanel error={error} />;

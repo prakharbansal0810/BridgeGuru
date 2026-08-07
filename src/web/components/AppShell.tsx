@@ -12,11 +12,13 @@ import { BrandMark } from "./BrandMark";
 import { UserMenu } from "./UserMenu";
 import { api } from "@/lib/api";
 import { NAV, type NavRoleKey } from "@/lib/nav";
+import { usePollWhileFocused } from "@/lib/usePoll";
 import { useSession } from "@/lib/session";
 
 type ThemeMode = "auto" | "light" | "dark";
 const THEME_ORDER: ThemeMode[] = ["auto", "light", "dark"];
 const RAIL_COLLAPSED_KEY = "bridgeguru:railCollapsed";
+const POLL_MS = 20_000;
 
 function primaryRole(
   isChild: boolean,
@@ -40,7 +42,8 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
   // railOpen/rail-toggle above) — remembered across visits, not just this
   // session, the same way theme already persists via localStorage.
   const [collapsed, setCollapsed] = useState(false);
-  // Polled on mount/navigation, not pushed — see
+  // Polled on mount/navigation and every POLL_MS while the tab is
+  // focused (see lib/usePoll.ts), not pushed — see
   // lib/server/messaging/service.ts's header comment on why this project
   // doesn't have a real-time layer to push this instead.
   const [unreadCount, setUnreadCount] = useState(0);
@@ -67,6 +70,11 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
     }
     api.unreadCount().then(setUnreadCount, () => undefined);
   }, [isSignedIn, pathname]);
+
+  usePollWhileFocused(
+    isSignedIn ? () => api.unreadCount().then(setUnreadCount, () => undefined) : () => {},
+    POLL_MS
+  );
 
   // Auth-dependent chrome (nav table, switch-role, add-role) only settles
   // once session bootstrap resolves — render the visitor rail meanwhile

@@ -6,7 +6,10 @@ import { ErrorPanel } from "@/components/ErrorPanel";
 import { MessageComposer } from "@/components/MessageComposer";
 import { ReportButton } from "@/components/ReportButton";
 import { api, type DirectMessage } from "@/lib/api";
+import { usePollWhileFocused } from "@/lib/usePoll";
 import { useSession } from "@/lib/session";
+
+const POLL_MS = 20_000;
 
 // One conversation thread — full history with one counterpart, oldest
 // first, plus a compose box. Viewing this page is what marks the
@@ -34,6 +37,8 @@ export default function MessageThreadPage() {
   useEffect(() => {
     if (isSignedIn) load();
   }, [isSignedIn, load]);
+
+  usePollWhileFocused(isSignedIn ? load : () => {}, POLL_MS);
 
   if (!isSignedIn) return null;
   if (error) return <ErrorPanel error={error} />;

@@ -8,7 +8,10 @@ import { ReminderBanner } from "@/components/ReminderBanner";
 import { api, type LearnerOccurrence } from "@/lib/api";
 import { isInProgress, isReminderWorthy } from "@/lib/bookingReminders";
 import { fmtDate, fmtHour, LEVEL } from "@/lib/format";
+import { usePollWhileFocused } from "@/lib/usePoll";
 import { useSession } from "@/lib/session";
+
+const POLL_MS = 20_000;
 
 // Ported from src/frontend/screens/learner-dashboard.html.
 export default function LearnerDashboardPage() {
@@ -29,6 +32,8 @@ export default function LearnerDashboardPage() {
   useEffect(() => {
     if (isSignedIn) load();
   }, [isSignedIn, load]);
+
+  usePollWhileFocused(isSignedIn ? load : () => {}, POLL_MS);
 
   async function joinClass(instructorId: string, slotIndex: number, date: string) {
     try {
