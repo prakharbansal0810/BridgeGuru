@@ -27,7 +27,8 @@ export const adminApi = {
     get<{ users: AdminUser[] }>(`/admin/users${query ? `?q=${encodeURIComponent(query)}` : ""}`).then(
       (r) => r.users
     ),
-  setUserStatus: (id: string, status: "active" | "suspended") => patch<null>(`/admin/users/${id}`, { status }),
+  setUserStatus: (id: string, status: "active" | "suspended" | "deactivated") =>
+    patch<null>(`/admin/users/${id}`, { status }),
   listReports: (status: ReportStatus = "open") =>
     get<{ reports: MessageReport[] }>(`/admin/reports?status=${status}`).then((r) => r.reports),
   resolveReport: (id: string, status: "reviewed" | "dismissed") =>

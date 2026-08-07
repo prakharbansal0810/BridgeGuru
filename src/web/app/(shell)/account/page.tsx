@@ -5,10 +5,12 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
-// Self-service profile edit + verification status + account deletion.
-// Name changes freely; email/phone changes re-open verification on that
-// channel (see updateProfile's own doc comment for why) rather than
-// silently accepting an unproven new address/number.
+// Self-service profile edit + verification status + account deactivation
+// (a soft delete — see deactivateUser's own doc comment for why this
+// isn't a real prisma.user.delete). Name changes freely; email/phone
+// changes re-open verification on that channel (see updateProfile's own
+// doc comment for why) rather than silently accepting an unproven new
+// address/number.
 export default function AccountPage() {
   const router = useRouter();
   const { user, isSignedIn, isChild, loading, refresh } = useSession();
@@ -117,11 +119,11 @@ export default function AccountPage() {
     }
   }
 
-  async function deleteAccount() {
+  async function deactivateAccount() {
     setError(null);
     setBusy(true);
     try {
-      await api.deleteAccount();
+      await api.deactivateAccount();
       await refresh();
       router.push("/");
     } catch (err) {
@@ -263,11 +265,11 @@ export default function AccountPage() {
             )}
 
             <div className="note" style={{ borderLeftColor: "var(--warn)", marginTop: "var(--s5)" }}>
-              <h4>Danger zone</h4>
+              <h4>Deactivate account</h4>
               <p className="small" style={{ marginTop: "var(--s2)" }}>
-                Deleting your account is permanent — your profile, bookings, and payment history are removed. If
-                you&rsquo;re a guardian, you&rsquo;ll need to remove or reassign your children&rsquo;s accounts
-                first.
+                This signs you out everywhere and blocks future logins — your profile, bookings, and payment history
+                stay in place, they&rsquo;re just no longer accessible. If you&rsquo;re a guardian, you&rsquo;ll need
+                to remove or reassign your children&rsquo;s accounts first.
               </p>
               {error && (
                 <p className="small" style={{ color: "var(--warn)", marginTop: "var(--s2)" }}>
@@ -280,12 +282,12 @@ export default function AccountPage() {
                   style={{ marginTop: "var(--s3)" }}
                   onClick={() => setConfirming(true)}
                 >
-                  Delete my account
+                  Deactivate my account
                 </button>
               ) : (
                 <div className="row" style={{ marginTop: "var(--s3)", gap: "var(--s2)" }}>
-                  <button className="btn btn-p btn-sm" disabled={busy} onClick={deleteAccount}>
-                    Yes, permanently delete it
+                  <button className="btn btn-p btn-sm" disabled={busy} onClick={deactivateAccount}>
+                    Yes, deactivate it
                   </button>
                   <button className="btn btn-q btn-sm" disabled={busy} onClick={() => setConfirming(false)}>
                     Cancel
@@ -298,7 +300,8 @@ export default function AccountPage() {
         <div className="note">
           <h4>Changed your mind?</h4>
           <p className="small" style={{ marginTop: "var(--s2)" }}>
-            There&rsquo;s no undo once deleted — sign up again with the same email/phone later if you want back in.
+            There&rsquo;s no self-service way back in — a deactivated account can only be reactivated by an admin,
+            not by signing up again or logging back in.
           </p>
         </div>
       </div>

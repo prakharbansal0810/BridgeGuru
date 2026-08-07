@@ -7,9 +7,17 @@ import { api, type AdminUser } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
-// Admin "manage accounts" screen: search, then suspend/reactivate. No
-// user-listing UI existed at all before this — an admin's only account-
-// level lever was approving/rejecting applications.
+// Admin "manage accounts" screen: search, then suspend/deactivate/
+// reactivate. No user-listing UI existed at all before this — an admin's
+// only account-level lever was approving/rejecting applications.
+//
+// Suspend and deactivate are deliberately separate actions (both land on
+// a non-"active" status, but a different one each — see setUserStatus's
+// own doc comment): suspend is the punitive one (e.g. responding to a
+// report), deactivate is closing an account on someone's behalf (the
+// same effect as their own self-service deactivation). Reactivate is the
+// one way back from either — a deactivated account is never a self-
+// service toggle, only this screen.
 export default function AdminUsersPage() {
   const router = useRouter();
   const { hasRole, loading: sessionLoading } = useSession();
@@ -32,8 +40,7 @@ export default function AdminUsersPage() {
     if (isAdmin) load();
   }, [isAdmin, load]);
 
-  async function toggleStatus(u: AdminUser) {
-    const next = u.status === "active" ? "suspended" : "active";
+  async function changeStatus(u: AdminUser, next: "active" | "suspended" | "deactivated") {
     setRowBusy((m) => ({ ...m, [u.id]: true }));
     setRowError((m) => ({ ...m, [u.id]: "" }));
     try {
@@ -92,14 +99,22 @@ export default function AdminUsersPage() {
                 </p>
               )}
               {!u.roles.includes("admin") && (
-                <button
-                  className="btn btn-q btn-sm"
-                  style={{ marginTop: 6 }}
-                  disabled={rowBusy[u.id]}
-                  onClick={() => toggleStatus(u)}
-                >
-                  {u.status === "active" ? "Suspend" : "Reactivate"}
-                </button>
+                <div className="row" style={{ gap: 6, marginTop: 6 }}>
+                  {u.status === "active" ? (
+                    <>
+                      <button className="btn btn-q btn-sm" disabled={rowBusy[u.id]} onClick={() => changeStatus(u, "suspended")}>
+                        Suspend
+                      </button>
+                      <button className="btn btn-q btn-sm" disabled={rowBusy[u.id]} onClick={() => changeStatus(u, "deactivated")}>
+                        Deactivate
+                      </button>
+                    </>
+                  ) : (
+                    <button className="btn btn-q btn-sm" disabled={rowBusy[u.id]} onClick={() => changeStatus(u, "active")}>
+                      Reactivate
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>

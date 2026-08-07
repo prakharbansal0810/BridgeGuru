@@ -3,6 +3,7 @@ import { InstructorDraft } from "../marketplace/instructorService";
 import { HostDraft } from "../marketplace/hostService";
 import { HttpError } from "../http";
 import { prisma } from "../db";
+import { revokeAllSessions } from "../identity/service";
 
 // Admin-only service layer: deciding pending instructor/host applications,
 // and CRUD on region/fee reference data. Every route calling into this
@@ -188,27 +189,31 @@ export async function listUsers(query?: string) {
 }
 
 /**
- * Suspend or reactivate a user account. Suspending does NOT revoke existing
- * sessions by itself — login() already refuses a suspended account
- * (identity/service.ts), which is the enforcement point that matters, but a
- * session issued before suspension stays valid for its own requests until
- * it naturally expires. Acceptable for this project's scale/threat model
- * (an admin acting on abuse can also revoke sessions directly via Prisma
- * Studio if that one edge case ever matters); tightening it to cascade-kill
- * live sessions is a scoped future change, not silently assumed here.
+ * Suspend, deactivate, or reactivate a user account. Suspend is punitive
+ * (e.g. responding to a report — see resolveReport); deactivate is the
+ * admin-driven equivalent of a user's own self-service deactivation (see
+ * identity/service.ts's deactivateUser) — same effect, just initiated on
+ * their behalf. Both non-active transitions revoke every existing session
+ * immediately (this used to be a documented gap — a session issued before
+ * a status change stayed valid until it naturally expired — closed here
+ * since deactivation in particular needs to actually take effect right
+ * away, not just block the next login).
  * @throws HttpError 404 if no such user.
- * @throws HttpError 400 if trying to suspend an admin account (never
- *   reachable through this UI, but guarded here too — an admin locking
- *   themselves, or every admin, out is a self-inflicted outage worth
- *   refusing outright rather than trusting the client not to attempt it).
+ * @throws HttpError 400 if trying to suspend/deactivate an admin account
+ *   (never reachable through this UI, but guarded here too — an admin
+ *   locking themselves, or every admin, out is a self-inflicted outage
+ *   worth refusing outright rather than trusting the client not to
+ *   attempt it).
  */
-export async function setUserStatus(userId: string, status: "active" | "suspended") {
+export async function setUserStatus(userId: string, status: "active" | "suspended" | "deactivated") {
   const user = await prisma.user.findUnique({ where: { id: userId }, include: { roles: true } });
   if (!user) throw new HttpError(404, "User not found");
-  if (status === "suspended" && user.roles.some((r) => r.role === "admin")) {
-    throw new HttpError(400, "Admin accounts can't be suspended through this screen");
+  if (status !== "active" && user.roles.some((r) => r.role === "admin")) {
+    throw new HttpError(400, "Admin accounts can't be suspended or deactivated through this screen");
   }
-  return prisma.user.update({ where: { id: userId }, data: { status } });
+  const updated = await prisma.user.update({ where: { id: userId }, data: { status } });
+  if (status !== "active") await revokeAllSessions(userId);
+  return updated;
 }
 
 /**

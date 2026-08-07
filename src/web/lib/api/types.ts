@@ -175,7 +175,7 @@ export interface AdminUser {
   email: string | null;
   phone: string | null;
   username: string | null;
-  status: "active" | "suspended";
+  status: "active" | "suspended" | "deactivated";
   createdAt: string;
   roles: Role[];
 }

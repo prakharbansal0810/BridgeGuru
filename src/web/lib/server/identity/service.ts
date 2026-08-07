@@ -152,7 +152,7 @@ export async function findUserByIdentifier(identifier: string) {
  * designed enumeration-safe from the start (see authCode.ts).
  *
  * @throws HttpError 404 if no account matches the identifier at all.
- * @throws HttpError 403 if the account is suspended.
+ * @throws HttpError 403 if the account is suspended or deactivated.
  * @throws HttpError 401 if the identifier matches but the password is wrong.
  */
 export async function login(input: LoginInput) {
@@ -161,8 +161,11 @@ export async function login(input: LoginInput) {
   if (!user || !user.credentialHash) {
     throw new HttpError(404, "No BridgeGuru account found for that email, phone number, or username");
   }
-  if (user.status !== "active") {
+  if (user.status === "suspended") {
     throw new HttpError(403, "This account is suspended");
+  }
+  if (user.status === "deactivated") {
+    throw new HttpError(403, "This account has been deactivated. Contact an admin to reactivate it.");
   }
   const ok = await verifyCredential(user.credentialHash, input.password);
   if (!ok) {
@@ -184,6 +187,11 @@ export async function revokeSession(sessionId: string) {
   // property (ADR-001): a missing row is unambiguously logged out, no status
   // field to forget to check somewhere else in the codebase.
   await prisma.session.delete({ where: { id: sessionId } }).catch(() => undefined);
+}
+
+/** Logs a user out everywhere at once — every device, every open tab. */
+export async function revokeAllSessions(userId: string): Promise<void> {
+  await prisma.session.deleteMany({ where: { userId } });
 }
 
 /**
@@ -301,22 +309,33 @@ export async function changePassword(userId: string, currentPassword: string, ne
   await prisma.user.update({ where: { id: userId }, data: { credentialHash } });
 }
 
-// No route calls this yet — account deletion isn't a built feature in M0 —
-// but it exists now, guarded, so that whenever admin tooling or a
-// self-service "delete my account" flow is built (or someone reaches for
-// Prisma directly, the way this exact bug was first found), it's
-// structurally impossible to orphan a child by deleting their guardian.
-// The schema's onDelete:Restrict is the real backstop; this pre-check just
-// turns that into a message a UI can show instead of a raw FK error.
-export async function deleteUser(userId: string): Promise<void> {
+/**
+ * Self-service account deactivation — a soft delete, not a real
+ * `prisma.user.delete`. Direct user request to replace the old hard-delete
+ * flow: real deletion isn't a facility this product needs to offer
+ * self-service, and losing every booking/payment/message row a person's
+ * account touches is a bigger, less reversible action than "I want to stop
+ * using this for now." Sets `status: "deactivated"` (blocks future logins,
+ * same enforcement point as `suspended` — see login()) and revokes every
+ * existing session so it takes effect immediately, not just on next login.
+ * There is deliberately no self-service reactivation: getting back in
+ * requires an admin explicitly setting the account active again (see
+ * admin/service.ts's setUserStatus) — "the proper process", not a toggle.
+ * The guardian/children guard is unchanged from the old delete flow: a
+ * deactivated guardian is exactly as orphaning for their children as a
+ * deleted one would have been.
+ * @throws HttpError 409 if this account still has children linked to it.
+ */
+export async function deactivateUser(userId: string): Promise<void> {
   const guardianships = await prisma.guardianship.count({ where: { guardianId: userId } });
   if (guardianships > 0) {
     throw new HttpError(
       409,
-      "This account still has children linked to it. Remove or reassign their guardianship before deleting it."
+      "This account still has children linked to it. Remove or reassign their guardianship before deactivating it."
     );
   }
-  await prisma.user.delete({ where: { id: userId } });
+  await prisma.user.update({ where: { id: userId }, data: { status: "deactivated" } });
+  await revokeAllSessions(userId);
 }
 
 // Mirrors createChildAccount in the original prototype's data.js: generates

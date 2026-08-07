@@ -35,7 +35,16 @@ enum ConsentType {
 
 enum UserStatus {
   active
+  // Admin-imposed, punitive — e.g. responding to a report (see
+  // MessageReport/admin/service.ts's resolveReport).
   suspended
+  // Self- or admin-initiated soft delete (replaces the old hard
+  // prisma.user.delete self-service flow — see identity/service.ts's
+  // deactivateUser doc comment for why). Kept as its own value rather than
+  // reusing `suspended` so an admin looking at an account can tell "this
+  // person closed their own account" apart from "this account was
+  // suspended for a violation" at a glance.
+  deactivated
 }
 
 model User {

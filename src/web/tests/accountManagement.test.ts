@@ -227,6 +227,58 @@ describe("GET /admin/users + PATCH /admin/users/:id", () => {
     expect(res.status).toBe(400);
   });
 
+  it("refuses to deactivate an admin account", async () => {
+    const admin = await signupAdmin();
+    const otherAdmin = await signupAdmin("admin-am-3@example.in");
+
+    const res = await request()
+      .patch(`/admin/users/${otherAdmin.userId}`)
+      .set("Cookie", admin.cookie)
+      .send({ status: "deactivated" });
+    expect(res.status).toBe(400);
+  });
+
+  it("deactivates an account on the user's behalf, then reactivates it", async () => {
+    const admin = await signupAdmin();
+    const learner = await signup("admindeactivate@example.in");
+
+    const deactivateRes = await request()
+      .patch(`/admin/users/${learner.userId}`)
+      .set("Cookie", admin.cookie)
+      .send({ status: "deactivated" });
+    expect(deactivateRes.status).toBe(204);
+
+    const loginBlocked = await request()
+      .post("/auth/login")
+      .send({ identifier: "admindeactivate@example.in", password: "password1" });
+    expect(loginBlocked.status).toBe(403);
+    expect(loginBlocked.body.error).toMatch(/deactivated/);
+
+    const reactivateRes = await request()
+      .patch(`/admin/users/${learner.userId}`)
+      .set("Cookie", admin.cookie)
+      .send({ status: "active" });
+    expect(reactivateRes.status).toBe(204);
+
+    const loginAllowed = await request()
+      .post("/auth/login")
+      .send({ identifier: "admindeactivate@example.in", password: "password1" });
+    expect(loginAllowed.status).toBe(200);
+  });
+
+  it("an admin status change kills the account's existing live session immediately", async () => {
+    const admin = await signupAdmin();
+    const learner = await signup("adminkillsession@example.in");
+
+    const stillSignedInBefore = await request().get("/auth/me").set("Cookie", learner.cookie);
+    expect(stillSignedInBefore.status).toBe(200);
+
+    await request().patch(`/admin/users/${learner.userId}`).set("Cookie", admin.cookie).send({ status: "suspended" });
+
+    const signedOutAfter = await request().get("/auth/me").set("Cookie", learner.cookie);
+    expect(signedOutAfter.status).toBe(401);
+  });
+
   it("requires the admin role", async () => {
     const learner = await signup("notadmin@example.in");
     const res = await request().get("/admin/users").set("Cookie", learner.cookie);
@@ -234,29 +286,55 @@ describe("GET /admin/users + PATCH /admin/users/:id", () => {
   });
 });
 
-describe("DELETE /auth/me", () => {
-  it("deletes the account and revokes the session", async () => {
-    const learner = await signup("deleteme@example.in");
+describe("POST /auth/deactivate", () => {
+  it("deactivates the account (soft delete) and revokes the session", async () => {
+    const learner = await signup("deactivateme@example.in");
 
-    const res = await request().delete("/auth/me").set("Cookie", learner.cookie);
+    const res = await request().post("/auth/deactivate").set("Cookie", learner.cookie);
     expect(res.status).toBe(204);
 
     const meAfter = await request().get("/auth/me").set("Cookie", learner.cookie);
     expect(meAfter.status).toBe(401);
 
-    const stillExists = await prisma.user.findUnique({ where: { id: learner.userId } });
-    expect(stillExists).toBeNull();
+    // The row is never deleted — only the status changes.
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: learner.userId } });
+    expect(user.status).toBe("deactivated");
   });
 
-  it("refuses to delete a guardian with children still linked", async () => {
-    const guardian = await signup("guardiandel@example.in");
+  it("blocks future logins with a distinct message", async () => {
+    const learner = await signup("deactivatelogin@example.in");
+    await request().post("/auth/deactivate").set("Cookie", learner.cookie);
+
+    const res = await request().post("/auth/login").send({ identifier: "deactivatelogin@example.in", password: "password1" });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatch(/deactivated/);
+  });
+
+  it("revokes every session, not just the one that requested it", async () => {
+    const learner = await signup("deactivatemulti@example.in");
+    const secondLogin = await request().post("/auth/login").send({ identifier: "deactivatemulti@example.in", password: "password1" });
+    const secondCookie = getSessionCookie(secondLogin);
+
+    await request().post("/auth/deactivate").set("Cookie", learner.cookie);
+
+    const stillSignedIn = await request().get("/auth/me").set("Cookie", secondCookie);
+    expect(stillSignedIn.status).toBe(401);
+  });
+
+  it("refuses to deactivate a guardian with children still linked", async () => {
+    const guardian = await signup("guardiandeactivate@example.in");
     await request().post("/auth/children").set("Cookie", guardian.cookie).send({ name: "Kid" });
 
-    const res = await request().delete("/auth/me").set("Cookie", guardian.cookie);
+    const res = await request().post("/auth/deactivate").set("Cookie", guardian.cookie);
     expect(res.status).toBe(409);
 
-    const stillExists = await prisma.user.findUnique({ where: { id: guardian.userId } });
-    expect(stillExists).not.toBeNull();
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: guardian.userId } });
+    expect(user.status).toBe("active");
+  });
+
+  it("requires authentication", async () => {
+    const res = await request().post("/auth/deactivate");
+    expect(res.status).toBe(401);
   });
 });
 
