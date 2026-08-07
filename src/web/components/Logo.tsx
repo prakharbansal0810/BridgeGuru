@@ -1,19 +1,24 @@
-// Ported from nav.js's logoSVG().
-export function Logo({ className }: { className?: string }) {
+import Image from "next/image";
+
+// The BridgeGuru mark — the four-suit icon crop of the real brand artwork
+// (public/brand/, sourced from BridgeGuruLogo.png; see also
+// bridgeguru-logo.png for the icon+wordmark lockup and
+// bridgeguru-logo-full.png for the full artwork with tagline). Replaced the
+// earlier placeholder inline SVG (a plain arch/bridge glyph) once real
+// brand artwork existed. Rendered next to the "Bridge<i>Guru</i>" text
+// (AppShell.tsx's .bname), not baked into one image, so the wordmark stays
+// crisp at any size and themeable via CSS rather than fixed pixels in a
+// raster file.
+export function Logo({ className, size = 28 }: { className?: string; size?: number }) {
   return (
-    <svg
+    <Image
+      src="/brand/bridgeguru-icon.png"
+      alt="BridgeGuru"
+      width={size}
+      height={size}
       className={className}
-      width="26"
-      height="20"
-      viewBox="0 0 32 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <path d="M4 17 V10 A12 12 0 0 1 28 10 V17" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      <line x1="4" y1="17" x2="4" y2="21" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      <line x1="28" y1="17" x2="28" y2="21" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      <line x1="1" y1="21" x2="31" y2="21" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </svg>
+      style={{ width: size, height: size, objectFit: "contain" }}
+      priority
+    />
   );
 }

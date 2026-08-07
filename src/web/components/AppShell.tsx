@@ -65,7 +65,7 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
   return (
     <div id="app">
       <div className="mobile-topbar">
-        <Logo className="logo" />
+        <Logo className="logo" size={26} />
         <span className="bname">
           Bridge<i>Guru</i>
         </span>
@@ -81,7 +81,7 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
       <div id="railScrim" className={railOpen ? "on" : ""} onClick={closeRail} />
       <nav id="rail" aria-label="Primary" className={railOpen ? "rail-open" : ""}>
         <div className="rail-brand">
-          <Logo className="logo" />
+          <Logo className="logo" size={34} />
           <div>
             <div className="bname">
               Bridge<i>Guru</i>
