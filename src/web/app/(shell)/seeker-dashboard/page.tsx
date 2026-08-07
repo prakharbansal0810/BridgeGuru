@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
+import { ReminderBanner } from "@/components/ReminderBanner";
 import { api, type SeekerHostBookingSummary } from "@/lib/api";
-import { fmtDate, fmtHour } from "@/lib/format";
+import { isInProgress, isReminderWorthy } from "@/lib/bookingReminders";
+import { DAYS, fmtDate, fmtHour, todayISO } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
 // Ported from src/frontend/screens/seeker-dashboard.html.
@@ -41,6 +43,26 @@ export default function SeekerDashboardPage() {
     }
   }
 
+  // No per-occurrence dates on this endpoint (unlike learner-dashboard's
+  // LearnerOccurrence) — just a weekly day-of-week + hour per booking. Good
+  // enough for "does this recur today", which is all a reminder needs;
+  // doesn't account for term end dates or holidays (out of scope here).
+  const reminder = useMemo(() => {
+    if (!bookings) return null;
+    const now = new Date();
+    const today = todayISO();
+    const todayName = DAYS[now.getDay()];
+    const candidates = bookings.filter(
+      (b) => b.day === todayName && b.start !== null && b.end !== null && isReminderWorthy(today, b.start, b.end, now)
+    );
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
+    const b = candidates[0];
+    return isInProgress(today, b.start!, b.end!, now)
+      ? `Your session with ${b.hostName} is happening now, until ${fmtHour(b.end!)}.`
+      : `Your session with ${b.hostName} starts at ${fmtHour(b.start!)} today.`;
+  }, [bookings]);
+
   if (!isSeeker) return null;
   if (error) return <ErrorPanel error={error} />;
 
@@ -50,6 +72,7 @@ export default function SeekerDashboardPage() {
         <span className="lab">Seeker</span>
         <h1>My partner bookings</h1>
       </div>
+      {reminder && <ReminderBanner message={reminder} />}
       {bookings === null ? (
         <p className="small dim">Loading&hellip;</p>
       ) : bookings.length === 0 ? (

@@ -59,12 +59,15 @@ interface DemoInstructor {
   email: string;
   name: string;
   city: string;
+  country: string; // region code matching `city` — see InstructorProfile.country's schema comment
   timezone: string;
   languages: string;
   credential: string;
   bio: string;
   levels: string[];
   alsoPartner: boolean;
+  modes: string[]; // "online" | "inperson"
+  offlineLocations: string[];
   taught: number;
   finished: number;
   playing: number;
@@ -82,12 +85,15 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     email: "arun.padhye@demo.bridgeos.local",
     name: "Arun Padhye",
     city: "Pune",
+    country: "IN",
     timezone: "IST",
     languages: "English, Marathi",
     credential: "BFI 640 master points",
     bio: "I teach the way I wish I had been taught: slowly at the start, then all at once. Two of my six learners had never held a hand of cards before they started.",
     levels: ["beginner"],
     alsoPartner: false,
+    modes: ["online", "inperson"],
+    offlineLocations: ["Pune — Deccan Gymkhana Bridge Room"],
     taught: 6,
     finished: 5,
     playing: 3,
@@ -110,12 +116,15 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     email: "david.okonkwo@demo.bridgeos.local",
     name: "David Okonkwo",
     city: "London",
+    country: "GB",
     timezone: "GMT",
     languages: "English",
     credential: "EBU 2,100 master points",
     bio: "Twenty years of club teaching and a low tolerance for jargon. I take Indian learners in their evening, which is my afternoon.",
     levels: ["beginner", "improver"],
     alsoPartner: false,
+    modes: ["online"],
+    offlineLocations: [],
     taught: 54,
     finished: 47,
     playing: 29,
@@ -137,12 +146,15 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     email: "farida.contractor@demo.bridgeos.local",
     name: "Farida Contractor",
     city: "Mumbai",
+    country: "IN",
     timezone: "IST",
     languages: "English, Gujarati, Hindi",
     credential: "BFI 810 master points",
     bio: "I only teach children, every day of the working week, and only in small groups. A twelve-year-old learns Bridge from other twelve-year-olds far faster than from me.",
     levels: ["beginner"],
     alsoPartner: false,
+    modes: ["online", "inperson"],
+    offlineLocations: ["Mumbai — Otters Club, Bandra"],
     taught: 71,
     finished: 64,
     playing: 38,
@@ -165,12 +177,15 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     email: "meera.subramanian@demo.bridgeos.local",
     name: "Meera Subramanian",
     city: "Chennai",
+    country: "IN",
     timezone: "IST",
     languages: "English, Tamil",
     credential: "BFI 1,480 master points",
     bio: "Bridge is my full-time work — I teach most days. I start people on real hands in the first session, not on theory.",
     levels: ["beginner", "improver"],
     alsoPartner: false,
+    modes: ["online"],
+    offlineLocations: [],
     taught: 38,
     finished: 33,
     playing: 21,
@@ -192,12 +207,20 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     email: "rukmini.menon@demo.bridgeos.local",
     name: "Rukmini Menon",
     city: "Bengaluru",
+    country: "IN",
     timezone: "IST",
     languages: "English, Malayalam",
     credential: "ACBL 1,240 master points",
     bio: "I work with pairs who already play and want to stop losing the same board twice. Three of my pairs have placed at BFI regionals.",
     levels: ["improver", "competitive"],
+    // Also seeded as a demo host below (same email) — real data for the
+    // alsoInstructor/alsoHost cross-badge, not just this self-reported
+    // flag (which the badge no longer trusts alone — see
+    // lib/server/marketplace/{instructorService,hostService}.ts's
+    // alsoHost/alsoInstructor fields).
     alsoPartner: true,
+    modes: ["online"],
+    offlineLocations: [],
     taught: 29,
     finished: 27,
     playing: 24,
@@ -217,12 +240,15 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     email: "sandeep.kulkarni@demo.bridgeos.local",
     name: "Sandeep Kulkarni",
     city: "Mumbai",
+    country: "IN",
     timezone: "IST",
     languages: "English, Marathi, Hindi",
     credential: "",
     bio: "I have run the Tuesday beginners evening at my club for six years and taught roughly forty people there. Currently being checked by a person here.",
     levels: ["beginner", "improver"],
     alsoPartner: false,
+    modes: ["online"],
+    offlineLocations: [],
     taught: 0,
     finished: 0,
     playing: 0,
@@ -240,6 +266,7 @@ interface DemoHost {
   email: string;
   name: string;
   city: string;
+  country: string; // region code matching `city` — see HostProfile.country's schema comment
   timezone: string;
   credential: string;
   bio: string;
@@ -256,6 +283,7 @@ const DEMO_HOSTS: DemoHost[] = [
     email: "anjali.desai@demo.bridgeos.local",
     name: "Anjali Desai",
     city: "Mumbai",
+    country: "IN",
     timezone: "IST",
     credential: "BFI 1,150 master points",
     bio: "Looking for one partner for the BFI Nationals in November and the two regionals before it. Steady rather than flashy.",
@@ -278,6 +306,7 @@ const DEMO_HOSTS: DemoHost[] = [
     email: "priya.raman@demo.bridgeos.local",
     name: "Priya Raman",
     city: "Chennai",
+    country: "IN",
     timezone: "IST",
     credential: "BFI 2,100 master points",
     bio: "I teach during the week and play on Thursdays. Would like a partner who treats a club night as practice.",
@@ -298,6 +327,7 @@ const DEMO_HOSTS: DemoHost[] = [
     email: "tan.weiming@demo.bridgeos.local",
     name: "Tan Wei Ming",
     city: "Singapore",
+    country: "SG",
     timezone: "SGT",
     credential: "WBF registered",
     bio: "Online only, twice a week, same time each week. Rebuilding after a long gap.",
@@ -318,6 +348,7 @@ const DEMO_HOSTS: DemoHost[] = [
     email: "vikram.rao@demo.bridgeos.local",
     name: "Vikram Rao",
     city: "Bengaluru",
+    country: "IN",
     timezone: "IST",
     credential: "ACBL 480 master points",
     bio: "Steady rather than flashy. Want the same pairs event every fortnight for a year. Currently being checked by a person here.",
@@ -331,12 +362,42 @@ const DEMO_HOSTS: DemoHost[] = [
     rates: [{ region: "IN", fee: 400 }],
     verified: false, // pending — second entry in the admin queue
   },
+  {
+    // Same email as the demo instructor above — one person, two live
+    // profiles. Real data for the alsoInstructor/alsoHost cross-badge
+    // (see lib/server/marketplace/{instructorService,hostService}.ts's
+    // alsoHost/alsoInstructor fields), not just a self-reported
+    // flag with nothing behind it.
+    email: "rukmini.menon@demo.bridgeos.local",
+    name: "Rukmini Menon",
+    city: "Bengaluru",
+    country: "IN",
+    timezone: "IST",
+    credential: "ACBL 1,240 master points",
+    bio: "I also play — looking for a regular partner for weekend club sessions between teaching slots.",
+    standard: "competitive",
+    system: "2/1 Game Force",
+    modes: ["online", "inperson"],
+    slots: [{ day: "Sun", start: 11, end: 13, cap: 1, enrolled: 0 }],
+    rates: [{ region: "IN", fee: 500 }],
+    verified: true,
+  },
 ];
 
-/** Creates (or finds) a demo user with a role grant — idempotent on email. */
+/**
+ * Creates (or finds) a demo user, then upserts the given role grant onto
+ * them — idempotent on email, and safe to call more than once for the same
+ * email with a *different* role (see Rukmini Menon below, seeded as both
+ * an instructor and a host to demonstrate the alsoInstructs/alsoPartner
+ * cross-badge on real data). The role grant is upserted separately from
+ * the user row, not nested in `create`, specifically so a second call
+ * against an already-existing user still grants the new role — a nested
+ * `roles: { create: { role } } }` only ever fires on the `create` branch
+ * and would silently no-op the second role otherwise.
+ */
 async function upsertDemoUser(email: string, displayName: string, role: "learner" | "instructor" | "host" | "seeker") {
   const credentialHash = await hashCredential(DEMO_PASSWORD);
-  return prisma.user.upsert({
+  const user = await prisma.user.upsert({
     where: { email },
     update: {},
     create: {
@@ -345,9 +406,14 @@ async function upsertDemoUser(email: string, displayName: string, role: "learner
       credentialHash,
       isDemo: true,
       emailVerifiedAt: new Date(), // demo accounts start pre-verified — nobody's inbox to click a link in
-      roles: { create: { role } },
     },
   });
+  await prisma.roleGrant.upsert({
+    where: { userId_role: { userId: user.id, role } },
+    update: {},
+    create: { userId: user.id, role },
+  });
+  return user;
 }
 
 async function seedInstructors() {
@@ -368,12 +434,15 @@ async function seedInstructors() {
         create: {
           userId: user.id,
           city: x.city,
+          country: x.country,
           timezone: x.timezone,
           languages: x.languages,
           credential: x.credential,
           bio: x.bio,
           levels: x.levels,
           alsoPartner: x.alsoPartner,
+          modes: x.modes,
+          offlineLocations: x.offlineLocations,
           taught: x.taught,
           finished: x.finished,
           playing: x.playing,
@@ -398,12 +467,15 @@ async function seedInstructors() {
             evidence: "2 references, local bridge club",
             draftData: {
               city: x.city,
+              country: x.country,
               timezone: x.timezone,
               languages: x.languages,
               credential: x.credential,
               bio: x.bio,
               levels: x.levels,
               alsoPartner: x.alsoPartner,
+              modes: x.modes,
+              offlineLocations: x.offlineLocations,
               years: x.years,
               scheduleFrom: "2026-08-01",
               scheduleTo: "2027-08-01",
@@ -435,6 +507,7 @@ async function seedHosts() {
         create: {
           userId: user.id,
           city: x.city,
+          country: x.country,
           timezone: x.timezone,
           credential: x.credential,
           bio: x.bio,
@@ -461,6 +534,7 @@ async function seedHosts() {
             evidence: "club membership since 2015",
             draftData: {
               city: x.city,
+              country: x.country,
               timezone: x.timezone,
               credential: x.credential,
               bio: x.bio,

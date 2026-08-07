@@ -1,9 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
+import { ReminderBanner } from "@/components/ReminderBanner";
 import { api, type LearnerOccurrence } from "@/lib/api";
+import { isInProgress, isReminderWorthy } from "@/lib/bookingReminders";
 import { fmtDate, fmtHour } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
@@ -50,6 +52,18 @@ export default function LearnerDashboardPage() {
     }
   }
 
+  const reminder = useMemo(() => {
+    if (!sessions) return null;
+    const now = new Date();
+    const candidates = sessions.filter((s) => s.status === "today" && isReminderWorthy(s.date, s.start, s.end, now));
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => a.start - b.start);
+    const s = candidates[0];
+    return isInProgress(s.date, s.start, s.end, now)
+      ? `Your class with ${s.instructorName} is happening now, until ${fmtHour(s.end)}.`
+      : `Your class with ${s.instructorName} starts at ${fmtHour(s.start)} today.`;
+  }, [sessions]);
+
   if (!isSignedIn) return null;
   if (error) return <ErrorPanel error={error} />;
 
@@ -64,6 +78,7 @@ export default function LearnerDashboardPage() {
         <span className="lab">{isChild ? "My classes" : "Learner"}</span>
         <h1>My schedule</h1>
       </div>
+      {reminder && <ReminderBanner message={reminder} />}
       {sessions === null ? (
         <p className="small dim">Loading&hellip;</p>
       ) : sessions.length === 0 ? (

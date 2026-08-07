@@ -9,6 +9,7 @@ import { Ribbon } from "@/components/Ribbon";
 import { api, PAYMENT_METHOD_OPTIONS, type PaymentMethod, type PublicHost } from "@/lib/api";
 import { fmtDate, fmtHour, LEVEL, money } from "@/lib/format";
 import { useRegions, useSession } from "@/lib/session";
+import { localOffsetHours, slotFitsViewer } from "@/lib/timezoneFit";
 
 const REGION = "IN";
 
@@ -35,11 +36,19 @@ function HostProfileInner() {
   const [host, setHost] = useState<PublicHost | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [chosenSlot, setChosenSlot] = useState<number | null>(null);
+  // See find-instructor/page.tsx's matching comment — client-only, so it
+  // starts null to avoid a hydration mismatch against the server render.
+  const [viewerOffset, setViewerOffset] = useState<number | null>(null);
 
   useEffect(() => {
     if (!id) return;
     api.getHost(id).then(setHost, setError);
   }, [id]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setViewerOffset(localOffsetHours());
+  }, []);
 
   if (!id) return <ErrorPanel error={new Error("No host specified.")} />;
   if (error) return <ErrorPanel error={error} />;
@@ -58,6 +67,11 @@ function HostProfileInner() {
           {host.city}, {regions[host.country]?.name ?? host.country} &middot; {host.modes.map(modeName).join(", ")}{" "}
           &middot; {LEVEL[host.standard] || host.standard}
         </p>
+        {host.alsoInstructor && (
+          <p className="sub" style={{ marginTop: "var(--s2)" }}>
+            <Link href={`/instructor-profile?id=${encodeURIComponent(id)}`}>Also teaches as an instructor &rarr;</Link>
+          </p>
+        )}
       </div>
       <div className="grid g-side">
         <div className="stack">
@@ -79,6 +93,8 @@ function HostProfileInner() {
               </span>
               {host.slots.map((s, i) => {
                 const vac = Math.max(0, s.cap - s.enrolled);
+                const providerOffset = regions[host.country]?.tz ?? 0;
+                const fits = viewerOffset !== null && slotFitsViewer(s.start, providerOffset, viewerOffset);
                 return (
                   <label
                     className="chk"
@@ -94,6 +110,12 @@ function HostProfileInner() {
                         onChange={() => setChosenSlot(i)}
                       />{" "}
                       {s.day} {fmtHour(s.start)}&ndash;{fmtHour(s.end)}
+                      {fits && (
+                        <>
+                          {" "}
+                          <span className="badge badge-g">Fits your schedule</span>
+                        </>
+                      )}
                     </span>
                     <span className={`small ${vac <= 0 ? "dim" : ""}`}>{vac > 0 ? `${vac} open` : "full"}</span>
                   </label>

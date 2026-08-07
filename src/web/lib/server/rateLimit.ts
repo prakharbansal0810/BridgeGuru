@@ -45,6 +45,10 @@ export const loginIpLimiter = new RateLimiter(60 * 1000, 5); // 1 minute, 5 atte
 export const loginIdentifierLimiter = new RateLimiter(60 * 60 * 1000, 10); // 1 hour, 10 attempts
 export const signupIpLimiter = new RateLimiter(60 * 60 * 1000, 10); // 1 hour, 10 signups
 export const verifyLimiter = new RateLimiter(15 * 60 * 1000, 20); // 15 minutes, 20 attempts
+// Keyed by userId (this endpoint requires auth), not IP — the thing worth
+// throttling is one account re-triggering email/SMS sends, not a shared
+// network. Tighter than verifyLimiter since each hit sends real mail/SMS.
+export const resendVerificationLimiter = new RateLimiter(10 * 60 * 1000, 3); // 10 minutes, 3 attempts
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike

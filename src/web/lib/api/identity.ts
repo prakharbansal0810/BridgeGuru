@@ -23,6 +23,7 @@ export const identityApi = {
   resetPassword: (identifier: string, code: string, newPassword: string) =>
     post<null>("/auth/password/reset", { identifier, code, newPassword }),
   verify: (token: string) => get<{ verified: "email" | "phone" }>(`/auth/verify?token=${encodeURIComponent(token)}`),
+  resendVerification: () => post<{ resent: ("email" | "phone")[] }>("/auth/verify/resend"),
   createChild: (name: string, relationship?: string) =>
     post<{ child: ChildAccount }>("/auth/children", { name, relationship }).then((r) => r.child),
   deleteAccount: () => del<null>("/auth/me"),

@@ -69,7 +69,7 @@ export async function getHostApplicationStatus(userId: string): Promise<string> 
 /** List every publicly-visible (verified) host, most recently approved first. */
 export async function listHosts() {
   const profiles = await prisma.hostProfile.findMany({
-    include: { user: { select: { displayName: true } } },
+    include: hostInclude,
     orderBy: { createdAt: "desc" },
   });
   return profiles.map(toPublicHost);
@@ -82,14 +82,20 @@ export async function listHosts() {
 export async function getHost(userId: string) {
   const profile = await prisma.hostProfile.findUnique({
     where: { userId },
-    include: { user: { select: { displayName: true } } },
+    include: hostInclude,
   });
   if (!profile) throw new HttpError(404, "Host not found");
   return toPublicHost(profile);
 }
 
+// See instructorService.ts's instructorInclude/alsoHost for the symmetric
+// reasoning — this is the "also a live, verified instructor" direction.
+const hostInclude = {
+  user: { select: { displayName: true, instructorProfile: { select: { userId: true } } } },
+} satisfies Prisma.HostProfileInclude;
+
 /** Shape a raw HostProfile (+ joined display name) into public JSON. */
-function toPublicHost(profile: Prisma.HostProfileGetPayload<{ include: { user: { select: { displayName: true } } } }>) {
+function toPublicHost(profile: Prisma.HostProfileGetPayload<{ include: typeof hostInclude }>) {
   return {
     userId: profile.userId,
     name: profile.user.displayName,
@@ -107,5 +113,7 @@ function toPublicHost(profile: Prisma.HostProfileGetPayload<{ include: { user: {
     slots: profile.slots,
     rates: profile.rates,
     verificationStatus: profile.verificationStatus,
+    // True only when this person also has a live, verified InstructorProfile.
+    alsoInstructor: profile.user.instructorProfile !== null,
   };
 }

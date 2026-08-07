@@ -102,6 +102,9 @@ export interface PublicInstructor {
   modes: string[]; // "inperson" | "online"
   offlineLocations: string[];
   alsoPartner: boolean;
+  // True only when this person also has a live, verified HostProfile —
+  // not just the self-reported alsoPartner flag above.
+  alsoHost: boolean;
   taught: number;
   finished: number;
   playing: number;
@@ -131,6 +134,8 @@ export interface PublicHost {
   slots: Slot[];
   rates: HostRate[];
   verificationStatus: ProfileVerificationStatus;
+  // True only when this person also has a live, verified InstructorProfile.
+  alsoInstructor: boolean;
 }
 
 export interface VerificationApplication {

@@ -17,9 +17,28 @@ export default function AccountPage() {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resendBusy, setResendBusy] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [resendError, setResendError] = useState<string | null>(null);
 
   if (loading) return <p className="small dim">Loading&hellip;</p>;
   if (!isSignedIn || !user) return null;
+
+  async function resendVerification() {
+    setResendError(null);
+    setResendMessage(null);
+    setResendBusy(true);
+    try {
+      const { resent } = await api.resendVerification();
+      setResendMessage(
+        resent.length ? `Sent a fresh ${resent.join(" and ")} verification code/link.` : "Nothing to resend."
+      );
+    } catch (err) {
+      setResendError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setResendBusy(false);
+    }
+  }
 
   async function deleteAccount() {
     setError(null);
@@ -72,6 +91,24 @@ export default function AccountPage() {
                   Check what you were sent at signup for the verification link/code. It doesn&rsquo;t block anything
                   yet, but it will be required for some actions in future.
                 </p>
+                {resendMessage && (
+                  <p className="small" style={{ color: "var(--good)", marginTop: "var(--s2)" }}>
+                    {resendMessage}
+                  </p>
+                )}
+                {resendError && (
+                  <p className="small" style={{ color: "var(--warn)", marginTop: "var(--s2)" }}>
+                    {resendError}
+                  </p>
+                )}
+                <button
+                  className="btn btn-q btn-sm"
+                  style={{ marginTop: "var(--s2)" }}
+                  disabled={resendBusy}
+                  onClick={resendVerification}
+                >
+                  Resend verification
+                </button>
               </div>
             )}
 

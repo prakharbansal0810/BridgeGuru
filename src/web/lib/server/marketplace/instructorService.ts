@@ -90,7 +90,7 @@ export async function getInstructorApplicationStatus(userId: string): Promise<st
  */
 export async function listInstructors() {
   const profiles = await prisma.instructorProfile.findMany({
-    include: { user: { select: { displayName: true } } },
+    include: instructorInclude,
     orderBy: { createdAt: "desc" },
   });
   return profiles.map(toPublicInstructor);
@@ -103,20 +103,27 @@ export async function listInstructors() {
 export async function getInstructor(userId: string) {
   const profile = await prisma.instructorProfile.findUnique({
     where: { userId },
-    include: { user: { select: { displayName: true } } },
+    include: instructorInclude,
   });
   if (!profile) throw new HttpError(404, "Instructor not found");
   return toPublicInstructor(profile);
 }
+
+// Pulls the user's hostProfile relation (just its userId — existence is all
+// the cross-badge needs) alongside the usual displayName join, so
+// "is this instructor also a live, verified partner host" is answered by
+// the same query instead of a second round-trip. See toPublicInstructor's
+// alsoHost field and hostService.ts's symmetric alsoInstructor.
+const instructorInclude = {
+  user: { select: { displayName: true, hostProfile: { select: { userId: true } } } },
+} satisfies Prisma.InstructorProfileInclude;
 
 /**
  * Shape a raw InstructorProfile (+ joined display name) into the JSON the
  * public /instructors endpoints return. Kept as one function so the public
  * field list only has to be maintained in one place.
  */
-function toPublicInstructor(
-  profile: Prisma.InstructorProfileGetPayload<{ include: { user: { select: { displayName: true } } } }>
-) {
+function toPublicInstructor(profile: Prisma.InstructorProfileGetPayload<{ include: typeof instructorInclude }>) {
   return {
     userId: profile.userId,
     name: profile.user.displayName,
@@ -129,7 +136,15 @@ function toPublicInstructor(
     levels: profile.levels,
     modes: profile.modes,
     offlineLocations: profile.offlineLocations,
+    // The self-reported "I'd also like to be a partner" flag captured at
+    // application time — kept for record-keeping, but the badge shown to
+    // visitors is `alsoHost` below, which only trusts a profile that
+    // actually, provably exists.
     alsoPartner: profile.alsoPartner,
+    // True only when this person also has a live, verified HostProfile —
+    // not just the self-reported alsoPartner flag above. See prisma/
+    // seed.ts's Rukmini Menon record for real demo data behind this.
+    alsoHost: profile.user.hostProfile !== null,
     taught: profile.taught,
     finished: profile.finished,
     playing: profile.playing,

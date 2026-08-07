@@ -9,6 +9,7 @@ import { Ribbon } from "@/components/Ribbon";
 import { api, PAYMENT_METHOD_OPTIONS, type PaymentMethod, type PublicInstructor } from "@/lib/api";
 import { fmtDate, fmtHour, money } from "@/lib/format";
 import { useRegions, useSession } from "@/lib/session";
+import { localOffsetHours, slotFitsViewer } from "@/lib/timezoneFit";
 
 const REGION = "IN";
 
@@ -35,11 +36,19 @@ function InstructorProfileInner() {
   const [instructor, setInstructor] = useState<PublicInstructor | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [chosenSlots, setChosenSlots] = useState<number[]>([]);
+  // See find-instructor/page.tsx's matching comment — client-only, so it
+  // starts null to avoid a hydration mismatch against the server render.
+  const [viewerOffset, setViewerOffset] = useState<number | null>(null);
 
   useEffect(() => {
     if (!id) return;
     api.getInstructor(id).then(setInstructor, setError);
   }, [id]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setViewerOffset(localOffsetHours());
+  }, []);
 
   if (!id) return <ErrorPanel error={new Error("No instructor specified.")} />;
   if (error) return <ErrorPanel error={error} />;
@@ -63,6 +72,13 @@ function InstructorProfileInner() {
           {instructor.city}, {regions[instructor.country]?.name ?? instructor.country} &middot; {instructor.languages}{" "}
           &middot; {instructor.years || 0} years teaching &middot; {instructor.modes.map(modeName).join(", ")}
         </p>
+        {instructor.alsoHost && (
+          <p className="sub" style={{ marginTop: "var(--s2)" }}>
+            <Link href={`/host-profile?id=${encodeURIComponent(id)}`}>
+              Also plays as a partner host &rarr;
+            </Link>
+          </p>
+        )}
       </div>
       <div className="grid g-side">
         <div className="stack">
@@ -95,6 +111,8 @@ function InstructorProfileInner() {
               </span>
               {instructor.slots.map((s, i) => {
                 const vac = Math.max(0, s.cap - s.enrolled);
+                const providerOffset = regions[instructor.country]?.tz ?? 0;
+                const fits = viewerOffset !== null && slotFitsViewer(s.start, providerOffset, viewerOffset);
                 return (
                   <label
                     className="chk"
@@ -109,6 +127,12 @@ function InstructorProfileInner() {
                         onChange={() => toggleSlot(i)}
                       />{" "}
                       {s.day} {fmtHour(s.start)}&ndash;{fmtHour(s.end)} &middot; {s.fmt === "1to1" ? "1:1" : "group"}
+                      {fits && (
+                        <>
+                          {" "}
+                          <span className="badge badge-g">Fits your schedule</span>
+                        </>
+                      )}
                     </span>
                     <span className={`small ${vac <= 0 ? "dim" : ""}`}>{vac > 0 ? `${vac} open` : "full"}</span>
                   </label>

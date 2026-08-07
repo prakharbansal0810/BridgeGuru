@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { request } from "./helpers/testRequest";
 
 import { prisma } from "@/lib/server/db";
+import { resendVerificationLimiter } from "@/lib/server/rateLimit";
+import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
 
 beforeEach(async () => {
@@ -136,5 +138,64 @@ describe("GET /auth/verify", () => {
 
     const minutesUntilExpiry = (row.expiresAt.getTime() - row.createdAt.getTime()) / 60000;
     expect(minutesUntilExpiry).toBeCloseTo(10, 0);
+  });
+});
+
+describe("POST /auth/verify/resend", () => {
+  it("issues a fresh token for the unverified channel", async () => {
+    const signupRes = await request().post("/auth/signup").send({
+      email: "resend1@example.in",
+      password: "password1",
+      displayName: "Resend One",
+      role: "learner",
+    });
+    const cookie = getSessionCookie(signupRes);
+    const userId = signupRes.body.user.id as string;
+
+    const res = await request().post("/auth/verify/resend").set("Cookie", cookie);
+    expect(res.status).toBe(200);
+    expect(res.body.resent).toEqual(["email"]);
+
+    const tokenCount = await prisma.verificationToken.count({ where: { userId, channel: "email" } });
+    expect(tokenCount).toBe(2); // one from signup, one from the resend
+  });
+
+  it("requires authentication", async () => {
+    const res = await request().post("/auth/verify/resend");
+    expect(res.status).toBe(401);
+  });
+
+  it("400s once every channel on file is already verified", async () => {
+    const signupRes = await request().post("/auth/signup").send({
+      email: "resend2@example.in",
+      password: "password1",
+      displayName: "Resend Two",
+      role: "learner",
+    });
+    const cookie = getSessionCookie(signupRes);
+    const token = await extractTokenFor("resend2@example.in");
+    await request().get("/auth/verify").query({ token });
+
+    const res = await request().post("/auth/verify/resend").set("Cookie", cookie);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Nothing to verify/);
+  });
+
+  it("rate limits repeated resend requests for the same account", async () => {
+    const signupRes = await request().post("/auth/signup").send({
+      email: "resend3@example.in",
+      password: "password1",
+      displayName: "Resend Three",
+      role: "learner",
+    });
+    const cookie = getSessionCookie(signupRes);
+    resendVerificationLimiter.resetKey(signupRes.body.user.id);
+
+    for (let i = 0; i < 3; i++) {
+      const ok = await request().post("/auth/verify/resend").set("Cookie", cookie);
+      expect(ok.status).toBe(200);
+    }
+    const blocked = await request().post("/auth/verify/resend").set("Cookie", cookie);
+    expect(blocked.status).toBe(429);
   });
 });

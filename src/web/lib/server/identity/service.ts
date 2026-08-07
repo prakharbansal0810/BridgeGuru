@@ -1,10 +1,10 @@
 import "server-only";
-import { Role, User } from "@prisma/client";
+import { Role, User, VerificationChannel } from "@prisma/client";
 import { HttpError } from "../http";
 import { prisma } from "../db";
 import { logger } from "../logger";
 import { hashCredential, verifyCredential } from "./password";
-import { createVerificationToken, deliverVerification } from "./verification";
+import { createVerificationToken, deliverVerification, issueVerificationToken } from "./verification";
 
 const SESSION_TTL_DAYS = Number(process.env.SESSION_TTL_DAYS ?? 30);
 
@@ -201,6 +201,28 @@ export async function getUserWithRoles(userId: string) {
     children: user.guardianOf.map((g) => ({ id: g.child.id, name: g.child.displayName, username: g.child.username })),
     guardian: user.childOf ? { id: user.childOf.guardian.id, name: user.childOf.guardian.displayName } : null,
   };
+}
+
+// The endpoint issueVerificationToken's own doc comment was written for
+// ("a future 'resend code' endpoint") — re-issues a fresh token for every
+// channel the user has a value for but hasn't verified yet. A child account
+// (no email/phone, PIN-only) or an already-fully-verified adult both hit
+// the "nothing to resend" 400 below rather than silently no-op-ing, so the
+// UI has a real error to show instead of a button that does nothing.
+export async function resendVerification(userId: string): Promise<{ resent: VerificationChannel[] }> {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new HttpError(404, "User not found");
+
+  const targets: { channel: VerificationChannel; recipient: string }[] = [];
+  if (user.email && !user.emailVerifiedAt) targets.push({ channel: "email", recipient: user.email });
+  if (user.phone && !user.phoneVerifiedAt) targets.push({ channel: "phone", recipient: user.phone });
+
+  if (targets.length === 0) {
+    throw new HttpError(400, "Nothing to verify — you have no unverified email or phone on file.");
+  }
+
+  await Promise.all(targets.map((t) => issueVerificationToken(userId, t.channel, t.recipient)));
+  return { resent: targets.map((t) => t.channel) };
 }
 
 // No route calls this yet — account deletion isn't a built feature in M0 —
