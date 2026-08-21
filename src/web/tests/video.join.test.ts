@@ -63,7 +63,7 @@ describe("GET /instructors/:userId/occurrences/:slotIndex/:date/join", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.isInstructor).toBe(true);
-    expect(res.body.roomName).toMatch(/^BridgeOS-[0-9a-f]{32}$/);
+    expect(res.body.roomName).toMatch(/^BridgeGuru-[0-9a-f]{32}$/);
     expect(res.body.roomUrl).toBe(`https://meet.jit.si/${res.body.roomName}`);
     // Without JaaS env vars set (the default test/dev state), this is the
     // plain meet.jit.si fallback — see jaasProvider.ts.
