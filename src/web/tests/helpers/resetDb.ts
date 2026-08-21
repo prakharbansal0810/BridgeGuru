@@ -11,6 +11,7 @@ export async function resetDb(): Promise<void> {
   }
   await prisma.$executeRawUnsafe(`
     TRUNCATE TABLE
+      webhook_events,
       payments,
       attendance,
       bookings,

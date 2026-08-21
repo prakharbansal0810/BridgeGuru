@@ -12,6 +12,7 @@ export const POST = withRoute<{ userId: string }>(async (req: NextRequest, ctx) 
   assertVerified(session);
   const { userId } = await ctx.params;
   const input = createHostBookingSchema.parse(await req.json());
-  const booking = await createHostBooking(session.user.id, userId, input);
-  return NextResponse.json({ booking }, { status: 201 });
+  const { booking, checkout } = await createHostBooking(session.user.id, userId, input);
+  // See the instructor bookings route for what `checkout` means.
+  return NextResponse.json({ booking, checkout }, { status: 201 });
 });

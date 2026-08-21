@@ -129,7 +129,7 @@ export default function RegisterHostPage() {
                 region={REGION}
                 defaultAmount={providerFee[REGION] ?? 500}
                 buttonLabel="Pay & continue"
-                noteText="No real payment gateway is connected yet — this records the payment for real, without moving actual money."
+                noteText="Payments aren't live for this region yet — this records the fee for real, without moving actual money."
                 nextHref="/host-dashboard"
                 nextLabel="Go to my dashboard"
               />

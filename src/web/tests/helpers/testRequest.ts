@@ -27,6 +27,24 @@ interface RouteEntry {
   regex: RegExp;
   paramNames: string[];
   handlers: Partial<Record<string, Handler>>;
+  /** Per-segment kinds, 0 = static and 1 = dynamic — drives match precedence below. */
+  kinds: number[];
+}
+
+/**
+ * Orders routes the way Next's own router resolves them: at the first
+ * segment where two routes differ, a static segment wins over a dynamic
+ * one. Without this, `/api/payments/me` could be captured by
+ * `/api/payments/[paymentId]` purely because `[` sorts before `m` in
+ * readdir order, and the static route would become unreachable — which is
+ * exactly what happened when the payment-status route was added.
+ */
+function byStaticFirst(a: RouteEntry, b: RouteEntry): number {
+  const len = Math.min(a.kinds.length, b.kinds.length);
+  for (let i = 0; i < len; i++) {
+    if (a.kinds[i] !== b.kinds[i]) return a.kinds[i] - b.kinds[i];
+  }
+  return a.kinds.length - b.kinds.length;
 }
 
 function walk(dir: string, urlPrefix: string, out: { file: string; url: string }[]): void {
@@ -52,13 +70,16 @@ function loadRoutes(): Promise<RouteEntry[]> {
       for (const { file, url } of files) {
         const mod = await import(file);
         const paramNames: string[] = [];
+        const kinds: number[] = [];
         const regexStr = url
           .split("/")
           .map((seg) => {
             if (seg.startsWith(":")) {
               paramNames.push(seg.slice(1));
+              kinds.push(1);
               return "([^/]+)";
             }
+            kinds.push(0);
             return seg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
           })
           .join("/");
@@ -66,8 +87,9 @@ function loadRoutes(): Promise<RouteEntry[]> {
         for (const m of ["GET", "POST", "PATCH", "PUT", "DELETE"]) {
           if (typeof mod[m] === "function") handlers[m] = mod[m];
         }
-        routes.push({ regex: new RegExp(`^${regexStr}$`), paramNames, handlers });
+        routes.push({ regex: new RegExp(`^${regexStr}$`), paramNames, handlers, kinds });
       }
+      routes.sort(byStaticFirst);
       return routes;
     })();
   }

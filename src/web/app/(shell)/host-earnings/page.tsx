@@ -28,9 +28,10 @@ export default function HostEarningsPage() {
         <span className="lab">Earnings &amp; payouts</span>
         <h1>What you&rsquo;ve earned, and from what</h1>
         <p className="sub">
-          BridgeGuru takes 10% of what a seeker pays per session. <b>No real payment gateway is connected yet</b> —
-          every figure below is real bookkeeping over simulated payments, not money that has actually moved, and
-          there is no payout/bank-transfer step built yet either.
+          BridgeGuru takes 10% of what a seeker pays per session. Every figure below counts only payments that have
+          actually <b>cleared</b> — reserved-but-unpaid bookings are never included. Payments in regions the gateway
+          isn&rsquo;t live for are still simulated, and there is no payout/bank-transfer step built yet either: this is
+          a ledger of what has been earned, not of what has been paid out.
         </p>
       </div>
       <div className="row" style={{ marginBottom: "var(--s5)", flexWrap: "wrap", gap: "var(--s4)" }}>

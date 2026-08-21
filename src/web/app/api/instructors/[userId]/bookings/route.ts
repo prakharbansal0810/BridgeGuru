@@ -18,6 +18,9 @@ export const POST = withRoute<{ userId: string }>(async (req: NextRequest, ctx) 
   assertVerified(session);
   const { userId } = await ctx.params;
   const input = createInstructorBookingSchema.parse(await req.json());
-  const booking = await createInstructorBooking(session.user.id, userId, input);
-  return NextResponse.json({ booking }, { status: 201 });
+  const { booking, checkout } = await createInstructorBooking(session.user.id, userId, input);
+  // `checkout` is present only when a real gateway needs the browser to
+  // complete payment; its absence means the booking is already active.
+  // It carries the publishable key id and order id — never a secret.
+  return NextResponse.json({ booking, checkout }, { status: 201 });
 });
