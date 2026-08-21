@@ -1,0 +1,75 @@
+name: BridgeOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bridgeos
+          POSTGRES_PASSWORD: bridgeos_dev
+          POSTGRES_DB: bridgeos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bridgeos -d bridgeos"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: src/web
+
+    env:
+      DATABASE_URL: postgresql://bridgeos:bridgeos_dev@localhost:5432/bridgeos_test?schema=public
+      NODE_ENV: test
+      SESSION_COOKIE_NAME: bos_session
+      SESSION_TTL_DAYS: 30
+      SESSION_IDLE_TIMEOUT_DAYS: 7
+      VIDEO_ROOM_SECRET: ci-only-video-room-secret-not-used-outside-tests
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate
+
+      - name: Type-check application
+        run: npm run typecheck
+
+      - name: Type-check tests
+        run: npm run typecheck:test
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run database-backed tests
+        run: npm test
+
+      - name: Build production application
+        env:
+          NODE_ENV: production
+        run: npm run build
