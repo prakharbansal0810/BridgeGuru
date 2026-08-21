@@ -16,6 +16,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     items: [
       ["/auth", "Log in"],
       ["/", "Home"],
+      ["/foundations", "Learn Bridge"],
       ["/find-instructor", "Find an instructor"],
       ["/find-partner", "Find a partner"],
       ["/register", "Register"],
@@ -25,9 +26,10 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     label: "Learner · registered",
     items: [
       ["/learner-dashboard", "Home"],
+      ["/foundations", "Bridge foundations"],
       ["/find-instructor", "Find an instructor"],
       ["/find-partner", "Find a partner"],
-      ["/learner-quiz", "Placement quiz"],
+      ["/learner-quiz", "Find my level"],
       ["/messages", "Messages"],
     ],
   },
@@ -35,14 +37,16 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     label: "Child account",
     items: [
       ["/learner-dashboard", "Home"],
+      ["/foundations", "Bridge foundations"],
       ["/find-instructor", "Find an instructor"],
-      ["/learner-quiz", "Placement quiz"],
+      ["/learner-quiz", "Find my level"],
     ],
   },
   instructor: {
     label: "Instructor",
     items: [
       ["/instructor-dashboard", "Bookings"],
+      ["/instructor-lessons", "Lesson builder"],
       ["/instructor-profile", "My profile"],
       // Not linked in the legacy nav table either (page existed, no way to
       // reach it but typing the URL) — added here since an unreachable

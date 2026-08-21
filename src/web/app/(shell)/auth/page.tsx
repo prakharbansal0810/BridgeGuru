@@ -41,8 +41,9 @@ export default function AuthPage() {
   return (
     <>
       <div className="phead">
-        <span className="lab">Account</span>
-        <h1>Sign in, or create an account</h1>
+        <span className="lab">Welcome to BridgeGuru</span>
+        <h1>Continue your Bridge journey</h1>
+        <p className="sub">Sign in to access your learning, sessions and conversations, or create an account to get started.</p>
       </div>
       <div className="grid g-side">
         <div className="stack">
@@ -51,14 +52,14 @@ export default function AuthPage() {
               <span className="lab">Returning</span>
               <h3 style={{ marginTop: "var(--s2)" }}>Sign in</h3>
               <p className="small muted" style={{ marginTop: "var(--s2)" }}>
-                You already registered.
+                Continue to your account and personalised dashboard.
               </p>
             </button>
             <Link className="pick" href="/register">
               <span className="lab">New here</span>
               <h3 style={{ marginTop: "var(--s2)" }}>Create an account</h3>
               <p className="small muted" style={{ marginTop: "var(--s2)" }}>
-                Two to five minutes.
+                Choose how you would like to use BridgeGuru.
               </p>
             </Link>
           </div>
@@ -110,17 +111,15 @@ export default function AuthPage() {
         </div>
         <div className="stack">
           <div className="note">
-            <h4>Real accounts</h4>
+            <h4>Your progress, in one place</h4>
             <p className="small" style={{ marginTop: "var(--s2)" }}>
-              This talks to the real BridgeGuru backend (Postgres-backed, Argon2id-hashed passwords, DB-revocable
-              sessions) — not a demo store. Sign-ups you create here persist for real.
+              Keep track of your level, upcoming sessions and the next step in your learning journey.
             </p>
           </div>
           <div className="note note-k">
-            <h4>One login, several roles</h4>
+            <h4>One account, flexible roles</h4>
             <p className="small" style={{ marginTop: "var(--s2)" }}>
-              A single account can hold a learner, instructor, and host role at once — see &ldquo;Add a role&rdquo;
-              in the nav once you&rsquo;re signed in.
+              Learn, teach or make yourself available as a playing partner without maintaining separate accounts.
             </p>
           </div>
         </div>

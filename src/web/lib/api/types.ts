@@ -39,11 +39,28 @@ export interface QuizQuestion {
   options: string[];
 }
 
-export interface QuizResult {
-  level: "beginner" | "improver" | "competitive";
-  score: number;
-  total: number;
+export type BridgeSuit = "S" | "H" | "D" | "C";
+export type BridgeSeat = "N" | "E" | "S" | "W";
+export interface BridgeCard { suit: BridgeSuit; rank: number }
+export interface PlacementState {
+  status: "deal_in_progress" | "completed";
+  assessmentId: string;
+  difficulty?: "foundation" | "developing" | "advanced";
+  contract?: string;
+  turn?: BridgeSeat;
+  hands?: Partial<Record<BridgeSeat, BridgeCard[]>>;
+  tricks?: { leader: BridgeSeat; cards: { seat: BridgeSeat; card: BridgeCard }[]; winner?: BridgeSeat }[];
+  currentTrick?: { seat: BridgeSeat; card: BridgeCard }[];
+  legalCardKeys?: string[];
+  decisionPointStatus?: "pending" | "correct" | "incorrect" | "not_reached" | null;
+  declarerTricksWon?: number | null;
+  resultLevel?: "improver" | "competitive" | null;
+  recommendation?: { title: string; concepts: string[] } | null;
 }
+
+export interface LessonSection { conceptVersionId:string; title:string; objective:string; explanation:string; activity:string; misconception:string; instructorNote:string; minutes:number }
+export interface LessonDocument { title:string; learnerLevel:"beginner"|"improver"|"competitive"; objective:string; durationMinutes:number; sections:LessonSection[]; followUp:string[] }
+export interface LessonDraft { id:string; title:string; learnerLevel:string; objective:string; durationMinutes:number; status:"draft"|"edited"|"taught"|"rejected"; outcome:"used"|"lightly_adapted"|"substantially_rewritten"|"rejected"|null; createdAt:string; updatedAt:string; revision:{id:string;revisionNumber:number;document:LessonDocument;note:string|null;createdAt:string} }
 
 // The only time the PIN is ever available in the clear — only its argon2
 // hash is persisted (see identityService.signupChild). Show it to the

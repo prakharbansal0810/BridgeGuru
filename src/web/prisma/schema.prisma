@@ -110,8 +110,81 @@ model User {
   reportsFiled           MessageReport[] @relation("ReportsFiled")
   reportsReceived        MessageReport[] @relation("ReportsReceived")
   reportsReviewed        MessageReport[] @relation("ReportsReviewed")
+  placementAssessments   PlacementAssessment[]
+  lessonDrafts           LessonDraft[]
 
   @@map("users")
+}
+
+enum LessonDraftStatus {
+  draft
+  edited
+  taught
+  rejected
+}
+
+enum LessonDraftOutcome {
+  used
+  lightly_adapted
+  substantially_rewritten
+  rejected
+}
+
+model LessonDraft {
+  id                String @id @default(uuid())
+  instructorId      String
+  instructor        User @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  title             String
+  learnerLevel      String
+  objective         String
+  durationMinutes   Int
+  conceptVersionIds Json
+  status            LessonDraftStatus @default(draft)
+  outcome           LessonDraftOutcome?
+  revisions         LessonRevision[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([instructorId, updatedAt])
+  @@map("lesson_drafts")
+}
+
+model LessonRevision {
+  id             String @id @default(uuid())
+  lessonDraftId  String
+  lessonDraft    LessonDraft @relation(fields: [lessonDraftId], references: [id], onDelete: Cascade)
+  revisionNumber Int
+  document       Json
+  note           String?
+  createdAt      DateTime @default(now())
+
+  @@unique([lessonDraftId, revisionNumber])
+  @@map("lesson_revisions")
+}
+
+enum PlacementAssessmentStatus {
+  deal_in_progress
+  completed
+}
+
+model PlacementAssessment {
+  id                  String @id @default(uuid())
+  userId              String
+  user                User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status              PlacementAssessmentStatus @default(deal_in_progress)
+  difficulty          String
+  dealData            Json
+  playLog             Json @default("[]")
+  currentTurn         String?
+  decisionPointStatus String?
+  declarerTricksWon   Int?
+  resultLevel         String?
+  completedAt         DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([userId, status])
+  @@map("placement_assessments")
 }
 
 enum VerificationChannel {

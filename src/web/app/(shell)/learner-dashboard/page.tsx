@@ -81,21 +81,25 @@ export default function LearnerDashboardPage() {
   return (
     <>
       <div className="phead">
-        <span className="lab">{isChild ? "My classes" : "Learner"}</span>
-        <h1>My schedule</h1>
+        <span className="lab">{isChild ? "My learning" : "Learner workspace"}</span>
+        <h1>Your learning journey</h1>
         {user?.learnerLevel && (
           <p className="sub">Your level: {LEVEL[user.learnerLevel] || user.learnerLevel}</p>
         )}
       </div>
       {reminder && <ReminderBanner message={reminder} />}
+      <div className="grid g-2" style={{ marginBottom: "var(--s4)" }}>
+        <Link href="/foundations" className="pick"><span className="lab">Learn</span><h3 style={{ marginTop: "var(--s2)" }}>Bridge foundations</h3><p className="small muted">Build or refresh the essential ideas behind every hand.</p></Link>
+        <Link href="/learner-quiz" className="pick"><span className="lab">Assess</span><h3 style={{ marginTop: "var(--s2)" }}>Find your level</h3><p className="small muted">Identify a suitable starting point for your next session.</p></Link>
+      </div>
       {user && !user.learnerLevel && (
         <div className="note" style={{ marginBottom: "var(--s4)" }}>
-          <h4>Find your level</h4>
+          <h4>Get a more relevant learning plan</h4>
           <p className="small" style={{ marginTop: "var(--s2)" }}>
-            A quick placement quiz so classes match what you&rsquo;re actually ready for — instructors see this too.
+            Complete a short placement check so your instructor can start with the right concepts and level of challenge.
           </p>
           <Link href="/learner-quiz" className="btn btn-p btn-sm" style={{ marginTop: "var(--s2)" }}>
-            Take the quiz &rarr;
+            Find my level &rarr;
           </Link>
         </div>
       )}

@@ -1,60 +1,46 @@
 import Link from "next/link";
 
-// Ported from src/frontend/screens/visitor-home.html — a static page (no
-// auth/data dependency), so no client component needed.
+const journey = [
+  ["01", "Learn the essentials", "Build a clear mental model of the table, auction, contract and play."],
+  ["02", "Understand your level", "Use placement to identify strengths, gaps and the right starting point."],
+  ["03", "Learn with an instructor", "Turn concepts into confident decisions in a focused live session."],
+  ["04", "Practise with purpose", "Revisit the same ideas through guided deals and visible progress."],
+] as const;
+
 export default function Home() {
   return (
     <>
-      <div className="phead">
-        <span className="lab">Home</span>
-        <h1>Bridge, taught by people who play it</h1>
-        <p className="sub">
-          Find a teacher who fits how you want to learn, or find someone to play with. Two minutes to register, no
-          payment details needed to try this build.
-        </p>
-      </div>
-      <div className="grid g-2">
-        <Link className="pick" href="/find-instructor">
-          <span className="lab">For learners</span>
-          <h3 style={{ marginTop: "var(--s2)" }}>Learn with a teacher</h3>
-          <p className="small muted" style={{ marginTop: "var(--s2)" }}>
-            One-to-one, or a small group. Book a real open class and start.
-          </p>
-          <span className="btn btn-p btn-sm" style={{ marginTop: "var(--s3)", display: "inline-block" }}>
-            Find an instructor &rarr;
-          </span>
-        </Link>
-        <Link className="pick" href="/register/instructor">
-          <span className="lab">For teachers</span>
-          <h3 style={{ marginTop: "var(--s2)" }}>Teach on BridgeGuru</h3>
-          <p className="small muted" style={{ marginTop: "var(--s2)" }}>
-            An annual activation fee, then 10% per class. Broadcast a real schedule.
-          </p>
-          <span className="btn btn-sm" style={{ marginTop: "var(--s3)", display: "inline-block" }}>
-            Register as an instructor &rarr;
-          </span>
-        </Link>
-        <Link className="pick" href="/find-partner">
-          <span className="lab">For players &middot; find</span>
-          <h3 style={{ marginTop: "var(--s2)" }}>Find a partner</h3>
-          <p className="small muted" style={{ marginTop: "var(--s2)" }}>
-            For a club night, a tournament, or regular online practice.
-          </p>
-          <span className="btn btn-p btn-sm" style={{ marginTop: "var(--s3)", display: "inline-block" }}>
-            Find a partner &rarr;
-          </span>
-        </Link>
-        <Link className="pick" href="/register/host">
-          <span className="lab">For players &middot; be found</span>
-          <h3 style={{ marginTop: "var(--s2)" }}>Get discovered as a partner</h3>
-          <p className="small muted" style={{ marginTop: "var(--s2)" }}>
-            Publish a schedule and a per-session fee.
-          </p>
-          <span className="btn btn-sm" style={{ marginTop: "var(--s3)", display: "inline-block" }}>
-            Register as a host &rarr;
-          </span>
-        </Link>
-      </div>
+      <section className="home-hero">
+        <div>
+          <span className="lab">BridgeGuru · Think in Partnership</span>
+          <h1>Learn Bridge with clarity.<br />Play with confidence.</h1>
+          <p className="sub">A guided learning platform that combines strong foundations, meaningful placement and expert instruction—so every learner knows what to learn next and why.</p>
+          <div className="btn-row home-actions">
+            <Link className="btn btn-p" href="/foundations">Start with the essentials &rarr;</Link>
+            <Link className="btn btn-q" href="/find-instructor">Explore instructors</Link>
+          </div>
+        </div>
+        <aside className="home-promise" aria-label="BridgeGuru learning promise">
+          <span className="lab">The BridgeGuru approach</span>
+          <p className="home-promise-quote">Good Bridge is more than knowing the rules. It is learning to reason, communicate and decide with a partner.</p>
+          <div className="suit-row" aria-hidden="true"><span>♠</span><span className="red-suit">♥</span><span className="red-suit">♦</span><span>♣</span></div>
+        </aside>
+      </section>
+
+      <section className="home-section">
+        <div className="section-heading">
+          <div><span className="lab">A connected learning journey</span><h2>From first principles to better decisions</h2></div>
+          <p className="small muted">BridgeGuru connects self-paced foundations with human instruction and purposeful practice.</p>
+        </div>
+        <div className="journey-grid">
+          {journey.map(([number, title, copy]) => <article className="journey-card" key={number}><span className="journey-number">{number}</span><h3>{title}</h3><p className="small muted">{copy}</p></article>)}
+        </div>
+      </section>
+
+      <section className="home-section home-split">
+        <div className="panel"><div className="panel-b home-audience"><span className="lab">For learners</span><h2>A learning path built around you</h2><p className="muted">Begin with the essentials, understand your current level and work with an instructor who can build on what you already know.</p><Link className="btn btn-p" href="/register/learner">Create a learner account &rarr;</Link></div></div>
+        <div className="panel"><div className="panel-b home-audience"><span className="lab">For instructors</span><h2>Teach with structure, not constraints</h2><p className="muted">Support one learner or a group with shared foundational material, clearer learner context and a more consistent teaching workflow.</p><Link className="btn btn-q" href="/register/instructor">Apply as an instructor &rarr;</Link></div></div>
+      </section>
     </>
   );
 }
