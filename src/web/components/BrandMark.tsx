@@ -1,30 +1,16 @@
-import { Logo } from "./Logo";
+import type { CSSProperties } from "react";
+import Image from "next/image";
 
-// The BridgeGuru brand unit — icon + wordmark + tagline, always rendered
-// together as one shape so the three pieces can't drift out of sync
-// between the sidebar (rail-brand) and the mobile topbar the way separate
-// hand-copied JSX in each place did before. Renders as a fragment (no
-// wrapping element) so it drops straight into whichever flex row parent
-// (.rail-brand or .mobile-topbar) is already laying it out; those two
-// selectors in globals.css size the text differently, but the structure —
-// and therefore always having the icon, wordmark, and tagline in the exact
-// same relationship — is shared.
+// The approved lockup is rendered as SVG rather than reassembled from an
+// icon and live text. Light and dark files share the same viewBox and paths;
+// only their palette differs, so switching theme cannot move the mark.
 export function BrandMark({ size }: { size: number }) {
+  const style = { "--brand-logo-height": `${size}px` } as CSSProperties;
+
   return (
-    <>
-      <Logo className="logo" size={size} />
-      <div className="brand-text">
-        <div className="bname">
-          Bridge<i>Guru</i>
-        </div>
-        <div className="btag">
-          <span>Learn</span>
-          <span className="sep">.</span>
-          <span>Play</span>
-          <span className="sep">.</span>
-          <span>Master</span>
-        </div>
-      </div>
-    </>
+    <span className="brand-lockup" style={style} aria-label="BridgeGuru — Think in Partnership">
+      <Image className="brand-logo brand-logo-light" src="/brand/bridgeguru-logo-light.svg" width={1670} height={428} alt="" priority />
+      <Image className="brand-logo brand-logo-dark" src="/brand/bridgeguru-logo-dark.svg" width={1670} height={428} alt="" priority />
+    </span>
   );
 }
