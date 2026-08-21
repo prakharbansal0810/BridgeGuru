@@ -44,3 +44,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local dev database (npm run db:start — embedded-postgres data dir, see
+# scripts/local-db.js) — machine-specific raw DB files, never committed
+.localdb/

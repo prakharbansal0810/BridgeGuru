@@ -1,7 +1,9 @@
 import { get, post } from "./client";
-import type { QuizQuestion, QuizResult } from "./types";
+import type { BridgeCard, PlacementState } from "./types";
 
 export const learnerQuizApi = {
-  quizQuestions: () => get<{ questions: QuizQuestion[] }>("/learner-quiz").then((r) => r.questions),
-  submitQuiz: (answers: Record<string, number>) => post<QuizResult>("/learner-quiz", { answers }),
+  assessmentOverview: () => get<{ mode: string; title: string; description: string }>("/learner-quiz"),
+  startAssessment: () => post<PlacementState>("/learner-quiz"),
+  placementState: () => get<PlacementState>("/learner-quiz/deal"),
+  playPlacementCard: (assessmentId: string, hand: "declarer" | "dummy", card: BridgeCard) => post<PlacementState>("/learner-quiz/play", { assessmentId, hand, card }),
 };

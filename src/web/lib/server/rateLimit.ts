@@ -49,6 +49,7 @@ export const verifyLimiter = new RateLimiter(15 * 60 * 1000, 20); // 15 minutes,
 // throttling is one account re-triggering email/SMS sends, not a shared
 // network. Tighter than verifyLimiter since each hit sends real mail/SMS.
 export const resendVerificationLimiter = new RateLimiter(10 * 60 * 1000, 3); // 10 minutes, 3 attempts
+export const placementDealLimiter = new RateLimiter(60 * 60 * 1000, 10); // 1 hour, 10 fresh deal attempts per learner
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike

@@ -32,7 +32,7 @@ function roomSecret(): string {
 function videoRoomName(instructorId: string, slotIndex: number, date: string): string {
   const raw = `${instructorId}|${slotIndex}|${date}`;
   const digest = crypto.createHmac("sha256", roomSecret()).update(raw).digest("hex").slice(0, 32);
-  return `BridgeOS-${digest}`;
+  return `BridgeGuru-${digest}`;
 }
 
 export interface JoinAccess {
