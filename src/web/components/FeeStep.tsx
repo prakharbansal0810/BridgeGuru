@@ -9,9 +9,13 @@ import { useRegions } from "@/lib/session";
 
 // The "pay & activate" annual-fee panel, reused by every registration
 // wizard's final step (learner, seeker, instructor, host all render this
-// exact shape — see register-*.html's renderStep2/renderDoneStep). Payment
-// is simulated (see src/backend/src/modules/payments) but the fee amount
-// and payment record are real.
+// exact shape — see register-*.html's renderStep2/renderDoneStep).
+//
+// Since ADR-003 this may take real money: when the region routes to the
+// real gateway the fee goes through Razorpay Checkout, and the account is
+// only reported active once a signature-verified capture confirms it.
+// Regions the gateway isn't scoped to keep the simulated behaviour, which
+// is what the `noteText` prop still describes.
 
 export function FeeStep({
   region,
@@ -34,17 +38,44 @@ export function FeeStep({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [paid, setPaid] = useState<{ amount: number; method: PaymentMethod } | null>(null);
+  // Transient "Checkout is open / confirming" status, distinct from `error`.
+  const [pending, setPending] = useState<string | null>(null);
+  const paymentsLive = regions[region]?.paymentsLive ?? false;
 
   async function pay() {
     setError(null);
     setBusy(true);
     try {
-      await api.payRegistrationFee(amount, region);
-      setPaid({ amount, method });
+      const { checkout } = await api.payRegistrationFee(amount, region);
+
+      // Settled server-side (simulated provider) — unchanged behaviour.
+      if (!checkout) {
+        setPaid({ amount, method });
+        return;
+      }
+
+      setPending("Opening the payment window…");
+      const { payWithRazorpay } = await import("@/lib/checkout");
+      const outcome = await payWithRazorpay({ handoff: checkout, description: "BridgeGuru annual registration fee" });
+
+      if (outcome.status === "completed") {
+        setPaid({ amount, method });
+      } else if (outcome.status === "failed") {
+        setError(outcome.reason ?? "The payment did not go through. You have not been charged.");
+      } else if (outcome.status === "dismissed") {
+        setError("Payment window closed — your account isn't active yet. You can try again whenever you're ready.");
+      } else {
+        // Neither confirmed nor failed yet. Never claim the account is
+        // active on a payment we haven't seen clear.
+        setError(
+          "Your payment is still being confirmed by the bank. Refresh this page in a moment — and don't pay again."
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setBusy(false);
+      setPending(null);
     }
   }
 
@@ -89,11 +120,18 @@ export function FeeStep({
           {error}
         </p>
       )}
+      {pending && (
+        <p className="small muted" style={{ margin: "var(--s2) 0" }}>
+          {pending}
+        </p>
+      )}
       <button className="btn btn-p" style={{ marginTop: "var(--s2)" }} disabled={busy} onClick={pay}>
         {buttonLabel} &rarr;
       </button>
       <p className="small muted" style={{ marginTop: "var(--s3)" }}>
-        {noteText}
+        {paymentsLive
+          ? "Payment is taken securely by Razorpay. Your account activates once the payment clears."
+          : noteText}
       </p>
     </>
   );

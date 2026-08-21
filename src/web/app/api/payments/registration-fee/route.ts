@@ -17,6 +17,6 @@ const registrationFeeSchema = z.object({
 export const POST = withRoute(async (req: NextRequest) => {
   const session = await requireAuth(req);
   const input = registrationFeeSchema.parse(await req.json());
-  const payment = await payRegistrationFee(session.user.id, input);
-  return NextResponse.json({ payment }, { status: 201 });
+  const { payment, checkout } = await payRegistrationFee(session.user.id, input);
+  return NextResponse.json({ payment, checkout }, { status: 201 });
 });

@@ -8,6 +8,7 @@ import { MessageButton } from "@/components/MessageButton";
 import { Ribbon } from "@/components/Ribbon";
 import { VerifyNotice } from "@/components/VerifyNotice";
 import { api, PAYMENT_METHOD_OPTIONS, type PaymentMethod, type PublicInstructor, type Slot } from "@/lib/api";
+import { PAYMENT_HOLD_MINUTES } from "@/lib/api/types";
 import { fmtDate, fmtHour, money } from "@/lib/format";
 import { useRegions, useSession } from "@/lib/session";
 import { localOffsetHours, slotFitsViewer } from "@/lib/timezoneFit";
@@ -208,6 +209,11 @@ function BookingPanel({
   chosenSlots: number[];
 }) {
   const { isVerified } = useSession();
+  const { regions } = useRegions();
+  // Whether this booking will move real money — decided server-side and
+  // reported per region, since it depends on deployment config as well as
+  // the region's currency (ADR-003).
+  const paymentsLive = regions[REGION]?.paymentsLive ?? false;
   const [term, setTerm] = useState(1);
   const [autoRenew, setAutoRenew] = useState(false);
   const [amount, setAmount] = useState(defaultAmount);
@@ -222,6 +228,12 @@ function BookingPanel({
   // instead of something easy to click past. Resets whenever the slot
   // selection changes, so confirming once doesn't cover a later re-pick.
   const [formatConfirmed, setFormatConfirmed] = useState(false);
+  // Transient status shown while Checkout is open / the capture is being
+  // confirmed — distinct from `error`, which means the attempt is over.
+  const [pending, setPending] = useState<string | null>(null);
+  // Set when a payment neither succeeded nor failed within the watch
+  // window; the booking may still confirm on its own.
+  const [pendingNotice, setPendingNotice] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFormatConfirmed(false);
@@ -242,7 +254,7 @@ function BookingPanel({
     }
     setBusy(true);
     try {
-      await api.bookInstructor(instructorId, {
+      const { checkout } = await api.bookInstructor(instructorId, {
         slotIndices: chosenSlots,
         termMonths: term,
         paymentMethod: method,
@@ -250,12 +262,63 @@ function BookingPanel({
         autoRenew,
         region: REGION,
       });
-      setDone(true);
+
+      // No checkout handoff → the charge already settled server-side (mock
+      // provider, or a region the real gateway isn't scoped to). Behaves
+      // exactly as this flow did before ADR-003.
+      if (!checkout) {
+        setDone(true);
+        return;
+      }
+
+      // Real gateway: the seat is reserved and the booking is pending until
+      // a verified webhook confirms the capture. Nothing below may claim
+      // the booking succeeded on the strength of Checkout's own callback.
+      setPending("Opening the payment window…");
+      const { payWithRazorpay } = await import("@/lib/checkout");
+      const outcome = await payWithRazorpay({
+        handoff: checkout,
+        description: `${term}-month term with your instructor`,
+      });
+
+      if (outcome.status === "completed") {
+        setDone(true);
+      } else if (outcome.status === "failed") {
+        setError(outcome.reason ?? "The payment did not go through. You have not been charged for this booking.");
+      } else if (outcome.status === "dismissed") {
+        setError(
+          `Payment window closed, so this booking isn't confirmed yet. Your slot is held for ${PAYMENT_HOLD_MINUTES} minutes — pay within that time or it goes back on sale.`
+        );
+      } else {
+        // Still pending after we stopped watching. Explicitly NOT an error:
+        // the money may well have gone through and the webhook is simply
+        // taking its time. Telling someone a payment failed when it didn't
+        // is worse than telling them to check back.
+        setPendingNotice(true);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setBusy(false);
+      setPending(null);
     }
+  }
+
+  if (pendingNotice) {
+    return (
+      <div className="panel">
+        <div className="panel-b">
+          <div className="note" style={{ marginTop: "var(--s2)" }}>
+            <h4>Confirming your payment</h4>
+            <p className="small" style={{ marginTop: "var(--s2)" }}>
+              Your payment went through but we&apos;re still waiting for the bank to confirm it. Your slot is held. This
+              usually takes a moment — check your{" "}
+              <Link href="/learner-dashboard">learner dashboard</Link> shortly, and don&apos;t pay again.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (done) {
@@ -339,6 +402,11 @@ function BookingPanel({
             {error}
           </p>
         )}
+        {pending && (
+          <p className="small muted" style={{ margin: "var(--s2) 0" }}>
+            {pending}
+          </p>
+        )}
         <button
           className="btn btn-p"
           style={{ width: "100%", marginTop: "var(--s2)" }}
@@ -348,8 +416,9 @@ function BookingPanel({
           Pay &amp; book &rarr;
         </button>
         <p className="small muted" style={{ marginTop: "var(--s2)" }}>
-          No real payment gateway is connected yet — this records the payment for real and books the slot, without
-          moving actual money.
+          {paymentsLive
+            ? `Payment is taken securely by Razorpay. Your slot is held for ${PAYMENT_HOLD_MINUTES} minutes while you pay, and the booking is only confirmed once the payment clears.`
+            : "Payments aren't live for this region yet — this records the payment and books the slot without moving actual money."}
         </p>
       </div>
     </div>

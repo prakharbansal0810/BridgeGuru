@@ -1,13 +1,17 @@
+import type { CheckoutHandoff } from "../checkout";
 import { get, post } from "./client";
 import type { EarningsSummary, Payment } from "./types";
 
-// Simulated payments (MockPaymentProvider — no real gateway connected yet).
-// Real Payment rows, real 10% commission math. See
-// src/backend/src/modules/payments/paymentProvider.ts and
-// docs/founder-book/ADR-002-frontend-nextjs.md.
+// Payments are real for regions the gateway is scoped to, and simulated
+// elsewhere — see lib/server/payments/paymentProvider.ts and
+// docs/founder-book/ADR-003-real-payments.md. Real Payment rows and real
+// 10% commission math either way.
 export const paymentsApi = {
+  // Like bookInstructor/bookHost, a returned `checkout` means the caller
+  // must take the payer through Razorpay; its absence means the fee already
+  // settled server-side.
   payRegistrationFee: (amount: number, region: string) =>
-    post<{ payment: Payment }>("/payments/registration-fee", { amount, region }).then((r) => r.payment),
+    post<{ payment: Payment; checkout?: CheckoutHandoff }>("/payments/registration-fee", { amount, region }),
   myPayments: () => get<{ payments: Payment[] }>("/payments/me").then((r) => r.payments),
   instructorEarnings: () =>
     get<{ earnings: EarningsSummary }>("/instructors/me/earnings").then((r) => r.earnings),

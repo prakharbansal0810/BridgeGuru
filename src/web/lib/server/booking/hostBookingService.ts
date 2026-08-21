@@ -9,7 +9,12 @@ import { Prisma } from "@prisma/client";
 import { HttpError } from "../http";
 import { prisma } from "../db";
 import { notifyHostBookingConfirmed } from "../notify/transactional";
-import { chargeForBooking, refundPaymentForBooking } from "../payments/paymentService";
+import {
+  recordPendingBookingPayment,
+  refundPaymentForBooking,
+  regionCurrency,
+  startBookingCharge,
+} from "../payments/paymentService";
 import { todayISO } from "./dateUtils";
 import { Slot, instructorOccurrences as computeGroupedOccurrences, occurrencesForBooking } from "./occurrences";
 
@@ -32,7 +37,11 @@ export interface CreateHostBookingInput {
  * @throws HttpError 402 if the (simulated) payment fails.
  */
 export async function createHostBooking(seekerId: string, hostId: string, input: CreateHostBookingInput) {
-  return prisma.$transaction(async (tx) => {
+  // Mirrors createInstructorBooking exactly — reserve inside the
+  // transaction, call the gateway outside it. See ADR-003.
+  const currency = await regionCurrency(input.region);
+
+  const { booking, paymentId } = await prisma.$transaction(async (tx) => {
     const profile = await tx.hostProfile.findUnique({ where: { userId: hostId } });
     if (!profile) throw new HttpError(404, "Host not found");
 
@@ -56,24 +65,34 @@ export async function createHostBooking(seekerId: string, hostId: string, input:
         paymentMethod: input.paymentMethod,
         region: input.region,
         startDate: new Date(input.startDate ?? todayISO()),
+        // Holds the seat without confirming the booking — the webhook does that.
+        status: "pending_payment",
       },
     });
 
-    await chargeForBooking(tx, {
+    const payment = await recordPendingBookingPayment(tx, {
       payerId: seekerId,
       amount: input.amount,
       region: input.region,
+      currency,
       purpose: "host_booking",
       hostBookingId: booking.id,
     });
 
-    return booking;
-  }).then(async (booking) => {
+    return { booking, paymentId: payment.id };
+  });
+
+  const started = await startBookingCharge(paymentId, currency);
+
+  if (started.payment.status === "completed") {
     // Outside the transaction, deliberately — see
     // notifyInstructorBookingConfirmed's module doc comment for why.
     await notifyHostBookingConfirmed(seekerId, hostId);
-    return booking;
-  });
+    return { booking, checkout: undefined };
+  }
+
+  // Pending: no confirmation notification until the money actually arrives.
+  return { booking, checkout: started.checkout };
 }
 
 /**

@@ -1,13 +1,33 @@
 import "server-only";
 // Same seam pattern as emailProvider.ts/smsProvider.ts/jaasProvider.ts:
-// everything else in the app calls getPaymentProvider().charge(...) /
-// .refund(...) and never knows or cares which concrete implementation is
-// behind it. Unconfigured (no RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET) falls
-// back to MockPaymentProvider — local dev and tests never need a real
-// Razorpay account, matching every other provider in this codebase.
-export interface ChargeResult {
-  providerRef: string;
-  status: "completed" | "failed";
+// everything else in the app calls getPaymentProvider(currency) and never
+// knows or cares which concrete implementation is behind it.
+//
+// ADR-003 changed the SHAPE of this seam, not just its contents. A real
+// gateway cannot answer "did this succeed?" synchronously — the payer has
+// to leave, authenticate with their bank or UPI app, and come back — so
+// the interface is now "start a charge and tell me what to hand the
+// client", with confirmation arriving later via webhook. The mock still
+// settles instantly; callers distinguish the two by ChargeIntent.status
+// rather than by knowing which provider they got.
+import { logger } from "../logger";
+import { createOrder, razorpayConfig, refundPayment } from "./razorpay";
+
+/** What starting a charge produced. */
+export interface ChargeIntent {
+  /**
+   * Gateway order id the client needs to open Checkout, or null when the
+   * provider settled without any client-side step (the mock).
+   */
+  providerOrderId: string | null;
+  /**
+   * The refundable gateway reference. Populated immediately by providers
+   * that settle synchronously; null for a real gateway until a capture is
+   * confirmed, because until then no such reference exists.
+   */
+  providerRef: string | null;
+  /** `pending` means money has NOT moved and a webhook decides the outcome. */
+  status: "pending" | "completed" | "failed";
 }
 
 export interface RefundResult {
@@ -15,119 +35,105 @@ export interface RefundResult {
 }
 
 export interface PaymentProvider {
-  charge(amountMinorOrMajor: number, description: string): Promise<ChargeResult>;
-  refund(providerRef: string, amountMinorOrMajor: number): Promise<RefundResult>;
+  /** Stored on Payment.provider so historical rows stay accurate if config changes later. */
+  readonly name: string;
+  createChargeIntent(args: {
+    amount: number;
+    currency: string;
+    /** Our Payment row id — doubles as the gateway-side idempotency handle. */
+    receipt: string;
+    description: string;
+  }): Promise<ChargeIntent>;
+  refund(providerRef: string, amount: number): Promise<RefundResult>;
 }
 
-// Deliberately, on direct user request: no real gateway integration by
-// default. "Charging" here means recording that a charge happened —
-// instantly, always successfully for any positive amount — so the rest of
-// the booking/registration workflow (which table rows get written, what an
-// instructor's earnings page shows) can be built and tested for real, with
-// the actual money-movement swapped in via RazorpayPaymentProvider below
-// once real credentials are configured.
+// Deliberately, on direct user request: no real gateway integration for
+// regions this app can't charge properly yet. "Charging" here means
+// recording that a charge happened — instantly, always successfully for
+// any positive amount — so the rest of the booking workflow stays
+// exercisable end to end without a live account.
 class MockPaymentProvider implements PaymentProvider {
-  async charge(amount: number, _description: string): Promise<ChargeResult> {
-    if (!Number.isFinite(amount) || amount <= 0) {
-      return { providerRef: "", status: "failed" };
+  readonly name = "mock";
+
+  async createChargeIntent(args: { amount: number }): Promise<ChargeIntent> {
+    if (!Number.isFinite(args.amount) || args.amount <= 0) {
+      return { providerOrderId: null, providerRef: null, status: "failed" };
     }
-    return { providerRef: `mock_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`, status: "completed" };
+    return {
+      providerOrderId: null,
+      providerRef: `mock_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
+      status: "completed",
+    };
   }
 
-  async refund(providerRef: string, _amount: number): Promise<RefundResult> {
+  async refund(providerRef: string): Promise<RefundResult> {
     if (!providerRef) return { status: "failed" };
     return { status: "refunded" };
   }
 }
 
-// Real Razorpay integration — activated by setting RAZORPAY_KEY_ID and
-// RAZORPAY_KEY_SECRET (get both from https://dashboard.razorpay.com/app/keys;
-// test-mode keys work for everything below without moving real money).
-// Uses fetch() directly against Razorpay's plain REST API rather than the
-// official `razorpay` npm package — same "small hand-rolled piece over a
-// dependency for one call site" tradeoff as jaasProvider.ts's hand-rolled
-// JWT signing and rateLimit.ts's hand-rolled limiter.
-//
-// IMPORTANT — what this does and doesn't cover today:
-//   charge() creates a real Razorpay Order (a genuine, verifiable API call
-//   — test-mode keys can create orders with no funded account or real
-//   card). It does NOT collect a real card/UPI payment: Razorpay requires
-//   a client-side step (Checkout.js, or a Payment Link opened by the
-//   payer) for actual money to move, plus a webhook or client callback to
-//   confirm capture. This app has no such client-side payment UI yet (the
-//   whole "Pay & book" flow is currently a same-request server call, same
-//   as MockPaymentProvider) — wiring that up is a separate, larger pass
-//   (Checkout.js script + order-id handoff to the client + a webhook
-//   route verifying Razorpay's signature before marking a Payment
-//   "completed"). Treat charge()'s "completed" here the same way as the
-//   mock's: the order/intent to charge succeeded, not proof a card was
-//   ever debited. refund() correspondingly only succeeds against a
-//   providerRef that is a real *payment* id (not an order id) — i.e. once
-//   the client-capture step above exists. Until then, wire it up and
-//   unit-test it against the real API shape now so swapping in the
-//   client-side half later doesn't touch this file again.
-//
-// Currency: hardcoded to INR (paise = amount * 100) — matching this app's
-// primary market (REGION="IN" default throughout) and Razorpay's own
-// strongest support. Multi-currency (the AE/AU/CN/FR/GB/PL/SG/US region
-// options elsewhere in the app) is out of scope for this pass.
+/**
+ * The real thing. Creates an Order and stops there — the payer completes
+ * Checkout in their browser and Razorpay tells us the outcome by webhook.
+ * Nothing here ever returns "completed": this class cannot know that.
+ */
 class RazorpayPaymentProvider implements PaymentProvider {
-  constructor(
-    private keyId: string,
-    private keySecret: string
-  ) {}
+  readonly name = "razorpay";
 
-  private authHeader(): string {
-    return `Basic ${Buffer.from(`${this.keyId}:${this.keySecret}`).toString("base64")}`;
-  }
+  constructor(private cfg: NonNullable<ReturnType<typeof razorpayConfig>>) {}
 
-  async charge(amount: number, description: string): Promise<ChargeResult> {
-    if (!Number.isFinite(amount) || amount <= 0) {
-      return { providerRef: "", status: "failed" };
+  async createChargeIntent(args: {
+    amount: number;
+    currency: string;
+    receipt: string;
+    description: string;
+  }): Promise<ChargeIntent> {
+    if (!Number.isFinite(args.amount) || args.amount <= 0) {
+      return { providerOrderId: null, providerRef: null, status: "failed" };
     }
-    try {
-      const res = await fetch("https://api.razorpay.com/v1/orders", {
-        method: "POST",
-        headers: { Authorization: this.authHeader(), "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount: Math.round(amount * 100),
-          currency: "INR",
-          receipt: `bridgeguru_${Date.now()}`,
-          payment_capture: 1,
-          notes: { description },
-        }),
-      });
-      if (!res.ok) return { providerRef: "", status: "failed" };
-      const order = (await res.json()) as { id: string };
-      return { providerRef: order.id, status: "completed" };
-    } catch {
-      return { providerRef: "", status: "failed" };
-    }
+    const order = await createOrder(this.cfg, {
+      amount: args.amount,
+      currency: args.currency,
+      receipt: args.receipt,
+      notes: { description: args.description },
+    });
+    return { providerOrderId: order.id, providerRef: null, status: "pending" };
   }
 
   async refund(providerRef: string, amount: number): Promise<RefundResult> {
     if (!providerRef) return { status: "failed" };
-    try {
-      const res = await fetch(`https://api.razorpay.com/v1/payments/${providerRef}/refund`, {
-        method: "POST",
-        headers: { Authorization: this.authHeader(), "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: Math.round(amount * 100) }),
-      });
-      return { status: res.ok ? "refunded" : "failed" };
-    } catch {
+    const res = await refundPayment(this.cfg, providerRef, amount);
+    if (!res.ok) {
+      logger.warn({ providerRef, detail: res.detail }, "Razorpay refund rejected");
       return { status: "failed" };
     }
+    return { status: "refunded" };
   }
 }
 
-export function getPaymentProvider(): PaymentProvider {
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
-  if (keyId && keySecret) return new RazorpayPaymentProvider(keyId, keySecret);
+/**
+ * Currencies the real gateway is allowed to handle.
+ *
+ * Two independent reasons this is INR-only today, both from ADR-003:
+ * accepting anything else needs international payments enabled on the
+ * Razorpay account, and the major→minor conversion in razorpay.ts assumes
+ * two decimal places, which is wrong for currencies like JPY and KWD.
+ * Widening this set means fixing both, not just editing this line.
+ */
+const REAL_GATEWAY_CURRENCIES = new Set(["INR"]);
+
+/**
+ * Picks the provider for one charge. Falls back to the mock — never to an
+ * error — so an unconfigured deployment or an out-of-scope currency keeps
+ * working exactly as it did before this integration existed.
+ */
+export function getPaymentProvider(currency: string): PaymentProvider {
+  const cfg = razorpayConfig();
+  if (cfg && REAL_GATEWAY_CURRENCIES.has(currency)) return new RazorpayPaymentProvider(cfg);
   return new MockPaymentProvider();
 }
 
-/** Which provider a payment was recorded through — tags Payment.provider so historical rows stay accurate even if env config changes later. */
-export function currentProviderName(): string {
-  return process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET ? "razorpay" : "mock";
+/** Which provider a payment is being recorded through — tags Payment.provider. */
+export function currentProviderName(currency: string): string {
+  return getPaymentProvider(currency).name;
 }

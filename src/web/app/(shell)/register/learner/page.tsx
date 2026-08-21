@@ -83,7 +83,7 @@ function RegisterLearnerInner() {
                 region={REGION}
                 defaultAmount={seekerFee[REGION] ?? 250}
                 buttonLabel="Pay & activate"
-                noteText="No real payment gateway is connected yet — this records the payment for real and activates your account, without moving actual money (see the backend README's Scope section)."
+                noteText="Payments aren't live for this region yet — this records the fee for real and activates your account, without moving actual money."
                 nextHref="/find-instructor"
                 nextLabel="Find an instructor"
               />
