@@ -18,6 +18,7 @@ import { useSession } from "@/lib/session";
 type ThemeMode = "auto" | "light" | "dark";
 const THEME_ORDER: ThemeMode[] = ["auto", "light", "dark"];
 const RAIL_COLLAPSED_KEY = "bridgeguru:railCollapsed";
+const THEME_KEY = "bridgeguru:theme";
 const POLL_MS = 20_000;
 
 function primaryRole(
@@ -48,6 +49,16 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
   // doesn't have a real-time layer to push this instead.
   const [unreadCount, setUnreadCount] = useState(0);
 
+  // Applies the current theme to the DOM. Deliberately does NOT also
+  // persist to localStorage here — an effect keyed on `theme` fires again
+  // on the very mount where the restore-effect below calls setTheme() to
+  // apply a saved value, and in dev StrictMode's double-invoke-effects
+  // pass (both invocations share the same pre-update `theme` closure,
+  // since no re-render has happened between them yet) that ordering makes
+  // it easy to have this effect re-write the OLD value over the one just
+  // restored. Writing only from the click handler itself (below) sidesteps
+  // that race entirely — persistence happens once, at the moment of the
+  // actual user action, never as a side effect of restoring a saved value.
   useEffect(() => {
     if (theme === "auto") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", theme);
@@ -56,6 +67,14 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (localStorage.getItem(RAIL_COLLAPSED_KEY) === "1") setCollapsed(true);
+    // Restore a previously-chosen theme — this was previously a stale
+    // comment's promise, not actual code: `theme` only ever initialized to
+    // "auto" and nothing ever read it back, so a user's explicit light/dark
+    // choice silently reset on every navigation/reload.
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "light" || saved === "dark" || saved === "auto") {
+      setTheme(saved);
+    }
   }, []);
 
   useEffect(() => {
@@ -175,7 +194,11 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
         <div className="rail-foot">
           <button
             className="role-btn"
-            onClick={() => setTheme(THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length])}
+            onClick={() => {
+              const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
+              setTheme(next);
+              localStorage.setItem(THEME_KEY, next);
+            }}
           >
             <span className="rname">Theme</span>
             <span className="rsub">{theme}</span>
