@@ -326,6 +326,29 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 @keyframes collect-w{to{opacity:0;transform:translateX(-140px) scale(.5)}}
 @media(prefers-reduced-motion:reduce){.trick-arena .trick-card,.trick-arena.collecting-s .trick-card,.trick-arena.collecting-w .trick-card,.seat-avatar.on-turn{animation:none}}
 
+/* Live play: the arena and the two partnership trick piles stack as one
+   column so the piles read as belonging to the table, not a separate
+   sidebar. Each pile is a couple of small fanned card-backs plus a
+   running "N/S n" / "E/W n" count — the segregated, always-visible
+   counterpart to the collect animation above, which only shows motion at
+   the instant a trick is won and nothing persistent after. */
+.arena-column{display:flex;flex-direction:column;align-items:center;gap:var(--s2)}
+.trick-piles{display:flex;gap:var(--s5)}
+.trick-pile{display:flex;flex-direction:column;align-items:center;gap:4px}
+.trick-pile-cards{display:flex;height:20px}
+.facedown-sm{width:24px;height:20px;margin-left:-14px;border-radius:3px;border:1px solid rgba(255,255,255,.35);
+  background:repeating-linear-gradient(135deg,#2b4a7a,#2b4a7a 3px,#24406a 3px,#24406a 6px);box-shadow:1px 2px 3px rgba(0,0,0,.25)}
+.facedown-sm:first-child{margin-left:0}
+.trick-pile-count{font:11px var(--mono);letter-spacing:.03em;color:#d9e7df}
+.trick-pile.s .trick-pile-count{color:var(--seat-s)}
+.trick-pile.w .trick-pile-count{color:var(--seat-w)}
+
+/* The trick a replayed position was actually won with gets a bright ring
+   on its slot — "who took this one" at a glance, same idea as the live
+   arena's collect animation but as a static highlight (a replayed trick
+   has no motion to show). */
+.arena-slot.winner .trick-card{box-shadow:0 0 0 3px #fff, 0 0 10px 2px rgba(255,255,255,.5)}
+
 .placement-hint{margin-top:var(--s3);text-align:center}
 .card-credit{margin-top:6px;text-align:center;font-size:11px}
 .card-credit a{color:inherit}
@@ -334,21 +357,52 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 
 /* Trick-by-trick double-dummy analysis — a real solve, so a visible
    loading state matters here in a way it doesn't for the rest of this
-   app's near-instant requests. */
+   app's near-instant requests. Presented as a replay (below), not a flat
+   list — a single trick always has exactly one North and one South
+   decision, so a per-decision list necessarily repeats "Trick N" twice
+   in a row; stepping through actual tricks instead doesn't have that
+   problem. */
 .analysis-summary{display:flex;align-items:baseline;gap:var(--s3);flex-wrap:wrap;margin-bottom:var(--s4)}
 .analysis-summary strong{font:700 26px var(--mono)}
-.analysis-list{display:grid;gap:var(--s2)}
-.analysis-row{display:flex;align-items:center;gap:var(--s3);padding:var(--s3);border:1px solid var(--rule);border-radius:6px;background:var(--surface)}
+.analysis-row{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border:1px solid var(--rule);border-radius:6px;background:var(--surface);margin-top:var(--s2)}
 .analysis-row.optimal{border-left:3px solid var(--good)}
 .analysis-row.suboptimal{border-left:3px solid var(--accent)}
-.analysis-row .trick-no{flex:0 0 56px;font:11px var(--mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
 .analysis-row .analysis-cards{display:flex;align-items:center;gap:var(--s2);flex:1 1 auto;min-width:0;flex-wrap:wrap}
 .analysis-row .analysis-cards img{width:30px;height:auto;border-radius:3px;box-shadow:1px 1px 2px rgba(0,0,0,.2)}
 .analysis-row .analysis-verdict{flex:0 0 auto;font-size:var(--fs-small)}
 .analysis-row.optimal .analysis-verdict{color:var(--good)}
 .analysis-row.suboptimal .analysis-verdict{color:var(--accent)}
 .analysis-better{display:flex;align-items:center;gap:4px}
-@media(max-width:640px){.analysis-row{flex-wrap:wrap}.analysis-row .trick-no{flex-basis:auto}}
+.analysis-commentary{color:var(--ink-2);line-height:1.5}
+
+/* The replay itself — a running N/S · E/W tally, a strip of numbered
+   trick chips (accent-coloured when that trick contains a mistake, so a
+   learner can jump straight to one without stepping through all
+   thirteen), the arena reused from live play, and — right under it —
+   whatever North/South decisions that trick actually contained. */
+.replay-tally{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--s2)}
+.trick-nav{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:var(--s2)}
+.trick-chip{width:28px;height:28px;border-radius:50%;border:1px solid var(--rule);background:var(--surface);color:var(--ink-2);
+  font:11px var(--mono);cursor:pointer;display:grid;place-items:center;transition:background .15s,color .15s}
+.trick-chip:hover{border-color:var(--ink-3)}
+.trick-chip.mistake{border-color:var(--accent);color:var(--accent);font-weight:700}
+.trick-chip.selected{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.trick-chip.selected.mistake{background:var(--accent);border-color:var(--accent)}
+.replay-controls{margin-bottom:var(--s3)}
+.replay-arena{background:#164f37;border:6px solid #49352a;border-radius:8px}
+@media(max-width:640px){.replay-arena{width:150px!important;height:150px!important}
+  .replay-arena .arena-slot.n{top:8px}.replay-arena .arena-slot.s{bottom:8px}
+  .replay-arena .arena-slot.e{right:8px}.replay-arena .arena-slot.w{left:8px}}
+
+/* Past-assessment history list — one .panel per attempt, the same "list
+   of past items" convention every other list page in this app uses
+   (learner-dashboard's session list, etc). */
+.history-list{display:grid;gap:var(--s3)}
+.history-row{display:block;color:inherit;text-decoration:none;transition:border-color .15s}
+.history-row:hover{border-color:var(--ink-3)}
+.history-row-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s2)}
+.history-row-mid{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3)}
+.history-row-mid strong{font-size:var(--fs-h3)}
 @media(max-width:760px){
   .assessment-intro,.result-grid{grid-template-columns:1fr}
   .deal-table{padding:var(--s4) var(--s3);gap:var(--s3)}
@@ -369,6 +423,8 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
   @keyframes slide-w{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:translateX(0)}}
   @keyframes collect-s{to{opacity:0;transform:translateY(50px) scale(.5)}}
   @keyframes collect-w{to{opacity:0;transform:translateX(-50px) scale(.5)}}
+  .trick-piles{gap:var(--s3)}
+  .facedown-sm{width:16px;height:13px;margin-left:-9px}
 }
 
 /* ---------- instructor lesson builder ---------- */

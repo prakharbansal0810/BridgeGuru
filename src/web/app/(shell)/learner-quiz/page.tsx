@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
@@ -29,5 +30,6 @@ export default function LearnerAssessmentPage() {
     {error && <p className="feedback">{error}</p>}
     <button className="btn btn-p assessment-start" disabled={busy} onClick={start}>{busy ? "Constructing your deal…" : "Start adaptive assessment →"}</button>
     <p className="small dim" style={{ marginTop: "var(--s2)" }}>Allow approximately 8–12 minutes. There is no timer.</p>
+    <p className="small" style={{ marginTop: "var(--s3)" }}><Link href="/learner-quiz/history">View your past assessments →</Link></p>
   </>;
 }

@@ -3,23 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError, type BridgeCard, type BridgeSeat, type DealAnalysis, type PlacementState, type TrickPlayAnalysis } from "@/lib/api";
+import { api, ApiError, type BridgeCard, type BridgeSeat, type PlacementState } from "@/lib/api";
 import { LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
-
-const SUIT_SYMBOL = { S: "♠", H: "♥", D: "♦", C: "♣" } as const;
-const RANK = { 11: "J", 12: "Q", 13: "K", 14: "A" } as Record<number, string>;
-const cardKey = (card: BridgeCard) => `${card.suit}${card.rank}`;
-// Matches the vendored deck's own file naming exactly — rank first
-// ("2".."10","J","Q","K","A"), then the suit letter, no separator.
-const cardImageSrc = (card: BridgeCard) => `/cards/${RANK[card.rank] || card.rank}${card.suit}.svg`;
-const SEAT_LABEL: Record<BridgeSeat, string> = { N: "North · Dummy", E: "East · Defender", S: "South · Declarer", W: "West · Defender" };
-const SEAT_CLASS: Record<BridgeSeat, string> = { N: "n", E: "e", S: "s", W: "w" };
-// A real table keeps one shared pile per partnership, not one per seat —
-// North+South's tricks always collect toward South, East+West's always
-// toward West, regardless of which specific seat of the pair actually
-// held the winning card.
-const pairOf = (winner: BridgeSeat): "S" | "W" => (winner === "N" || winner === "S" ? "S" : "W");
+import { AnalysisPanel, ArenaSlot, RANK, ResultSummary, SeatAvatar, SeatLegend, SEAT_CLASS, SEAT_LABEL, SUIT_SYMBOL, TrickPile, cardImageSrc, cardKey, pairOf } from "../_shared";
 
 // How long a defender's card sits before it appears — the whole point
 // being addressed here: without this, a defender's response to your card
@@ -47,35 +34,6 @@ function CardButton({ card, enabled, onClick }: { card: BridgeCard; enabled: boo
     <button className="playing-card" disabled={!enabled} onClick={onClick} aria-label={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`}>
       <img src={cardImageSrc(card)} alt="" draggable={false} />
     </button>
-  );
-}
-
-/** One of the four positions in the arena — just the card once it's played, sliding in from that seat's own side. Identity now lives on the avatars/labels around the table, not here, so an empty trick doesn't show four idle markers. */
-function ArenaSlot({ seat, play }: { seat: BridgeSeat; play?: TrickPlay }) {
-  return (
-    <div className={`arena-slot ${SEAT_CLASS[seat]}`}>
-      {play && (
-        <span className="trick-card" key={cardKey(play.card)}>
-          <img src={cardImageSrc(play.card)} alt={`${SUIT_SYMBOL[play.card.suit]} ${RANK[play.card.rank] || play.card.rank}, played by ${SEAT_LABEL[seat]}`} draggable={false} />
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** The compass marker and stand-in "player" for one seat in one — a bordered circle in that seat's colour, showing the seat letter today and a real player's initials once this is played against actual people rather than North/dummy and two bots. Pulses while it's genuinely that seat's turn to act. */
-function SeatAvatar({ seat, active }: { seat: BridgeSeat; active: boolean }) {
-  return <span className={`seat-avatar ${SEAT_CLASS[seat]}${active ? " on-turn" : ""}`}>{seat}</span>;
-}
-
-function SeatLegend() {
-  return (
-    <div className="seat-legend">
-      <span className="sn"><i />{SEAT_LABEL.N}</span>
-      <span className="se"><i />{SEAT_LABEL.E}</span>
-      <span className="ss"><i />{SEAT_LABEL.S}</span>
-      <span className="sw"><i />{SEAT_LABEL.W}</span>
-    </div>
   );
 }
 
@@ -109,6 +67,8 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
   const activeSeat = reveal ? reveal.activeSeat : state.turn ?? null;
   const slotFor = (seat: BridgeSeat) => displayCurrentTrick.find((p) => p.seat === seat);
   const remaining = (seat: BridgeSeat) => 13 - flattenPlays({ tricks: displayTricks, currentTrick: displayCurrentTrick }).filter((p) => p.seat === seat).length;
+  const nsWon = displayTricks.filter((t) => t.winner && pairOf(t.winner) === "S").length;
+  const ewWon = displayTricks.length - nsWon;
 
   async function play(seat: "N" | "S", card: BridgeCard) {
     setBusy(true);
@@ -180,7 +140,7 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
       </div>
       <div className="deal-status">
         <span className="badge badge-k">{state.contract}</span>
-        <span className="small muted">{displayTricks.length} of 13 tricks complete</span>
+        <span className="small muted">N/S {nsWon} · E/W {ewWon} · {displayTricks.length} of 13 tricks complete</span>
         <span className="small"><b>{reveal ? "Defenders are playing" : state.turn === "N" ? "Your turn from dummy" : state.turn === "S" ? "Your turn from South" : "Defenders are playing"}</b></span>
       </div>
       <SeatLegend />
@@ -192,12 +152,18 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
         {hand("N")}
         <div className="table-mid">
           {sideRail("W")}
-          <div className={`trick-arena${collecting ? ` collecting-${SEAT_CLASS[collecting]}` : ""}`}>
-            <ArenaSlot seat="N" play={slotFor("N")} />
-            <ArenaSlot seat="E" play={slotFor("E")} />
-            <ArenaSlot seat="S" play={slotFor("S")} />
-            <ArenaSlot seat="W" play={slotFor("W")} />
-            {!displayCurrentTrick.length && <span className="trick-centre-label">{displayTricks.length >= 13 ? "Deal complete" : `Trick ${displayTricks.length + 1}`}</span>}
+          <div className="arena-column">
+            <div className={`trick-arena${collecting ? ` collecting-${SEAT_CLASS[collecting]}` : ""}`}>
+              <ArenaSlot seat="N" play={slotFor("N")} />
+              <ArenaSlot seat="E" play={slotFor("E")} />
+              <ArenaSlot seat="S" play={slotFor("S")} />
+              <ArenaSlot seat="W" play={slotFor("W")} />
+              {!displayCurrentTrick.length && <span className="trick-centre-label">{displayTricks.length >= 13 ? "Deal complete" : `Trick ${displayTricks.length + 1}`}</span>}
+            </div>
+            <div className="trick-piles">
+              <TrickPile pair="S" count={nsWon} />
+              <TrickPile pair="W" count={ewWon} />
+            </div>
           </div>
           {sideRail("E")}
         </div>
@@ -214,90 +180,15 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
   );
 }
 
-function AnalysisRow({ play }: { play: TrickPlayAnalysis }) {
-  return (
-    <div className={`analysis-row ${play.wasOptimal ? "optimal" : "suboptimal"}`}>
-      <span className="trick-no">Trick {play.trickNumber}</span>
-      <div className="analysis-cards">
-        <span className="small muted">{SEAT_LABEL[play.seat]} played</span>
-        <img src={cardImageSrc(play.cardPlayed)} alt={`${SUIT_SYMBOL[play.cardPlayed.suit]} ${RANK[play.cardPlayed.rank] || play.cardPlayed.rank}`} />
-        {!play.wasOptimal && (
-          <span className="analysis-better small muted">
-            — best was{" "}
-            {play.betterCards.map((c) => (
-              <img key={cardKey(c)} src={cardImageSrc(c)} alt={`${SUIT_SYMBOL[c.suit]} ${RANK[c.rank] || c.rank}`} />
-            ))}
-          </span>
-        )}
-      </div>
-      <span className="analysis-verdict">{play.wasOptimal ? "Optimal" : `${play.tricksLost} trick${play.tricksLost === 1 ? "" : "s"} lost`}</span>
-    </div>
-  );
-}
-
-/** Real double-dummy analysis, computed on demand (not eagerly — see api.dealAnalysis's own comment on why this is a real, multi-second solve unlike the rest of this API). */
-function AnalysisPanel() {
-  const [status, setStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
-  const [analysis, setAnalysis] = useState<DealAnalysis | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function load() {
-    setStatus("loading");
-    setError(null);
-    try {
-      setAnalysis(await api.dealAnalysis());
-      setStatus("loaded");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load the analysis.");
-      setStatus("error");
-    }
-  }
-
-  return (
-    <div className="panel" style={{ marginTop: "var(--s4)" }}>
-      <div className="panel-b">
-        <span className="lab">Trick-by-trick analysis</span>
-        {status === "idle" && (
-          <>
-            <p className="small muted" style={{ marginTop: "var(--s2)" }}>See the double-dummy-optimal card at every point you were on play, and how your actual line compares.</p>
-            <button className="btn btn-p" style={{ marginTop: "var(--s3)" }} onClick={load}>See what you could have played</button>
-          </>
-        )}
-        {status === "loading" && <p className="small dim" style={{ marginTop: "var(--s2)" }}>Solving every position in the deal — this takes a few seconds&hellip;</p>}
-        {status === "error" && (
-          <>
-            <p className="feedback" style={{ marginTop: "var(--s2)" }}>{error}</p>
-            <button className="btn btn-q" style={{ marginTop: "var(--s3)" }} onClick={load}>Try again</button>
-          </>
-        )}
-        {status === "loaded" && analysis && (
-          <>
-            <div className="analysis-summary" style={{ marginTop: "var(--s3)" }}>
-              {analysis.totalTricksLost === 0 ? (
-                <strong style={{ color: "var(--good)" }}>Every decision was double-dummy optimal</strong>
-              ) : (
-                <>
-                  <strong>{analysis.totalTricksLost}</strong>
-                  <span className="small muted">trick{analysis.totalTricksLost === 1 ? "" : "s"} given up to non-optimal play, across {analysis.plays.length} decision{analysis.plays.length === 1 ? "" : "s"}</span>
-                </>
-              )}
-            </div>
-            <div className="analysis-list">
-              {analysis.plays.map((play) => <AnalysisRow key={`${play.trickNumber}-${play.seat}`} play={play} />)}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function ResultStage({ state }: { state: PlacementState }) {
-  const outcome = state.decisionPointStatus === "correct" ? "You recognised and took the key finesse." : state.decisionPointStatus === "not_reached" ? "The key declarer-play decision was not reached in this deal." : "The deal contained a finesse opportunity that was missed this time.";
   return <><div className="phead"><span className="lab">Placement complete</span><h1>Your indicative level is {LEVEL[state.resultLevel || ""] || state.resultLevel}</h1><p className="sub">This result reflects observed play in a freshly generated deal. Your instructor can refine it through further observation.</p></div>
-    <div className="result-grid"><div className="panel"><div className="panel-b"><span className="lab">Assessment summary</span><div className="result-score"><strong>{state.declarerTricksWon}</strong><span>Declarer tricks</span></div><p className="learning-result">{outcome}</p></div></div><div className="panel"><div className="panel-b"><span className="lab">Recommended starting point</span><h2>{state.recommendation?.title}</h2><ul className="concept-list">{state.recommendation?.concepts.map((concept) => <li key={concept}>{concept}</li>)}</ul><Link href="/find-instructor" className="btn btn-p">Find the right instructor →</Link></div></div></div>
-    <AnalysisPanel />
-    <div className="btn-row" style={{ marginTop: "var(--s4)" }}><Link href="/learner-dashboard" className="btn btn-q">Back to my learning</Link><Link href="/learner-quiz" className="btn btn-q">Start a new assessment</Link></div></>;
+    <ResultSummary state={state} />
+    {state.tricks && <AnalysisPanel tricks={state.tricks} load={api.dealAnalysis} />}
+    <div className="btn-row" style={{ marginTop: "var(--s4)" }}>
+      <Link href="/learner-dashboard" className="btn btn-q">Back to my learning</Link>
+      <Link href="/learner-quiz/history" className="btn btn-q">View past assessments</Link>
+      <Link href="/learner-quiz" className="btn btn-p">Start a new assessment</Link>
+    </div></>;
 }
 
 export default function PlacementDealPage() {

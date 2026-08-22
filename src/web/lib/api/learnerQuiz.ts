@@ -1,5 +1,5 @@
 import { get, post } from "./client";
-import type { BridgeCard, DealAnalysis, PlacementState } from "./types";
+import type { BridgeCard, DealAnalysis, PastAssessmentSummary, PlacementState } from "./types";
 
 export const learnerQuizApi = {
   assessmentOverview: () => get<{ mode: string; title: string; description: string }>("/learner-quiz"),
@@ -10,4 +10,9 @@ export const learnerQuizApi = {
   // see analysis.ts's own comment. Only ever meaningful once the current
   // assessment is completed.
   dealAnalysis: () => get<DealAnalysis>("/learner-quiz/analysis"),
+  // Past-assessment history — revisiting a completed board without
+  // retaking the assessment (see learnerQuiz/service.ts's listPastAssessments).
+  history: () => get<{ assessments: PastAssessmentSummary[] }>("/learner-quiz/history"),
+  historyResult: (id: string) => get<PlacementState>(`/learner-quiz/history/${id}`),
+  historyAnalysis: (id: string) => get<DealAnalysis>(`/learner-quiz/history/${id}/analysis`),
 };

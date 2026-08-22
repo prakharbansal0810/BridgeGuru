@@ -17,6 +17,7 @@ import "server-only";
 // on every state read.
 import { solveBoard } from "./doubleDummy";
 import { applyPlay, initPlayState } from "./playEngine";
+import { explainMistake } from "./commentary";
 import type { Card, Deal, Seat, Trick } from "./types";
 import { cardKey } from "./types";
 
@@ -34,6 +35,8 @@ export interface TrickPlayAnalysis {
   tricksLost: number;
   /** The card(s) that actually achieve bestTricksRemaining — empty when wasOptimal (nothing to point to instead). */
   betterCards: Card[];
+  /** Grounded, rule-based prose explaining why this play was wrong and what it cost — see commentary.ts. Only present when !wasOptimal. */
+  commentary?: string;
 }
 
 export interface DealAnalysis {
@@ -87,6 +90,10 @@ export async function analyzeDeal(deal: Deal, tricks: Trick[]): Promise<DealAnal
       }
       applyPlay(state, deal, seat, card);
     }
+  }
+
+  for (const play of plays) {
+    if (!play.wasOptimal) play.commentary = explainMistake(deal, tricks, play);
   }
 
   return { plays, totalTricksLost: plays.reduce((sum, p) => sum + p.tricksLost, 0) };

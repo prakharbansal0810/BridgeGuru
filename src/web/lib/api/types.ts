@@ -79,8 +79,18 @@ export interface TrickPlayAnalysis {
   wasOptimal: boolean;
   tricksLost: number;
   betterCards: BridgeCard[];
+  /** Grounded, rule-based "why this was wrong and what it cost" prose — present only when !wasOptimal. */
+  commentary?: string;
 }
 export interface DealAnalysis { plays: TrickPlayAnalysis[]; totalTricksLost: number }
+
+export interface PastAssessmentSummary {
+  id: string;
+  difficulty: string;
+  resultLevel: string | null;
+  declarerTricksWon: number | null;
+  completedAt: string;
+}
 
 export interface LessonSection { conceptVersionId:string; title:string; objective:string; explanation:string; activity:string; misconception:string; instructorNote:string; minutes:number }
 export interface LessonDocument { title:string; learnerLevel:"beginner"|"improver"|"competitive"; objective:string; durationMinutes:number; sections:LessonSection[]; followUp:string[] }

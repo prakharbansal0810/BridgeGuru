@@ -75,15 +75,58 @@ export async function getPlacementState(userId: string) {
   return row ? toPublicState(row) : null;
 }
 
+export interface PastAssessmentSummary {
+  id: string;
+  difficulty: string;
+  resultLevel: string | null;
+  declarerTricksWon: number | null;
+  completedAt: string;
+}
+
 /**
- * The learner's most recent completed assessment's trick-by-trick "what
- * was actually optimal" analysis — computed on first request (a real,
- * multi-second double-dummy solve; see analysis.ts's own comment) and
- * cached on the row from then on, so a second view of the same result
- * screen never re-solves it.
+ * Every completed assessment this learner has ever finished, most recent
+ * first — small and unpaginated, matching every other list endpoint in
+ * this app (bookings, sessions, message threads: none of them paginate
+ * either). Completed rows are never deleted (only a still-in-progress one
+ * gets cleared out, on starting a new attempt — see startAssessment), so
+ * this is a real history, not just "the last one."
  */
-export async function getDealAnalysis(userId: string): Promise<DealAnalysis> {
-  const row = await prisma.placementAssessment.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } });
+export async function listPastAssessments(userId: string): Promise<PastAssessmentSummary[]> {
+  const rows = await prisma.placementAssessment.findMany({
+    where: { userId, status: "completed" },
+    orderBy: { completedAt: "desc" },
+    select: { id: true, difficulty: true, resultLevel: true, declarerTricksWon: true, completedAt: true },
+  });
+  return rows.map((row) => ({ ...row, completedAt: (row.completedAt as Date).toISOString() }));
+}
+
+/**
+ * One specific past assessment's public result state — the same shape
+ * `getPlacementState` returns, scoped so a learner can only ever reach
+ * their own attempts (matches playPlacementCard's own ownership check).
+ * Used by the history detail page to revisit a completed board without
+ * retaking the assessment.
+ */
+export async function getAssessmentResult(userId: string, assessmentId: string) {
+  const row = await prisma.placementAssessment.findFirst({ where: { id: assessmentId, userId } });
+  if (!row) throw new HttpError(404, "Placement attempt not found");
+  if (row.status !== "completed") throw new HttpError(409, "This deal isn't finished yet");
+  return toPublicState(row);
+}
+
+/**
+ * A completed assessment's trick-by-trick "what was actually optimal"
+ * analysis — computed on first request (a real, multi-second double-dummy
+ * solve; see analysis.ts's own comment) and cached on the row from then
+ * on, so a second view of the same result screen never re-solves it.
+ * Defaults to the learner's most recent completed assessment when
+ * `assessmentId` is omitted (every existing caller); pass one to revisit
+ * a specific past attempt from history.
+ */
+export async function getDealAnalysis(userId: string, assessmentId?: string): Promise<DealAnalysis> {
+  const row = assessmentId
+    ? await prisma.placementAssessment.findFirst({ where: { id: assessmentId, userId } })
+    : await prisma.placementAssessment.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } });
   if (!row) throw new HttpError(404, "No placement attempt found");
   if (row.status !== "completed") throw new HttpError(409, "This deal isn't finished yet — the analysis only covers a completed deal");
   if (row.dealAnalysis) return row.dealAnalysis as unknown as DealAnalysis;

@@ -69,6 +69,11 @@ describe("GET /learner-quiz/analysis", () => {
       expect(play.trickNumber).toBeLessThanOrEqual(13);
       expect(play.actualTricksRemaining).toBeLessThanOrEqual(play.bestTricksRemaining);
       expect(play.wasOptimal).toBe(play.tricksLost === 0);
+      // Every mistake gets grounded, rule-based prose (commentary.ts);
+      // an optimal play has nothing to explain.
+      if (play.wasOptimal) expect(play.commentary).toBeUndefined();
+      else expect(typeof play.commentary).toBe("string");
+      if (!play.wasOptimal) expect((play.commentary as string).length).toBeGreaterThan(10);
     }
 
     // Cached on the row, not recomputed silently on a second read.
