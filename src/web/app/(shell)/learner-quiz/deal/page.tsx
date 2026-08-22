@@ -10,9 +10,11 @@ import { useSession } from "@/lib/session";
 const SUIT_SYMBOL = { S: "♠", H: "♥", D: "♦", C: "♣" } as const;
 const RANK = { 11: "J", 12: "Q", 13: "K", 14: "A" } as Record<number, string>;
 const cardKey = (card: BridgeCard) => `${card.suit}${card.rank}`;
+// Matches the vendored deck's own file naming exactly — rank first
+// ("2".."10","J","Q","K","A"), then the suit letter, no separator.
+const cardImageSrc = (card: BridgeCard) => `/cards/${RANK[card.rank] || card.rank}${card.suit}.svg`;
 const SEAT_LABEL: Record<BridgeSeat, string> = { N: "North · Dummy", E: "East · Defender", S: "South · Declarer", W: "West · Defender" };
 const SEAT_CLASS: Record<BridgeSeat, string> = { N: "n", E: "e", S: "s", W: "w" };
-const SEAT_ARROW: Record<BridgeSeat, string> = { N: "▾", E: "◂", S: "▴", W: "▸" };
 
 // How long a defender's card sits before it appears — the whole point
 // being addressed here: without this, a defender's response to your card
@@ -35,38 +37,10 @@ function flattenPlays(s: Pick<PlacementState, "tricks" | "currentTrick">): Trick
   return [...(s.tricks || []).flatMap((t) => t.cards), ...(s.currentTrick || [])];
 }
 
-/** The correct count of suit pips for a number card, a big single pip for the ace, the face letter over a pip for J/Q/K — matching an actual deck instead of one generic centred symbol. */
-function CardPips({ card }: { card: BridgeCard }) {
-  const suit = SUIT_SYMBOL[card.suit];
-  if (card.rank === 14) return <span className="ace-pip">{suit}</span>;
-  if (card.rank >= 11) return <span className="face-pip"><b>{RANK[card.rank]}</b><i>{suit}</i></span>;
-  const count = card.rank; // 2..10
-  return (
-    <span className="pip-field">
-      {Array.from({ length: count }).map((_, i) => (
-        <i key={i} className={count % 2 === 1 && i === count - 1 ? "mid" : undefined}>{suit}</i>
-      ))}
-    </span>
-  );
-}
-
-/** Rank+suit index in each corner (the second mirrored 180°) plus the pip body — the standard "reads like an actual card" layout, shared by the clickable hand card and the read-only arena card. */
-function CardFace({ card }: { card: BridgeCard }) {
-  const rank = RANK[card.rank] || String(card.rank);
-  const suit = SUIT_SYMBOL[card.suit];
-  return (
-    <>
-      <span className="corner tl"><b>{rank}</b><i>{suit}</i></span>
-      <CardPips card={card} />
-      <span className="corner br"><b>{rank}</b><i>{suit}</i></span>
-    </>
-  );
-}
-
 function CardButton({ card, enabled, onClick }: { card: BridgeCard; enabled: boolean; onClick: () => void }) {
   return (
-    <button className={`playing-card suit-${card.suit.toLowerCase()}`} disabled={!enabled} onClick={onClick} aria-label={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`}>
-      <CardFace card={card} />
+    <button className="playing-card" disabled={!enabled} onClick={onClick} aria-label={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`}>
+      <img src={cardImageSrc(card)} alt="" draggable={false} />
     </button>
   );
 }
@@ -76,8 +50,8 @@ function ArenaSlot({ seat, play }: { seat: BridgeSeat; play?: TrickPlay }) {
   return (
     <div className={`arena-slot ${SEAT_CLASS[seat]}`}>
       {play && (
-        <span className={`trick-card suit-${play.card.suit.toLowerCase()}`} key={cardKey(play.card)}>
-          <CardFace card={play.card} />
+        <span className="trick-card" key={cardKey(play.card)}>
+          <img src={cardImageSrc(play.card)} alt={`${SUIT_SYMBOL[play.card.suit]} ${RANK[play.card.rank] || play.card.rank}, played by ${SEAT_LABEL[seat]}`} draggable={false} />
         </span>
       )}
     </div>
@@ -87,10 +61,6 @@ function ArenaSlot({ seat, play }: { seat: BridgeSeat; play?: TrickPlay }) {
 /** The compass marker and stand-in "player" for one seat in one — a bordered circle in that seat's colour, showing the seat letter today and a real player's initials once this is played against actual people rather than North/dummy and two bots. Pulses while it's genuinely that seat's turn to act. */
 function SeatAvatar({ seat, active }: { seat: BridgeSeat; active: boolean }) {
   return <span className={`seat-avatar ${SEAT_CLASS[seat]}${active ? " on-turn" : ""}`}>{seat}</span>;
-}
-
-function TurnArrow({ seat, active }: { seat: BridgeSeat; active: boolean }) {
-  return <span className={`turn-arrow${active ? " on-turn" : ""}`} aria-hidden="true">{SEAT_ARROW[seat]}</span>;
 }
 
 function SeatLegend() {
@@ -187,11 +157,12 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
   );
 
   const sideRail = (seat: "E" | "W") => (
-    <div className="side-rail">
-      <SeatAvatar seat={seat} active={activeSeat === seat} />
-      <span className="side-label"><TurnArrow seat={seat} active={activeSeat === seat} /> {SEAT_LABEL[seat]}</span>
+    <div className={`side-rail ${seat === "W" ? "west" : "east"}`}>
+      <div className="side-id">
+        <SeatAvatar seat={seat} active={activeSeat === seat} />
+        <span className="side-label">{SEAT_LABEL[seat]}</span>
+      </div>
       <div className="facedown-stack">{Array.from({ length: remaining(seat) }).map((_, i) => <span className="facedown" key={i} />)}</div>
-      <span className="facedown-count">{remaining(seat)} left</span>
     </div>
   );
 
@@ -209,8 +180,11 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
       </div>
       <SeatLegend />
       <div className="deal-table">
-        <span className="seat-heading n"><TurnArrow seat="N" active={activeSeat === "N"} /> <SeatAvatar seat="N" active={activeSeat === "N"} /> North · Dummy</span>
-        <div className="table-hand north">{hand("N")}</div>
+        <div className="seat-heading n">
+          <SeatAvatar seat="N" active={activeSeat === "N"} />
+          <span className="seat-label">{SEAT_LABEL.N}</span>
+        </div>
+        {hand("N")}
         <div className="table-mid">
           {sideRail("W")}
           <div className={`trick-arena${collecting ? ` collecting-${SEAT_CLASS[collecting]}` : ""}`}>
@@ -222,11 +196,15 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
           </div>
           {sideRail("E")}
         </div>
-        <div className="table-hand south">{hand("S")}</div>
-        <span className="seat-heading s"><SeatAvatar seat="S" active={activeSeat === "S"} /> South · Declarer <TurnArrow seat="S" active={activeSeat === "S"} /></span>
+        {hand("S")}
+        <div className="seat-heading s">
+          <SeatAvatar seat="S" active={activeSeat === "S"} />
+          <span className="seat-label">{SEAT_LABEL.S}</span>
+        </div>
       </div>
       {error && <p className="feedback">{error}</p>}
       <p className="small dim placement-hint">Think before each card: count your immediate winners, identify the suit that can produce more tricks, then protect your entries.</p>
+      <p className="small dim card-credit">Card artwork: <a href="https://github.com/notpeter/Vector-Playing-Cards" target="_blank" rel="noopener noreferrer">Byron Knoll, public domain</a>.</p>
     </>
   );
 }

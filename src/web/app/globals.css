@@ -209,15 +209,17 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .seat-legend i{width:11px; height:11px; border-radius:50%; display:inline-block; flex:none}
 .seat-legend .sn i{background:var(--seat-n)}.seat-legend .se i{background:var(--seat-e)}.seat-legend .ss i{background:var(--seat-s)}.seat-legend .sw i{background:var(--seat-w)}
 
-.deal-table{display:flex; flex-direction:column; align-items:center; gap:var(--s2); padding:var(--s4); background:#164f37; border:8px solid #49352a; box-shadow:var(--shadow-md); color:#fff}
-.card-hand{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.deal-table{display:flex; flex-direction:column; align-items:center; gap:var(--s5); padding:var(--s6) var(--s5); background:#164f37; border:8px solid #49352a; box-shadow:var(--shadow-md); color:#fff}
+.card-hand{display:flex;justify-content:center;gap:var(--s2);flex-wrap:wrap;max-width:760px}
 
-/* North's identity sits above its hand, South's below its — the two
-   "bookend" the table from the outside in, rather than both reading the
-   same way, so the whole thing mirrors top-to-bottom the way the actual
-   seats face each other. */
-.seat-heading{display:flex;align-items:center;justify-content:center;gap:8px;font:11px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:#d9e7df}
-.seat-heading.s{order:99}
+/* North's badge sits above its label (outermost, against the table's top
+   edge, label closer to the hand) — South is the same pairing read in
+   reverse, since its edge is the bottom: label first (near the hand),
+   badge last (outermost, against the bottom edge). Same "badge outermost"
+   rule the side rails use for East/West below. */
+.seat-heading{display:flex;flex-direction:column;align-items:center;gap:7px;color:#d9e7df}
+.seat-heading.s{flex-direction:column-reverse}
+.seat-label{font:12px var(--mono);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
 
 /* One avatar per seat — doubles as the compass marker (a bordered circle
    with that seat's letter, in that seat's colour) and a stand-in "player"
@@ -226,15 +228,13 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
    two bots) is the same component. Pulses while it's that seat's actual
    turn to act — the "who moves next" pointer — rather than a separate
    arrow element to keep positioned correctly on four different sides. */
-.seat-avatar{width:34px;height:34px;border-radius:50%;border:2px solid;display:grid;place-items:center;font:700 13px var(--mono);flex:none;position:relative;transition:box-shadow .2s}
+.seat-avatar{width:42px;height:42px;border-radius:50%;border:2px solid;display:grid;place-items:center;font:700 16px var(--mono);flex:none;position:relative;transition:box-shadow .2s}
 .seat-avatar.n{border-color:var(--seat-n);color:var(--seat-n)}
 .seat-avatar.e{border-color:var(--seat-e);color:var(--seat-e)}
 .seat-avatar.s{border-color:var(--seat-s);color:var(--seat-s)}
 .seat-avatar.w{border-color:var(--seat-w);color:var(--seat-w)}
-.seat-avatar.on-turn{box-shadow:0 0 0 4px rgba(255,255,255,.14); animation:turn-pulse 1.3s ease-in-out infinite}
+.seat-avatar.on-turn{box-shadow:0 0 0 5px rgba(255,255,255,.15); animation:turn-pulse 1.3s ease-in-out infinite}
 @keyframes turn-pulse{0%,100%{box-shadow:0 0 0 3px rgba(255,255,255,.16)}50%{box-shadow:0 0 0 7px rgba(255,255,255,.04)}}
-.turn-arrow{display:inline-block;opacity:0;transition:opacity .2s;color:#fff;font-size:11px}
-.turn-arrow.on-turn{opacity:1}
 
 /* The middle band: West and East sit in their own rail, far out at the
    actual edges of the table (not crowded next to the cards), each with
@@ -242,51 +242,56 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
    standing in for their hand — the arena itself, between them, is just
    where the four cards of the current trick land. */
 .table-mid{display:flex;align-items:center;justify-content:center;gap:var(--s5);width:100%}
-.side-rail{display:flex;flex-direction:column;align-items:center;gap:6px;width:92px;flex:none}
-.side-rail .side-label{display:flex;align-items:center;gap:3px;font:10px var(--mono);letter-spacing:.03em;text-transform:uppercase;color:#d9e7df;text-align:center}
+.side-rail{display:flex;align-items:center;gap:var(--s4);flex:none}
+.side-rail.west{flex-direction:row}
+.side-rail.east{flex-direction:row-reverse}
+
+/* The badge sits beside its label rather than stacked with it — West:
+   badge left, label right; East: label left, badge right (outermost,
+   against the table's edge) — so the badge reads as its own marker, not
+   glued into the same run as the label text. The label itself stays
+   vertical, running the length of the rail. */
+.side-id{display:flex;align-items:center;gap:var(--s2);flex:none}
+.side-rail.east .side-id{flex-direction:row-reverse}
+.side-id .side-label{font:12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#d9e7df;
+  writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+.side-rail.east .side-id .side-label{writing-mode:vertical-lr;transform:none}
 
 /* Purely decorative — thirteen minus however many that seat has actually
    played, so it visibly shrinks over the deal, but never shows what the
    cards underneath are (there's nothing under them at all; the real
-   hidden hands stay server-side, see learnerQuiz/service.ts). */
-.facedown-stack{display:flex;flex-direction:column;align-items:center;margin-top:2px}
-.facedown{width:20px;height:28px;border-radius:3px;border:1px solid rgba(255,255,255,.35);
-  background:repeating-linear-gradient(135deg,#2b4a7a,#2b4a7a 3px,#24406a 3px,#24406a 6px);
-  margin-top:-21px;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+   hidden hands stay server-side, see learnerQuiz/service.ts). No numeric
+   count alongside it — players keep that in their head, same as at a real
+   table. */
+.facedown-stack{display:flex;flex-direction:column;align-items:center}
+.facedown{width:72px;height:48px;margin-top:-36px;border-radius:6px;border:1px solid rgba(255,255,255,.35);
+  background:repeating-linear-gradient(135deg,#2b4a7a,#2b4a7a 4px,#24406a 4px,#24406a 8px);
+  box-shadow:1px 3px 5px rgba(0,0,0,.25)}
 .facedown:first-child{margin-top:0}
-.facedown-count{margin-top:4px;font:9px var(--mono);color:#a9c4b6}
 
-.trick-arena{position:relative;width:150px;height:150px;margin:0 auto;flex:none}
+/* The trick arena — where all four hands' cards actually meet — gets the
+   most room on the table by far, distinct from and larger than the
+   general table padding. */
+.trick-arena{position:relative;width:340px;height:340px;margin:0 auto;flex:none}
 .trick-arena .arena-slot{position:absolute;display:flex;align-items:center;justify-content:center}
 .trick-arena .arena-slot.n{top:0;left:50%;transform:translateX(-50%)}
 .trick-arena .arena-slot.s{bottom:0;left:50%;transform:translateX(-50%)}
 .trick-arena .arena-slot.e{right:0;top:50%;transform:translateY(-50%)}
 .trick-arena .arena-slot.w{left:0;top:50%;transform:translateY(-50%)}
-.trick-centre-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#9dc2b0;font:10px var(--mono);letter-spacing:.04em;text-transform:uppercase;pointer-events:none;text-align:center}
+.trick-centre-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#9dc2b0;font:12px var(--mono);letter-spacing:.04em;text-transform:uppercase;pointer-events:none;text-align:center}
 
-/* Real playing-card face: rank+suit index in the top-left corner, the same
-   mirrored (rotated 180°) in the bottom-right, and — matching an actual
-   deck rather than one generic centred symbol — the correct count of suit
-   pips for number cards, a big single pip for the ace, and the face
-   letter over a pip for J/Q/K. Shared between the clickable hand button
-   and the read-only arena card. */
-.playing-card,.trick-card{position:relative;background:#fff;color:#17120e;border-radius:6px;box-shadow:1px 2px 2px rgba(0,0,0,.2)}
-.playing-card .corner,.trick-card .corner{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:1}
-.playing-card .corner.tl,.trick-card .corner.tl{top:4px;left:4px}
-.playing-card .corner.br,.trick-card .corner.br{bottom:4px;right:4px;transform:rotate(180deg)}
-.playing-card .corner b,.trick-card .corner b{font-size:11px}
-.playing-card .corner i,.trick-card .corner i{font-style:normal;font-size:10px;margin-top:-1px}
-.playing-card.suit-h,.playing-card.suit-d,.trick-card.suit-h,.trick-card.suit-d{color:#c42127}
-.pip-field{position:absolute;inset:14px 9px;display:grid;grid-template-columns:1fr 1fr;place-items:center;gap:1px}
-.pip-field i{font-style:normal;font-size:9px;line-height:1}
-.pip-field i.mid{grid-column:1/3;font-size:10px}
-.face-pip{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-.face-pip b{font-size:15px;line-height:1}.face-pip i{font-style:normal;font-size:15px;line-height:1}
-.ace-pip{position:absolute;inset:0;display:grid;place-items:center;font-size:22px}
+/* Real playing-card art (Byron Knoll's public-domain deck, see the credit
+   line below the table) rather than a hand-drawn approximation — each
+   card is one pre-illustrated SVG under /public/cards, referenced by
+   file name (e.g. "AS.svg", "10H.svg", "KC.svg"), so this file only needs
+   to size and frame the image, not draw the face itself. Shared between
+   the clickable hand button and the read-only arena card. */
+.playing-card,.trick-card{position:relative;background:#fff;border-radius:6px;box-shadow:1px 2px 2px rgba(0,0,0,.2);overflow:hidden}
+.playing-card img,.trick-card img{display:block;width:100%;height:100%;object-fit:cover}
 
-.playing-card{width:54px;height:78px;border:1px solid #d8d5d0;cursor:pointer}
+.playing-card{width:78px;height:112px;border:1px solid #d8d5d0;cursor:pointer;padding:0}
 .playing-card:disabled{opacity:.48;cursor:not-allowed}.playing-card:not(:disabled):hover{transform:translateY(-5px);box-shadow:0 6px 6px rgba(0,0,0,.28)}
-.trick-card{width:50px;height:72px;border:3px solid;display:block}
+.trick-card{width:72px;height:103px;border:4px solid;display:block}
 .arena-slot.n .trick-card{border-color:var(--seat-n)}.arena-slot.e .trick-card{border-color:var(--seat-e)}
 .arena-slot.s .trick-card{border-color:var(--seat-s)}.arena-slot.w .trick-card{border-color:var(--seat-w)}
 
@@ -315,9 +320,23 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 @media(prefers-reduced-motion:reduce){.trick-arena .trick-card,.trick-arena.collecting-n .trick-card,.trick-arena.collecting-s .trick-card,.trick-arena.collecting-e .trick-card,.trick-arena.collecting-w .trick-card,.seat-avatar.on-turn{animation:none}}
 
 .placement-hint{margin-top:var(--s3);text-align:center}
+.card-credit{margin-top:6px;text-align:center;font-size:11px}
+.card-credit a{color:inherit}
 .result-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}.result-score{display:flex;align-items:baseline;gap:var(--s3);margin-top:var(--s4);padding-bottom:var(--s3);border-bottom:1px solid var(--rule)}
 .result-score strong{font:700 32px var(--mono)}.result-score span{color:var(--ink-3);font-size:var(--fs-small)}.learning-result{margin-top:var(--s4);font-weight:600}.concept-list{padding-left:18px;color:var(--ink-2);font-size:var(--fs-small);margin:var(--s3) 0 var(--s4)}
-@media(max-width:760px){.assessment-intro,.result-grid{grid-template-columns:1fr}.table-mid{gap:var(--s3)}.side-rail{width:60px}.side-rail .side-label{font-size:9px}.seat-avatar{width:26px;height:26px;font-size:11px}.facedown{width:15px;height:21px;margin-top:-16px}.playing-card{width:42px;height:60px}.trick-arena{width:120px;height:120px}.trick-card{width:38px;height:54px}.pip-field i{font-size:7px}.ace-pip{font-size:17px}.face-pip b,.face-pip i{font-size:12px}}
+@media(max-width:760px){
+  .assessment-intro,.result-grid{grid-template-columns:1fr}
+  .deal-table{padding:var(--s4) var(--s3);gap:var(--s3)}
+  .table-mid{flex-direction:column;gap:var(--s3)}
+  .side-rail,.side-rail.east{flex-direction:row}
+  .side-id,.side-rail.east .side-id{flex-direction:row}
+  .side-id .side-label,.side-rail.east .side-id .side-label{writing-mode:horizontal-tb;transform:none;font-size:10px}
+  .seat-avatar{width:26px;height:26px;font-size:11px}
+  .facedown{width:15px;height:21px;margin-top:-16px}
+  .playing-card{width:42px;height:60px}
+  .trick-arena{width:120px;height:120px}
+  .trick-card{width:38px;height:54px}
+}
 
 /* ---------- instructor lesson builder ---------- */
 .lesson-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--s5);align-items:start}.lesson-sidebar{display:flex;flex-direction:column;gap:var(--s5);position:sticky;top:var(--s3)}
