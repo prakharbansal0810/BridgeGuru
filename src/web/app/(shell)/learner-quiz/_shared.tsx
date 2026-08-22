@@ -385,6 +385,40 @@ function TrickMistake({ play }: { play: TrickPlayAnalysis }) {
 
 function cardName(card: BridgeCard) { return `${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`; }
 
+// Reflects the two real phases analyzeDeal()/getDealAnalysis() actually
+// run through server-side (see analysis.ts) — the double-dummy solve
+// first, then the LLM commentary call once every position's already
+// solved (see llmCommentary.ts). There's no server push to know exactly
+// when the boundary happens, so this is a best-guess timer against the
+// ~13-14s a real analysis (with ANTHROPIC_API_KEY set) has measured at —
+// close enough to feel like real progress rather than an opaque spinner,
+// without ever claiming the bar itself is exact. Caps below 100% so it
+// never sits at "done" while still actually waiting.
+const LOADING_STAGES = [
+  { at: 0, text: "Solving every position in the deal…" },
+  { at: 4000, text: "Working out what your opponents could see at each point…" },
+  { at: 9000, text: "Writing detailed commentary…" },
+] as const;
+const ESTIMATED_MS = 15000;
+const PROGRESS_TICK_MS = 150;
+
+function LoadingProgress() {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const started = Date.now();
+    const id = setInterval(() => setElapsed(Date.now() - started), PROGRESS_TICK_MS);
+    return () => clearInterval(id);
+  }, []);
+  const pct = Math.min(92, (elapsed / ESTIMATED_MS) * 100);
+  const stage = [...LOADING_STAGES].reverse().find((s) => elapsed >= s.at) ?? LOADING_STAGES[0];
+  return (
+    <div className="analysis-progress" style={{ marginTop: "var(--s2)" }}>
+      <div className="progress-bar"><div className="progress-bar-fill" style={{ width: `${pct}%` }} /></div>
+      <p className="small dim" style={{ marginTop: "var(--s2)" }}>{stage.text}</p>
+    </div>
+  );
+}
+
 /** Real double-dummy analysis, computed on demand (not eagerly — see api.dealAnalysis's own comment on why this is a real, multi-second solve unlike the rest of this API). `load` is passed in so the deal page and the history page can point it at different endpoints (the current attempt vs. one specific past one). `contract`, e.g. "3NT by South", is shown above the replay once loaded. `hands` must be all four seats' full original hands (a completed PlacementState always has them). */
 export function AnalysisPanel({ tricks, load, contract, hands }: { tricks: Tricks; load: () => Promise<DealAnalysis>; contract?: string; hands: Record<BridgeSeat, BridgeCard[]> }) {
   const [status, setStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
@@ -413,7 +447,7 @@ export function AnalysisPanel({ tricks, load, contract, hands }: { tricks: Trick
             <button className="btn btn-p" style={{ marginTop: "var(--s3)" }} onClick={run}>See what you could have played</button>
           </>
         )}
-        {status === "loading" && <p className="small dim" style={{ marginTop: "var(--s2)" }}>Solving every position in the deal — this takes a few seconds&hellip;</p>}
+        {status === "loading" && <LoadingProgress />}
         {status === "error" && (
           <>
             <p className="feedback" style={{ marginTop: "var(--s2)" }}>{error}</p>

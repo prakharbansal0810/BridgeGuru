@@ -375,6 +375,17 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .analysis-better{display:flex;align-items:center;gap:4px}
 .analysis-commentary{color:var(--ink-2);line-height:1.5}
 
+/* The analysis's own loading state — a real double-dummy solve plus an
+   LLM call, ~13-15s together (see LoadingProgress's own comment on why
+   the bar is a best estimate, not a true server-reported percentage).
+   Keeps the wait visually alive with movement and changing status text
+   instead of a static "please wait" line. */
+.progress-bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.progress-bar-fill{height:100%;border-radius:3px;background:var(--accent);transition:width .15s linear;position:relative;overflow:hidden}
+.progress-bar-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:progress-shimmer 1.3s ease-in-out infinite}
+@keyframes progress-shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.progress-bar-fill::after{animation:none}}
+
 /* The replay itself — the contract/declarer, a running N/S · E/W tally, a
    strip of numbered trick chips (accent-coloured when that trick contains
    a mistake, so a learner can jump straight to one without stepping
