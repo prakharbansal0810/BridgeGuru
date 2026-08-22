@@ -5,6 +5,7 @@ import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type EarningsSummary } from "@/lib/api";
 import { fmtDate, money } from "@/lib/format";
 import { useRegions } from "@/lib/session";
+import { BRAND_NAME } from "@/lib/brand";
 
 // Ported from src/frontend/screens/host-earnings.html.
 export default function HostEarningsPage() {
@@ -28,7 +29,7 @@ export default function HostEarningsPage() {
         <span className="lab">Earnings &amp; payouts</span>
         <h1>What you&rsquo;ve earned, and from what</h1>
         <p className="sub">
-          BridgeGuru takes 10% of what a seeker pays per session. Every figure below counts only payments that have
+          {BRAND_NAME} takes 10% of what a seeker pays per session. Every figure below counts only payments that have
           actually <b>cleared</b> — reserved-but-unpaid bookings are never included. Payments in regions the gateway
           isn&rsquo;t live for are still simulated, and there is no payout/bank-transfer step built yet either: this is
           a ledger of what has been earned, not of what has been paid out.
@@ -41,7 +42,7 @@ export default function HostEarningsPage() {
         </div>
         <div className="metric">
           <span className="v">{moneyOrDash(earnings.commissionTotal)}</span>
-          <span className="k lab">BridgeGuru commission (10%)</span>
+          <span className="k lab">{BRAND_NAME} commission (10%)</span>
         </div>
         <div className="metric">
           <span className="v">{moneyOrDash(earnings.netTotal)}</span>

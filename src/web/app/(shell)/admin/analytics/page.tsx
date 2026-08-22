@@ -6,6 +6,7 @@ import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type AnalyticsSummary } from "@/lib/api";
 import { money } from "@/lib/format";
 import { useRegions, useSession } from "@/lib/session";
+import { BRAND_NAME } from "@/lib/brand";
 
 const REGION = "IN"; // aggregate totals shown in one currency — same IN-first scoping as the Razorpay integration (see lib/server/payments/paymentProvider.ts)
 
@@ -84,7 +85,7 @@ export default function AdminAnalyticsPage() {
               <div className="panel-b">
                 <div className="metric">
                   <span className="v">{money(regions, REGION, analytics.revenue.commissionTotal)}</span>
-                  <span className="k lab">Commission (BridgeGuru)</span>
+                  <span className="k lab">Commission ({BRAND_NAME})</span>
                 </div>
               </div>
             </div>

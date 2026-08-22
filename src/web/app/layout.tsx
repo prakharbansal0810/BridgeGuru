@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { BridgeProvider } from "@/lib/session";
+import { BRAND_NAME } from "@/lib/brand";
 import "./globals.css";
 
 // Self-hosted via next/font: no external request at runtime, no layout
@@ -21,7 +22,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BridgeGuru",
+  title: BRAND_NAME,
   description: "Find a bridge instructor or partner, book, learn, play.",
 };
 

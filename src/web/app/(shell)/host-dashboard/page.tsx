@@ -8,6 +8,7 @@ import { api, type ApplicantStatus, type HostOccurrence } from "@/lib/api";
 import { fmtDate, fmtHour } from "@/lib/format";
 import { usePollWhileFocused } from "@/lib/usePoll";
 import { useSession } from "@/lib/session";
+import { BRAND_NAME } from "@/lib/brand";
 
 const POLL_MS = 20_000;
 
@@ -20,7 +21,7 @@ function StatusBanner({ status }: { status: ApplicantStatus }) {
       <div className="note note-k" style={{ marginBottom: "var(--s4)" }}>
         <h4>Application pending</h4>
         <p className="small" style={{ marginTop: "var(--s2)" }}>
-          A BridgeGuru admin hasn&rsquo;t decided yet.
+          A {BRAND_NAME} admin hasn&rsquo;t decided yet.
         </p>
       </div>
     );

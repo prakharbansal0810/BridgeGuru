@@ -1,4 +1,4 @@
-name: BridgeOS CI
+name: BridgeGuru CI
 
 on:
   push:

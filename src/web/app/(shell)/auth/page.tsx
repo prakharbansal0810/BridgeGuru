@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { BRAND_NAME } from "@/lib/brand";
 
 // Ported from src/frontend/screens/auth.html. The legacy page rebuilds the
 // whole panel's innerHTML per view (renderPasswordMode/renderCodeMode/...);
@@ -41,7 +42,7 @@ export default function AuthPage() {
   return (
     <>
       <div className="phead">
-        <span className="lab">Welcome to BridgeGuru</span>
+        <span className="lab">Welcome to {BRAND_NAME}</span>
         <h1>Continue your Bridge journey</h1>
         <p className="sub">Sign in to access your learning, sessions and conversations, or create an account to get started.</p>
       </div>
@@ -59,7 +60,7 @@ export default function AuthPage() {
               <span className="lab">New here</span>
               <h3 style={{ marginTop: "var(--s2)" }}>Create an account</h3>
               <p className="small muted" style={{ marginTop: "var(--s2)" }}>
-                Choose how you would like to use BridgeGuru.
+                Choose how you would like to use {BRAND_NAME}.
               </p>
             </Link>
           </div>

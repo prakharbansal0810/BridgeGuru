@@ -20,6 +20,7 @@ import { getEmailProvider } from "../notify/emailProvider";
 import { getSmsProvider } from "../notify/smsProvider";
 import { hashCredential } from "./password";
 import { findUserByIdentifier, toPublicUser } from "./service";
+import { BRAND_NAME } from "@/lib/brand";
 
 const TTL_MS: Record<AuthCodePurpose, number> = {
   login: 10 * 60 * 1000, // used right away, in the same browser tab that requested it
@@ -38,9 +39,9 @@ async function deliverAuthCode(
 ): Promise<void> {
   const label = purpose === "login" ? "sign-in code" : "password reset code";
   const ttlLabel = purpose === "login" ? "10 minutes" : "15 minutes";
-  const message = `Your BridgeGuru ${label} is ${code}. It expires in ${ttlLabel}. Don't share it with anyone.`;
+  const message = `Your ${BRAND_NAME} ${label} is ${code}. It expires in ${ttlLabel}. Don't share it with anyone.`;
   if (channel === "email") {
-    await getEmailProvider().send({ to: recipient, subject: `Your BridgeGuru ${label}`, text: message });
+    await getEmailProvider().send({ to: recipient, subject: `Your ${BRAND_NAME} ${label}`, text: message });
   } else {
     await getSmsProvider().send(recipient, message);
   }

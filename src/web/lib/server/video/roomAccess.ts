@@ -9,6 +9,7 @@ import { HttpError } from "../http";
 import { prisma } from "../db";
 import { Slot, WEEKS_PER_MONTH, occurrencesForBooking } from "../booking/occurrences";
 import { mintVideoAccess } from "./jaasProvider";
+import { BRAND_NAME } from "@/lib/brand";
 
 // HMAC, not a reversible-ish string hash — this backend can keep a real
 // secret server-side, so the room name can be made genuinely unguessable
@@ -32,7 +33,7 @@ function roomSecret(): string {
 function videoRoomName(instructorId: string, slotIndex: number, date: string): string {
   const raw = `${instructorId}|${slotIndex}|${date}`;
   const digest = crypto.createHmac("sha256", roomSecret()).update(raw).digest("hex").slice(0, 32);
-  return `BridgeGuru-${digest}`;
+  return `${BRAND_NAME}-${digest}`;
 }
 
 export interface JoinAccess {

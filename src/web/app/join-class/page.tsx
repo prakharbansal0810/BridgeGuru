@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { ApiError, api, type JoinAccess } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { BRAND_NAME } from "@/lib/brand";
 
 declare global {
   interface Window {
@@ -42,7 +43,7 @@ function Fallback({ message }: { message: string }) {
         <p className="sub">{message}</p>
       </div>
       <Link className="btn btn-p" href="/">
-        Back to BridgeGuru
+        Back to {BRAND_NAME}
       </Link>
     </div>
   );
@@ -129,7 +130,7 @@ function JoinClassInner() {
         }}
       >
         <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--accent)", fontWeight: 800, fontSize: 15, flex: "0 0 auto" }}>
-          BridgeGuru
+          {BRAND_NAME}
         </span>
         <div style={{ flex: "1 1 260px", minWidth: 0 }}>
           <span className="lab" style={{ display: "block", marginBottom: 2 }}>
@@ -140,7 +141,7 @@ function JoinClassInner() {
           </h1>
         </div>
         <a className="btn btn-q btn-sm" href={access.isInstructor ? "/instructor-dashboard" : "/learner-dashboard"}>
-          &larr; Back to BridgeGuru
+          &larr; Back to {BRAND_NAME}
         </a>
       </div>
       <div className="note" style={{ margin: "var(--s4) var(--s4) 0" }}>
@@ -153,7 +154,7 @@ function JoinClassInner() {
               // so it never shows once access.jwt is set.
               access.jwt
               ? "You’ll join as the moderator automatically — no extra sign-in needed."
-              : "The video provider (Jitsi Meet) may ask you to sign in with a personal Google or GitHub account to confirm you’re the host — that’s their own anti-abuse check, separate from your BridgeGuru login."
+              : `The video provider (Jitsi Meet) may ask you to sign in with a personal Google or GitHub account to confirm you’re the host — that’s their own anti-abuse check, separate from your ${BRAND_NAME} login.`
             : "You may briefly see “waiting for the moderator” until your instructor starts the room — no action needed."}
         </p>
       </div>

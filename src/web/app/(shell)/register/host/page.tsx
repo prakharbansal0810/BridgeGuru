@@ -13,6 +13,7 @@ import { Steps } from "@/components/Steps";
 import { VerifyGate } from "@/components/VerifyGate";
 import { addDaysISO, todayISO } from "@/lib/format";
 import { useRegions, useSession } from "@/lib/session";
+import { BRAND_NAME } from "@/lib/brand";
 
 const REGION = "IN";
 const LABELS = ["Account", "Profile & schedule", "Fee"];
@@ -138,7 +139,7 @@ export default function RegisterHostPage() {
           <div className="note note-k">
             <h4>10% commission</h4>
             <p className="small" style={{ marginTop: "var(--s2)" }}>
-              Same as instructors &mdash; BridgeGuru takes 10% of each booked session.
+              Same as instructors &mdash; {BRAND_NAME} takes 10% of each booked session.
             </p>
           </div>
         </div>
@@ -152,7 +153,7 @@ export default function RegisterHostPage() {
         <div className="phead">
           <span className="lab">Register &middot; host &middot; step 2 of 3</span>
           <h1>Your profile &amp; schedule</h1>
-          <p className="sub">This becomes your application — a BridgeGuru admin reviews it before you appear in the directory.</p>
+          <p className="sub">This becomes your application — a {BRAND_NAME} admin reviews it before you appear in the directory.</p>
         </div>
         <Steps now={2} labels={LABELS} />
         <div className="grid g-side">

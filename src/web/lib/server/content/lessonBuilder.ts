@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { HttpError } from "../http";
 import { findReviewedConcepts, REVIEWED_CONCEPTS, type ContentLevel } from "./foundations";
+import { BRAND_NAME } from "@/lib/brand";
 
 export interface LessonSection { conceptVersionId: string; title: string; objective: string; explanation: string; activity: string; misconception: string; instructorNote: string; minutes: number }
 export interface LessonDocument { title: string; learnerLevel: ContentLevel; objective: string; durationMinutes: number; sections: LessonSection[]; followUp: string[] }
@@ -17,7 +18,7 @@ export function generateGroundedLesson(level: ContentLevel, objective: string, d
 }
 export function validateGrounding(document: LessonDocument): void {
   const versions = new Set(REVIEWED_CONCEPTS.map((concept) => concept.versionId));
-  if (!document.sections.length || document.sections.some((section) => !versions.has(section.conceptVersionId))) throw new HttpError(400, "Every lesson section must cite reviewed BridgeGuru content");
+  if (!document.sections.length || document.sections.some((section) => !versions.has(section.conceptVersionId))) throw new HttpError(400, `Every lesson section must cite reviewed ${BRAND_NAME} content`);
 }
 function publicDraft(draft: { id:string; title:string; learnerLevel:string; objective:string; durationMinutes:number; status:string; outcome:string|null; createdAt:Date; updatedAt:Date; revisions:{id:string; revisionNumber:number; document:unknown; note:string|null; createdAt:Date}[] }) {
   const latest = draft.revisions.slice().sort((a,b) => b.revisionNumber-a.revisionNumber)[0];
@@ -25,7 +26,7 @@ function publicDraft(draft: { id:string; title:string; learnerLevel:string; obje
 }
 export async function createLessonDraft(instructorId:string,input:{level:ContentLevel;objective:string;durationMinutes:number}) {
   const document=generateGroundedLesson(input.level,input.objective,input.durationMinutes); validateGrounding(document);
-  const draft=await prisma.lessonDraft.create({data:{instructorId,title:document.title,learnerLevel:input.level,objective:input.objective.trim(),durationMinutes:input.durationMinutes,conceptVersionIds:document.sections.map(s=>s.conceptVersionId),revisions:{create:{revisionNumber:1,document:document as unknown as Prisma.InputJsonValue,note:"Generated from reviewed BridgeGuru foundations"}}},include:{revisions:true}});
+  const draft=await prisma.lessonDraft.create({data:{instructorId,title:document.title,learnerLevel:input.level,objective:input.objective.trim(),durationMinutes:input.durationMinutes,conceptVersionIds:document.sections.map(s=>s.conceptVersionId),revisions:{create:{revisionNumber:1,document:document as unknown as Prisma.InputJsonValue,note:`Generated from reviewed ${BRAND_NAME} foundations`}}},include:{revisions:true}});
   return publicDraft(draft);
 }
 export async function listLessonDrafts(instructorId:string){const rows=await prisma.lessonDraft.findMany({where:{instructorId},include:{revisions:{orderBy:{revisionNumber:"desc"},take:1}},orderBy:{updatedAt:"desc"}});return rows.map(publicDraft);}

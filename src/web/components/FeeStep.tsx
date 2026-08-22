@@ -6,6 +6,7 @@ import { api, type PaymentMethod } from "@/lib/api";
 import { PAYMENT_METHOD_OPTIONS } from "@/lib/api";
 import { money } from "@/lib/format";
 import { useRegions } from "@/lib/session";
+import { BRAND_NAME } from "@/lib/brand";
 
 // The "pay & activate" annual-fee panel, reused by every registration
 // wizard's final step (learner, seeker, instructor, host all render this
@@ -56,7 +57,7 @@ export function FeeStep({
 
       setPending("Opening the payment window…");
       const { payWithRazorpay } = await import("@/lib/checkout");
-      const outcome = await payWithRazorpay({ handoff: checkout, description: "BridgeGuru annual registration fee" });
+      const outcome = await payWithRazorpay({ handoff: checkout, description: `${BRAND_NAME} annual registration fee` });
 
       if (outcome.status === "completed") {
         setPaid({ amount, method });

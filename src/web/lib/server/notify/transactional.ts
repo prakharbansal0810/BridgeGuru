@@ -13,6 +13,7 @@ import { prisma } from "../db";
 import { logger } from "../logger";
 import { getEmailProvider } from "./emailProvider";
 import { getSmsProvider } from "./smsProvider";
+import { BRAND_NAME } from "@/lib/brand";
 
 interface Recipient {
   email: string | null;
@@ -50,7 +51,7 @@ export async function notifyInstructorBookingConfirmed(learnerId: string, instru
   if (!learner || !instructor) return;
   await deliver(
     learner,
-    "Your BridgeGuru class is booked",
+    `Your ${BRAND_NAME} class is booked`,
     `You're booked in with ${instructor.displayName}. See the schedule and join links on your learner dashboard.`
   );
 }
@@ -64,7 +65,7 @@ export async function notifyHostBookingConfirmed(seekerId: string, hostId: strin
   if (!seeker || !host) return;
   await deliver(
     seeker,
-    "Your BridgeGuru session is booked",
+    `Your ${BRAND_NAME} session is booked`,
     `You're booked in with ${host.displayName}. See the schedule and join links on your seeker dashboard.`
   );
 }
@@ -81,9 +82,9 @@ export async function notifyApplicationDecided(
   const roleLabel = kind === "instructor" ? "instructor" : "partner host";
   const text =
     decision === "approved"
-      ? `Your application to become a BridgeGuru ${roleLabel} has been approved — you're now listed in the directory.`
-      : `Your application to become a BridgeGuru ${roleLabel} was not approved this time.${reason ? ` Reason: ${reason}` : ""} You're welcome to submit a fresh application.`;
-  await deliver(applicant, `Your BridgeGuru ${roleLabel} application was ${decision}`, text);
+      ? `Your application to become a ${BRAND_NAME} ${roleLabel} has been approved — you're now listed in the directory.`
+      : `Your application to become a ${BRAND_NAME} ${roleLabel} was not approved this time.${reason ? ` Reason: ${reason}` : ""} You're welcome to submit a fresh application.`;
+  await deliver(applicant, `Your ${BRAND_NAME} ${roleLabel} application was ${decision}`, text);
 }
 
 /** Notifies every admin when a new message/thread report is filed, so it doesn't sit unseen until someone happens to open the queue. */
@@ -94,5 +95,5 @@ export async function notifyAdminsNewReport(reporterId: string, reportedId: stri
     prisma.user.findUnique({ where: { id: reportedId }, select: { displayName: true } }),
   ]);
   const text = `${reporter?.displayName ?? "A user"} filed a report against ${reported?.displayName ?? "another user"}. Review it in the admin reports queue.`;
-  await Promise.all(admins.map((admin) => deliver(admin, "New report filed on BridgeGuru", text)));
+  await Promise.all(admins.map((admin) => deliver(admin, `New report filed on ${BRAND_NAME}`, text)));
 }

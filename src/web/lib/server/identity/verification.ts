@@ -6,6 +6,7 @@ import { prisma } from "../db";
 import { logger } from "../logger";
 import { getEmailProvider } from "../notify/emailProvider";
 import { getSmsProvider } from "../notify/smsProvider";
+import { BRAND_NAME } from "@/lib/brand";
 
 // Email is a click-through link — a long, unguessable token is normal and
 // the 24h window matches how long people actually take to check email.
@@ -41,13 +42,13 @@ async function deliverVerification(channel: VerificationChannel, recipient: stri
     const verifyUrl = `${appBaseUrl()}/api/auth/verify?token=${token}`;
     await getEmailProvider().send({
       to: recipient,
-      subject: "Verify your BridgeGuru email",
+      subject: `Verify your ${BRAND_NAME} email`,
       text: `Verify your email: ${verifyUrl}\n\nThis link expires in 24 hours. If you didn't request this, ignore it.`,
     });
   } else {
     await getSmsProvider().send(
       recipient,
-      `Your BridgeGuru verification code is ${token}. It expires in 10 minutes. Don't share it with anyone.`
+      `Your ${BRAND_NAME} verification code is ${token}. It expires in 10 minutes. Don't share it with anyone.`
     );
   }
 }

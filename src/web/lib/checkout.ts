@@ -13,6 +13,7 @@
  * verdict comes from polling our own record.
  */
 import { get } from "./api/client";
+import { BRAND_NAME } from "./brand";
 
 const CHECKOUT_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
 
@@ -125,7 +126,7 @@ export async function payWithRazorpay(args: {
       // Minor units, matching what the order was created with.
       amount: args.handoff.amount * 100,
       currency: args.handoff.currency,
-      name: "BridgeGuru",
+      name: BRAND_NAME,
       description: args.description,
       prefill: args.prefill ?? {},
       handler: () => {

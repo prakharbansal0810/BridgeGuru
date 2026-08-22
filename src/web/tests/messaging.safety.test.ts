@@ -7,6 +7,7 @@ import { signupIpLimiter, verifyLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
 import { verifyEmail } from "./helpers/verify";
+import { BRAND_NAME } from "@/lib/brand";
 
 // Messaging is gated by assertVerified (see lib/server/session.ts) — verify
 // immediately so these tests exercise the content filter itself, not the
@@ -146,7 +147,7 @@ describe("Message content filter", () => {
       .send({ recipientId: b.userId, body: "let's just talk on whatsapp instead" });
 
     expect(res.status).toBe(422);
-    expect(res.body.violations).toContain("a link or handle for contacting you outside BridgeGuru");
+    expect(res.body.violations).toContain(`a link or handle for contacting you outside ${BRAND_NAME}`);
   });
 
   it("blocks profanity and masks it in the suggestion", async () => {

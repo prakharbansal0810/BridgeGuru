@@ -5,6 +5,7 @@ import { prisma } from "../db";
 import { logger } from "../logger";
 import { hashCredential, verifyCredential } from "./password";
 import { createVerificationToken, deliverVerification, issueVerificationToken } from "./verification";
+import { BRAND_NAME } from "@/lib/brand";
 
 const SESSION_TTL_DAYS = Number(process.env.SESSION_TTL_DAYS ?? 30);
 
@@ -159,7 +160,7 @@ export async function login(input: LoginInput) {
   const user = await findUserByIdentifier(input.identifier);
 
   if (!user || !user.credentialHash) {
-    throw new HttpError(404, "No BridgeGuru account found for that email, phone number, or username");
+    throw new HttpError(404, `No ${BRAND_NAME} account found for that email, phone number, or username`);
   }
   if (user.status === "suspended") {
     throw new HttpError(403, "This account is suspended");

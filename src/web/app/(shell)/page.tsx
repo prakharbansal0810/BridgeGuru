@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
 
 const journey = [
   ["01", "Learn the essentials", "Build a clear mental model of the table, auction, contract and play."],
@@ -12,7 +13,7 @@ export default function Home() {
     <>
       <section className="home-hero">
         <div>
-          <span className="lab">BridgeGuru · Think in Partnership</span>
+          <span className="lab">{BRAND_NAME} · {BRAND_TAGLINE}</span>
           <h1>Learn Bridge with clarity.<br />Play with confidence.</h1>
           <p className="sub">A guided learning platform that combines strong foundations, meaningful placement and expert instruction—so every learner knows what to learn next and why.</p>
           <div className="btn-row home-actions">
@@ -20,8 +21,8 @@ export default function Home() {
             <Link className="btn btn-q" href="/find-instructor">Explore instructors</Link>
           </div>
         </div>
-        <aside className="home-promise" aria-label="BridgeGuru learning promise">
-          <span className="lab">The BridgeGuru approach</span>
+        <aside className="home-promise" aria-label={`${BRAND_NAME} learning promise`}>
+          <span className="lab">The {BRAND_NAME} approach</span>
           <p className="home-promise-quote">Good Bridge is more than knowing the rules. It is learning to reason, communicate and decide with a partner.</p>
           <div className="suit-row" aria-hidden="true"><span>♠</span><span className="red-suit">♥</span><span className="red-suit">♦</span><span>♣</span></div>
         </aside>
@@ -30,7 +31,7 @@ export default function Home() {
       <section className="home-section">
         <div className="section-heading">
           <div><span className="lab">A connected learning journey</span><h2>From first principles to better decisions</h2></div>
-          <p className="small muted">BridgeGuru connects self-paced foundations with human instruction and purposeful practice.</p>
+          <p className="small muted">{BRAND_NAME} connects self-paced foundations with human instruction and purposeful practice.</p>
         </div>
         <div className="journey-grid">
           {journey.map(([number, title, copy]) => <article className="journey-card" key={number}><span className="journey-number">{number}</span><h3>{title}</h3><p className="small muted">{copy}</p></article>)}

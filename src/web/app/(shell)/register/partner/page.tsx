@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { money } from "@/lib/format";
 import { useRegions } from "@/lib/session";
+import { BRAND_NAME } from "@/lib/brand";
 
 // Ported from src/frontend/screens/register-partner.html.
 const BASE_REGION = "IN";
@@ -33,7 +34,7 @@ export default function RegisterPartnerPicker() {
           <span className="lab">Host &middot; {money(regions, BASE_REGION, providerFee[BASE_REGION] ?? 0)}/yr</span>
           <h3 style={{ marginTop: "var(--s2)" }}>I&rsquo;ll partner with others, for a fee</h3>
           <p className="small muted" style={{ marginTop: "var(--s2)" }}>
-            Publish a real schedule and a per-session fee. BridgeGuru takes 10%, same as instructors.
+            Publish a real schedule and a per-session fee. {BRAND_NAME} takes 10%, same as instructors.
           </p>
         </Link>
       </div>

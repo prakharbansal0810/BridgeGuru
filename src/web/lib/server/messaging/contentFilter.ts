@@ -1,4 +1,5 @@
 import "server-only";
+import { BRAND_NAME } from "@/lib/brand";
 
 // In-platform messaging exists so two people can agree on a class/match
 // location without meeting first — not so they can move the relationship
@@ -191,7 +192,7 @@ const PLACEHOLDER: Record<Span["reason"], string> = {
 
 const VIOLATION_LABEL: Record<Span["reason"], string> = {
   contact: "a phone number or email address",
-  external: "a link or handle for contacting you outside BridgeGuru",
+  external: `a link or handle for contacting you outside ${BRAND_NAME}`,
   profanity: "language that isn't allowed here",
 };
 

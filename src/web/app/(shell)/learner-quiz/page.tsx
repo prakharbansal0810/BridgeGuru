@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { BRAND_NAME } from "@/lib/brand";
 
 export default function LearnerAssessmentPage() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function LearnerAssessmentPage() {
 
   if (!hasRole("learner")) return null;
   return <>
-    <div className="phead"><span className="lab">Adaptive placement</span><h1>Show how you think at the Bridge table</h1><p className="sub">No memorised questionnaire. BridgeGuru constructs a fresh, rules-correct deal and observes the decisions you make as declarer.</p></div>
+    <div className="phead"><span className="lab">Adaptive placement</span><h1>Show how you think at the Bridge table</h1><p className="sub">No memorised questionnaire. {BRAND_NAME} constructs a fresh, rules-correct deal and observes the decisions you make as declarer.</p></div>
     <div className="assessment-intro">
       <section className="panel"><div className="panel-b"><span className="lab">What happens</span><div className="assessment-steps"><div><b>1</b><span><strong>Receive a fresh deal</strong><small>The cards are generated under controlled teaching constraints.</small></span></div><div><b>2</b><span><strong>Plan and play</strong><small>You control declarer and dummy; defenders respond automatically.</small></span></div><div><b>3</b><span><strong>Get a learning recommendation</strong><small>Your result reflects observed play and adapts to your current level.</small></span></div></div></div></section>
       <aside className="note note-k"><h4>Designed to measure decisions</h4><p className="small">The deal is different on every attempt, but its learning objective remains controlled. This makes the result more meaningful and auditable than a general-knowledge score.</p><ul className="concept-list"><li>Legal play and following suit</li><li>Counting and planning</li><li>Recognising a key card-play opportunity</li></ul></aside>

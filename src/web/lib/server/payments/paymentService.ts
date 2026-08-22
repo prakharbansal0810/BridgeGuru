@@ -14,6 +14,7 @@ import { PAYMENT_HOLD_MINUTES } from "../../api/types";
 import type { Slot } from "../booking/occurrences";
 import { releaseReservation } from "../booking/slotCapacity";
 import { currentProviderName, getPaymentProvider } from "./paymentProvider";
+import { BRAND_NAME } from "@/lib/brand";
 
 // BridgeGuru's flat commission, matching the rate stated throughout the
 // app's own copy ("BridgeGuru takes 10%, same as instructors").
@@ -97,7 +98,7 @@ export async function payRegistrationFee(payerId: string, input: RegistrationFee
   return settleIntent(payment.id, provider, {
     amount: input.amount,
     currency,
-    description: "BridgeGuru registration fee",
+    description: `${BRAND_NAME} registration fee`,
   });
 }
 
@@ -157,7 +158,7 @@ export async function startBookingCharge(paymentId: string, currency: string): P
   return settleIntent(payment.id, provider, {
     amount: payment.amount,
     currency,
-    description: `BridgeGuru ${payment.purpose.replace("_", " ")}`,
+    description: `${BRAND_NAME} ${payment.purpose.replace("_", " ")}`,
   });
 }
 

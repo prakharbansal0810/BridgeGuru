@@ -3,6 +3,7 @@ import { request } from "./helpers/testRequest";
 
 import { prisma } from "@/lib/server/db";
 import { resetDb } from "./helpers/resetDb";
+import { BRAND_NAME } from "@/lib/brand";
 
 beforeEach(async () => {
   await resetDb();
@@ -43,7 +44,7 @@ describe("POST /auth/login", () => {
       .send({ identifier: "nobody-here@example.in", password: "whatever1" });
 
     expect(res.status).toBe(404);
-    expect(res.body.error).toMatch(/No BridgeGuru account found/);
+    expect(res.body.error).toMatch(new RegExp(`No ${BRAND_NAME} account found`));
   });
 
   it("rejects login for a suspended account", async () => {

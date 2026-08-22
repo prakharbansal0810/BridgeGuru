@@ -7,6 +7,7 @@ import { signupIpLimiter, verifyLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
 import { verifyEmail } from "./helpers/verify";
+import { BRAND_NAME } from "@/lib/brand";
 
 // Booking (which is how a learner gets into an occurrence's roster) is
 // gated by assertVerified (see lib/server/session.ts) — verify immediately
@@ -63,7 +64,7 @@ describe("GET /instructors/:userId/occurrences/:slotIndex/:date/join", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.isInstructor).toBe(true);
-    expect(res.body.roomName).toMatch(/^BridgeGuru-[0-9a-f]{32}$/);
+    expect(res.body.roomName).toMatch(new RegExp(`^${BRAND_NAME}-[0-9a-f]{32}$`));
     expect(res.body.roomUrl).toBe(`https://meet.jit.si/${res.body.roomName}`);
     // Without JaaS env vars set (the default test/dev state), this is the
     // plain meet.jit.si fallback — see jaasProvider.ts.

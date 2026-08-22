@@ -8,6 +8,7 @@ import { applyPlay, IllegalPlayError, initPlayState, isHandComplete, legalMoves,
 import { chooseDefenseCard } from "../bridge/defenseBot";
 import { evaluateDecisionPoint, type DecisionStatus } from "../bridge/decisionPoint";
 import { cardKey, type Card, type Deal, type Seat, type TrickCard } from "../bridge/types";
+import { BRAND_NAME } from "@/lib/brand";
 
 type Difficulty = "foundation" | "developing" | "advanced";
 function nextDifficulty(level: string | null): Difficulty {
@@ -17,7 +18,7 @@ function nextDifficulty(level: string | null): Difficulty {
 }
 
 export function getAssessmentOverview() {
-  return { mode: "adaptive_deal", title: "Adaptive deal assessment", description: "Play a freshly constructed deal. BridgeGuru observes legal play, declarer planning and a key decision to recommend your starting point." };
+  return { mode: "adaptive_deal", title: "Adaptive deal assessment", description: `Play a freshly constructed deal. ${BRAND_NAME} observes legal play, declarer planning and a key decision to recommend your starting point.` };
 }
 
 export async function startAssessment(userId: string) {

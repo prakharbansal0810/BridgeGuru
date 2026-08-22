@@ -1,5 +1,6 @@
 // Ported from shared/data.js's ribbonSVG/ribbon/ribbonLegend — the small
 // verified/in-review badge shown on instructor and host cards.
+import { BRAND_NAME } from "@/lib/brand";
 
 export function RibbonSVG({ ok }: { ok: boolean }) {
   const fill = ok ? "var(--good)" : "var(--warn)";
@@ -38,7 +39,7 @@ export function RibbonLegend() {
     <div className="legend-row">
       <span className="legend-item">
         <RibbonSVG ok />
-        <span>Verified &mdash; approved by a BridgeGuru admin</span>
+        <span>Verified &mdash; approved by a {BRAND_NAME} admin</span>
       </span>
       <span className="legend-item">
         <RibbonSVG ok={false} />

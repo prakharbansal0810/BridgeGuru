@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, ApiError, type DirectMessage } from "@/lib/api";
 import { VerifyNotice } from "@/components/VerifyNotice";
 import { useSession } from "@/lib/session";
+import { BRAND_NAME } from "@/lib/brand";
 
 interface ContentViolation {
   violations: string[];
@@ -89,9 +90,8 @@ export function MessageComposer({
         >
           <h4>Can&rsquo;t send that as written</h4>
           <p className="small" style={{ marginTop: "var(--s2)" }}>
-            Sharing {violation.violations.join(" or ")} isn&rsquo;t allowed here — keep the conversation on
-            BridgeGuru so it stays covered by verification and reporting. Here&rsquo;s your message with that part
-            removed:
+            Sharing {violation.violations.join(" or ")} isn&rsquo;t allowed here — keep the conversation on {BRAND_NAME} so
+            it stays covered by verification and reporting. Here&rsquo;s your message with that part removed:
           </p>
           <p
             className="small"

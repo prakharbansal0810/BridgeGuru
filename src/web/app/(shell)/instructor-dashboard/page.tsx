@@ -8,6 +8,7 @@ import { api, type ApplicantStatus, type InstructorOccurrence } from "@/lib/api"
 import { fmtDate, fmtHour, LEVEL } from "@/lib/format";
 import { usePollWhileFocused } from "@/lib/usePoll";
 import { useSession } from "@/lib/session";
+import { BRAND_NAME } from "@/lib/brand";
 
 const POLL_MS = 20_000;
 
@@ -20,7 +21,7 @@ function StatusBanner({ status }: { status: ApplicantStatus }) {
       <div className="note note-k" style={{ marginBottom: "var(--s4)" }}>
         <h4>Application pending</h4>
         <p className="small" style={{ marginTop: "var(--s2)" }}>
-          A BridgeGuru admin hasn&rsquo;t decided yet — check back soon.
+          A {BRAND_NAME} admin hasn&rsquo;t decided yet — check back soon.
         </p>
       </div>
     );
@@ -101,7 +102,7 @@ export default function InstructorDashboardPage() {
         <h1>Teaching workspace</h1>
         <p className="sub">Prepare grounded lessons, review learner context and run upcoming sessions.</p>
       </div>
-      <div className="grid g-2" style={{marginBottom:"var(--s4)"}}><Link className="pick" href="/instructor-lessons"><span className="lab">Prepare</span><h3 style={{marginTop:"var(--s2)"}}>Build a lesson</h3><p className="small muted">Generate an editable session from reviewed BridgeGuru foundations.</p></Link><div className="pick" style={{cursor:"default"}}><span className="lab">Deliver</span><h3 style={{marginTop:"var(--s2)"}}>Upcoming classes</h3><p className="small muted">Join sessions and record attendance from the schedule below.</p></div></div>
+      <div className="grid g-2" style={{marginBottom:"var(--s4)"}}><Link className="pick" href="/instructor-lessons"><span className="lab">Prepare</span><h3 style={{marginTop:"var(--s2)"}}>Build a lesson</h3><p className="small muted">Generate an editable session from reviewed {BRAND_NAME} foundations.</p></Link><div className="pick" style={{cursor:"default"}}><span className="lab">Deliver</span><h3 style={{marginTop:"var(--s2)"}}>Upcoming classes</h3><p className="small muted">Join sessions and record attendance from the schedule below.</p></div></div>
       {status === null || occurrences === null ? (
         <p className="small dim">Loading&hellip;</p>
       ) : (

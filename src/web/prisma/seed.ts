@@ -30,6 +30,7 @@ dotenv.config({ path: path.resolve(__dirname, "../.env.local") });
 
 import { PrismaClient, Prisma } from "@prisma/client";
 import { hashCredential } from "../lib/server/identity/password";
+import { BRAND_NAME } from "../lib/brand";
 
 const prisma = new PrismaClient();
 
@@ -660,7 +661,7 @@ async function main() {
     await prisma.user.create({
       data: {
         email: adminEmail,
-        displayName: "BridgeGuru Admin",
+        displayName: `${BRAND_NAME} Admin`,
         credentialHash: await hashCredential("dev-admin-password"),
         roles: { create: { role: "admin" } },
       },
