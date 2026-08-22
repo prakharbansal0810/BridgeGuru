@@ -15,6 +15,11 @@ const cardKey = (card: BridgeCard) => `${card.suit}${card.rank}`;
 const cardImageSrc = (card: BridgeCard) => `/cards/${RANK[card.rank] || card.rank}${card.suit}.svg`;
 const SEAT_LABEL: Record<BridgeSeat, string> = { N: "North · Dummy", E: "East · Defender", S: "South · Declarer", W: "West · Defender" };
 const SEAT_CLASS: Record<BridgeSeat, string> = { N: "n", E: "e", S: "s", W: "w" };
+// A real table keeps one shared pile per partnership, not one per seat —
+// North+South's tricks always collect toward South, East+West's always
+// toward West, regardless of which specific seat of the pair actually
+// held the winning card.
+const pairOf = (winner: BridgeSeat): "S" | "W" => (winner === "N" || winner === "S" ? "S" : "W");
 
 // How long a defender's card sits before it appears — the whole point
 // being addressed here: without this, a defender's response to your card
@@ -130,11 +135,11 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
 
       if (working.length === 4) {
         // The trick completed as part of this action — hold it fully
-        // visible, then sweep it toward whoever actually won it.
+        // visible, then sweep it toward the winning pair's shared pile.
         await delay(TRICK_SETTLE_MS);
         if (cancelled.current) return;
         const winner = next.tricks?.[before.tricks.length]?.winner ?? null;
-        setReveal({ tricks: before.tricks, currentTrick: working, collecting: winner, activeSeat: null });
+        setReveal({ tricks: before.tricks, currentTrick: working, collecting: winner ? pairOf(winner) : null, activeSeat: null });
         await delay(COLLECT_MS);
         if (cancelled.current) return;
       }

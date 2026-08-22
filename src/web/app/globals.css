@@ -271,13 +271,18 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 
 /* The trick arena — where all four hands' cards actually meet — gets the
    most room on the table by far, distinct from and larger than the
-   general table padding. */
-.trick-arena{position:relative;width:340px;height:340px;margin:0 auto;flex:none}
+   general table padding. A visible square boundary (not just empty felt)
+   marks exactly where a played card belongs, so it reads as its own
+   zone rather than crowding straight into the hand rows above/below it;
+   extra margin on top of that pushes it further away from the nearest
+   hand than the table's own row gap alone would. */
+.trick-arena{position:relative;width:340px;height:340px;margin:var(--s4) auto;flex:none;
+  border:2px solid rgba(255,255,255,.22);border-radius:8px;background:rgba(0,0,0,.08)}
 .trick-arena .arena-slot{position:absolute;display:flex;align-items:center;justify-content:center}
-.trick-arena .arena-slot.n{top:0;left:50%;transform:translateX(-50%)}
-.trick-arena .arena-slot.s{bottom:0;left:50%;transform:translateX(-50%)}
-.trick-arena .arena-slot.e{right:0;top:50%;transform:translateY(-50%)}
-.trick-arena .arena-slot.w{left:0;top:50%;transform:translateY(-50%)}
+.trick-arena .arena-slot.n{top:18px;left:50%;transform:translateX(-50%)}
+.trick-arena .arena-slot.s{bottom:18px;left:50%;transform:translateX(-50%)}
+.trick-arena .arena-slot.e{right:18px;top:50%;transform:translateY(-50%)}
+.trick-arena .arena-slot.w{left:18px;top:50%;transform:translateY(-50%)}
 .trick-centre-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#9dc2b0;font:12px var(--mono);letter-spacing:.04em;text-transform:uppercase;pointer-events:none;text-align:center}
 
 /* Real playing-card art (Byron Knoll's public-domain deck, see the credit
@@ -295,29 +300,31 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .arena-slot.n .trick-card{border-color:var(--seat-n)}.arena-slot.e .trick-card{border-color:var(--seat-e)}
 .arena-slot.s .trick-card{border-color:var(--seat-s)}.arena-slot.w .trick-card{border-color:var(--seat-w)}
 
-/* Cards travel in from their own side of the table into the arena. */
+/* Cards travel in from their own side of the table into the arena —
+   distance scaled to match the arena's own size (it grew from 150px to
+   340px in an earlier round; these were never scaled up with it). */
 .arena-slot.n .trick-card{animation:slide-n .4s var(--ease) both}
 .arena-slot.s .trick-card{animation:slide-s .4s var(--ease) both}
 .arena-slot.e .trick-card{animation:slide-e .4s var(--ease) both}
 .arena-slot.w .trick-card{animation:slide-w .4s var(--ease) both}
-@keyframes slide-n{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:translateY(0)}}
-@keyframes slide-s{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
-@keyframes slide-e{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
-@keyframes slide-w{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slide-n{from{opacity:0;transform:translateY(-60px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slide-s{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slide-e{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slide-w{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:translateX(0)}}
 
-/* Once a trick is won, the four cards get swept toward the winner's side
-   before the arena clears for the next trick — a small nod to how the
-   trick is actually collected at a real table, rather than the cards
-   simply vanishing from the middle. */
-.trick-arena.collecting-n .trick-card{animation:collect-n .55s var(--ease) forwards}
+/* Once a trick is won, all four cards get swept the same direction — one
+   of exactly two destinations, matching how a real table actually keeps
+   score: each partnership keeps a single shared pile, not one pile per
+   seat. North+South's tricks always sweep toward South (the declarer's
+   own seat); East+West's always sweep toward West. Which specific seat
+   of the pair held the winning card doesn't change where the pile is —
+   see the pairOf() mapping in deal/page.tsx that picks one of these two
+   classes regardless of the actual winning seat. */
 .trick-arena.collecting-s .trick-card{animation:collect-s .55s var(--ease) forwards}
-.trick-arena.collecting-e .trick-card{animation:collect-e .55s var(--ease) forwards}
 .trick-arena.collecting-w .trick-card{animation:collect-w .55s var(--ease) forwards}
-@keyframes collect-n{to{opacity:0;transform:translateY(-46px) scale(.55)}}
-@keyframes collect-s{to{opacity:0;transform:translateY(46px) scale(.55)}}
-@keyframes collect-e{to{opacity:0;transform:translateX(46px) scale(.55)}}
-@keyframes collect-w{to{opacity:0;transform:translateX(-46px) scale(.55)}}
-@media(prefers-reduced-motion:reduce){.trick-arena .trick-card,.trick-arena.collecting-n .trick-card,.trick-arena.collecting-s .trick-card,.trick-arena.collecting-e .trick-card,.trick-arena.collecting-w .trick-card,.seat-avatar.on-turn{animation:none}}
+@keyframes collect-s{to{opacity:0;transform:translateY(140px) scale(.5)}}
+@keyframes collect-w{to{opacity:0;transform:translateX(-140px) scale(.5)}}
+@media(prefers-reduced-motion:reduce){.trick-arena .trick-card,.trick-arena.collecting-s .trick-card,.trick-arena.collecting-w .trick-card,.seat-avatar.on-turn{animation:none}}
 
 .placement-hint{margin-top:var(--s3);text-align:center}
 .card-credit{margin-top:6px;text-align:center;font-size:11px}
@@ -334,8 +341,16 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
   .seat-avatar{width:26px;height:26px;font-size:11px}
   .facedown{width:15px;height:21px;margin-top:-16px}
   .playing-card{width:42px;height:60px}
-  .trick-arena{width:120px;height:120px}
+  .trick-arena{width:120px;height:120px;margin:var(--s2) auto}
+  .trick-arena .arena-slot.n{top:6px}.trick-arena .arena-slot.s{bottom:6px}
+  .trick-arena .arena-slot.e{right:6px}.trick-arena .arena-slot.w{left:6px}
   .trick-card{width:38px;height:54px}
+  @keyframes slide-n{from{opacity:0;transform:translateY(-22px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes slide-s{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes slide-e{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:translateX(0)}}
+  @keyframes slide-w{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:translateX(0)}}
+  @keyframes collect-s{to{opacity:0;transform:translateY(50px) scale(.5)}}
+  @keyframes collect-w{to{opacity:0;transform:translateX(-50px) scale(.5)}}
 }
 
 /* ---------- instructor lesson builder ---------- */
