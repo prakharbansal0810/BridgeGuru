@@ -18,6 +18,7 @@ import "server-only";
 import { solveBoard } from "./doubleDummy";
 import { applyPlay, initPlayState } from "./playEngine";
 import { explainMistake } from "./commentary";
+import { enrichWithLlmCommentary } from "./llmCommentary";
 import type { Card, Deal, Seat, Trick } from "./types";
 import { cardKey } from "./types";
 
@@ -95,6 +96,11 @@ export async function analyzeDeal(deal: Deal, tricks: Trick[]): Promise<DealAnal
   for (const play of plays) {
     if (!play.wasOptimal) play.commentary = explainMistake(deal, tricks, play);
   }
+  // Optional enrichment — overwrites the rule-based prose above with
+  // richer LLM-written explanations when ANTHROPIC_API_KEY is set; a
+  // no-op (every play keeps its rule-based commentary) otherwise or on
+  // any failure. See llmCommentary.ts's own comment.
+  await enrichWithLlmCommentary(deal, tricks, plays);
 
   return { plays, totalTricksLost: plays.reduce((sum, p) => sum + p.tricksLost, 0) };
 }

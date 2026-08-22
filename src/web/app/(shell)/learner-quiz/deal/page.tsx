@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, type BridgeCard, type BridgeSeat, type PlacementState } from "@/lib/api";
 import { LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import { AnalysisPanel, ArenaSlot, RANK, ResultSummary, SeatAvatar, SeatLegend, SEAT_CLASS, SEAT_LABEL, SUIT_SYMBOL, TrickPile, cardImageSrc, cardKey, pairOf } from "../_shared";
+import { AnalysisPanel, ArenaSlot, RANK, ResultSummary, SeatAvatar, SeatLegend, SEAT_CLASS, SEAT_LABEL, SUIT_SYMBOL, TrickPile, cardImageSrc, cardKey, delay, pairOf } from "../_shared";
 
 // How long a defender's card sits before it appears — the whole point
 // being addressed here: without this, a defender's response to your card
@@ -22,7 +22,6 @@ const TRICK_SETTLE_MS = 1700;
 const COLLECT_MS = 600;
 
 type TrickPlay = { seat: BridgeSeat; card: BridgeCard };
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Every card played so far, in play order — completed tricks' cards first, then whatever's in progress. */
 function flattenPlays(s: Pick<PlacementState, "tricks" | "currentTrick">): TrickPlay[] {
@@ -183,7 +182,7 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
 function ResultStage({ state }: { state: PlacementState }) {
   return <><div className="phead"><span className="lab">Placement complete</span><h1>Your indicative level is {LEVEL[state.resultLevel || ""] || state.resultLevel}</h1><p className="sub">This result reflects observed play in a freshly generated deal. Your instructor can refine it through further observation.</p></div>
     <ResultSummary state={state} />
-    {state.tricks && <AnalysisPanel tricks={state.tricks} load={api.dealAnalysis} />}
+    {state.tricks && <AnalysisPanel tricks={state.tricks} load={api.dealAnalysis} contract={state.contract} />}
     <div className="btn-row" style={{ marginTop: "var(--s4)" }}>
       <Link href="/learner-dashboard" className="btn btn-q">Back to my learning</Link>
       <Link href="/learner-quiz/history" className="btn btn-q">View past assessments</Link>

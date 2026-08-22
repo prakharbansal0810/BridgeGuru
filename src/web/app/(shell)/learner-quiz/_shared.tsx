@@ -5,8 +5,10 @@
 // — the same table visuals and result/analysis presentation regardless of
 // whether the deal is being played live or revisited afterward.
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { BridgeCard, BridgeSeat, DealAnalysis, PlacementState, TrickPlayAnalysis } from "@/lib/api";
+
+export const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const SUIT_SYMBOL = { S: "♠", H: "♥", D: "♦", C: "♣" } as const;
 export const RANK = { 11: "J", 12: "Q", 13: "K", 14: "A" } as Record<number, string>;
@@ -87,18 +89,29 @@ export function ResultSummary({ state }: { state: PlacementState }) {
   );
 }
 
+// How long one card sits before the next one in the trick appears, when
+// stepping through a trick in the replay — matches the "watch it happen"
+// spirit of DealStage's own live-play reveal (deal/page.tsx), just
+// faster, since this is history being stepped through, not a live game
+// being waited on.
+const REPLAY_REVEAL_MS = 550;
+
 /**
- * Replays the completed deal trick by trick — all four hands, the actual
- * winner, and (for whichever N/S decision in that trick wasn't
- * double-dummy optimal) a callout naming the better card(s) and why. A
- * numbered strip lets you jump straight to any trick; tricks containing a
- * mistake are marked on the strip itself, so you can find them without
+ * Replays the completed deal trick by trick — all four seats clearly
+ * labelled around the arena (same compass the live table uses), the
+ * actual winner, and (for whichever N/S decision in that trick wasn't
+ * double-dummy optimal) a callout naming the better card(s) and why. Each
+ * trick's four cards appear one at a time in real play order — leader
+ * first — rather than all at once, so "who started this trick and what
+ * did each seat actually do" reads the same way watching it live would.
+ * A numbered strip lets you jump straight to any trick; tricks containing
+ * a mistake are marked on the strip itself, so you can find them without
  * stepping through all thirteen. Replaces the old flat vertical list,
  * which showed the same trick number twice whenever both North's and
  * South's plays in one trick were being reported (a trick always has
  * exactly one of each).
  */
-export function ReplayAnalysis({ tricks, analysis }: { tricks: NonNullable<PlacementState["tricks"]>; analysis: DealAnalysis }) {
+export function ReplayAnalysis({ tricks, analysis, contract }: { tricks: NonNullable<PlacementState["tricks"]>; analysis: DealAnalysis; contract?: string }) {
   const [trickIndex, setTrickIndex] = useState(0);
   const total = tricks.length;
   const trickNumber = trickIndex + 1;
@@ -116,10 +129,9 @@ export function ReplayAnalysis({ tricks, analysis }: { tricks: NonNullable<Place
     return { ns, ew };
   }, [tricks, trickIndex]);
 
-  const slotFor = (seat: BridgeSeat) => trick.cards.find((c) => c.seat === seat);
-
   return (
     <div className="replay">
+      {contract && <div className="replay-contract"><span className="badge badge-k">{contract}</span></div>}
       <div className="replay-tally">
         <span className="small muted">Trick {trickNumber} of {total}</span>
         <span className="small"><b>N/S {ns} · E/W {ew}</b></span>
@@ -145,15 +157,47 @@ export function ReplayAnalysis({ tricks, analysis }: { tricks: NonNullable<Place
         <button className="btn btn-q btn-sm" disabled={trickIndex === 0} onClick={() => setTrickIndex((i) => Math.max(0, i - 1))}>← Previous trick</button>
         <button className="btn btn-q btn-sm" disabled={trickIndex === total - 1} onClick={() => setTrickIndex((i) => Math.min(total - 1, i + 1))}>Next trick →</button>
       </div>
-      <div className="trick-arena replay-arena">
-        <ArenaSlot seat="N" play={slotFor("N")} winner={trick.winner === "N"} />
-        <ArenaSlot seat="E" play={slotFor("E")} winner={trick.winner === "E"} />
-        <ArenaSlot seat="S" play={slotFor("S")} winner={trick.winner === "S"} />
-        <ArenaSlot seat="W" play={slotFor("W")} winner={trick.winner === "W"} />
-        {trick.winner && <span className="trick-centre-label">Won by {SEAT_LABEL[trick.winner].split(" ")[0]}</span>}
-      </div>
+      {/* key={trickIndex} forces a full remount on trick change, which is what
+          actually resets TrickArena's own reveal animation back to zero —
+          the idiomatic React way to do this, rather than an effect calling
+          setState synchronously to reset state on every prop change. */}
+      <TrickArena key={trickIndex} trick={trick} />
       {playsThisTrick.length === 0 && <p className="small dim" style={{ textAlign: "center" }}>Neither North nor South was on play this trick — the defense led and won it outright.</p>}
       {playsThisTrick.map((play) => <TrickMistake key={play.seat} play={play} />)}
+    </div>
+  );
+}
+
+/** One trick's arena: the seat compass plus the four cards, revealed one at a time in real play order. Remounted (via the caller's `key`) whenever a different trick is selected, so its own reveal state always starts fresh. */
+function TrickArena({ trick }: { trick: NonNullable<PlacementState["tricks"]>[number] }) {
+  const [revealCount, setRevealCount] = useState(0);
+  useEffect(() => {
+    let current = true;
+    (async () => {
+      for (let i = 1; i <= trick.cards.length; i++) {
+        await delay(REPLAY_REVEAL_MS);
+        if (!current) return;
+        setRevealCount(i);
+      }
+    })();
+    return () => { current = false; };
+  }, [trick]);
+
+  const revealed = trick.cards.slice(0, revealCount);
+  const slotFor = (seat: BridgeSeat) => revealed.find((c) => c.seat === seat);
+  const revealDone = revealCount === trick.cards.length;
+  const nextToPlay = revealDone ? null : trick.cards[revealCount]?.seat ?? null;
+
+  return (
+    <div className="trick-arena replay-arena">
+      {(["N", "E", "S", "W"] as const).map((seat) => (
+        <span className={`replay-seat ${SEAT_CLASS[seat]}`} key={seat}><SeatAvatar seat={seat} active={nextToPlay === seat} /></span>
+      ))}
+      <ArenaSlot seat="N" play={slotFor("N")} winner={revealDone && trick.winner === "N"} />
+      <ArenaSlot seat="E" play={slotFor("E")} winner={revealDone && trick.winner === "E"} />
+      <ArenaSlot seat="S" play={slotFor("S")} winner={revealDone && trick.winner === "S"} />
+      <ArenaSlot seat="W" play={slotFor("W")} winner={revealDone && trick.winner === "W"} />
+      {revealDone && trick.winner && <span className="trick-centre-label">Won by {SEAT_LABEL[trick.winner].split(" ")[0]}</span>}
     </div>
   );
 }
@@ -182,8 +226,8 @@ function TrickMistake({ play }: { play: TrickPlayAnalysis }) {
 
 function cardName(card: BridgeCard) { return `${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`; }
 
-/** Real double-dummy analysis, computed on demand (not eagerly — see api.dealAnalysis's own comment on why this is a real, multi-second solve unlike the rest of this API). `load` is passed in so the deal page and the history page can point it at different endpoints (the current attempt vs. one specific past one). */
-export function AnalysisPanel({ tricks, load }: { tricks: NonNullable<PlacementState["tricks"]>; load: () => Promise<DealAnalysis> }) {
+/** Real double-dummy analysis, computed on demand (not eagerly — see api.dealAnalysis's own comment on why this is a real, multi-second solve unlike the rest of this API). `load` is passed in so the deal page and the history page can point it at different endpoints (the current attempt vs. one specific past one). `contract`, e.g. "3NT by South", is shown above the replay once loaded. */
+export function AnalysisPanel({ tricks, load, contract }: { tricks: NonNullable<PlacementState["tricks"]>; load: () => Promise<DealAnalysis>; contract?: string }) {
   const [status, setStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
   const [analysis, setAnalysis] = useState<DealAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -229,7 +273,7 @@ export function AnalysisPanel({ tricks, load }: { tricks: NonNullable<PlacementS
                 </>
               )}
             </div>
-            <ReplayAnalysis tricks={tricks} analysis={analysis} />
+            <ReplayAnalysis tricks={tricks} analysis={analysis} contract={contract} />
           </>
         )}
       </div>

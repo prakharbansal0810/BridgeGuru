@@ -30,7 +30,7 @@ export default function LearnerQuizHistoryDetailPage() {
       <p className="sub">A completed deal from your assessment history — the same analysis you&rsquo;d see right after finishing it.</p>
     </div>
     <ResultSummary state={state} />
-    {state.tricks && <AnalysisPanel tricks={state.tricks} load={() => api.historyAnalysis(id)} />}
+    {state.tricks && <AnalysisPanel tricks={state.tricks} load={() => api.historyAnalysis(id)} contract={state.contract} />}
     <div className="btn-row" style={{ marginTop: "var(--s4)" }}>
       <Link href="/learner-quiz/history" className="btn btn-q">← All past assessments</Link>
       <Link href="/learner-quiz" className="btn btn-p">Start a new assessment</Link>
