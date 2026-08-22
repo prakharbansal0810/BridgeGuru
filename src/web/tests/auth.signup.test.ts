@@ -21,7 +21,7 @@ describe("POST /auth/signup", () => {
     expect(res.body.user.roles).toEqual(["learner"]);
     expect(res.body.user.emailVerified).toBe(false);
     expect(res.body.user.phoneVerified).toBe(false);
-    expect(res.headers["set-cookie"]?.[0]).toMatch(/bos_session=/);
+    expect(res.headers["set-cookie"]?.[0]).toMatch(/bg_session=/);
   });
 
   it("rejects a password under 8 characters", async () => {

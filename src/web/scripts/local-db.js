@@ -40,8 +40,8 @@ function pgCtlPath() {
 function buildInstance() {
   return new EmbeddedPostgres({
     databaseDir: dataDir,
-    user: "bridgeos",
-    password: "bridgeos_dev",
+    user: "bridgeguru",
+    password: "bridgeguru_dev",
     port: 5432,
     persistent: true,
   });
@@ -60,9 +60,9 @@ async function start() {
   }
   await pg.start();
   if (!alreadyInitialised) {
-    await pg.createDatabase("bridgeos");
+    await pg.createDatabase("bridgeguru");
   }
-  console.log("Postgres 16 ready on localhost:5432 (db: bridgeos). Leave this running; Ctrl+C to stop.");
+  console.log("Postgres 16 ready on localhost:5432 (db: bridgeguru). Leave this running; Ctrl+C to stop.");
 }
 
 async function stop() {

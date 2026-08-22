@@ -19,7 +19,7 @@ Prioritise, in order:
 ## 2. MVP architecture
 
 - Next.js/TypeScript responsive web application.
-- Server routes and domain services in the existing BridgeOS modular monolith.
+- Server routes and domain services in the existing BridgeGuru modular monolith.
 - PostgreSQL/Prisma as system of record.
 - Background work may begin in-process or in a Postgres-backed queue.
 - External video through the existing provider abstraction.

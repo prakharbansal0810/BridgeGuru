@@ -1,5 +1,5 @@
 // Vitest globalSetup: runs once, in its own process, before any test file.
-// Ensures bridgeos_test exists and has the current schema applied, so
+// Ensures bridgeguru_test exists and has the current schema applied, so
 // individual test files can assume a ready, up-to-date database.
 import { execSync } from "child_process";
 import path from "path";
@@ -9,11 +9,11 @@ import { Client } from "pg";
 const envPath = path.resolve(__dirname, "../.env.test");
 dotenv.config({ path: envPath });
 
-const TEST_DB_NAME = "bridgeos_test";
+const TEST_DB_NAME = "bridgeguru_test";
 
 function adminConnectionString(): string {
   const url = new URL(process.env.DATABASE_URL as string);
-  url.pathname = "/bridgeos"; // connect to the main dev DB just to issue CREATE DATABASE
+  url.pathname = "/bridgeguru"; // connect to the main dev DB just to issue CREATE DATABASE
   return url.toString();
 }
 

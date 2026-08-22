@@ -33,7 +33,7 @@ describe("GET /auth/me", () => {
   });
 
   it("rejects a request with a garbage cookie value", async () => {
-    const res = await request().get("/auth/me").set("Cookie", "bos_session=not-a-real-session-id");
+    const res = await request().get("/auth/me").set("Cookie", "bg_session=not-a-real-session-id");
     expect(res.status).toBe(401);
   });
 });

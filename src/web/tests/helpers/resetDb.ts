@@ -6,7 +6,7 @@ import { prisma } from "@/lib/server/db";
 // the test database — TRUNCATE has no undo.
 export async function resetDb(): Promise<void> {
   const url = process.env.DATABASE_URL ?? "";
-  if (!url.includes("bridgeos_test")) {
+  if (!url.includes("bridgeguru_test")) {
     throw new Error(`resetDb() refused to run against non-test DATABASE_URL: ${url}`);
   }
   await prisma.$executeRawUnsafe(`

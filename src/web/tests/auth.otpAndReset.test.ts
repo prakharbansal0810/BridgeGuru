@@ -36,7 +36,7 @@ describe("POST /auth/login/request-code + verify-code", () => {
     const verifyRes = await request().post("/auth/login/verify-code").send({ identifier: "otpuser@example.in", code });
     expect(verifyRes.status).toBe(200);
     expect(verifyRes.body.user.email).toBe("otpuser@example.in");
-    expect(getSessionCookie(verifyRes)).toMatch(/bos_session=/);
+    expect(getSessionCookie(verifyRes)).toMatch(/bg_session=/);
   });
 
   it("204s even for an unknown identifier (enumeration-safe)", async () => {

@@ -1,4 +1,4 @@
-// BridgeOS backend — Milestone 0 (identity domain only).
+// BridgeGuru backend — Milestone 0 (identity domain only).
 // Scope: docs/founder-book/ADR-001-backend-scope-deviation.md.
 // Mirrors shared/data.js's SESSION/CHILDREN/REGIONS/REG_FEE/FEE_SEEKER shapes
 // so the existing prototype's demo data — and later its frontend swap — map
@@ -680,11 +680,13 @@ model Payment {
   booking          Booking?       @relation(fields: [bookingId], references: [id], onDelete: SetNull)
   hostBookingId    String?
   hostBooking      HostBooking?   @relation(fields: [hostBookingId], references: [id], onDelete: SetNull)
-  // BridgeOS's cut — 10% flat, matching the commission rate stated
-  // throughout the prototype's copy ("BridgeOS takes 10%"). Computed and
-  // stored at payment time (not derived at read time) so a future change
-  // to the commission rate never silently reprices a historical payment.
-  // Null for registration_fee payments — BridgeOS keeps 100% of those,
+  // BridgeGuru's cut — 10% flat, matching the commission rate stated
+  // throughout the prototype's copy ("BridgeOS takes 10%" — kept verbatim,
+  // quoting the actual historical prototype copy predating the rename).
+  // Computed and stored at payment time (not derived at read time) so a
+  // future change to the commission rate never silently reprices a
+  // historical payment. Null for registration_fee payments — BridgeGuru
+  // keeps 100% of those,
   // there's no instructor/host on the other side of an activation fee.
   commissionAmount Int?
   netAmount        Int? // amount - commissionAmount; what the instructor/host actually earns from this payment

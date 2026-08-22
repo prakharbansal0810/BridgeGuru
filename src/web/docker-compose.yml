@@ -14,19 +14,19 @@ services:
     image: postgres:16
     restart: unless-stopped
     environment:
-      POSTGRES_USER: bridgeos
+      POSTGRES_USER: bridgeguru
       # Overridable so docker-compose.prod.yml's deployment can set a real
       # password via .env.prod (see docs/DEPLOY.md §6) — defaults to the
       # same value local dev has always used, so plain `docker compose up`
       # with no .env file keeps working exactly as before.
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bridgeos_dev}
-      POSTGRES_DB: bridgeos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bridgeguru_dev}
+      POSTGRES_DB: bridgeguru
     ports:
       - "5432:5432"
     volumes:
-      - bridgeos_pg_data:/var/lib/postgresql/data
+      - bridgeguru_pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U bridgeos -d bridgeos"]
+      test: ["CMD-SHELL", "pg_isready -U bridgeguru -d bridgeguru"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -43,14 +43,14 @@ services:
       NODE_ENV: production
       # Same overridability as POSTGRES_PASSWORD above — if you set one in
       # .env.prod, set this to match (docs/DEPLOY.md §6 says so too).
-      DATABASE_URL: ${DATABASE_URL:-postgresql://bridgeos:bridgeos_dev@postgres:5432/bridgeos?schema=public}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://bridgeguru:bridgeguru_dev@postgres:5432/bridgeguru?schema=public}
       # ${VAR:?message} — docker compose refuses to start without this set
       # in the shell/.env next to this file, the same fail-fast reasoning
       # as the old backend service had for the same variable — a silently
       # defaulted secret in a real deployment is a real hole, not a
       # convenience worth having (see lib/server/video/roomAccess.ts).
       VIDEO_ROOM_SECRET: ${VIDEO_ROOM_SECRET:?set a long random value in a .env file next to this compose file}
-      SESSION_COOKIE_NAME: bos_session
+      SESSION_COOKIE_NAME: bg_session
       SESSION_TTL_DAYS: "30"
       SESSION_IDLE_TIMEOUT_DAYS: "7"
       APP_BASE_URL: ${APP_BASE_URL:-}
@@ -78,4 +78,4 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
 
 volumes:
-  bridgeos_pg_data:
+  bridgeguru_pg_data:

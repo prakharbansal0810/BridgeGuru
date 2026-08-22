@@ -23,7 +23,7 @@ describe("POST /auth/login", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.user.email).toBe("loginuser@example.in");
-    expect(res.headers["set-cookie"]?.[0]).toMatch(/bos_session=/);
+    expect(res.headers["set-cookie"]?.[0]).toMatch(/bg_session=/);
   });
 
   it("rejects a wrong password, naming it specifically", async () => {

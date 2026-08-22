@@ -18,6 +18,6 @@ describe("provider env isolation", () => {
   });
 
   it("is pointed at the test database, never the dev one", () => {
-    expect(process.env.DATABASE_URL).toContain("bridgeos_test");
+    expect(process.env.DATABASE_URL).toContain("bridgeguru_test");
   });
 });

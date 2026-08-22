@@ -123,7 +123,7 @@ model PlacementAssessment {
 ```
 Add `placementAssessments PlacementAssessment[]` to `User`. `User.learnerLevel`/`learnerLevelAssessedAt` stay unchanged in shape — this new model is the underlying attempt record; on completion it writes those two fields, same relationship `submitQuiz` already had, just fed by a richer process. All 4 existing read sites (`identity/service.ts`, `booking/occurrences.ts`, `booking/bookingService.ts`, both dashboards) and `hostBookingService.ts`'s hardcoded `learnerLevel: null` for seekers are untouched.
 
-Migration: `npx prisma migrate dev --name learner_placement_assessment` (dev DB) → `DATABASE_URL=".../bridgeos_test..." npx prisma migrate deploy` (test DB) → restart `npm run dev` (stale Prisma Client cache).
+Migration: `npx prisma migrate dev --name learner_placement_assessment` (dev DB) → `DATABASE_URL=".../bridgeguru_test..." npx prisma migrate deploy` (test DB) → restart `npm run dev` (stale Prisma Client cache).
 
 ## 6. Bidding snapshots — `lib/server/learnerQuiz/biddingSnapshots.ts` (new)
 

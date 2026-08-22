@@ -11,7 +11,7 @@ dotenv.config({ path: path.resolve(__dirname, "../.env.test"), override: true })
 // deletes data checks this too, but asserting it once at worker startup
 // means a misconfigured .env.test fails immediately and loudly instead of
 // quietly truncating whatever database DATABASE_URL happens to point at.
-if (!process.env.DATABASE_URL?.includes("bridgeos_test")) {
+if (!process.env.DATABASE_URL?.includes("bridgeguru_test")) {
   throw new Error(
     `Refusing to run tests: DATABASE_URL does not look like the test database (${process.env.DATABASE_URL}).`
   );

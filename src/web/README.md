@@ -21,7 +21,7 @@ npm run dev                          # http://localhost:3000
 
 Open `http://localhost:3000`. Everything from there is real: sign up,
 register as an instructor or host, sign in as the seeded admin
-(`admin@bridgeos.local` / `dev-admin-password`) to approve applications,
+(`admin@bridgeguru.local` / `dev-admin-password`) to approve applications,
 browse the directory, book a real slot, mark attendance, join a class's real
 Jitsi room. Payments are simulated unless Razorpay is configured (see the Scope
 section) but otherwise real: registration fees and booking payments create
@@ -192,7 +192,7 @@ create the account yourself.
   since it runs in the foreground.
 - `docker compose up -d postgres` (uses `docker-compose.yml`) — the
   conventional option, if you have Docker.
-- A Homebrew/system Postgres 16 install — create a `bridgeos` database and
+- A Homebrew/system Postgres 16 install — create a `bridgeguru` database and
   user matching `.env.local.example`'s `DATABASE_URL`.
 
 ## Automated tests
@@ -207,12 +207,12 @@ Tests call the Route Handlers directly — `tests/helpers/testRequest.ts`
 constructs a `NextRequest`, dispatches it to the matching `app/api/**/route.ts`
 export by walking the same folder structure Next's own router uses, and
 inspects the returned `Response` — rather than running a real listening
-server. They run against a **separate** `bridgeos_test` database on the
+server. They run against a **separate** `bridgeguru_test` database on the
 same Postgres instance — `tests/globalSetup.ts` creates it and applies
 migrations automatically the first time you run `npm test`; nothing to set
 up by hand. Every test file truncates its tables in `beforeEach`
 (`tests/helpers/resetDb.ts`), guarded to only ever run against a database
-whose name contains `bridgeos_test`.
+whose name contains `bridgeguru_test`.
 
 Coverage: signup (validation, duplicates, password policy), login
 (including the distinct not-found-vs-wrong-password responses and

@@ -87,7 +87,7 @@ interface DemoInstructor {
 // bios, same schedules, now real rows instead of a hardcoded JS array.
 const DEMO_INSTRUCTORS: DemoInstructor[] = [
   {
-    email: "arun.padhye@demo.bridgeos.local",
+    email: "arun.padhye@demo.bridgeguru.local",
     name: "Arun Padhye",
     city: "Pune",
     country: "IN",
@@ -118,7 +118,7 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     verified: true,
   },
   {
-    email: "david.okonkwo@demo.bridgeos.local",
+    email: "david.okonkwo@demo.bridgeguru.local",
     name: "David Okonkwo",
     city: "London",
     country: "GB",
@@ -148,7 +148,7 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     verified: true,
   },
   {
-    email: "farida.contractor@demo.bridgeos.local",
+    email: "farida.contractor@demo.bridgeguru.local",
     name: "Farida Contractor",
     city: "Mumbai",
     country: "IN",
@@ -179,7 +179,7 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     verified: true,
   },
   {
-    email: "meera.subramanian@demo.bridgeos.local",
+    email: "meera.subramanian@demo.bridgeguru.local",
     name: "Meera Subramanian",
     city: "Chennai",
     country: "IN",
@@ -209,7 +209,7 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     verified: true,
   },
   {
-    email: "rukmini.menon@demo.bridgeos.local",
+    email: "rukmini.menon@demo.bridgeguru.local",
     name: "Rukmini Menon",
     city: "Bengaluru",
     country: "IN",
@@ -242,7 +242,7 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     verified: true,
   },
   {
-    email: "sandeep.kulkarni@demo.bridgeos.local",
+    email: "sandeep.kulkarni@demo.bridgeguru.local",
     name: "Sandeep Kulkarni",
     city: "Mumbai",
     country: "IN",
@@ -285,7 +285,7 @@ interface DemoHost {
 
 const DEMO_HOSTS: DemoHost[] = [
   {
-    email: "anjali.desai@demo.bridgeos.local",
+    email: "anjali.desai@demo.bridgeguru.local",
     name: "Anjali Desai",
     city: "Mumbai",
     country: "IN",
@@ -308,7 +308,7 @@ const DEMO_HOSTS: DemoHost[] = [
     verified: true,
   },
   {
-    email: "priya.raman@demo.bridgeos.local",
+    email: "priya.raman@demo.bridgeguru.local",
     name: "Priya Raman",
     city: "Chennai",
     country: "IN",
@@ -329,7 +329,7 @@ const DEMO_HOSTS: DemoHost[] = [
     verified: true,
   },
   {
-    email: "tan.weiming@demo.bridgeos.local",
+    email: "tan.weiming@demo.bridgeguru.local",
     name: "Tan Wei Ming",
     city: "Singapore",
     country: "SG",
@@ -350,7 +350,7 @@ const DEMO_HOSTS: DemoHost[] = [
     verified: true,
   },
   {
-    email: "vikram.rao@demo.bridgeos.local",
+    email: "vikram.rao@demo.bridgeguru.local",
     name: "Vikram Rao",
     city: "Bengaluru",
     country: "IN",
@@ -373,7 +373,7 @@ const DEMO_HOSTS: DemoHost[] = [
     // (see lib/server/marketplace/{instructorService,hostService}.ts's
     // alsoHost/alsoInstructor fields), not just a self-reported
     // flag with nothing behind it.
-    email: "rukmini.menon@demo.bridgeos.local",
+    email: "rukmini.menon@demo.bridgeguru.local",
     name: "Rukmini Menon",
     city: "Bengaluru",
     country: "IN",
@@ -568,12 +568,12 @@ async function seedHosts() {
  * reviewer clicks through the whole booking flow by hand first.
  */
 async function seedSampleBookingsAndPayments() {
-  const arun = await prisma.user.findUnique({ where: { email: "arun.padhye@demo.bridgeos.local" } });
-  const meera = await prisma.user.findUnique({ where: { email: "meera.subramanian@demo.bridgeos.local" } });
+  const arun = await prisma.user.findUnique({ where: { email: "arun.padhye@demo.bridgeguru.local" } });
+  const meera = await prisma.user.findUnique({ where: { email: "meera.subramanian@demo.bridgeguru.local" } });
   if (!arun || !meera) return; // instructors weren't seeded (shouldn't happen) — skip rather than crash
 
-  const learner1 = await upsertDemoUser("dev.sharma@demo.bridgeos.local", "Dev Sharma", "learner");
-  const learner2 = await upsertDemoUser("ananya.iyer@demo.bridgeos.local", "Ananya Iyer", "learner");
+  const learner1 = await upsertDemoUser("dev.sharma@demo.bridgeguru.local", "Dev Sharma", "learner");
+  const learner2 = await upsertDemoUser("ananya.iyer@demo.bridgeguru.local", "Ananya Iyer", "learner");
 
   await seedOneBookingWithPayment(learner1.id, arun.id, [0], 1, 900);
   await seedOneBookingWithPayment(learner2.id, meera.id, [0], 2, 1200);
@@ -655,7 +655,7 @@ async function main() {
   // outside a local seed. Change or remove before any shared/deployed
   // environment. Not marked isDemo — a real admin login is needed in every
   // environment, it's not sample content.
-  const adminEmail = "admin@bridgeos.local";
+  const adminEmail = "admin@bridgeguru.local";
   const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail } });
   if (!existingAdmin) {
     await prisma.user.create({

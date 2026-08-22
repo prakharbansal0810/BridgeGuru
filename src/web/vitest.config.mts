@@ -17,7 +17,7 @@ export default defineConfig({
   test: {
     globalSetup: ["./tests/globalSetup.ts"],
     setupFiles: ["./tests/setup.ts"],
-    // The whole suite shares one Postgres database (bridgeos_test) and each
+    // The whole suite shares one Postgres database (bridgeguru_test) and each
     // file truncates it in beforeEach — running files in parallel would
     // mean one file's reset wipes another's fixtures mid-run. Sequential
     // keeps this simple and correct; the suite is small enough that it

@@ -12,7 +12,7 @@ import { HttpError } from "./http";
 // centrally — same DB-session lookup and idle-timeout logic, just called
 // explicitly instead of implicitly.
 
-export const COOKIE_NAME = process.env.SESSION_COOKIE_NAME ?? "bos_session";
+export const COOKIE_NAME = process.env.SESSION_COOKIE_NAME ?? "bg_session";
 const IDLE_TIMEOUT_MS = Number(process.env.SESSION_IDLE_TIMEOUT_DAYS ?? 7) * 24 * 60 * 60 * 1000;
 const LAST_SEEN_UPDATE_THROTTLE_MS = 5 * 60 * 1000;
 const SESSION_TTL_DAYS = Number(process.env.SESSION_TTL_DAYS ?? 30);

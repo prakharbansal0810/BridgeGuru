@@ -2,13 +2,13 @@
 
 ## 8.1 Introduction
 
-BridgeOS is not designed around features.
+BridgeGuru is not designed around features.
 
 It is designed around user journeys.
 
 Every screen, recommendation, notification and interaction should help users progress towards a meaningful outcome rather than merely exposing platform functionality.
 
-Unlike traditional software where users navigate menus to discover features, BridgeOS proactively guides users through personalised journeys based on their goals, abilities and stage of development.
+Unlike traditional software where users navigate menus to discover features, BridgeGuru proactively guides users through personalised journeys based on their goals, abilities and stage of development.
 
 Every interaction should answer one simple question:
 
@@ -20,11 +20,11 @@ The platform therefore behaves less like a website and more like an intelligent 
 
 # 8.2 Primary User Personas
 
-BridgeOS supports multiple user types, each with distinct goals.
+BridgeGuru supports multiple user types, each with distinct goals.
 
 ```mermaid
 mindmap
-  root((BridgeOS Users))
+  root((BridgeGuru Users))
 
     Learners
       Beginner
@@ -93,7 +93,7 @@ Every learner gradually evolves through multiple stages.
 
 ### Stage 1 — Discover
 
-The learner discovers BridgeOS through:
+The learner discovers BridgeGuru through:
 
 - schools
 - referrals
@@ -130,7 +130,7 @@ This information creates the initial Learning Twin™.
 
 ### Stage 3 — Diagnostic Assessment
 
-Instead of assuming knowledge based on self-declared experience, BridgeOS performs an adaptive assessment.
+Instead of assuming knowledge based on self-declared experience, BridgeGuru performs an adaptive assessment.
 
 It evaluates:
 
@@ -192,7 +192,7 @@ The ecosystem therefore grows organically.
 
 # 8.4 Instructor Journey
 
-BridgeOS should become the preferred operating system for Bridge instructors.
+BridgeGuru should become the preferred operating system for Bridge instructors.
 
 ```mermaid
 flowchart TD
@@ -218,7 +218,7 @@ Register
 --> Revenue Growth
 ```
 
-Rather than replacing instructors, BridgeOS amplifies their reach.
+Rather than replacing instructors, BridgeGuru amplifies their reach.
 
 ---
 
@@ -247,7 +247,7 @@ Everything should reduce administrative effort.
 
 # 8.5 Parent Journey
 
-One of the strategic goals of BridgeOS is to popularise Bridge among school students.
+One of the strategic goals of BridgeGuru is to popularise Bridge among school students.
 
 Parents therefore become first-class users.
 
@@ -353,7 +353,7 @@ Post-event analysis includes:
 
 # 8.8 Partnership Journey
 
-One of BridgeOS's most differentiated experiences.
+One of BridgeGuru's most differentiated experiences.
 
 ```mermaid
 flowchart LR
@@ -408,7 +408,7 @@ The Partnership Twin™ evolves continuously.
 
 # 8.9 Convention Journey
 
-BridgeOS modernises convention management.
+BridgeGuru modernises convention management.
 
 ```mermaid
 flowchart TD
@@ -493,7 +493,7 @@ Unlike traditional resumes, it grows automatically.
 
 # 8.11 Experience Principles
 
-Every experience within BridgeOS should follow the same principles.
+Every experience within BridgeGuru should follow the same principles.
 
 ### Simplicity
 
@@ -541,7 +541,7 @@ Progress always matters more than screen time.
 
 # 8.12 North Star Experience
 
-If a learner returns after six months, they should immediately feel that BridgeOS understands them.
+If a learner returns after six months, they should immediately feel that BridgeGuru understands them.
 
 It remembers:
 
@@ -567,17 +567,17 @@ That one recommendation represents the combined intelligence of:
 - the Partnership Intelligence™
 - the Ecosystem Engine™
 
-This is the experience BridgeOS ultimately aims to deliver.
+This is the experience BridgeGuru ultimately aims to deliver.
 
 # Section 9 – AI & Intelligence Architecture
 
 ## 9.1 Introduction
 
-Artificial Intelligence is not a feature within BridgeOS.
+Artificial Intelligence is not a feature within BridgeGuru.
 
 It is the intelligence layer that powers every meaningful interaction across the platform.
 
-Unlike conventional AI-enabled applications that place a chatbot on top of existing content, BridgeOS embeds AI into every stage of the learner's journey—from onboarding and personalised learning to partnership analysis, tournament preparation and instructor enablement.
+Unlike conventional AI-enabled applications that place a chatbot on top of existing content, BridgeGuru embeds AI into every stage of the learner's journey—from onboarding and personalised learning to partnership analysis, tournament preparation and instructor enablement.
 
 The guiding philosophy is simple:
 
@@ -589,7 +589,7 @@ The Intelligence Layer therefore combines multiple specialised AI services worki
 
 # 9.2 AI Design Principles
 
-Every AI capability within BridgeOS must satisfy the following principles:
+Every AI capability within BridgeGuru must satisfy the following principles:
 
 - Human expertise remains the source of truth.
 - AI recommendations must be explainable.
@@ -692,7 +692,7 @@ Every learner therefore receives a unique learning journey.
 
 # 9.6 Reasoning AI
 
-Reasoning AI represents one of BridgeOS's strongest differentiators.
+Reasoning AI represents one of BridgeGuru's strongest differentiators.
 
 Rather than merely stating whether a bid or play is correct, it evaluates competing alternatives.
 
@@ -741,7 +741,7 @@ This preserves quality while reducing preparation time.
 
 # 9.8 Ecosystem AI
 
-Ecosystem AI supports the commercial and community aspects of BridgeOS.
+Ecosystem AI supports the commercial and community aspects of BridgeGuru.
 
 Responsibilities include:
 
@@ -798,9 +798,9 @@ Internally, specialised AI services collaborate seamlessly.
 
 # 9.10 AI Content Generation Strategy
 
-One of the biggest strategic decisions within BridgeOS is how educational content is created.
+One of the biggest strategic decisions within BridgeGuru is how educational content is created.
 
-Instead of expecting instructors to create everything from scratch, BridgeOS follows a four-stage workflow.
+Instead of expecting instructors to create everything from scratch, BridgeGuru follows a four-stage workflow.
 
 ```mermaid
 flowchart LR
@@ -840,7 +840,7 @@ The platform therefore scales without compromising educational integrity.
 
 # 9.11 Explainable AI
 
-BridgeOS deliberately rejects "black-box" educational recommendations.
+BridgeGuru deliberately rejects "black-box" educational recommendations.
 
 Every significant recommendation should answer three questions:
 
@@ -946,7 +946,7 @@ At every stage, AI remains an educational assistant—not an autonomous decision
 
 Large language models are becoming increasingly commoditised.
 
-BridgeOS's advantage does not come from access to better LLMs.
+BridgeGuru's advantage does not come from access to better LLMs.
 
 It comes from the proprietary intelligence ecosystem built around them.
 
@@ -970,7 +970,7 @@ The result is an AI-native educational platform where every recommendation becom
 
 ## 10.1 Introduction
 
-BridgeOS is not merely a software application.
+BridgeGuru is not merely a software application.
 
 It is a two-sided global marketplace powered by artificial intelligence, where learners, instructors, clubs, schools, tournament organisers and federations collaborate within a shared ecosystem.
 
@@ -986,9 +986,9 @@ The guiding business principle is:
 
 # 10.2 Business Vision
 
-BridgeOS aims to become the default platform for every significant activity within the Bridge ecosystem.
+BridgeGuru aims to become the default platform for every significant activity within the Bridge ecosystem.
 
-Rather than competing with clubs, instructors or federations, BridgeOS should enable them to operate more effectively.
+Rather than competing with clubs, instructors or federations, BridgeGuru should enable them to operate more effectively.
 
 The platform therefore succeeds only when all stakeholders succeed.
 
@@ -1064,7 +1064,7 @@ Unlike traditional EdTech platforms, every participant strengthens the ecosystem
 
 # 10.4 Stakeholders
 
-BridgeOS serves multiple customer groups.
+BridgeGuru serves multiple customer groups.
 
 ## Learners
 
@@ -1076,7 +1076,7 @@ Need:
 - partnerships
 - tournaments
 
-BridgeOS delivers:
+BridgeGuru delivers:
 
 - adaptive learning
 - AI coach
@@ -1096,7 +1096,7 @@ Need:
 - payments
 - content creation
 
-BridgeOS delivers:
+BridgeGuru delivers:
 
 - global marketplace
 - AI lesson creation
@@ -1114,7 +1114,7 @@ Need:
 - measurable progress
 - safe environment
 
-BridgeOS delivers:
+BridgeGuru delivers:
 
 - progress reports
 - cognitive development
@@ -1131,7 +1131,7 @@ Need:
 - classroom management
 - competitions
 
-BridgeOS delivers:
+BridgeGuru delivers:
 
 - teacher dashboards
 - assessments
@@ -1147,7 +1147,7 @@ Need:
 - member engagement
 - tournament management
 
-BridgeOS delivers:
+BridgeGuru delivers:
 
 - registrations
 - event promotion
@@ -1164,7 +1164,7 @@ Need:
 - player statistics
 - grassroots growth
 
-BridgeOS delivers:
+BridgeGuru delivers:
 
 - national analytics
 - player pathways
@@ -1174,7 +1174,7 @@ BridgeOS delivers:
 
 # 10.5 Revenue Model
 
-BridgeOS intentionally diversifies revenue.
+BridgeGuru intentionally diversifies revenue.
 
 No single income stream should contribute more than 35–40% of annual revenue.
 
@@ -1384,7 +1384,7 @@ Develop partnerships with:
 
 One of the biggest strategic risks is attracting the first meaningful user base.
 
-BridgeOS deliberately avoids launching with every envisioned capability.
+BridgeGuru deliberately avoids launching with every envisioned capability.
 
 Instead, it focuses on solving an immediate, high-value problem:
 
@@ -1430,7 +1430,7 @@ The objective is to create sustainable network effects rather than relying on pa
 
 # 10.10 Success Metrics
 
-BridgeOS measures success across five dimensions.
+BridgeGuru measures success across five dimensions.
 
 ## Learning
 
@@ -1476,7 +1476,7 @@ BridgeOS measures success across five dimensions.
 
 # 10.11 Long-Term Vision
 
-BridgeOS begins as a specialised Bridge platform.
+BridgeGuru begins as a specialised Bridge platform.
 
 Over time, the reusable Platform Layer and Intelligence Layer evolve into MasteryOS, enabling AI-native learning ecosystems across other structured disciplines.
 
@@ -1489,7 +1489,7 @@ The business strategy therefore balances short-term commercial execution with lo
 
 ## 11.1 Introduction
 
-BridgeOS is conceived as an AI-native platform rather than a traditional web application with AI added later.
+BridgeGuru is conceived as an AI-native platform rather than a traditional web application with AI added later.
 
 Every architectural decision should support five long-term goals:
 
@@ -1501,7 +1501,7 @@ Every architectural decision should support five long-term goals:
 
 The technology architecture should allow the platform to evolve continuously without requiring major rewrites.
 
-Rather than selecting technologies purely because they are fashionable, BridgeOS prioritises technologies with:
+Rather than selecting technologies purely because they are fashionable, BridgeGuru prioritises technologies with:
 
 - strong open-source ecosystems,
 - large developer communities,
@@ -1576,7 +1576,7 @@ Dashboard refreshed
 
 Avoid vendor lock-in wherever practical.
 
-BridgeOS should be deployable on:
+BridgeGuru should be deployable on:
 
 - AWS
 - Azure
@@ -1637,7 +1637,7 @@ Database --> Storage
 
 # 11.4 Platform Layers
 
-BridgeOS consists of four architectural layers.
+BridgeGuru consists of four architectural layers.
 
 ```text
 ┌───────────────────────────────────────┐
@@ -1843,7 +1843,7 @@ Bridge expertise resides entirely within the Bridge Knowledge Network™.
 
 # 11.7 Data Architecture
 
-BridgeOS stores several categories of data.
+BridgeGuru stores several categories of data.
 
 ## Transactional
 
@@ -2115,13 +2115,13 @@ Technology is therefore treated as an enabler of the product vision rather than 
 
 ## 12.1 Introduction
 
-BridgeOS is an ambitious platform with the potential to transform how Contract Bridge is learned, taught and experienced globally.
+BridgeGuru is an ambitious platform with the potential to transform how Contract Bridge is learned, taught and experienced globally.
 
 However, successful products are rarely built by implementing every idea from the outset.
 
 Instead, they are built through disciplined execution, where each phase delivers meaningful value, validates key assumptions and lays the foundation for the next stage of growth.
 
-The BridgeOS execution strategy therefore follows three principles:
+The BridgeGuru execution strategy therefore follows three principles:
 
 1. **Validate before scaling.**
 2. **Build ecosystems before intelligence.**
@@ -2146,7 +2146,7 @@ A[MVP Marketplace]
 
 --> E[Ecosystem Platform]
 
---> F[Global BridgeOS]
+--> F[Global BridgeGuru]
 ```
 
 Each stage creates assets that accelerate the following stage.
@@ -2196,7 +2196,7 @@ The platform becomes ready for rapid feature development.
 
 Solve a real problem immediately.
 
-Rather than attempting to build a complete AI learning platform, BridgeOS initially focuses on becoming the easiest place for learners and instructors to discover each other.
+Rather than attempting to build a complete AI learning platform, BridgeGuru initially focuses on becoming the easiest place for learners and instructors to discover each other.
 
 ### Core Features
 
@@ -2279,7 +2279,7 @@ It also generates the ecosystem and data necessary for future intelligence.
 
 **Target Duration:** 4–6 months
 
-Once the marketplace is functioning, BridgeOS begins solving the learning problem.
+Once the marketplace is functioning, BridgeGuru begins solving the learning problem.
 
 ### Features
 
@@ -2310,7 +2310,7 @@ Daily engagement increases substantially.
 
 # 12.6 Phase 3 – Instructor OS
 
-BridgeOS now becomes the operating system for Bridge instructors.
+BridgeGuru now becomes the operating system for Bridge instructors.
 
 ### Features
 
@@ -2358,7 +2358,7 @@ This dramatically reduces instructor workload while maintaining quality.
 
 # 12.7 Phase 4 – Bridge Knowledge Network™
 
-At this stage sufficient data exists to begin building BridgeOS's strongest long-term asset.
+At this stage sufficient data exists to begin building BridgeGuru's strongest long-term asset.
 
 ### Features
 
@@ -2374,7 +2374,7 @@ At this stage sufficient data exists to begin building BridgeOS's strongest long
 
 ### Business Outcome
 
-BridgeOS now owns proprietary intellectual property.
+BridgeGuru now owns proprietary intellectual property.
 
 This becomes increasingly difficult for competitors to replicate.
 
@@ -2382,7 +2382,7 @@ This becomes increasingly difficult for competitors to replicate.
 
 # 12.8 Phase 5 – Intelligence Layer
 
-Once governed knowledge exists, BridgeOS introduces advanced AI.
+Once governed knowledge exists, BridgeGuru introduces advanced AI.
 
 ### Capabilities
 
@@ -2427,7 +2427,7 @@ The ecosystem becomes self-reinforcing.
 
 # 12.10 Phase 7 – Global Platform
 
-BridgeOS begins international expansion.
+BridgeGuru begins international expansion.
 
 ### Geographic Priority
 
@@ -2510,7 +2510,7 @@ This avoids premature architectural complexity while preserving future scalabili
 
 # 12.14 What We Deliberately Do NOT Build Early
 
-One of the defining characteristics of BridgeOS is disciplined prioritisation.
+One of the defining characteristics of BridgeGuru is disciplined prioritisation.
 
 The following capabilities are intentionally postponed until the platform has achieved meaningful traction:
 
@@ -2531,9 +2531,9 @@ Deferring these features reduces complexity, conserves capital and keeps the pro
 
 # 12.15 Strategic Execution Philosophy
 
-The execution strategy of BridgeOS is fundamentally different from that of many technology startups.
+The execution strategy of BridgeGuru is fundamentally different from that of many technology startups.
 
-Instead of attempting to build the most technically sophisticated platform on day one, BridgeOS focuses on building the most valuable platform at every stage of its evolution.
+Instead of attempting to build the most technically sophisticated platform on day one, BridgeGuru focuses on building the most valuable platform at every stage of its evolution.
 
 Each phase creates reusable assets for the next:
 
@@ -2547,15 +2547,15 @@ Each phase creates reusable assets for the next:
 
 This disciplined progression ensures that technology investment is always justified by validated user demand and accumulated proprietary knowledge.
 
-The ultimate objective is not simply to launch features, but to create a self-reinforcing ecosystem in which every new learner, instructor, academy, tournament and knowledge contribution increases the value of BridgeOS for every other participant.
+The ultimate objective is not simply to launch features, but to create a self-reinforcing ecosystem in which every new learner, instructor, academy, tournament and knowledge contribution increases the value of BridgeGuru for every other participant.
 
 # Section 13 – Financial Model, Unit Economics, ROI & Scale Economics
 
 ## 13.1 Introduction
 
-BridgeOS is designed as a capital-efficient, AI-native marketplace business with multiple recurring revenue streams.
+BridgeGuru is designed as a capital-efficient, AI-native marketplace business with multiple recurring revenue streams.
 
-Unlike many EdTech platforms that rely heavily on paid customer acquisition and proprietary content production, BridgeOS leverages network effects, instructor-generated value, AI-assisted content creation and community contributions to scale efficiently.
+Unlike many EdTech platforms that rely heavily on paid customer acquisition and proprietary content production, BridgeGuru leverages network effects, instructor-generated value, AI-assisted content creation and community contributions to scale efficiently.
 
 The financial objective is not merely revenue growth, but sustainable profitability driven by high-margin software and marketplace economics.
 
@@ -2681,7 +2681,7 @@ This estimate assumes a professionally engineered MVP rather than a prototype.
 
 # 13.5 Alternative Founder-Led Build
 
-Because AI-assisted software development is advancing rapidly, BridgeOS has another viable path.
+Because AI-assisted software development is advancing rapidly, BridgeGuru has another viable path.
 
 If the founder acts as Product Owner and solution architect while leveraging AI coding assistants and a small engineering team, the MVP cost can reduce substantially.
 
@@ -2866,7 +2866,7 @@ Diversified revenue significantly reduces business risk.
 
 One of the largest future operating expenses will be AI inference.
 
-BridgeOS intentionally controls these costs through architecture.
+BridgeGuru intentionally controls these costs through architecture.
 
 ```mermaid
 flowchart TD
@@ -2912,7 +2912,7 @@ Key principles:
 
 # 13.13 Investment Milestones
 
-Rather than raising excessive capital upfront, BridgeOS should pursue milestone-based funding.
+Rather than raising excessive capital upfront, BridgeGuru should pursue milestone-based funding.
 
 | Stage | Objective |
 |--------|-----------|
@@ -2943,7 +2943,7 @@ Mitigation strategies include maintaining a lean operating model, prioritising r
 
 # 13.15 Long-Term Financial Vision
 
-The ultimate value of BridgeOS does not lie solely in transaction revenue.
+The ultimate value of BridgeGuru does not lie solely in transaction revenue.
 
 Its long-term enterprise value derives from owning a trusted, AI-powered ecosystem comprising:
 
@@ -2969,7 +2969,7 @@ Every ambitious product vision carries significant uncertainty.
 
 The purpose of this section is not to eliminate risk, but to identify it early, understand its implications and establish deliberate mitigation strategies.
 
-BridgeOS is particularly ambitious because it combines:
+BridgeGuru is particularly ambitious because it combines:
 
 - Artificial Intelligence
 - Education
@@ -2981,13 +2981,13 @@ BridgeOS is particularly ambitious because it combines:
 
 Each of these domains introduces unique challenges.
 
-By explicitly documenting assumptions and risks, BridgeOS adopts a founder mindset focused on disciplined execution rather than optimistic planning.
+By explicitly documenting assumptions and risks, BridgeGuru adopts a founder mindset focused on disciplined execution rather than optimistic planning.
 
 ---
 
 # 14.2 Strategic Assumptions
 
-The success of BridgeOS depends upon several foundational assumptions.
+The success of BridgeGuru depends upon several foundational assumptions.
 
 These assumptions should be continuously validated through product metrics and customer feedback.
 
@@ -3041,7 +3041,7 @@ At launch, this knowledge base will inevitably be incomplete.
 - Introduce governance from day one.
 - Use AI only where supported by validated knowledge.
 
-BridgeOS must never sacrifice trust for perceived intelligence.
+BridgeGuru must never sacrifice trust for perceived intelligence.
 
 ---
 
@@ -3071,7 +3071,7 @@ This was one of the important lessons discussed during the design process.
 
 ### Mitigation
 
-BridgeOS measures:
+BridgeGuru measures:
 
 - mastery,
 - understanding,
@@ -3095,7 +3095,7 @@ Successful marketplaces often face attempts by users to bypass the platform afte
 
 ### Mitigation
 
-BridgeOS creates continuous value through:
+BridgeGuru creates continuous value through:
 
 - scheduling,
 - payments,
@@ -3203,7 +3203,7 @@ Risks include:
 
 ### Mitigation
 
-BridgeOS combines:
+BridgeGuru combines:
 
 - expert moderation,
 - contributor reputation,
@@ -3232,13 +3232,13 @@ Potential challenges include:
 
 > **Ship, learn, improve.**
 
-BridgeOS should launch when it provides meaningful value—not when every planned capability is complete.
+BridgeGuru should launch when it provides meaningful value—not when every planned capability is complete.
 
 ---
 
 # 14.9 Critical Success Factors
 
-The long-term success of BridgeOS depends on excelling in a small number of areas.
+The long-term success of BridgeGuru depends on excelling in a small number of areas.
 
 ### Product
 
@@ -3282,7 +3282,7 @@ The long-term success of BridgeOS depends on excelling in a small number of area
 
 # 14.10 Strategic Decisions We Have Already Made
 
-Throughout the design process, several important decisions have intentionally shaped BridgeOS.
+Throughout the design process, several important decisions have intentionally shaped BridgeGuru.
 
 These decisions should remain stable unless compelling evidence suggests otherwise.
 
@@ -3297,13 +3297,13 @@ These decisions should remain stable unless compelling evidence suggests otherwi
 | Digital Passport™ from day one | Increase long-term user retention |
 | Gamification supporting mastery rather than addiction | Encourage meaningful learning |
 
-These decisions define the character of BridgeOS.
+These decisions define the character of BridgeGuru.
 
 ---
 
 # 14.11 Long-Term Strategic Moats
 
-BridgeOS does not rely on a single competitive advantage.
+BridgeGuru does not rely on a single competitive advantage.
 
 Instead, it builds multiple reinforcing moats.
 
@@ -3337,7 +3337,7 @@ This creates a compound competitive advantage that becomes progressively more di
 
 # 14.12 Founder Philosophy
 
-BridgeOS is built on a simple but demanding philosophy.
+BridgeGuru is built on a simple but demanding philosophy.
 
 Technology should amplify human potential.
 
@@ -3351,7 +3351,7 @@ Commercial success should emerge from creating genuine educational value.
 
 The platform should never optimise for superficial engagement, short-term monetisation or technological novelty.
 
-Instead, BridgeOS should aspire to become the trusted lifelong companion for everyone who wishes to learn, teach and excel at Contract Bridge.
+Instead, BridgeGuru should aspire to become the trusted lifelong companion for everyone who wishes to learn, teach and excel at Contract Bridge.
 
 If these principles remain intact, individual technologies, business models and product features can evolve over time without compromising the platform's identity.
 
@@ -3359,13 +3359,13 @@ If these principles remain intact, individual technologies, business models and 
 
 ## 15.1 Introduction
 
-BridgeOS is not being built simply because Contract Bridge needs another website, another learning platform or another marketplace.
+BridgeGuru is not being built simply because Contract Bridge needs another website, another learning platform or another marketplace.
 
 It is being built because one of the world's greatest intellectual games deserves a digital ecosystem worthy of its depth, beauty and educational value.
 
 Contract Bridge has transformed the way millions of people think, reason, collaborate and solve complex problems. Yet despite its extraordinary richness, it remains inaccessible to much of the world due to fragmented learning resources, inconsistent teaching, outdated technology and limited visibility among younger generations.
 
-BridgeOS exists to change that.
+BridgeGuru exists to change that.
 
 Its purpose is not merely to digitise Bridge, but to redefine how intellectual sports are learned, taught and experienced in the age of Artificial Intelligence.
 
@@ -3387,7 +3387,7 @@ This mission has three equally important dimensions:
 
 We envision a future where anyone, regardless of age, geography or prior experience, can discover Bridge, find the right mentor, learn at their own pace, build meaningful partnerships and participate confidently in local and international competitions.
 
-BridgeOS should become the trusted companion for every stage of that journey.
+BridgeGuru should become the trusted companion for every stage of that journey.
 
 The platform should not simply teach Bridge.
 
@@ -3397,7 +3397,7 @@ It should help people think better.
 
 # 15.4 Beyond Bridge
 
-Although BridgeOS begins with Contract Bridge, its architectural foundations are intentionally broader.
+Although BridgeGuru begins with Contract Bridge, its architectural foundations are intentionally broader.
 
 Throughout the design of this platform, a recurring insight emerged:
 
@@ -3412,11 +3412,11 @@ Bridge provides the ideal proving ground because it combines:
 - long-term skill development,
 - measurable improvement.
 
-The technologies and methodologies developed within BridgeOS have the potential to extend far beyond Bridge.
+The technologies and methodologies developed within BridgeGuru have the potential to extend far beyond Bridge.
 
 The long-term architectural vision is the creation of **MasteryOS**—an AI-native platform for mastering any structured discipline that combines knowledge, deliberate practice, expert guidance and continuous assessment.
 
-BridgeOS is therefore the first implementation of a much larger vision.
+BridgeGuru is therefore the first implementation of a much larger vision.
 
 ---
 
@@ -3448,7 +3448,7 @@ The platform should prefer honesty over speculation.
 
 ## Knowledge Before Content
 
-BridgeOS should build governed knowledge rather than accumulate disconnected educational material.
+BridgeGuru should build governed knowledge rather than accumulate disconnected educational material.
 
 ---
 
@@ -3468,17 +3468,17 @@ Every learner should have opportunities to become a contributor.
 
 ## Long-Term Value Before Short-Term Growth
 
-BridgeOS should never sacrifice educational quality, trust or community health for rapid user growth or superficial engagement metrics.
+BridgeGuru should never sacrifice educational quality, trust or community health for rapid user growth or superficial engagement metrics.
 
 ---
 
 # 15.6 The Five Enduring Pillars
 
-Every major capability within BridgeOS ultimately supports one of five enduring pillars.
+Every major capability within BridgeGuru ultimately supports one of five enduring pillars.
 
 ```mermaid
 mindmap
-  root((BridgeOS))
+  root((BridgeGuru))
 
     Mastery Engine™
 
@@ -3523,9 +3523,9 @@ Measures understanding, decision quality and long-term improvement rather than s
 
 ---
 
-# 15.7 The BridgeOS Promise
+# 15.7 The BridgeGuru Promise
 
-Every learner who joins BridgeOS should experience five promises.
+Every learner who joins BridgeGuru should experience five promises.
 
 1. You will always know what to learn next.
 2. You will always understand why a recommendation was made.
@@ -3537,16 +3537,16 @@ Every learner who joins BridgeOS should experience five promises.
 
 # 15.8 What Success Looks Like
 
-BridgeOS will consider itself successful not when it reaches a particular valuation, but when it has achieved meaningful impact.
+BridgeGuru will consider itself successful not when it reaches a particular valuation, but when it has achieved meaningful impact.
 
 Examples include:
 
 - A child in a small town discovers Bridge through a school programme and competes internationally.
 - A retired expert shares decades of knowledge that continues to teach future generations.
 - An instructor builds a sustainable global coaching business.
-- A partnership formed through BridgeOS wins a national championship.
+- A partnership formed through BridgeGuru wins a national championship.
 - Parents recognise Bridge as an educational investment rather than a card game.
-- Federations use BridgeOS to identify and nurture future champions.
+- Federations use BridgeGuru to identify and nurture future champions.
 
 These outcomes represent the true measure of success.
 
@@ -3554,7 +3554,7 @@ These outcomes represent the true measure of success.
 
 # 15.9 A Twenty-Year Vision
 
-If BridgeOS remains faithful to its mission, twenty years from now it should be recognised as:
+If BridgeGuru remains faithful to its mission, twenty years from now it should be recognised as:
 
 - the world's largest governed repository of Bridge knowledge,
 - the preferred learning platform for players at every level,
@@ -3584,7 +3584,7 @@ Several important strategic decisions emerged during this process:
 - Design every capability as a reusable platform service.
 - Build proprietary intellectual property through the Bridge Knowledge Network™.
 
-These decisions collectively define the character of BridgeOS.
+These decisions collectively define the character of BridgeGuru.
 
 ---
 
@@ -3600,7 +3600,7 @@ Business models change.
 
 What endures is the positive impact a platform has on the lives of the people it serves.
 
-If BridgeOS succeeds, its greatest achievement will not be the software itself.
+If BridgeGuru succeeds, its greatest achievement will not be the software itself.
 
 It will be the millions of people who learned to think more critically, collaborate more effectively and appreciate one of humanity's most intellectually rewarding games because the barriers to learning were removed.
 
@@ -3610,11 +3610,11 @@ That is the legacy worth building.
 
 # 15.12 Final Reflection
 
-BridgeOS began as an idea to create a better way of learning Contract Bridge.
+BridgeGuru began as an idea to create a better way of learning Contract Bridge.
 
 As this Founder Book evolved, it became clear that the ambition was much greater.
 
-BridgeOS is not simply a learning platform.
+BridgeGuru is not simply a learning platform.
 
 It is a blueprint for how artificial intelligence and human expertise can work together to create a richer, more personal and more enduring model of education.
 

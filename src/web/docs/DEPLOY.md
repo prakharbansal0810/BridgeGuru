@@ -151,7 +151,7 @@ instead, pointed at the deployed database:
 
 ```bash
 # from your own machine, not the server — npm ci first if you haven't
-DATABASE_URL="postgresql://bridgeos:<your POSTGRES_PASSWORD>@yourdomain.com:5432/bridgeos" \
+DATABASE_URL="postgresql://bridgeguru:<your POSTGRES_PASSWORD>@yourdomain.com:5432/bridgeguru" \
   npx prisma db seed
 ```
 
@@ -172,7 +172,7 @@ account through the app first, then promote it directly in Postgres:
 
 ```bash
 docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml exec postgres \
-  psql -U bridgeos -d bridgeos -c \
+  psql -U bridgeguru -d bridgeguru -c \
   "INSERT INTO role_grants (id, \"userId\", role, \"grantedAt\") VALUES (gen_random_uuid(), '<the user's id from the users table>', 'admin', now());"
 ```
 
@@ -191,7 +191,7 @@ All of these are read by the `web` service; set them in `.env.prod`
 | `VIDEO_ROOM_SECRET` | **Required** | `docker-compose.yml` refuses to start the `web` service at all. |
 | `APP_BASE_URL` | **Required in prod** | Verification email links fall back to the request's own `Host` header — untrustworthy behind a proxy, so set this explicitly once deployed. |
 | `POSTGRES_PASSWORD` (and matching password in `DATABASE_URL`) | **Required** | Postgres container refuses to start with no password. |
-| `SESSION_COOKIE_NAME`, `SESSION_TTL_DAYS`, `SESSION_IDLE_TIMEOUT_DAYS` | Optional | Falls back to the compose file's own defaults (`bos_session`, 30, 7). |
+| `SESSION_COOKIE_NAME`, `SESSION_TTL_DAYS`, `SESSION_IDLE_TIMEOUT_DAYS` | Optional | Falls back to the compose file's own defaults (`bg_session`, 30, 7). |
 | `SENDGRID_API_KEY` + `SENDGRID_FROM_EMAIL` | Optional | Emails (verification, transactional — see `lib/server/notify/transactional.ts`) log to stdout instead of sending. **Set both for a real deployment** — nobody can verify their account otherwise. |
 | `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` + `TWILIO_FROM_NUMBER` | Optional | SMS falls back to the same log-only stub. Only needed if you want phone-based signup/verification to actually deliver. |
 | `JAAS_APP_ID` + `JAAS_API_KEY_ID` + `JAAS_PRIVATE_KEY` | Optional | Video calls fall back to plain `meet.jit.si`, which disconnects embedded calls after 5 minutes (see `lib/server/video/jaasProvider.ts`). **Set all three for a real deployment** — that cap makes the core product (a class) unusable past 5 minutes otherwise. |
@@ -206,7 +206,7 @@ legitimate choice for a staging/demo deployment, not for the real thing.
 
 ## 7. Postgres backup strategy
 
-The `bridgeos_pg_data` Docker volume is the only copy of the database once
+The `bridgeguru_pg_data` Docker volume is the only copy of the database once
 this is running for real — losing the box loses everything without a
 backup. Two layers, both worth having:
 
@@ -214,8 +214,8 @@ backup. Two layers, both worth having:
 (not inside the container, so it survives `docker compose down`):
 
 ```bash
-# /etc/cron.d/bridgeos-backup — runs as the bridgeguru user, 03:00 daily
-0 3 * * * bridgeguru /home/bridgeguru/app/src/web/deploy/backup.sh >> /var/log/bridgeos-backup.log 2>&1
+# /etc/cron.d/bridgeguru-backup — runs as the bridgeguru user, 03:00 daily
+0 3 * * * bridgeguru /home/bridgeguru/app/src/web/deploy/backup.sh >> /var/log/bridgeguru-backup.log 2>&1
 ```
 
 `deploy/backup.sh` (already checked into this repo) does the dump,
@@ -232,9 +232,9 @@ rather than a false sense of one. Configure it before relying on this.
 **Restore procedure** (test this once, before you need it for real):
 
 ```bash
-gunzip -c /home/bridgeguru/backups/bridgeos-<STAMP>.sql.gz | \
+gunzip -c /home/bridgeguru/backups/bridgeguru-<STAMP>.sql.gz | \
   docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T postgres \
-  psql -U bridgeos bridgeos
+  psql -U bridgeguru bridgeguru
 ```
 
 Run against a fresh/empty database (a new `docker compose up postgres`

@@ -7,7 +7,7 @@ backed by a real API (not a click-through prototype).
 ## Layout
 
 ```
-BridgeOS/
+BridgeGuru/
 ├── docs/                      Non-code documentation
 │   ├── founder-book/          Product vision, architecture, PRD, GTM, business
 │   │                          model, investor deck, and two ADRs: ADR-001
