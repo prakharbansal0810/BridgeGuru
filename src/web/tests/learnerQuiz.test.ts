@@ -102,15 +102,22 @@ describe("adaptive learner placement — full play-through", () => {
     const { assessmentId } = start.body;
     const before = (await request().get("/learner-quiz/deal").set("Cookie", cookie)).body;
 
-    // A card that's essentially never legally playable by the active seat this early (not held / wrong suit forced).
-    const bogus = await request().post("/learner-quiz/play").set("Cookie", cookie)
-      .send({ assessmentId, hand: before.turn === "N" ? "dummy" : "declarer", card: { suit: "C", rank: 2 } });
-    // Either 400 (illegal/not held) — never a 200 that silently accepts an unverified card.
-    if (bogus.status === 200) {
-      expect(before.hands[before.turn].some((c: { suit: string; rank: number }) => c.suit === "C" && c.rank === 2)).toBe(true);
-    } else {
-      expect(bogus.status).toBe(400);
+    // A card the active seat genuinely does not hold — computed from its
+    // own real (random) hand rather than a fixed guess like {C,2}, which
+    // occasionally *was* a legal play by chance depending on the random
+    // deal's shape (that seat happening to hold it and it being a legal
+    // follow), silently invalidating this whole test on some runs.
+    const suits = ["S", "H", "D", "C"] as const;
+    const holding = new Set(before.hands[before.turn].map((c: { suit: string; rank: number }) => `${c.suit}${c.rank}`));
+    let notHeld: { suit: string; rank: number } | undefined;
+    for (const suit of suits) {
+      for (let rank = 2; rank <= 14 && !notHeld; rank++) {
+        if (!holding.has(`${suit}${rank}`)) notHeld = { suit, rank };
+      }
     }
+    const bogus = await request().post("/learner-quiz/play").set("Cookie", cookie)
+      .send({ assessmentId, hand: before.turn === "N" ? "dummy" : "declarer", card: notHeld });
+    expect(bogus.status).toBe(400);
 
     // Playing from the seat that is NOT currently on turn is always illegal.
     const wrongSeatHand = before.turn === "N" ? "declarer" : "dummy";
@@ -126,38 +133,89 @@ describe("adaptive learner placement — full play-through", () => {
   });
 });
 
+// The two tests below used to steer a normally-dealt, randomly-shuffled
+// hand toward one specific trick, waiting for North (or South) to
+// naturally get a chance to lead the decision suit and forcing the right
+// card at that moment. That was the actual source of this suite's
+// intermittent failures, for two compounding reasons neither of which a
+// smarter "avoid the suit" fallback can fully rule out:
+//
+// 1. evaluateDecisionPoint (decisionPoint.ts, now covered directly and
+//    exhaustively by bridgeDecisionPoint.test.ts) grades on the FIRST
+//    trick N/S ever leads the decision suit — a defender can be forced
+//    to lead it too (defenseBot.ts only avoids it "unless forced"),
+//    which makes N/S follow suit involuntarily. Depending on the random
+//    deal's shape, that can happen zero, one, or several times before
+//    North/South's own natural turn to lead ever comes up.
+// 2. Enough of those forced follows can exhaust a hand's entire holding
+//    of the decision suit before its own deliberate turn arrives, making
+//    the intended later play (a specific card no longer even held)
+//    outright impossible.
+//
+// Both depend on how the random deal happens to be shaped, which is
+// exactly why this only failed sometimes. Fixed by not depending on a
+// random deal's shape at all: after starting an assessment normally
+// (exercising the real creation path), overwrite the row's dealData with
+// a small, fully controlled deal whose opening leader is set directly to
+// whichever seat this test needs to strike first — the decision trick
+// then happens as literally the first card played, deterministically,
+// every time.
+function controlledDecisionDeal(openingLeader: "N" | "S") {
+  // Minimal, valid 52-card partition — only North (a low club) and South
+  // (the club queen and ace) need specific decision-suit cards; the rest
+  // is arbitrary filler split across the other three suits.
+  return {
+    hands: {
+      N: [...ranks(3, 14, "S"), { suit: "C", rank: 2 }], // 12 spades + the low club to lead
+      E: [{ suit: "S", rank: 2 }, ...ranks(3, 14, "H")], // 1 spade + 12 hearts
+      S: [...ranks(4, 14, "D"), { suit: "C", rank: 12 }, { suit: "C", rank: 14 }], // 11 diamonds + club Q + club A
+      W: [{ suit: "H", rank: 2 }, { suit: "D", rank: 3 }, { suit: "D", rank: 2 }, ...ranks(3, 13, "C")], // 1 heart + 2 diamonds + 10 clubs
+    },
+    contract: { level: 3, strain: "NT", declarer: "S" },
+    dummy: "N",
+    openingLeader,
+    decisionPoint: { type: "finesse", suit: "C" },
+  };
+}
+function ranks(from: number, to: number, suit: "S" | "H" | "D" | "C") {
+  const cards = [];
+  for (let r = from; r <= to; r++) cards.push({ suit, rank: r });
+  return cards;
+}
+async function seedControlledDeal(assessmentId: string, openingLeader: "N" | "S") {
+  const deal = controlledDecisionDeal(openingLeader);
+  await prisma.placementAssessment.update({ where: { id: assessmentId }, data: { dealData: deal, playLog: [], currentTurn: openingLeader } });
+  return deal;
+}
+async function playFirstLegalToCompletion(cookie: string, assessmentId: string) {
+  let last;
+  for (let i = 0; i < 60; i++) {
+    const state = (await request().get("/learner-quiz/deal").set("Cookie", cookie)).body;
+    if (state.status === "completed") return state;
+    last = (await playFirstLegal(cookie, assessmentId)).body;
+    if (last.status === "completed") return last;
+  }
+  return last;
+}
+
 describe("adaptive learner placement — deterministic decision-point grading", () => {
   it("grades the correct line (North leads low, South plays the Queen) as correct and levels up accordingly", async () => {
     const { cookie, userId } = await signup("deterministic-correct@example.in");
     placementDealLimiter.resetKey(userId);
     const start = await request().post("/learner-quiz").set("Cookie", cookie);
     const { assessmentId } = start.body;
-    const deal = (await prisma.placementAssessment.findUniqueOrThrow({ where: { id: assessmentId } })).dealData as {
-      decisionPoint: { suit: string };
-      hands: Record<string, { suit: string; rank: number }[]>;
-    };
-    const suit = deal.decisionPoint.suit;
-    const northLow = deal.hands.N.filter((c) => c.suit === suit).sort((a, b) => b.rank - a.rank)[0];
-    const southQueen = deal.hands.S.find((c) => c.suit === suit && c.rank === 12)!;
+    await seedControlledDeal(assessmentId, "N");
 
-    let led = false;
-    let last;
-    for (let i = 0; i < 60; i++) {
-      const state = (await request().get("/learner-quiz/deal").set("Cookie", cookie)).body;
-      if (state.status === "completed") { last = state; break; }
-      let hand: "declarer" | "dummy";
-      let card;
-      if (state.turn === "N" && !led && !state.currentTrick.length) {
-        led = true; hand = "dummy"; card = northLow;
-      } else if (state.turn === "S" && led && state.currentTrick.length === 2 && state.currentTrick[0].card.suit === suit) {
-        hand = "declarer"; card = southQueen;
-      } else {
-        hand = state.turn === "N" ? "dummy" : "declarer";
-        const key = state.legalCardKeys[0];
-        card = state.hands[state.turn].find((c: { suit: string; rank: number }) => `${c.suit}${c.rank}` === key);
-      }
-      last = (await request().post("/learner-quiz/play").set("Cookie", cookie).send({ assessmentId, hand, card })).body;
-    }
+    // North's opening lead — the very first card of the deal, so there's
+    // no earlier trick that could have touched the decision suit first.
+    await request().post("/learner-quiz/play").set("Cookie", cookie).send({ assessmentId, hand: "dummy", card: { suit: "C", rank: 2 } });
+    // East follows automatically (void in clubs, discards freely).
+    const state = (await request().get("/learner-quiz/deal").set("Cookie", cookie)).body;
+    expect(state.turn).toBe("S");
+    expect(state.currentTrick[0].card).toEqual({ suit: "C", rank: 2 });
+    await request().post("/learner-quiz/play").set("Cookie", cookie).send({ assessmentId, hand: "declarer", card: { suit: "C", rank: 12 } });
+
+    const last = await playFirstLegalToCompletion(cookie, assessmentId);
     expect(last.status).toBe("completed");
     expect(last.decisionPointStatus).toBe("correct");
   });
@@ -167,29 +225,13 @@ describe("adaptive learner placement — deterministic decision-point grading", 
     placementDealLimiter.resetKey(userId);
     const start = await request().post("/learner-quiz").set("Cookie", cookie);
     const { assessmentId } = start.body;
-    const deal = (await prisma.placementAssessment.findUniqueOrThrow({ where: { id: assessmentId } })).dealData as {
-      decisionPoint: { suit: string };
-      hands: Record<string, { suit: string; rank: number }[]>;
-    };
-    const suit = deal.decisionPoint.suit;
-    const southAce = deal.hands.S.find((c) => c.suit === suit && c.rank === 14)!;
+    await seedControlledDeal(assessmentId, "S");
 
-    let cashed = false;
-    let last;
-    for (let i = 0; i < 60; i++) {
-      const state = (await request().get("/learner-quiz/deal").set("Cookie", cookie)).body;
-      if (state.status === "completed") { last = state; break; }
-      let hand: "declarer" | "dummy";
-      let card;
-      if (state.turn === "S" && !cashed && !state.currentTrick.length) {
-        cashed = true; hand = "declarer"; card = southAce;
-      } else {
-        hand = state.turn === "N" ? "dummy" : "declarer";
-        const key = state.legalCardKeys[0];
-        card = state.hands[state.turn].find((c: { suit: string; rank: number }) => `${c.suit}${c.rank}` === key);
-      }
-      last = (await request().post("/learner-quiz/play").set("Cookie", cookie).send({ assessmentId, hand, card })).body;
-    }
+    // South's opening lead, cashing the suit outright — already
+    // "incorrect" the instant this lands, regardless of anything after.
+    await request().post("/learner-quiz/play").set("Cookie", cookie).send({ assessmentId, hand: "declarer", card: { suit: "C", rank: 14 } });
+
+    const last = await playFirstLegalToCompletion(cookie, assessmentId);
     expect(last.status).toBe("completed");
     expect(last.decisionPointStatus).toBe("incorrect");
   });
