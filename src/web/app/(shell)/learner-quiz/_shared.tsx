@@ -34,10 +34,9 @@ type Tricks = NonNullable<PlacementState["tricks"]>;
  * import needed): a completed assessment's `PlacementState.hands` already
  * includes all four original 13-card hands (see learnerQuiz/service.ts's
  * toPublicState), so the replay can reconstruct "what was available at this
- * point" for itself. Deliberately does NOT remove this trick's own card —
- * the whole point is a learner sees every option that was actually on the
- * table, with the one taken marked (see DealTableView's `justPlayed`), not
- * a hand that's already shrunk to reflect the outcome.
+ * point" for itself. The caller (ReplayTrick) further trims off whichever
+ * of *this* trick's cards have revealed so far, so a hand row only ever
+ * shows what's genuinely still in hand at that instant — same as live play.
  */
 export function remainingHandAt(originalHand: BridgeCard[], tricks: Tricks, uptoTrickIndex: number, seat: BridgeSeat): BridgeCard[] {
   const played = new Set<string>();
@@ -99,11 +98,10 @@ export function TrickPile({ pair, count }: { pair: "S" | "W"; count: number }) {
   );
 }
 
-/** One hand's row of cards. Interactive (clickable CardButtons, following `busy`/`legalCardKeys`) when `onPlay` is given — live play; otherwise a plain, read-only display where `justPlayed` (if it matches a card in `cards`) gets a `.just-played` highlight instead of being removed from the row, so a learner reviewing history sees every option that was actually available, not just the one taken. */
-function HandRow({ seat, cards, onPlay, legalCardKeys, busy, activeSeat, justPlayed }: {
+/** One hand's row of cards. Interactive (clickable CardButtons, following `busy`/`legalCardKeys`) when `onPlay` is given — live play; otherwise a plain, read-only display of exactly what's passed in `cards` (the caller is responsible for having already removed anything played — see ReplayTrick). */
+function HandRow({ seat, cards, onPlay, legalCardKeys, busy, activeSeat }: {
   seat: BridgeSeat; cards: BridgeCard[];
   onPlay?: (seat: "N" | "S", card: BridgeCard) => void; legalCardKeys?: Set<string>; busy?: boolean; activeSeat?: BridgeSeat | null;
-  justPlayed?: BridgeCard;
 }) {
   return (
     <div className="card-hand">
@@ -112,9 +110,8 @@ function HandRow({ seat, cards, onPlay, legalCardKeys, busy, activeSeat, justPla
         if (onPlay) {
           return <CardButton key={key} card={card} enabled={!busy && activeSeat === seat && !!legalCardKeys?.has(key)} onClick={() => onPlay(seat as "N" | "S", card)} />;
         }
-        const isJustPlayed = !!justPlayed && cardKey(justPlayed) === key;
         return (
-          <span key={key} className={`playing-card static${isJustPlayed ? " just-played" : ""}`}>
+          <span key={key} className="playing-card static">
             <img src={cardImageSrc(card)} alt={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`} draggable={false} />
           </span>
         );
@@ -156,8 +153,6 @@ export interface DealTableView {
   winner?: BridgeSeat | null;
   /** Shown centred in the arena while it's empty (before any card of the current/selected trick has appeared). */
   centreLabel?: string;
-  /** Cards to mark (not remove) in the N/S hand rows — the replay's "this is the one that was actually played" highlight. */
-  justPlayed?: Partial<Record<"N" | "S", BridgeCard>>;
   nsWon: number;
   ewWon: number;
 }
@@ -179,7 +174,7 @@ export function DealTable({ view, onPlay, legalCardKeys, busy }: {
   return (
     <div className="deal-table">
       <SeatHeadingRow seat="N" active={view.activeSeat === "N"} />
-      <HandRow seat="N" cards={view.hands.N} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} justPlayed={view.justPlayed?.N} />
+      <HandRow seat="N" cards={view.hands.N} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} />
       <div className="table-mid">
         <SideRail seat="W" active={view.activeSeat === "W"} remaining={view.remaining.W} />
         <div className="arena-column">
@@ -198,7 +193,7 @@ export function DealTable({ view, onPlay, legalCardKeys, busy }: {
         </div>
         <SideRail seat="E" active={view.activeSeat === "E"} remaining={view.remaining.E} />
       </div>
-      <HandRow seat="S" cards={view.hands.S} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} justPlayed={view.justPlayed?.S} />
+      <HandRow seat="S" cards={view.hands.S} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} />
       <SeatHeadingRow seat="S" active={view.activeSeat === "S"} />
     </div>
   );
@@ -337,24 +332,31 @@ function ReplayTrick({ trick, trickIndex, tricks, hands, nsWon, ewWon }: {
   const revealed = trick.cards.slice(0, revealCount);
   const revealDone = revealCount === trick.cards.length;
   const nextToPlay = revealDone ? null : trick.cards[revealCount]?.seat ?? null;
+  // As each card of this trick reveals, it comes off that seat's hand
+  // (and off East/West's face-down count) right away, in step with the
+  // arena — same "gone the instant it's played" behaviour live play
+  // already has, not held in the hand under a highlight.
+  const revealedThisSeat = (seat: BridgeSeat) => revealed.some((c) => c.seat === seat);
+  const beforeTrick = {
+    N: remainingHandAt(hands.N, tricks, trickIndex, "N"),
+    S: remainingHandAt(hands.S, tricks, trickIndex, "S"),
+    E: remainingHandAt(hands.E, tricks, trickIndex, "E").length,
+    W: remainingHandAt(hands.W, tricks, trickIndex, "W").length,
+  };
 
   const view: DealTableView = {
     hands: {
-      N: remainingHandAt(hands.N, tricks, trickIndex, "N"),
-      S: remainingHandAt(hands.S, tricks, trickIndex, "S"),
+      N: revealedThisSeat("N") ? beforeTrick.N.filter((c) => cardKey(c) !== cardKey(trick.cards.find((p) => p.seat === "N")!.card)) : beforeTrick.N,
+      S: revealedThisSeat("S") ? beforeTrick.S.filter((c) => cardKey(c) !== cardKey(trick.cards.find((p) => p.seat === "S")!.card)) : beforeTrick.S,
     },
     currentTrick: revealed,
     remaining: {
-      E: remainingHandAt(hands.E, tricks, trickIndex, "E").length,
-      W: remainingHandAt(hands.W, tricks, trickIndex, "W").length,
+      E: beforeTrick.E - (revealedThisSeat("E") ? 1 : 0),
+      W: beforeTrick.W - (revealedThisSeat("W") ? 1 : 0),
     },
     activeSeat: nextToPlay,
     winner: revealDone ? trick.winner ?? null : null,
     centreLabel: `Trick ${trickIndex + 1}`,
-    justPlayed: {
-      N: revealed.find((c) => c.seat === "N")?.card,
-      S: revealed.find((c) => c.seat === "S")?.card,
-    },
     nsWon, ewWon,
   };
 

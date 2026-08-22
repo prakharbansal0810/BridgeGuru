@@ -391,9 +391,10 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
    a mistake, so a learner can jump straight to one without stepping
    through all thirteen), and — underneath — the exact same .deal-table
    template live play uses (DealTable, app/(shell)/learner-quiz/_shared.tsx),
-   just read-only: every card actually in hand at that point, not only
-   the one played (see .just-played below), plus whatever North/South
-   decisions that trick actually contained. */
+   just read-only: hands and face-down counts update in step with each
+   card of the selected trick as it reveals, exactly like live play
+   (ReplayTrick, same file), plus whatever North/South decisions that
+   trick actually contained. */
 .replay-contract{margin-bottom:var(--s3)}
 .replay-tally{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--s2)}
 .trick-nav{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:var(--s2)}
@@ -407,12 +408,9 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 
 /* A hand-row card in the replay's read-only DealTable — same face as the
    live, clickable .playing-card, minus the pointer cursor and hover lift
-   (this is a <span>, nothing to click). .just-played marks the specific
-   card that was actually chosen from everything shown as available,
-   rather than removing it from the row — see HandRow's own comment. */
+   (this is a <span>, nothing to click). */
 .playing-card.static{cursor:default}
 .playing-card.static:hover{transform:none;box-shadow:1px 2px 2px rgba(0,0,0,.2)}
-.playing-card.just-played{box-shadow:0 0 0 3px var(--accent),0 4px 10px rgba(0,0,0,.35);transform:translateY(-6px)}
 
 /* A quick read on the whole history before the list itself — how many
    attempts, where the learner stands now, and whether recent boards are
