@@ -25,6 +25,36 @@ export const SEAT_CLASS: Record<BridgeSeat, string> = { N: "n", E: "e", S: "s", 
 export const pairOf = (winner: BridgeSeat): "S" | "W" => (winner === "N" || winner === "S" ? "S" : "W");
 
 export type ArenaTrickCard = { seat: BridgeSeat; card: BridgeCard };
+type Tricks = NonNullable<PlacementState["tricks"]>;
+
+/**
+ * What `seat`'s hand looked like right *before* the trick at `uptoTrickIndex`
+ * began — i.e. every card from its original 13-card hand minus whatever it
+ * played in every earlier trick. Pure client-side bookkeeping (no server
+ * import needed): a completed assessment's `PlacementState.hands` already
+ * includes all four original 13-card hands (see learnerQuiz/service.ts's
+ * toPublicState), so the replay can reconstruct "what was available at this
+ * point" for itself. Deliberately does NOT remove this trick's own card —
+ * the whole point is a learner sees every option that was actually on the
+ * table, with the one taken marked (see DealTableView's `justPlayed`), not
+ * a hand that's already shrunk to reflect the outcome.
+ */
+export function remainingHandAt(originalHand: BridgeCard[], tricks: Tricks, uptoTrickIndex: number, seat: BridgeSeat): BridgeCard[] {
+  const played = new Set<string>();
+  for (let i = 0; i < uptoTrickIndex; i++) {
+    const play = tricks[i]?.cards.find((c) => c.seat === seat);
+    if (play) played.add(cardKey(play.card));
+  }
+  return originalHand.filter((c) => !played.has(cardKey(c)));
+}
+
+export function CardButton({ card, enabled, onClick }: { card: BridgeCard; enabled: boolean; onClick: () => void }) {
+  return (
+    <button className="playing-card" disabled={!enabled} onClick={onClick} aria-label={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`}>
+      <img src={cardImageSrc(card)} alt="" draggable={false} />
+    </button>
+  );
+}
 
 /** One of the four positions in the arena — just the card once it's played, sliding in from that seat's own side (or, in the replay, simply present). `winner` outlines the slot that took the trick. */
 export function ArenaSlot({ seat, play, winner }: { seat: BridgeSeat; play?: ArenaTrickCard; winner?: boolean }) {
@@ -65,6 +95,111 @@ export function TrickPile({ pair, count }: { pair: "S" | "W"; count: number }) {
         {count > 0 && <span className="facedown-sm" />}
       </div>
       <span className="trick-pile-count">{label} {count}</span>
+    </div>
+  );
+}
+
+/** One hand's row of cards. Interactive (clickable CardButtons, following `busy`/`legalCardKeys`) when `onPlay` is given — live play; otherwise a plain, read-only display where `justPlayed` (if it matches a card in `cards`) gets a `.just-played` highlight instead of being removed from the row, so a learner reviewing history sees every option that was actually available, not just the one taken. */
+function HandRow({ seat, cards, onPlay, legalCardKeys, busy, activeSeat, justPlayed }: {
+  seat: BridgeSeat; cards: BridgeCard[];
+  onPlay?: (seat: "N" | "S", card: BridgeCard) => void; legalCardKeys?: Set<string>; busy?: boolean; activeSeat?: BridgeSeat | null;
+  justPlayed?: BridgeCard;
+}) {
+  return (
+    <div className="card-hand">
+      {cards.map((card) => {
+        const key = cardKey(card);
+        if (onPlay) {
+          return <CardButton key={key} card={card} enabled={!busy && activeSeat === seat && !!legalCardKeys?.has(key)} onClick={() => onPlay(seat as "N" | "S", card)} />;
+        }
+        const isJustPlayed = !!justPlayed && cardKey(justPlayed) === key;
+        return (
+          <span key={key} className={`playing-card static${isJustPlayed ? " just-played" : ""}`}>
+            <img src={cardImageSrc(card)} alt={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`} draggable={false} />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function SeatHeadingRow({ seat, active }: { seat: "N" | "S"; active: boolean }) {
+  return (
+    <div className={`seat-heading ${SEAT_CLASS[seat]}`}>
+      <SeatAvatar seat={seat} active={active} />
+      <span className="seat-label">{SEAT_LABEL[seat]}</span>
+    </div>
+  );
+}
+
+function SideRail({ seat, active, remaining }: { seat: "E" | "W"; active: boolean; remaining: number }) {
+  return (
+    <div className={`side-rail ${seat === "W" ? "west" : "east"}`}>
+      <div className="side-id">
+        <SeatAvatar seat={seat} active={active} />
+        <span className="side-label">{SEAT_LABEL[seat]}</span>
+      </div>
+      <div className="facedown-stack">{Array.from({ length: remaining }).map((_, i) => <span className="facedown" key={i} />)}</div>
+    </div>
+  );
+}
+
+/** Everything `DealTable` needs to render one moment of a deal — live or historical. The caller computes this once per render; `DealTable` itself is a pure template with no game logic of its own. */
+export interface DealTableView {
+  hands: { N: BridgeCard[]; S: BridgeCard[] };
+  currentTrick: ArenaTrickCard[];
+  remaining: { E: number; W: number };
+  activeSeat: BridgeSeat | null;
+  /** Live-only: which pair's pile a just-completed trick is sweeping toward. */
+  collecting?: "S" | "W" | null;
+  /** The trick's winner, once known — draws the arena's "won by" label/glow. Live play leaves this unset (it uses the collect-sweep animation instead); the replay sets it once a trick's reveal finishes. */
+  winner?: BridgeSeat | null;
+  /** Shown centred in the arena while it's empty (before any card of the current/selected trick has appeared). */
+  centreLabel?: string;
+  /** Cards to mark (not remove) in the N/S hand rows — the replay's "this is the one that was actually played" highlight. */
+  justPlayed?: Partial<Record<"N" | "S", BridgeCard>>;
+  nsWon: number;
+  ewWon: number;
+}
+
+/**
+ * The one template for "what a bridge table looks like in this app" —
+ * seat headings, hand rows, face-down side rails, the trick arena, the
+ * partnership trick piles. `DealStage` (deal/page.tsx) renders it live and
+ * interactive (`onPlay`/`legalCardKeys`/`busy` supplied); the replay
+ * (below) renders the *same* component read-only, one historical moment
+ * at a time — a genuine shared template, not two views that merely look
+ * alike, so a table change made here is a table change everywhere.
+ */
+export function DealTable({ view, onPlay, legalCardKeys, busy }: {
+  view: DealTableView;
+  onPlay?: (seat: "N" | "S", card: BridgeCard) => void; legalCardKeys?: Set<string>; busy?: boolean;
+}) {
+  const slotFor = (seat: BridgeSeat) => view.currentTrick.find((p) => p.seat === seat);
+  return (
+    <div className="deal-table">
+      <SeatHeadingRow seat="N" active={view.activeSeat === "N"} />
+      <HandRow seat="N" cards={view.hands.N} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} justPlayed={view.justPlayed?.N} />
+      <div className="table-mid">
+        <SideRail seat="W" active={view.activeSeat === "W"} remaining={view.remaining.W} />
+        <div className="arena-column">
+          <div className={`trick-arena${view.collecting ? ` collecting-${SEAT_CLASS[view.collecting]}` : ""}`}>
+            <ArenaSlot seat="N" play={slotFor("N")} winner={!!view.winner && view.winner === "N"} />
+            <ArenaSlot seat="E" play={slotFor("E")} winner={!!view.winner && view.winner === "E"} />
+            <ArenaSlot seat="S" play={slotFor("S")} winner={!!view.winner && view.winner === "S"} />
+            <ArenaSlot seat="W" play={slotFor("W")} winner={!!view.winner && view.winner === "W"} />
+            {!view.currentTrick.length && view.centreLabel && <span className="trick-centre-label">{view.centreLabel}</span>}
+            {!!view.currentTrick.length && view.winner && <span className="trick-centre-label">Won by {SEAT_LABEL[view.winner].split(" ")[0]}</span>}
+          </div>
+          <div className="trick-piles">
+            <TrickPile pair="S" count={view.nsWon} />
+            <TrickPile pair="W" count={view.ewWon} />
+          </div>
+        </div>
+        <SideRail seat="E" active={view.activeSeat === "E"} remaining={view.remaining.E} />
+      </div>
+      <HandRow seat="S" cards={view.hands.S} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} justPlayed={view.justPlayed?.S} />
+      <SeatHeadingRow seat="S" active={view.activeSeat === "S"} />
     </div>
   );
 }
@@ -111,7 +246,11 @@ const REPLAY_REVEAL_MS = 550;
  * South's plays in one trick were being reported (a trick always has
  * exactly one of each).
  */
-export function ReplayAnalysis({ tricks, analysis, contract }: { tricks: NonNullable<PlacementState["tricks"]>; analysis: DealAnalysis; contract?: string }) {
+export function ReplayAnalysis({ tricks, analysis, contract, hands }: {
+  tricks: Tricks; analysis: DealAnalysis; contract?: string;
+  /** Every seat's full original 13-card hand — a completed PlacementState always has all four (see toPublicState). Needed to reconstruct "what was actually in hand" at any point in the replay. */
+  hands: Record<BridgeSeat, BridgeCard[]>;
+}) {
   const [trickIndex, setTrickIndex] = useState(0);
   const total = tricks.length;
   const trickNumber = trickIndex + 1;
@@ -157,19 +296,31 @@ export function ReplayAnalysis({ tricks, analysis, contract }: { tricks: NonNull
         <button className="btn btn-q btn-sm" disabled={trickIndex === 0} onClick={() => setTrickIndex((i) => Math.max(0, i - 1))}>← Previous trick</button>
         <button className="btn btn-q btn-sm" disabled={trickIndex === total - 1} onClick={() => setTrickIndex((i) => Math.min(total - 1, i + 1))}>Next trick →</button>
       </div>
+      <SeatLegend />
       {/* key={trickIndex} forces a full remount on trick change, which is what
-          actually resets TrickArena's own reveal animation back to zero —
+          actually resets ReplayTrick's own reveal animation back to zero —
           the idiomatic React way to do this, rather than an effect calling
           setState synchronously to reset state on every prop change. */}
-      <TrickArena key={trickIndex} trick={trick} />
+      <ReplayTrick key={trickIndex} trick={trick} trickIndex={trickIndex} tricks={tricks} hands={hands} nsWon={ns} ewWon={ew} />
       {playsThisTrick.length === 0 && <p className="small dim" style={{ textAlign: "center" }}>Neither North nor South was on play this trick — the defense led and won it outright.</p>}
       {playsThisTrick.map((play) => <TrickMistake key={play.seat} play={play} />)}
     </div>
   );
 }
 
-/** One trick's arena: the seat compass plus the four cards, revealed one at a time in real play order. Remounted (via the caller's `key`) whenever a different trick is selected, so its own reveal state always starts fresh. */
-function TrickArena({ trick }: { trick: NonNullable<PlacementState["tricks"]>[number] }) {
+/**
+ * One historical trick rendered through the same DealTable template live
+ * play uses: North/South's hand rows show every card that was actually in
+ * hand right before this trick (via remainingHandAt), with the card this
+ * trick took highlighted rather than removed, and East/West's face-down
+ * counts match the same moment. The trick's own four cards still reveal
+ * one at a time in real play order — remounted (via the caller's `key`)
+ * whenever a different trick is selected, so the reveal always starts
+ * fresh.
+ */
+function ReplayTrick({ trick, trickIndex, tricks, hands, nsWon, ewWon }: {
+  trick: Tricks[number]; trickIndex: number; tricks: Tricks; hands: Record<BridgeSeat, BridgeCard[]>; nsWon: number; ewWon: number;
+}) {
   const [revealCount, setRevealCount] = useState(0);
   useEffect(() => {
     let current = true;
@@ -184,22 +335,30 @@ function TrickArena({ trick }: { trick: NonNullable<PlacementState["tricks"]>[nu
   }, [trick]);
 
   const revealed = trick.cards.slice(0, revealCount);
-  const slotFor = (seat: BridgeSeat) => revealed.find((c) => c.seat === seat);
   const revealDone = revealCount === trick.cards.length;
   const nextToPlay = revealDone ? null : trick.cards[revealCount]?.seat ?? null;
 
-  return (
-    <div className="trick-arena replay-arena">
-      {(["N", "E", "S", "W"] as const).map((seat) => (
-        <span className={`replay-seat ${SEAT_CLASS[seat]}`} key={seat}><SeatAvatar seat={seat} active={nextToPlay === seat} /></span>
-      ))}
-      <ArenaSlot seat="N" play={slotFor("N")} winner={revealDone && trick.winner === "N"} />
-      <ArenaSlot seat="E" play={slotFor("E")} winner={revealDone && trick.winner === "E"} />
-      <ArenaSlot seat="S" play={slotFor("S")} winner={revealDone && trick.winner === "S"} />
-      <ArenaSlot seat="W" play={slotFor("W")} winner={revealDone && trick.winner === "W"} />
-      {revealDone && trick.winner && <span className="trick-centre-label">Won by {SEAT_LABEL[trick.winner].split(" ")[0]}</span>}
-    </div>
-  );
+  const view: DealTableView = {
+    hands: {
+      N: remainingHandAt(hands.N, tricks, trickIndex, "N"),
+      S: remainingHandAt(hands.S, tricks, trickIndex, "S"),
+    },
+    currentTrick: revealed,
+    remaining: {
+      E: remainingHandAt(hands.E, tricks, trickIndex, "E").length,
+      W: remainingHandAt(hands.W, tricks, trickIndex, "W").length,
+    },
+    activeSeat: nextToPlay,
+    winner: revealDone ? trick.winner ?? null : null,
+    centreLabel: `Trick ${trickIndex + 1}`,
+    justPlayed: {
+      N: revealed.find((c) => c.seat === "N")?.card,
+      S: revealed.find((c) => c.seat === "S")?.card,
+    },
+    nsWon, ewWon,
+  };
+
+  return <DealTable view={view} />;
 }
 
 function TrickMistake({ play }: { play: TrickPlayAnalysis }) {
@@ -226,8 +385,8 @@ function TrickMistake({ play }: { play: TrickPlayAnalysis }) {
 
 function cardName(card: BridgeCard) { return `${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`; }
 
-/** Real double-dummy analysis, computed on demand (not eagerly — see api.dealAnalysis's own comment on why this is a real, multi-second solve unlike the rest of this API). `load` is passed in so the deal page and the history page can point it at different endpoints (the current attempt vs. one specific past one). `contract`, e.g. "3NT by South", is shown above the replay once loaded. */
-export function AnalysisPanel({ tricks, load, contract }: { tricks: NonNullable<PlacementState["tricks"]>; load: () => Promise<DealAnalysis>; contract?: string }) {
+/** Real double-dummy analysis, computed on demand (not eagerly — see api.dealAnalysis's own comment on why this is a real, multi-second solve unlike the rest of this API). `load` is passed in so the deal page and the history page can point it at different endpoints (the current attempt vs. one specific past one). `contract`, e.g. "3NT by South", is shown above the replay once loaded. `hands` must be all four seats' full original hands (a completed PlacementState always has them). */
+export function AnalysisPanel({ tricks, load, contract, hands }: { tricks: Tricks; load: () => Promise<DealAnalysis>; contract?: string; hands: Record<BridgeSeat, BridgeCard[]> }) {
   const [status, setStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
   const [analysis, setAnalysis] = useState<DealAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -273,7 +432,7 @@ export function AnalysisPanel({ tricks, load, contract }: { tricks: NonNullable<
                 </>
               )}
             </div>
-            <ReplayAnalysis tricks={tricks} analysis={analysis} contract={contract} />
+            <ReplayAnalysis tricks={tricks} analysis={analysis} contract={contract} hands={hands} />
           </>
         )}
       </div>

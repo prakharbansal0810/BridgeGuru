@@ -74,7 +74,15 @@ describe("adaptive learner placement — full play-through", () => {
     expect(last.tricks).toHaveLength(13);
     expect(["beginner", "improver", "competitive"]).toContain(last.resultLevel);
     expect(["correct", "incorrect", "not_reached"]).toContain(last.decisionPointStatus);
-    expect(last.hands.E).toHaveLength(13 - last.tricks.flatMap((t: { cards: unknown[] }) => t.cards).filter((c: { seat: string }) => c.seat === "E").length);
+    // Once completed, "hands" switches meaning: mid-deal it's "what's
+    // left to play" (necessarily shrinking to nothing by the end), but a
+    // finished deal has nothing left to play — the replay instead needs
+    // each seat's full original 13 cards, to show what was genuinely
+    // available at any point (see toPublicState's own comment).
+    expect(last.hands.E).toHaveLength(13);
+    expect(last.hands.W).toHaveLength(13);
+    expect(last.hands.N).toHaveLength(13);
+    expect(last.hands.S).toHaveLength(13);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(user.learnerLevel).toBe(last.resultLevel);
     expect(user.learnerLevelAssessedAt).not.toBeNull();

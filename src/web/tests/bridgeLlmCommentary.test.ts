@@ -1,22 +1,47 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { enrichWithLlmCommentary } from "@/lib/server/bridge/llmCommentary";
+import { __test__, enrichWithLlmCommentary } from "@/lib/server/bridge/llmCommentary";
 import type { TrickPlayAnalysis } from "@/lib/server/bridge/analysis";
-import type { Deal, Trick } from "@/lib/server/bridge/types";
+import { makeDeck, SEATS, cardKey, type Card, type Deal, type Seat, type Trick } from "@/lib/server/bridge/types";
 
-const deal: Deal = {
-  hands: { N: [], E: [], S: [], W: [] },
-  contract: { level: 3, strain: "NT", declarer: "S" },
-  dummy: "N",
-  openingLeader: "W",
-  decisionPoint: { type: "finesse", suit: "C" },
-};
-const tricks: Trick[] = [];
+/** Full, valid 52-card deal: `required[seat]` cards placed exactly as given, everything else filled in from the rest of the deck (same helper shape as tests/bridgeCommentary.test.ts's). */
+function buildDeal(required: Partial<Record<Seat, Card[]>>): Deal {
+  const hands: Record<Seat, Card[]> = { N: [], E: [], S: [], W: [] };
+  const used = new Set<string>();
+  for (const seat of SEATS) for (const c of required[seat] ?? []) { hands[seat].push(c); used.add(cardKey(c)); }
+  const pool = makeDeck().filter((c) => !used.has(cardKey(c)));
+  for (const seat of SEATS) while (hands[seat].length < 13) hands[seat].push(pool.pop()!);
+  return { hands, contract: { level: 3, strain: "NT", declarer: "S" }, dummy: "N", openingLeader: "W", decisionPoint: { type: "finesse", suit: "C" } };
+}
 
-function mistake(trickNumber: number, seat: "N" | "S"): TrickPlayAnalysis {
+function trick(leader: Seat, cards: [Seat, Card][], winner: Seat): Trick {
+  return { leader, cards: cards.map(([seat, card]) => ({ seat, card })), winner };
+}
+
+// Three real, engine-valid tricks (turn order and NT trick-winner both
+// consistent with playEngine's own rules — enrichWithLlmCommentary now
+// replays the actual play log to compute suit-count context, so a fake
+// empty tricks array no longer works, unlike before this enrichment
+// existed): trick 1 (W leads spades, South's ace wins), trick 2 (South
+// leads hearts, North's king wins), trick 3 (North leads diamonds).
+const tricks: Trick[] = [
+  trick("W", [["W", { suit: "S", rank: 2 }], ["N", { suit: "S", rank: 5 }], ["E", { suit: "S", rank: 3 }], ["S", { suit: "S", rank: 14 }]], "S"),
+  trick("S", [["S", { suit: "H", rank: 2 }], ["W", { suit: "H", rank: 3 }], ["N", { suit: "H", rank: 13 }], ["E", { suit: "H", rank: 4 }]], "N"),
+  trick("N", [["N", { suit: "D", rank: 4 }], ["E", { suit: "D", rank: 5 }], ["S", { suit: "D", rank: 13 }], ["W", { suit: "D", rank: 2 }]], "S"),
+];
+const deal = buildDeal({
+  W: [{ suit: "S", rank: 2 }, { suit: "H", rank: 3 }, { suit: "D", rank: 2 }],
+  N: [{ suit: "S", rank: 5 }, { suit: "H", rank: 13 }, { suit: "D", rank: 4 }],
+  E: [{ suit: "S", rank: 3 }, { suit: "H", rank: 4 }, { suit: "D", rank: 5 }],
+  S: [{ suit: "S", rank: 14 }, { suit: "H", rank: 2 }, { suit: "D", rank: 13 }],
+});
+
+/** A suboptimal play matching the real card that seat actually played in `tricks[trickNumber-1]` (required, now that enrichWithLlmCommentary replays the log — see the `tricks` comment above). */
+function mistake(trickNumber: 1 | 3, seat: "N" | "S"): TrickPlayAnalysis {
+  const played = tricks[trickNumber - 1].cards.find((c) => c.seat === seat)!.card;
   return {
     trickNumber, seat, handRole: seat === "N" ? "dummy" : "declarer",
-    cardPlayed: { suit: "C", rank: 4 }, actualTricksRemaining: 5, bestTricksRemaining: 6,
-    wasOptimal: false, tricksLost: 1, betterCards: [{ suit: "C", rank: 12 }],
+    cardPlayed: played, actualTricksRemaining: 5, bestTricksRemaining: 6,
+    wasOptimal: false, tricksLost: 1, betterCards: [{ suit: played.suit, rank: 6 }],
     commentary: "rule-based fallback text",
   };
 }
@@ -28,6 +53,36 @@ function stubAnthropicResponse(text: string, status = 200) {
 afterEach(() => {
   vi.unstubAllGlobals();
   delete process.env.ANTHROPIC_API_KEY;
+});
+
+describe("suitContext", () => {
+  it("reports what's genuinely visible at that point — own/dummy holdings, who's already played what, and which honours are still unaccounted for", () => {
+    // A minimal, hand-picked position: dummy (N) holds the 5, declarer
+    // (S) holds the 4; the 2 and 3 have already gone (by West and East);
+    // East holds the jack and West the queen right now — "still out"
+    // must name exactly those two (they're genuinely unresolved from the
+    // player's seat), not treat a card as accounted-for just because
+    // it's sitting in a concealed hand this test happens to know about.
+    const state = {
+      remainingHands: {
+        N: [{ suit: "S", rank: 5 }],
+        S: [{ suit: "S", rank: 4 }],
+        E: [{ suit: "S", rank: 11 }],
+        W: [{ suit: "S", rank: 12 }],
+      },
+    } as Parameters<typeof __test__.suitContext>[0];
+    const tricks = [
+      { leader: "W", cards: [{ seat: "W", card: { suit: "S", rank: 2 } }, { seat: "E", card: { suit: "S", rank: 3 } }], winner: "W" },
+    ] as Parameters<typeof __test__.suitContext>[1];
+
+    const text = __test__.suitContext(state, tricks, 0, "S");
+    expect(text).toContain("dummy holds ♠5");
+    expect(text).toContain("declarer holds ♠4");
+    expect(text).toContain("♠2 by W");
+    expect(text).toContain("♠3 by E");
+    expect(text).toContain("2 cards still unseen"); // East's J + West's Q
+    expect(text).toContain("including Q/J");
+  });
 });
 
 describe("enrichWithLlmCommentary", () => {
@@ -59,6 +114,19 @@ describe("enrichWithLlmCommentary", () => {
     await enrichWithLlmCommentary(deal, tricks, plays);
     expect(plays[0].commentary).toBe("rich LLM explanation for South");
     expect(plays[1].commentary).toBe("rich LLM explanation for North");
+  });
+
+  it("finds the text block even when it isn't content[0] (e.g. a thinking block came first)", async () => {
+    process.env.ANTHROPIC_API_KEY = "test-key";
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      content: [
+        { type: "thinking", thinking: "reasoning about the deal..." },
+        { type: "text", text: JSON.stringify([{ trickNumber: 1, seat: "S", commentary: "found past the thinking block" }]) },
+      ],
+    })));
+    const plays = [mistake(1, "S")];
+    await enrichWithLlmCommentary(deal, tricks, plays);
+    expect(plays[0].commentary).toBe("found past the thinking block");
   });
 
   it("tolerates prose wrapped around the JSON array", async () => {

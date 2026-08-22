@@ -378,11 +378,11 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 /* The replay itself — the contract/declarer, a running N/S · E/W tally, a
    strip of numbered trick chips (accent-coloured when that trick contains
    a mistake, so a learner can jump straight to one without stepping
-   through all thirteen), the arena reused from live play (with its own
-   seat compass — see .replay-seat below — since the replay stands alone
-   without the live table's seat-heading/side-rail around it), and —
-   right under it — whatever North/South decisions that trick actually
-   contained. */
+   through all thirteen), and — underneath — the exact same .deal-table
+   template live play uses (DealTable, app/(shell)/learner-quiz/_shared.tsx),
+   just read-only: every card actually in hand at that point, not only
+   the one played (see .just-played below), plus whatever North/South
+   decisions that trick actually contained. */
 .replay-contract{margin-bottom:var(--s3)}
 .replay-tally{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--s2)}
 .trick-nav{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:var(--s2)}
@@ -393,24 +393,27 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .trick-chip.selected{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .trick-chip.selected.mistake{background:var(--accent);border-color:var(--accent)}
 .replay-controls{margin-bottom:var(--s3)}
-.replay-arena{background:#164f37;border:6px solid #49352a;border-radius:8px}
 
-/* One SeatAvatar per compass point, straddling the arena's own border —
-   the same N/E/S/W identity the live table shows via seat-heading/
-   side-rail, scaled down to fit a standalone widget. Pulses (via
-   SeatAvatar's own .on-turn) on whichever seat the staged reveal hasn't
-   reached yet, so "who's about to play" reads the same way it does live. */
-.replay-arena .replay-seat{position:absolute;pointer-events:none}
-.replay-arena .replay-seat.n{top:-21px;left:50%;transform:translateX(-50%)}
-.replay-arena .replay-seat.s{bottom:-21px;left:50%;transform:translateX(-50%)}
-.replay-arena .replay-seat.e{right:-21px;top:50%;transform:translateY(-50%)}
-.replay-arena .replay-seat.w{left:-21px;top:50%;transform:translateY(-50%)}
+/* A hand-row card in the replay's read-only DealTable — same face as the
+   live, clickable .playing-card, minus the pointer cursor and hover lift
+   (this is a <span>, nothing to click). .just-played marks the specific
+   card that was actually chosen from everything shown as available,
+   rather than removing it from the row — see HandRow's own comment. */
+.playing-card.static{cursor:default}
+.playing-card.static:hover{transform:none;box-shadow:1px 2px 2px rgba(0,0,0,.2)}
+.playing-card.just-played{box-shadow:0 0 0 3px var(--accent),0 4px 10px rgba(0,0,0,.35);transform:translateY(-6px)}
 
-@media(max-width:640px){.replay-arena{width:150px!important;height:150px!important}
-  .replay-arena .arena-slot.n{top:8px}.replay-arena .arena-slot.s{bottom:8px}
-  .replay-arena .arena-slot.e{right:8px}.replay-arena .arena-slot.w{left:8px}
-  .replay-arena .replay-seat.n{top:-13px}.replay-arena .replay-seat.s{bottom:-13px}
-  .replay-arena .replay-seat.e{right:-13px}.replay-arena .replay-seat.w{left:-13px}}
+/* A quick read on the whole history before the list itself — how many
+   attempts, where the learner stands now, and whether recent boards are
+   trending up or down. Four equal stat cards rather than a headline
+   number, since none of these four is obviously the "main" one. */
+.history-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s3);margin-bottom:var(--s4)}
+.stat-card{display:flex;flex-direction:column;gap:4px;padding:var(--s3);border:1px solid var(--rule);border-radius:3px;background:var(--surface)}
+.stat-value{font:700 26px var(--mono)}
+.stat-label{font-size:var(--fs-small);color:var(--ink-3);text-transform:uppercase;letter-spacing:.03em}
+.stat-trend.improving{color:var(--good)}
+.stat-trend.declining{color:var(--accent)}
+@media(max-width:640px){.history-stats{grid-template-columns:1fr 1fr}}
 
 /* Past-assessment history list — one .panel per attempt, the same "list
    of past items" convention every other list page in this app uses
@@ -421,6 +424,8 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .history-row-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s2)}
 .history-row-mid{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3)}
 .history-row-mid strong{font-size:var(--fs-h3)}
+.history-row-arrow{margin-left:auto;color:var(--ink-3);font-size:18px}
+.history-row:hover .history-row-arrow{color:var(--accent)}
 @media(max-width:760px){
   .assessment-intro,.result-grid{grid-template-columns:1fr}
   .deal-table{padding:var(--s4) var(--s3);gap:var(--s3)}

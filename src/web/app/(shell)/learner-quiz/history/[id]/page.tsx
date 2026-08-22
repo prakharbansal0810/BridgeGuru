@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type PlacementState } from "@/lib/api";
+import { api, type BridgeSeat, type BridgeCard, type PlacementState } from "@/lib/api";
 import { LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { AnalysisPanel, ResultSummary } from "../../_shared";
@@ -30,7 +30,8 @@ export default function LearnerQuizHistoryDetailPage() {
       <p className="sub">A completed deal from your assessment history — the same analysis you&rsquo;d see right after finishing it.</p>
     </div>
     <ResultSummary state={state} />
-    {state.tricks && <AnalysisPanel tricks={state.tricks} load={() => api.historyAnalysis(id)} contract={state.contract} />}
+    {/* Once completed, PlacementState.hands always carries all four seats (see toPublicState). */}
+    {state.tricks && <AnalysisPanel tricks={state.tricks} load={() => api.historyAnalysis(id)} contract={state.contract} hands={state.hands as Record<BridgeSeat, BridgeCard[]>} />}
     <div className="btn-row" style={{ marginTop: "var(--s4)" }}>
       <Link href="/learner-quiz/history" className="btn btn-q">← All past assessments</Link>
       <Link href="/learner-quiz" className="btn btn-p">Start a new assessment</Link>

@@ -60,9 +60,17 @@ function toPublicState(row: { id: string; status: string; difficulty: string; de
   const deal = row.dealData as Deal;
   const state = restoreState(deal, row.playLog as TrickCard[]);
   const completed = row.status === "completed";
+  // Mid-deal, "hands" means "what's left to play" (state.remainingHands
+  // — legal-move checking and the live hand rows both need exactly that).
+  // Once completed there's nothing left to play (every remainingHands is
+  // trivially empty), so a completed deal's own value here isn't the
+  // remaining hands at all — it's each seat's full original 13 cards
+  // (deal.hands), which the replay needs to reconstruct "what was
+  // actually available at each point" (see remainingHandAt, _shared.tsx).
+  const hands = completed ? deal.hands : { N: state.remainingHands.N, S: state.remainingHands.S };
   return {
     status: row.status, assessmentId: row.id, difficulty: row.difficulty, contract: "3NT by South", turn: state.turn,
-    hands: { N: state.remainingHands.N, S: state.remainingHands.S, ...(completed ? { E: state.remainingHands.E, W: state.remainingHands.W } : {}) },
+    hands,
     tricks: state.tricks, currentTrick: state.currentTrick,
     legalCardKeys: state.turn === "N" || state.turn === "S" ? legalMoves(state.remainingHands[state.turn], state.currentTrick).map(cardKey) : [],
     decisionPointStatus: row.decisionPointStatus, declarerTricksWon: row.declarerTricksWon, resultLevel: row.resultLevel,

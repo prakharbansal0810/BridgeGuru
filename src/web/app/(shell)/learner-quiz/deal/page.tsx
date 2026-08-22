@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, type BridgeCard, type BridgeSeat, type PlacementState } from "@/lib/api";
 import { LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import { AnalysisPanel, ArenaSlot, RANK, ResultSummary, SeatAvatar, SeatLegend, SEAT_CLASS, SEAT_LABEL, SUIT_SYMBOL, TrickPile, cardImageSrc, cardKey, delay, pairOf } from "../_shared";
+import { AnalysisPanel, DealTable, ResultSummary, SeatLegend, type DealTableView, delay, pairOf } from "../_shared";
 
 // How long a defender's card sits before it appears — the whole point
 // being addressed here: without this, a defender's response to your card
@@ -28,14 +28,6 @@ function flattenPlays(s: Pick<PlacementState, "tricks" | "currentTrick">): Trick
   return [...(s.tricks || []).flatMap((t) => t.cards), ...(s.currentTrick || [])];
 }
 
-function CardButton({ card, enabled, onClick }: { card: BridgeCard; enabled: boolean; onClick: () => void }) {
-  return (
-    <button className="playing-card" disabled={!enabled} onClick={onClick} aria-label={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`}>
-      <img src={cardImageSrc(card)} alt="" draggable={false} />
-    </button>
-  );
-}
-
 function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next: PlacementState) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +37,7 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
   // a winning seat once a trick completes so the collect animation can
   // run. Hands/legal moves always come from `state` itself, since your
   // own hand only ever changes the instant you act, never mid-reveal.
-  const [reveal, setReveal] = useState<{ tricks: NonNullable<PlacementState["tricks"]>; currentTrick: TrickPlay[]; collecting: BridgeSeat | null; activeSeat: BridgeSeat | null } | null>(null);
+  const [reveal, setReveal] = useState<{ tricks: NonNullable<PlacementState["tricks"]>; currentTrick: TrickPlay[]; collecting: "S" | "W" | null; activeSeat: BridgeSeat | null } | null>(null);
   const cancelled = useRef(false);
   useEffect(() => {
     // Reset on every effect run, not just set true in cleanup: dev
@@ -64,7 +56,6 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
   const displayCurrentTrick = reveal ? reveal.currentTrick : state.currentTrick || [];
   const collecting = reveal?.collecting ?? null;
   const activeSeat = reveal ? reveal.activeSeat : state.turn ?? null;
-  const slotFor = (seat: BridgeSeat) => displayCurrentTrick.find((p) => p.seat === seat);
   const remaining = (seat: BridgeSeat) => 13 - flattenPlays({ tricks: displayTricks, currentTrick: displayCurrentTrick }).filter((p) => p.seat === seat).length;
   const nsWon = displayTricks.filter((t) => t.winner && pairOf(t.winner) === "S").length;
   const ewWon = displayTricks.length - nsWon;
@@ -112,23 +103,15 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
     }
   }
 
-  const hand = (seat: BridgeSeat) => (
-    <div className="card-hand">
-      {(state.hands?.[seat] || []).map((card) => (
-        <CardButton key={cardKey(card)} card={card} enabled={!busy && state.turn === seat && legal.has(cardKey(card))} onClick={() => play(seat as "N" | "S", card)} />
-      ))}
-    </div>
-  );
-
-  const sideRail = (seat: "E" | "W") => (
-    <div className={`side-rail ${seat === "W" ? "west" : "east"}`}>
-      <div className="side-id">
-        <SeatAvatar seat={seat} active={activeSeat === seat} />
-        <span className="side-label">{SEAT_LABEL[seat]}</span>
-      </div>
-      <div className="facedown-stack">{Array.from({ length: remaining(seat) }).map((_, i) => <span className="facedown" key={i} />)}</div>
-    </div>
-  );
+  const view: DealTableView = {
+    hands: { N: state.hands?.N || [], S: state.hands?.S || [] },
+    currentTrick: displayCurrentTrick,
+    remaining: { E: remaining("E"), W: remaining("W") },
+    activeSeat,
+    collecting,
+    centreLabel: displayCurrentTrick.length ? undefined : displayTricks.length >= 13 ? "Deal complete" : `Trick ${displayTricks.length + 1}`,
+    nsWon, ewWon,
+  };
 
   return (
     <>
@@ -143,35 +126,7 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
         <span className="small"><b>{reveal ? "Defenders are playing" : state.turn === "N" ? "Your turn from dummy" : state.turn === "S" ? "Your turn from South" : "Defenders are playing"}</b></span>
       </div>
       <SeatLegend />
-      <div className="deal-table">
-        <div className="seat-heading n">
-          <SeatAvatar seat="N" active={activeSeat === "N"} />
-          <span className="seat-label">{SEAT_LABEL.N}</span>
-        </div>
-        {hand("N")}
-        <div className="table-mid">
-          {sideRail("W")}
-          <div className="arena-column">
-            <div className={`trick-arena${collecting ? ` collecting-${SEAT_CLASS[collecting]}` : ""}`}>
-              <ArenaSlot seat="N" play={slotFor("N")} />
-              <ArenaSlot seat="E" play={slotFor("E")} />
-              <ArenaSlot seat="S" play={slotFor("S")} />
-              <ArenaSlot seat="W" play={slotFor("W")} />
-              {!displayCurrentTrick.length && <span className="trick-centre-label">{displayTricks.length >= 13 ? "Deal complete" : `Trick ${displayTricks.length + 1}`}</span>}
-            </div>
-            <div className="trick-piles">
-              <TrickPile pair="S" count={nsWon} />
-              <TrickPile pair="W" count={ewWon} />
-            </div>
-          </div>
-          {sideRail("E")}
-        </div>
-        {hand("S")}
-        <div className="seat-heading s">
-          <SeatAvatar seat="S" active={activeSeat === "S"} />
-          <span className="seat-label">{SEAT_LABEL.S}</span>
-        </div>
-      </div>
+      <DealTable view={view} onPlay={play} legalCardKeys={legal} busy={busy} />
       {error && <p className="feedback">{error}</p>}
       <p className="small dim placement-hint">Think before each card: count your immediate winners, identify the suit that can produce more tricks, then protect your entries.</p>
       <p className="small dim card-credit">Card artwork: <a href="https://github.com/notpeter/Vector-Playing-Cards" target="_blank" rel="noopener noreferrer">Byron Knoll, public domain</a>.</p>
@@ -182,7 +137,8 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
 function ResultStage({ state }: { state: PlacementState }) {
   return <><div className="phead"><span className="lab">Placement complete</span><h1>Your indicative level is {LEVEL[state.resultLevel || ""] || state.resultLevel}</h1><p className="sub">This result reflects observed play in a freshly generated deal. Your instructor can refine it through further observation.</p></div>
     <ResultSummary state={state} />
-    {state.tricks && <AnalysisPanel tricks={state.tricks} load={api.dealAnalysis} contract={state.contract} />}
+    {/* Once completed, PlacementState.hands always carries all four seats (see toPublicState) — the type stays Partial because it's also used mid-deal, when only N/S are known. */}
+    {state.tricks && <AnalysisPanel tricks={state.tricks} load={api.dealAnalysis} contract={state.contract} hands={state.hands as Record<BridgeSeat, BridgeCard[]>} />}
     <div className="btn-row" style={{ marginTop: "var(--s4)" }}>
       <Link href="/learner-dashboard" className="btn btn-q">Back to my learning</Link>
       <Link href="/learner-quiz/history" className="btn btn-q">View past assessments</Link>
