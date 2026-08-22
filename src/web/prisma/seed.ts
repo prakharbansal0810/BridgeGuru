@@ -40,16 +40,20 @@ const prisma = new PrismaClient();
 // dev-only password (see below) since that one grants real admin rights.
 const DEMO_PASSWORD = "demopass123";
 
+// `currency` is the ISO 4217 code money is actually charged in — `sym` is
+// only a display glyph. Today just the INR row routes to the real Razorpay
+// provider; every other region stays on the mock until that account has
+// international payments enabled (ADR-003).
 const REGIONS = [
-  { code: "IN", name: "India", sym: "₹", tz: 5.5 },
-  { code: "SG", name: "Singapore", sym: "S$", tz: 8 },
-  { code: "GB", name: "UK & Europe", sym: "£", tz: 0 },
-  { code: "US", name: "US & rest", sym: "US$", tz: -5 },
-  { code: "AU", name: "Australia", sym: "A$", tz: 11 },
-  { code: "AE", name: "UAE", sym: "AED", tz: 4 },
-  { code: "FR", name: "France", sym: "€", tz: 1 },
-  { code: "PL", name: "Poland", sym: "zł", tz: 1 },
-  { code: "CN", name: "China", sym: "¥", tz: 8 },
+  { code: "IN", name: "India", sym: "₹", currency: "INR", tz: 5.5 },
+  { code: "SG", name: "Singapore", sym: "S$", currency: "SGD", tz: 8 },
+  { code: "GB", name: "UK & Europe", sym: "£", currency: "GBP", tz: 0 },
+  { code: "US", name: "US & rest", sym: "US$", currency: "USD", tz: -5 },
+  { code: "AU", name: "Australia", sym: "A$", currency: "AUD", tz: 11 },
+  { code: "AE", name: "UAE", sym: "AED", currency: "AED", tz: 4 },
+  { code: "FR", name: "France", sym: "€", currency: "EUR", tz: 1 },
+  { code: "PL", name: "Poland", sym: "zł", currency: "PLN", tz: 1 },
+  { code: "CN", name: "China", sym: "¥", currency: "CNY", tz: 8 },
 ];
 
 const REG_FEE: Record<string, number> = { IN: 500, SG: 13, GB: 8, US: 11, AU: 14, AE: 38, FR: 6, PL: 24, CN: 43 };
@@ -620,7 +624,7 @@ async function main() {
   for (const region of REGIONS) {
     await prisma.region.upsert({
       where: { code: region.code },
-      update: { name: region.name, sym: region.sym, tz: region.tz },
+      update: { name: region.name, sym: region.sym, currency: region.currency, tz: region.tz },
       create: region,
     });
 

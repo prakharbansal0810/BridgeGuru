@@ -1,4 +1,15 @@
 /**
+ * How long a reserved-but-unpaid slot is held while the payer completes
+ * Checkout (ADR-003).
+ *
+ * Lives here, in code both halves import, because it is stated to the user
+ * in the booking UI *and* enforced by the server's expiry sweep. Two copies
+ * of this number would eventually disagree, and the failure mode is telling
+ * someone their seat is held for longer than it actually is.
+ */
+export const PAYMENT_HOLD_MINUTES = 15;
+
+/**
  * Response shapes returned by the Express API (src/backend). Kept hand
  * -written and deliberately narrow (mirrors each route's actual JSON, not
  * the full Prisma model) rather than sharing Prisma-generated types across
@@ -82,9 +93,16 @@ export interface Fee {
 export interface Region {
   code: string; // "IN", "SG", "GB", ...
   name: string;
-  sym: string; // currency symbol, e.g. "₹"
+  sym: string; // currency symbol for display, e.g. "₹"
+  currency: string; // ISO 4217 — what money is actually charged in
   tz: number; // UTC offset in hours
   fees: Fee[];
+  /**
+   * Whether a payment in this region goes to a real gateway or the
+   * simulated provider. Drives what the booking panel promises the user;
+   * see ADR-003.
+   */
+  paymentsLive: boolean;
 }
 
 // Shapes below verified against live responses (curl against the real

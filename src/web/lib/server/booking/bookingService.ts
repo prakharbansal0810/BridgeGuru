@@ -7,7 +7,12 @@ import { Prisma } from "@prisma/client";
 import { HttpError } from "../http";
 import { prisma } from "../db";
 import { notifyInstructorBookingConfirmed } from "../notify/transactional";
-import { chargeForBooking, refundPaymentForBooking } from "../payments/paymentService";
+import {
+  recordPendingBookingPayment,
+  refundPaymentForBooking,
+  regionCurrency,
+  startBookingCharge,
+} from "../payments/paymentService";
 import { todayISO } from "./dateUtils";
 import {
   InstructorOccurrence,
@@ -52,12 +57,19 @@ export interface CreateBookingInput {
  * @throws HttpError 404 if the instructor has no verified profile.
  * @throws HttpError 400 if slotIndices is empty or references a slot that doesn't exist.
  * @throws HttpError 409 if any requested slot is already full.
- * @throws HttpError 402 if the (simulated) payment fails — see paymentService.ts's chargeForBooking.
+ * @throws HttpError 402 if the gateway rejects the charge outright, or 502
+ *   if it is unreachable — in both cases the reservation made above is
+ *   released before the error propagates (see startBookingCharge).
  */
 export async function createInstructorBooking(learnerId: string, instructorId: string, input: CreateBookingInput) {
   if (!input.slotIndices.length) throw new HttpError(400, "At least one slot must be selected");
 
-  return prisma.$transaction(async (tx) => {
+  // Resolved before the transaction: it's a read that decides which
+  // provider handles this charge, and there's no reason to do it while
+  // holding row locks on the instructor's schedule.
+  const currency = await regionCurrency(input.region);
+
+  const { booking, paymentId } = await prisma.$transaction(async (tx) => {
     const profile = await tx.instructorProfile.findUnique({ where: { userId: instructorId } });
     if (!profile) throw new HttpError(404, "Instructor not found");
 
@@ -91,28 +103,48 @@ export async function createInstructorBooking(learnerId: string, instructorId: s
         autoRenew: input.autoRenew ?? false,
         region: input.region,
         startDate: new Date(input.startDate ?? todayISO()),
+        // Holds capacity but is not yet a confirmed class — see ADR-003.
+        // startBookingCharge flips it to active when a provider settles
+        // synchronously; otherwise only the webhook does.
+        status: "pending_payment",
       },
     });
 
-    // Charged last, inside the same transaction: a failed charge rolls
-    // back the slot-capacity increment and the booking row together — no
-    // "booking exists but nobody paid" state is reachable.
-    await chargeForBooking(tx, {
+    // The Payment row is recorded here, pending, inside the same
+    // transaction that reserved the slot — so a seat is never held without
+    // a payment row accounting for it. The GATEWAY call deliberately is
+    // NOT here: it is a network round-trip, and holding a transaction open
+    // across one exhausts the connection pool under load. See ADR-003.
+    const payment = await recordPendingBookingPayment(tx, {
       payerId: learnerId,
       amount: input.amount,
       region: input.region,
+      currency,
       purpose: "instructor_booking",
       bookingId: booking.id,
     });
 
-    return booking;
-  }).then(async (booking) => {
-    // Outside the transaction, deliberately: a failed notification must
-    // never roll back a booking that already committed (see
-    // notifyInstructorBookingConfirmed's own module doc comment).
-    await notifyInstructorBookingConfirmed(learnerId, instructorId);
-    return booking;
+    return { booking, paymentId: payment.id };
   });
+
+  // Past this point the reservation is committed and carries its own
+  // deadline, so every failure below is recoverable: startBookingCharge
+  // releases the seat on a gateway error, and paymentReaper catches the
+  // case where this process dies outright.
+  const started = await startBookingCharge(paymentId, currency);
+
+  if (started.payment.status === "completed") {
+    // A synchronous provider (mock/out-of-scope currency) settled inline —
+    // the booking is already active, so notify exactly as before.
+    await notifyInstructorBookingConfirmed(learnerId, instructorId);
+    return { booking, checkout: undefined };
+  }
+
+  // Real gateway: the booking is pending_payment and stays that way until
+  // the webhook confirms. No confirmation notification is sent yet — telling
+  // a learner their class is booked before the money arrives is the exact
+  // mistake this whole change exists to stop.
+  return { booking, checkout: started.checkout };
 }
 
 /**

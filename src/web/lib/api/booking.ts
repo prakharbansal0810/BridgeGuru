@@ -1,3 +1,4 @@
+import type { CheckoutHandoff } from "../checkout";
 import { get, post } from "./client";
 import type {
   BookingRecord,
@@ -28,8 +29,15 @@ export interface CreateHostBookingInput {
 }
 
 export const bookingApi = {
+  // Returns the checkout handoff alongside the booking. Its ABSENCE means
+  // the booking is already active (mock provider / out-of-scope currency);
+  // its presence means the booking is pending_payment and the caller must
+  // take the payer through Checkout — see lib/checkout.ts and ADR-003.
   bookInstructor: (instructorId: string, input: CreateInstructorBookingInput) =>
-    post<{ booking: BookingRecord }>(`/instructors/${instructorId}/bookings`, input).then((r) => r.booking),
+    post<{ booking: BookingRecord; checkout?: CheckoutHandoff }>(
+      `/instructors/${instructorId}/bookings`,
+      input
+    ),
   instructorOccurrences: () =>
     get<{ occurrences: InstructorOccurrence[] }>("/instructors/me/occurrences").then((r) => r.occurrences),
   learnerSessions: () => get<{ sessions: LearnerOccurrence[] }>("/learners/me/sessions").then((r) => r.sessions),
@@ -38,7 +46,7 @@ export const bookingApi = {
   cancelInstructorBooking: (bookingId: string) => post<null>(`/learners/me/bookings/${bookingId}/cancel`),
 
   bookHost: (hostId: string, input: CreateHostBookingInput) =>
-    post<{ booking: HostBookingRecord }>(`/hosts/${hostId}/bookings`, input).then((r) => r.booking),
+    post<{ booking: HostBookingRecord; checkout?: CheckoutHandoff }>(`/hosts/${hostId}/bookings`, input),
   hostOccurrences: () => get<{ occurrences: HostOccurrence[] }>("/hosts/me/occurrences").then((r) => r.occurrences),
   seekerBookings: () =>
     get<{ bookings: SeekerHostBookingSummary[] }>("/seekers/me/bookings").then((r) => r.bookings),

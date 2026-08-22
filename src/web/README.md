@@ -23,7 +23,7 @@ Open `http://localhost:3000`. Everything from there is real: sign up,
 register as an instructor or host, sign in as the seeded admin
 (`admin@bridgeos.local` / `dev-admin-password`) to approve applications,
 browse the directory, book a real slot, mark attendance, join a class's real
-Jitsi room. Payments are simulated (`MockPaymentProvider` — see the Scope
+Jitsi room. Payments are simulated unless Razorpay is configured (see the Scope
 section) but otherwise real: registration fees and booking payments create
 real `Payment` rows with real 10% commission math, rendered on
 `/instructor-earnings` and `/host-earnings`.
@@ -275,15 +275,28 @@ product described in
 was kept from Volume 2 anyway (Prisma, Postgres, DB-revocable sessions,
 Argon2id, audit-log discipline).
 
-**Payments are simulated, on purpose, for now** — no Stripe/Razorpay/etc.
-is wired up (deliberately deferred). Every payment-shaped action (the
-annual registration/activation fee, booking an instructor or a host) is
-real end-to-end — real `Payment` rows, real 10% commission math, real
-earnings ledgers on `/instructor-earnings`/`/host-earnings` — except that
-`MockPaymentProvider` (`lib/server/payments/paymentProvider.ts`) "charges"
-instantly and always succeeds for a positive amount instead of calling a
-real gateway. See that file's header comment for the seam a real provider
-drops into later without touching anything upstream of it.
+**Payments are real where the gateway is live, simulated elsewhere.**
+Setting `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and
+`RAZORPAY_WEBHOOK_SECRET` switches regions whose currency is **INR** onto
+real Razorpay Checkout; every other region, and any deployment without
+those variables, keeps `MockPaymentProvider`, which "charges" instantly and
+always succeeds for a positive amount. `GET /api/regions` reports
+`paymentsLive` per region and the UI says which of the two applies.
+
+The real flow reserves the slot, hands the browser a Razorpay Order, and
+confirms the booking **only** when a signature-verified `payment.captured`
+webhook arrives — reserved-but-unpaid bookings are held for 15 minutes and
+then released by a background sweep. Earnings count cleared payments only.
+Read `docs/founder-book/ADR-003-real-payments.md` before changing anything
+in `lib/server/payments/`; it covers why the webhook is the sole authority,
+why the currency scope is INR-only, and how late/duplicate deliveries are
+handled.
+
+Either way the bookkeeping is real end-to-end — real `Payment` rows, real
+10% commission math, real earnings ledgers on
+`/instructor-earnings`/`/host-earnings`. What is still missing is payouts:
+there is no bank-transfer step, so those pages are a ledger of what has
+been earned, not of what has been paid out.
 
 **Demo data**: `npm run prisma:seed` seeds a rich cast (6 instructors, 4
 hosts — one of each still pending review, to populate the admin queue —
