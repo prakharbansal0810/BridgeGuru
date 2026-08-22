@@ -18,6 +18,14 @@
 // Idempotent: re-running `npm run prisma:seed` against a database that
 // already has this data updates it in place rather than erroring or
 // duplicating (upsert throughout, keyed on email).
+//
+// Every seeded email below uses the fixed, brand-agnostic @demo.local — not
+// the product name. A previous version keyed these off the product's own
+// name (@demo.bridgeos.local, later @demo.bridgeguru.local) and a rename
+// silently broke every seeded login: the upsert key is the email itself,
+// so a renamed seed script doesn't retroactively update rows already in a
+// live database, and login then fails to find a matching user. Keeping
+// this domain fixed means a future rebrand never touches it again.
 import path from "path";
 import dotenv from "dotenv";
 // Stage B: @prisma/client's env autoload only looks for a file literally
@@ -87,7 +95,7 @@ interface DemoInstructor {
 // bios, same schedules, now real rows instead of a hardcoded JS array.
 const DEMO_INSTRUCTORS: DemoInstructor[] = [
   {
-    email: "arun.padhye@demo.bridgeguru.local",
+    email: "arun.padhye@demo.local",
     name: "Arun Padhye",
     city: "Pune",
     country: "IN",
@@ -118,7 +126,7 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     verified: true,
   },
   {
-    email: "david.okonkwo@demo.bridgeguru.local",
+    email: "david.okonkwo@demo.local",
     name: "David Okonkwo",
     city: "London",
     country: "GB",
@@ -148,7 +156,7 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     verified: true,
   },
   {
-    email: "farida.contractor@demo.bridgeguru.local",
+    email: "farida.contractor@demo.local",
     name: "Farida Contractor",
     city: "Mumbai",
     country: "IN",
@@ -179,7 +187,7 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     verified: true,
   },
   {
-    email: "meera.subramanian@demo.bridgeguru.local",
+    email: "meera.subramanian@demo.local",
     name: "Meera Subramanian",
     city: "Chennai",
     country: "IN",
@@ -209,7 +217,7 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     verified: true,
   },
   {
-    email: "rukmini.menon@demo.bridgeguru.local",
+    email: "rukmini.menon@demo.local",
     name: "Rukmini Menon",
     city: "Bengaluru",
     country: "IN",
@@ -242,7 +250,7 @@ const DEMO_INSTRUCTORS: DemoInstructor[] = [
     verified: true,
   },
   {
-    email: "sandeep.kulkarni@demo.bridgeguru.local",
+    email: "sandeep.kulkarni@demo.local",
     name: "Sandeep Kulkarni",
     city: "Mumbai",
     country: "IN",
@@ -285,7 +293,7 @@ interface DemoHost {
 
 const DEMO_HOSTS: DemoHost[] = [
   {
-    email: "anjali.desai@demo.bridgeguru.local",
+    email: "anjali.desai@demo.local",
     name: "Anjali Desai",
     city: "Mumbai",
     country: "IN",
@@ -308,7 +316,7 @@ const DEMO_HOSTS: DemoHost[] = [
     verified: true,
   },
   {
-    email: "priya.raman@demo.bridgeguru.local",
+    email: "priya.raman@demo.local",
     name: "Priya Raman",
     city: "Chennai",
     country: "IN",
@@ -329,7 +337,7 @@ const DEMO_HOSTS: DemoHost[] = [
     verified: true,
   },
   {
-    email: "tan.weiming@demo.bridgeguru.local",
+    email: "tan.weiming@demo.local",
     name: "Tan Wei Ming",
     city: "Singapore",
     country: "SG",
@@ -350,7 +358,7 @@ const DEMO_HOSTS: DemoHost[] = [
     verified: true,
   },
   {
-    email: "vikram.rao@demo.bridgeguru.local",
+    email: "vikram.rao@demo.local",
     name: "Vikram Rao",
     city: "Bengaluru",
     country: "IN",
@@ -373,7 +381,7 @@ const DEMO_HOSTS: DemoHost[] = [
     // (see lib/server/marketplace/{instructorService,hostService}.ts's
     // alsoHost/alsoInstructor fields), not just a self-reported
     // flag with nothing behind it.
-    email: "rukmini.menon@demo.bridgeguru.local",
+    email: "rukmini.menon@demo.local",
     name: "Rukmini Menon",
     city: "Bengaluru",
     country: "IN",
@@ -568,12 +576,12 @@ async function seedHosts() {
  * reviewer clicks through the whole booking flow by hand first.
  */
 async function seedSampleBookingsAndPayments() {
-  const arun = await prisma.user.findUnique({ where: { email: "arun.padhye@demo.bridgeguru.local" } });
-  const meera = await prisma.user.findUnique({ where: { email: "meera.subramanian@demo.bridgeguru.local" } });
+  const arun = await prisma.user.findUnique({ where: { email: "arun.padhye@demo.local" } });
+  const meera = await prisma.user.findUnique({ where: { email: "meera.subramanian@demo.local" } });
   if (!arun || !meera) return; // instructors weren't seeded (shouldn't happen) — skip rather than crash
 
-  const learner1 = await upsertDemoUser("dev.sharma@demo.bridgeguru.local", "Dev Sharma", "learner");
-  const learner2 = await upsertDemoUser("ananya.iyer@demo.bridgeguru.local", "Ananya Iyer", "learner");
+  const learner1 = await upsertDemoUser("dev.sharma@demo.local", "Dev Sharma", "learner");
+  const learner2 = await upsertDemoUser("ananya.iyer@demo.local", "Ananya Iyer", "learner");
 
   await seedOneBookingWithPayment(learner1.id, arun.id, [0], 1, 900);
   await seedOneBookingWithPayment(learner2.id, meera.id, [0], 2, 1200);
@@ -655,7 +663,7 @@ async function main() {
   // outside a local seed. Change or remove before any shared/deployed
   // environment. Not marked isDemo — a real admin login is needed in every
   // environment, it's not sample content.
-  const adminEmail = "admin@bridgeguru.local";
+  const adminEmail = "admin@demo.local";
   const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail } });
   if (!existingAdmin) {
     await prisma.user.create({

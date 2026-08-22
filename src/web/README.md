@@ -21,7 +21,7 @@ npm run dev                          # http://localhost:3000
 
 Open `http://localhost:3000`. Everything from there is real: sign up,
 register as an instructor or host, sign in as the seeded admin
-(`admin@bridgeguru.local` / `dev-admin-password`) to approve applications,
+(`admin@demo.local` / `dev-admin-password`) to approve applications,
 browse the directory, book a real slot, mark attendance, join a class's real
 Jitsi room. Payments are simulated unless Razorpay is configured (see the Scope
 section) but otherwise real: registration fees and booking payments create
