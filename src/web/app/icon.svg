@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="428" height="428" viewBox="0 0 428 428" role="img" aria-labelledby="title">
+  <title id="title">BridgeGuru</title>
+  <defs><style>:root{--ink:#17120e;--black-suit:#17120e;--red:#d3131a;--gold:#b78318}</style></defs>
+
+  <!-- Compass ring: a gold keyline beneath a pure-white face; no blur or shadow. -->
+  <g fill="none" stroke-linecap="butt">
+    <path d="M45 190 A175 175 0 0 1 196 39" stroke="var(--gold)" stroke-width="13"/>
+    <path d="M244 39 A175 175 0 0 1 395 190" stroke="var(--gold)" stroke-width="13"/>
+    <path d="M395 238 A175 175 0 0 1 244 389" stroke="var(--gold)" stroke-width="13"/>
+    <path d="M196 389 A175 175 0 0 1 45 238" stroke="var(--gold)" stroke-width="13"/>
+    <path d="M45 186 A175 175 0 0 1 196 35" stroke="var(--ink)" stroke-width="9"/>
+    <path d="M244 35 A175 175 0 0 1 395 186" stroke="var(--ink)" stroke-width="9"/>
+    <path d="M395 234 A175 175 0 0 1 244 385" stroke="var(--ink)" stroke-width="9"/>
+    <path d="M196 385 A175 175 0 0 1 45 234" stroke="var(--ink)" stroke-width="9"/>
+  </g>
+
+  <!-- Cardinal labels. -->
+  <g fill="var(--ink)" font-family="Arial Rounded MT Bold,Arial Rounded Bold,Arial,sans-serif" font-size="41" font-weight="700" text-anchor="middle">
+    <text x="220" y="54">N</text><text x="395" y="228">E</text>
+    <text x="220" y="404">S</text><text x="45" y="228">W</text>
+  </g>
+
+  <!-- Four suits. -->
+  <g stroke="var(--ink)" stroke-width="2" stroke-linejoin="round">
+    <path transform="translate(29 25) scale(.80)" d="M145 91 C133 110 108 124 108 144 C108 163 130 170 142 154 C140 171 135 179 129 185 H161 C155 179 150 171 148 154 C160 170 182 163 182 144 C182 124 157 110 145 91Z" fill="var(--black-suit)"/>
+    <path transform="translate(48 25) scale(.80)" d="M295 178 C282 164 258 145 258 121 C258 91 291 87 295 108 C299 87 332 91 332 121 C332 145 308 164 295 178Z" fill="var(--red)"/>
+    <path transform="translate(29 52) scale(.80)" d="M145 247 L181 286 L145 329 L109 286 Z" fill="var(--red)"/>
+    <path transform="translate(48 52) scale(.80)" d="M295 247 C278 247 270 266 281 279 C262 272 246 287 253 305 C260 323 282 323 291 309 C290 321 286 329 279 338 H311 C304 329 300 321 299 309 C308 323 330 323 337 305 C344 287 328 272 309 279 C320 266 312 247 295 247Z" fill="var(--black-suit)"/>
+  </g>
+
+  <!-- Compass needle and intellectual spark. -->
+  <path d="M220 76 L245 207 L220 221 L195 207 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="3"/>
+  <path d="M83 214 L205 193 L220 214 L205 235 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="3"/>
+  <path d="M357 214 L235 193 L220 214 L235 235 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="3"/>
+  <circle cx="220" cy="214" r="43" fill="var(--gold)" stroke="var(--ink)" stroke-width="7"/>
+  <path d="M220 180 C226 204 230 208 254 214 C230 220 226 224 220 248 C214 224 210 220 186 214 C210 208 214 204 220 180Z" fill="var(--ink)"/>
+  <g fill="var(--gold)" stroke="var(--ink)" stroke-width="3">
+    <circle cx="220" cy="278" r="13"/><circle cx="220" cy="319" r="11"/><circle cx="220" cy="355" r="9"/>
+  </g>
+</svg>
