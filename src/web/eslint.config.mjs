@@ -16,6 +16,11 @@ const eslintConfig = defineConfig([
     // surface — require() is the correct, idiomatic form here, not a rule
     // violation to work around.
     "scripts/**/*.js",
+    // Vendored, unmodified Emscripten build output (see dds/README.md) —
+    // generated third-party code, not this app's own source to hold to
+    // its lint rules.
+    "lib/server/bridge/dds/wasmBinary.ts",
+    "lib/server/bridge/dds/wasmGlueSource.ts",
   ]),
 ]);
 

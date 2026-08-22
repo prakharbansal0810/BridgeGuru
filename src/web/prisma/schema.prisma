@@ -179,6 +179,13 @@ model PlacementAssessment {
   decisionPointStatus String?
   declarerTricksWon   Int?
   resultLevel         String?
+  // Trick-by-trick "what was actually optimal" analysis (lib/server/
+  // bridge/analysis.ts), computed lazily on first request once the deal
+  // is complete and cached here — a full-deal double-dummy solve takes
+  // real wall-clock seconds (see doubleDummy.ts's own comment), so this
+  // is deliberately never recomputed on a second view of the same
+  // completed assessment.
+  dealAnalysis        Json?
   completedAt         DateTime?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt

@@ -331,6 +331,24 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .card-credit a{color:inherit}
 .result-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}.result-score{display:flex;align-items:baseline;gap:var(--s3);margin-top:var(--s4);padding-bottom:var(--s3);border-bottom:1px solid var(--rule)}
 .result-score strong{font:700 32px var(--mono)}.result-score span{color:var(--ink-3);font-size:var(--fs-small)}.learning-result{margin-top:var(--s4);font-weight:600}.concept-list{padding-left:18px;color:var(--ink-2);font-size:var(--fs-small);margin:var(--s3) 0 var(--s4)}
+
+/* Trick-by-trick double-dummy analysis — a real solve, so a visible
+   loading state matters here in a way it doesn't for the rest of this
+   app's near-instant requests. */
+.analysis-summary{display:flex;align-items:baseline;gap:var(--s3);flex-wrap:wrap;margin-bottom:var(--s4)}
+.analysis-summary strong{font:700 26px var(--mono)}
+.analysis-list{display:grid;gap:var(--s2)}
+.analysis-row{display:flex;align-items:center;gap:var(--s3);padding:var(--s3);border:1px solid var(--rule);border-radius:6px;background:var(--surface)}
+.analysis-row.optimal{border-left:3px solid var(--good)}
+.analysis-row.suboptimal{border-left:3px solid var(--accent)}
+.analysis-row .trick-no{flex:0 0 56px;font:11px var(--mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.analysis-row .analysis-cards{display:flex;align-items:center;gap:var(--s2);flex:1 1 auto;min-width:0;flex-wrap:wrap}
+.analysis-row .analysis-cards img{width:30px;height:auto;border-radius:3px;box-shadow:1px 1px 2px rgba(0,0,0,.2)}
+.analysis-row .analysis-verdict{flex:0 0 auto;font-size:var(--fs-small)}
+.analysis-row.optimal .analysis-verdict{color:var(--good)}
+.analysis-row.suboptimal .analysis-verdict{color:var(--accent)}
+.analysis-better{display:flex;align-items:center;gap:4px}
+@media(max-width:640px){.analysis-row{flex-wrap:wrap}.analysis-row .trick-no{flex-basis:auto}}
 @media(max-width:760px){
   .assessment-intro,.result-grid{grid-template-columns:1fr}
   .deal-table{padding:var(--s4) var(--s3);gap:var(--s3)}

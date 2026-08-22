@@ -69,6 +69,19 @@ export interface PlacementState {
   recommendation?: { title: string; concepts: string[] } | null;
 }
 
+export interface TrickPlayAnalysis {
+  trickNumber: number;
+  seat: "N" | "S";
+  handRole: "dummy" | "declarer";
+  cardPlayed: BridgeCard;
+  actualTricksRemaining: number;
+  bestTricksRemaining: number;
+  wasOptimal: boolean;
+  tricksLost: number;
+  betterCards: BridgeCard[];
+}
+export interface DealAnalysis { plays: TrickPlayAnalysis[]; totalTricksLost: number }
+
 export interface LessonSection { conceptVersionId:string; title:string; objective:string; explanation:string; activity:string; misconception:string; instructorNote:string; minutes:number }
 export interface LessonDocument { title:string; learnerLevel:"beginner"|"improver"|"competitive"; objective:string; durationMinutes:number; sections:LessonSection[]; followUp:string[] }
 export interface LessonDraft { id:string; title:string; learnerLevel:string; objective:string; durationMinutes:number; status:"draft"|"edited"|"taught"|"rejected"; outcome:"used"|"lightly_adapted"|"substantially_rewritten"|"rejected"|null; createdAt:string; updatedAt:string; revision:{id:string;revisionNumber:number;document:LessonDocument;note:string|null;createdAt:string} }

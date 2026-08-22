@@ -7,6 +7,7 @@ import { buildPlacementDeal } from "../bridge/dealBuilder";
 import { applyPlay, IllegalPlayError, initPlayState, isHandComplete, legalMoves, type PlayState } from "../bridge/playEngine";
 import { chooseDefenseCard } from "../bridge/defenseBot";
 import { evaluateDecisionPoint, type DecisionStatus } from "../bridge/decisionPoint";
+import { analyzeDeal, type DealAnalysis } from "../bridge/analysis";
 import { cardKey, type Card, type Deal, type Seat, type TrickCard } from "../bridge/types";
 import { BRAND_NAME } from "@/lib/brand";
 
@@ -72,6 +73,26 @@ function toPublicState(row: { id: string; status: string; difficulty: string; de
 export async function getPlacementState(userId: string) {
   const row = await prisma.placementAssessment.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } });
   return row ? toPublicState(row) : null;
+}
+
+/**
+ * The learner's most recent completed assessment's trick-by-trick "what
+ * was actually optimal" analysis — computed on first request (a real,
+ * multi-second double-dummy solve; see analysis.ts's own comment) and
+ * cached on the row from then on, so a second view of the same result
+ * screen never re-solves it.
+ */
+export async function getDealAnalysis(userId: string): Promise<DealAnalysis> {
+  const row = await prisma.placementAssessment.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } });
+  if (!row) throw new HttpError(404, "No placement attempt found");
+  if (row.status !== "completed") throw new HttpError(409, "This deal isn't finished yet — the analysis only covers a completed deal");
+  if (row.dealAnalysis) return row.dealAnalysis as unknown as DealAnalysis;
+
+  const deal = row.dealData as unknown as Deal;
+  const state = restoreState(deal, row.playLog as unknown as TrickCard[]);
+  const analysis = await analyzeDeal(deal, state.tricks);
+  await prisma.placementAssessment.update({ where: { id: row.id }, data: { dealAnalysis: analysis as unknown as Prisma.InputJsonValue } });
+  return analysis;
 }
 
 export async function playPlacementCard(userId: string, assessmentId: string, hand: "declarer" | "dummy", card: Card) {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError, type BridgeCard, type BridgeSeat, type PlacementState } from "@/lib/api";
+import { api, ApiError, type BridgeCard, type BridgeSeat, type DealAnalysis, type PlacementState, type TrickPlayAnalysis } from "@/lib/api";
 import { LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
@@ -214,10 +214,89 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
   );
 }
 
+function AnalysisRow({ play }: { play: TrickPlayAnalysis }) {
+  return (
+    <div className={`analysis-row ${play.wasOptimal ? "optimal" : "suboptimal"}`}>
+      <span className="trick-no">Trick {play.trickNumber}</span>
+      <div className="analysis-cards">
+        <span className="small muted">{SEAT_LABEL[play.seat]} played</span>
+        <img src={cardImageSrc(play.cardPlayed)} alt={`${SUIT_SYMBOL[play.cardPlayed.suit]} ${RANK[play.cardPlayed.rank] || play.cardPlayed.rank}`} />
+        {!play.wasOptimal && (
+          <span className="analysis-better small muted">
+            — best was{" "}
+            {play.betterCards.map((c) => (
+              <img key={cardKey(c)} src={cardImageSrc(c)} alt={`${SUIT_SYMBOL[c.suit]} ${RANK[c.rank] || c.rank}`} />
+            ))}
+          </span>
+        )}
+      </div>
+      <span className="analysis-verdict">{play.wasOptimal ? "Optimal" : `${play.tricksLost} trick${play.tricksLost === 1 ? "" : "s"} lost`}</span>
+    </div>
+  );
+}
+
+/** Real double-dummy analysis, computed on demand (not eagerly — see api.dealAnalysis's own comment on why this is a real, multi-second solve unlike the rest of this API). */
+function AnalysisPanel() {
+  const [status, setStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
+  const [analysis, setAnalysis] = useState<DealAnalysis | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function load() {
+    setStatus("loading");
+    setError(null);
+    try {
+      setAnalysis(await api.dealAnalysis());
+      setStatus("loaded");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load the analysis.");
+      setStatus("error");
+    }
+  }
+
+  return (
+    <div className="panel" style={{ marginTop: "var(--s4)" }}>
+      <div className="panel-b">
+        <span className="lab">Trick-by-trick analysis</span>
+        {status === "idle" && (
+          <>
+            <p className="small muted" style={{ marginTop: "var(--s2)" }}>See the double-dummy-optimal card at every point you were on play, and how your actual line compares.</p>
+            <button className="btn btn-p" style={{ marginTop: "var(--s3)" }} onClick={load}>See what you could have played</button>
+          </>
+        )}
+        {status === "loading" && <p className="small dim" style={{ marginTop: "var(--s2)" }}>Solving every position in the deal — this takes a few seconds&hellip;</p>}
+        {status === "error" && (
+          <>
+            <p className="feedback" style={{ marginTop: "var(--s2)" }}>{error}</p>
+            <button className="btn btn-q" style={{ marginTop: "var(--s3)" }} onClick={load}>Try again</button>
+          </>
+        )}
+        {status === "loaded" && analysis && (
+          <>
+            <div className="analysis-summary" style={{ marginTop: "var(--s3)" }}>
+              {analysis.totalTricksLost === 0 ? (
+                <strong style={{ color: "var(--good)" }}>Every decision was double-dummy optimal</strong>
+              ) : (
+                <>
+                  <strong>{analysis.totalTricksLost}</strong>
+                  <span className="small muted">trick{analysis.totalTricksLost === 1 ? "" : "s"} given up to non-optimal play, across {analysis.plays.length} decision{analysis.plays.length === 1 ? "" : "s"}</span>
+                </>
+              )}
+            </div>
+            <div className="analysis-list">
+              {analysis.plays.map((play) => <AnalysisRow key={`${play.trickNumber}-${play.seat}`} play={play} />)}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ResultStage({ state }: { state: PlacementState }) {
   const outcome = state.decisionPointStatus === "correct" ? "You recognised and took the key finesse." : state.decisionPointStatus === "not_reached" ? "The key declarer-play decision was not reached in this deal." : "The deal contained a finesse opportunity that was missed this time.";
   return <><div className="phead"><span className="lab">Placement complete</span><h1>Your indicative level is {LEVEL[state.resultLevel || ""] || state.resultLevel}</h1><p className="sub">This result reflects observed play in a freshly generated deal. Your instructor can refine it through further observation.</p></div>
     <div className="result-grid"><div className="panel"><div className="panel-b"><span className="lab">Assessment summary</span><div className="result-score"><strong>{state.declarerTricksWon}</strong><span>Declarer tricks</span></div><p className="learning-result">{outcome}</p></div></div><div className="panel"><div className="panel-b"><span className="lab">Recommended starting point</span><h2>{state.recommendation?.title}</h2><ul className="concept-list">{state.recommendation?.concepts.map((concept) => <li key={concept}>{concept}</li>)}</ul><Link href="/find-instructor" className="btn btn-p">Find the right instructor →</Link></div></div></div>
+    <AnalysisPanel />
     <div className="btn-row" style={{ marginTop: "var(--s4)" }}><Link href="/learner-dashboard" className="btn btn-q">Back to my learning</Link><Link href="/learner-quiz" className="btn btn-q">Start a new assessment</Link></div></>;
 }
 
