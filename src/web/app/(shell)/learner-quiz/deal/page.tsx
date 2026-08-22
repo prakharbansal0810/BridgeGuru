@@ -10,18 +10,22 @@ import { useSession } from "@/lib/session";
 const SUIT_SYMBOL = { S: "♠", H: "♥", D: "♦", C: "♣" } as const;
 const RANK = { 11: "J", 12: "Q", 13: "K", 14: "A" } as Record<number, string>;
 const cardKey = (card: BridgeCard) => `${card.suit}${card.rank}`;
+const SEAT_LABEL: Record<BridgeSeat, string> = { N: "North · Dummy", E: "East · Defender", S: "South · Declarer", W: "West · Defender" };
+const SEAT_CLASS: Record<BridgeSeat, string> = { N: "n", E: "e", S: "s", W: "w" };
 
-// How long a defender's card sits face-down (conceptually) before it
-// appears — the whole point being reported here: without this, all of a
-// defender's response landed in the same instant as your own click, with
-// no way to actually watch what they did. Doesn't apply to your own card,
-// which shows the moment you click it — that's your own action, not
-// something to wait on.
+// How long a defender's card sits before it appears — the whole point
+// being addressed here: without this, a defender's response to your card
+// landed in the same instant as your own click, with no way to actually
+// watch what they did. Doesn't apply to your own card, which shows the
+// moment you click it.
 const DEFENDER_REVEAL_MS = 2400;
-// Once the 4th card of a trick lands, hold the full trick on the table for
-// a beat before it's swept into history — otherwise the same "too fast to
-// follow" complaint just moves to the moment a trick completes.
-const TRICK_SETTLE_MS = 900;
+// Once the 4th card of a trick lands, hold the complete trick on the
+// table for a real beat — the first pass at this (900ms) still read as
+// "too quick to follow" — before it's swept toward whoever won it.
+const TRICK_SETTLE_MS = 1700;
+// How long the "swept toward the winner" collect animation gets to play
+// before the arena actually clears.
+const COLLECT_MS = 600;
 
 type TrickPlay = { seat: BridgeSeat; card: BridgeCard };
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -31,22 +35,39 @@ function flattenPlays(s: Pick<PlacementState, "tricks" | "currentTrick">): Trick
   return [...(s.tricks || []).flatMap((t) => t.cards), ...(s.currentTrick || [])];
 }
 
-function CardButton({ card, enabled, onClick }: { card: BridgeCard; enabled: boolean; onClick: () => void }) {
-  return <button className={`playing-card suit-${card.suit.toLowerCase()}`} disabled={!enabled} onClick={onClick} aria-label={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`}><b>{RANK[card.rank] || card.rank}</b><span>{SUIT_SYMBOL[card.suit]}</span></button>;
+/** The rank/suit index in each corner plus one large centred pip — the standard "reads like an actual card" layout, shared by the clickable hand card and the read-only arena card. */
+function CardFace({ card }: { card: BridgeCard }) {
+  const rank = RANK[card.rank] || String(card.rank);
+  const suit = SUIT_SYMBOL[card.suit];
+  return (
+    <>
+      <span className="corner tl"><b>{rank}</b><i>{suit}</i></span>
+      <span className="pip">{suit}</span>
+      <span className="corner br"><b>{rank}</b><i>{suit}</i></span>
+    </>
+  );
 }
 
-/** One position on the table: the plain seat marker until that seat has played to the trick on display, then the actual card, framed in that seat's colour. */
-function TrickSlot({ seat, play }: { seat: BridgeSeat; play?: TrickPlay }) {
+function CardButton({ card, enabled, onClick }: { card: BridgeCard; enabled: boolean; onClick: () => void }) {
   return (
-    <div className={`trick-slot ${seat === "N" ? "north" : seat === "E" ? "east" : seat === "S" ? "south" : "west"}`}>
-      {play ? (
-        <span className={`trick-card suit-${play.card.suit.toLowerCase()}`} key={cardKey(play.card)}>
-          <b>{RANK[play.card.rank] || play.card.rank}</b>
-          <span>{SUIT_SYMBOL[play.card.suit]}</span>
-        </span>
-      ) : (
-        <span className="seat-mark">{seat}</span>
-      )}
+    <button className={`playing-card suit-${card.suit.toLowerCase()}`} disabled={!enabled} onClick={onClick} aria-label={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`}>
+      <CardFace card={card} />
+    </button>
+  );
+}
+
+/** One of the four positions in the arena: a seat caption that's always there, with the actual card — once played — arriving from that seat's own side and sitting in front of it. */
+function ArenaSlot({ seat, play }: { seat: BridgeSeat; play?: TrickPlay }) {
+  return (
+    <div className={`arena-slot ${SEAT_CLASS[seat]}`}>
+      <div className="card-well">
+        {play && (
+          <span className={`trick-card suit-${play.card.suit.toLowerCase()}`} key={cardKey(play.card)}>
+            <CardFace card={play.card} />
+          </span>
+        )}
+      </div>
+      <span className="seat-caption">{SEAT_LABEL[seat]}</span>
     </div>
   );
 }
@@ -54,10 +75,10 @@ function TrickSlot({ seat, play }: { seat: BridgeSeat; play?: TrickPlay }) {
 function SeatLegend() {
   return (
     <div className="seat-legend">
-      <span className="sn"><i />North · dummy</span>
-      <span className="se"><i />East · defender</span>
-      <span className="ss"><i />South · you</span>
-      <span className="sw"><i />West · defender</span>
+      <span className="sn"><i />{SEAT_LABEL.N}</span>
+      <span className="se"><i />{SEAT_LABEL.E}</span>
+      <span className="ss"><i />{SEAT_LABEL.S}</span>
+      <span className="sw"><i />{SEAT_LABEL.W}</span>
     </div>
   );
 }
@@ -65,11 +86,12 @@ function SeatLegend() {
 function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next: PlacementState) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // While set, this — not `state` — drives the trick display: the reveal
-  // sequence below builds it up one card at a time. Hands/turn/legal moves
-  // always come from `state` itself, since your own hand only ever changes
-  // the instant you act, never mid-reveal.
-  const [reveal, setReveal] = useState<{ tricks: NonNullable<PlacementState["tricks"]>; currentTrick: TrickPlay[] } | null>(null);
+  // While set, this — not `state` — drives the arena: the reveal sequence
+  // below builds it up one card at a time, and briefly flags a winning
+  // seat once a trick completes so the collect animation can run. Hands/
+  // turn/legal moves always come from `state` itself, since your own hand
+  // only ever changes the instant you act, never mid-reveal.
+  const [reveal, setReveal] = useState<{ tricks: NonNullable<PlacementState["tricks"]>; currentTrick: TrickPlay[]; collecting: BridgeSeat | null } | null>(null);
   const cancelled = useRef(false);
   useEffect(() => {
     // Reset on every effect run, not just set true in cleanup: dev
@@ -78,8 +100,7 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
     // `cancelled.current` permanently true after that first simulated
     // cycle, silently skipping every guarded update below (including
     // `setBusy(false)` in play()'s own finally) for the component's whole
-    // real lifetime. Same class of bug already hit once this session in
-    // AppShell.tsx's theme persistence.
+    // real lifetime.
     cancelled.current = false;
     return () => { cancelled.current = true; };
   }, []);
@@ -87,6 +108,7 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
   const legal = useMemo(() => new Set(state.legalCardKeys || []), [state.legalCardKeys]);
   const displayTricks = reveal ? reveal.tricks : state.tricks || [];
   const displayCurrentTrick = reveal ? reveal.currentTrick : state.currentTrick || [];
+  const collecting = reveal?.collecting ?? null;
   const slotFor = (seat: BridgeSeat) => displayCurrentTrick.find((p) => p.seat === seat);
 
   async function play(seat: "N" | "S", card: BridgeCard) {
@@ -97,30 +119,30 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
       const next = await api.playPlacementCard(state.assessmentId, seat === "N" ? "dummy" : "declarer", card);
       const newPlays = flattenPlays(next).slice(flattenPlays(before).length);
 
-      if (newPlays.length <= 1) {
-        // Just your own card — nothing to watch for, hand off immediately.
-        onUpdate(next);
-        return;
-      }
-
       // Reveal your own card straight away, then each defender response
-      // after its own delay. `working` only ever grows (a trick can hold
-      // up to 4 cards here before the true state — which has already
-      // filed it into `tricks` — takes over), so the table can show a
-      // completed trick at all four seats for a moment before it clears.
+      // after its own delay.
       let working: TrickPlay[] = [...before.currentTrick, newPlays[0]];
       if (cancelled.current) return;
-      setReveal({ tricks: before.tricks, currentTrick: working });
+      setReveal({ tricks: before.tricks, currentTrick: working, collecting: null });
 
       for (let i = 1; i < newPlays.length; i++) {
         await delay(DEFENDER_REVEAL_MS);
         if (cancelled.current) return;
         working = [...working, newPlays[i]];
-        setReveal({ tricks: before.tricks, currentTrick: working });
+        setReveal({ tricks: before.tricks, currentTrick: working, collecting: null });
       }
 
-      await delay(TRICK_SETTLE_MS);
-      if (cancelled.current) return;
+      if (working.length === 4) {
+        // The trick completed as part of this action — hold it fully
+        // visible, then sweep it toward whoever actually won it.
+        await delay(TRICK_SETTLE_MS);
+        if (cancelled.current) return;
+        const winner = next.tricks?.[before.tricks.length]?.winner ?? null;
+        setReveal({ tricks: before.tricks, currentTrick: working, collecting: winner });
+        await delay(COLLECT_MS);
+        if (cancelled.current) return;
+      }
+
       onUpdate(next);
       setReveal(null);
     } catch (err) {
@@ -153,11 +175,13 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
       <SeatLegend />
       <div className="placement-table">
         <div className="table-hand north"><span className="lab">North · Dummy</span>{hand("N")}</div>
-        <TrickSlot seat="N" play={slotFor("N")} />
-        <TrickSlot seat="W" play={slotFor("W")} />
-        <span className="trick-centre">{displayCurrentTrick.length ? `Trick ${displayTricks.length + 1}` : "Next trick"}</span>
-        <TrickSlot seat="E" play={slotFor("E")} />
-        <TrickSlot seat="S" play={slotFor("S")} />
+        <div className={`trick-arena${collecting ? ` collecting-${SEAT_CLASS[collecting]}` : ""}`}>
+          <ArenaSlot seat="N" play={slotFor("N")} />
+          <ArenaSlot seat="E" play={slotFor("E")} />
+          <ArenaSlot seat="S" play={slotFor("S")} />
+          <ArenaSlot seat="W" play={slotFor("W")} />
+          {!displayCurrentTrick.length && <span className="trick-centre-label">{displayTricks.length >= 13 ? "Deal complete" : `Trick ${displayTricks.length + 1}`}</span>}
+        </div>
         <div className="table-hand south"><span className="lab">South · Declarer</span>{hand("S")}</div>
       </div>
       {error && <p className="feedback">{error}</p>}
