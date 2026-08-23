@@ -111,12 +111,13 @@ export interface AnimationDraft {
 }
 export interface LessonAnimationAttachment { draftId:string;revisionId:string;revisionNumber:number;document:AnimationDocument }
 export interface LessonSection { conceptVersionId:string; title:string; objective:string; explanation:string; activity:string; misconception:string; instructorNote:string; minutes:number;animation?:LessonAnimationAttachment }
-export interface LessonPracticeReference { dealVersionId:string;conceptVersionId:string;title:string;instruction:string }
-export interface PracticeDealSummary { versionId:string;conceptVersionId:string;title:string;objective:string;contractLabel:string;defaultInstruction:string }
+export interface LessonPracticeReference { dealVersionId:string;conceptVersionId:string;title:string;instruction:string;journeyVersionId?:string;biddingItemVersionId?:string }
+export interface PracticeJourneySummary {versionId:string;title:string;objective:string;biddingItemVersionId:string;biddingConceptVersionId:string;dealVersionId:string;dealConceptVersionId:string;transitionInstruction:string}
+export interface PracticeDealSummary { versionId:string;conceptVersionId:string;title:string;objective:string;contractLabel:string;defaultInstruction:string;journey?:PracticeJourneySummary }
 export interface LessonDocument { title:string; learnerLevel:"beginner"|"improver"|"competitive"; objective:string; durationMinutes:number; sections:LessonSection[]; followUp:string[];practice?:LessonPracticeReference[] }
 export interface LessonDraft { id:string; title:string; learnerLevel:string; objective:string; durationMinutes:number; status:"draft"|"edited"|"taught"|"rejected"; outcome:"used"|"lightly_adapted"|"substantially_rewritten"|"rejected"|null; createdAt:string; updatedAt:string; revision:{id:string;revisionNumber:number;document:LessonDocument;note:string|null;createdAt:string} }
 export interface LearnerLessonDocument extends Omit<LessonDocument,"sections"> { sections:Array<Omit<LessonSection,"instructorNote">> }
-export interface CardPlayPracticeSummary { id:string;conceptVersionId:string;dealVersionId:string;title:string;instruction:string;status:"assigned"|"in_progress"|"completed";decisionPointStatus:string;declarerTricksWon:number|null;assignedAt:string;startedAt:string|null;completedAt:string|null }
+export interface CardPlayPracticeSummary { id:string;conceptVersionId:string;dealVersionId:string;journeyVersionId:string|null;biddingItemVersionId:string|null;biddingStatus:"not_required"|"pending"|"completed";biddingResult:"preferred"|"acceptable"|"review"|null;title:string;instruction:string;status:"assigned"|"in_progress"|"completed";decisionPointStatus:string;declarerTricksWon:number|null;assignedAt:string;startedAt:string|null;completedAt:string|null }
 export interface LearnerLessonAssignment {
   id:string; occurrenceDate:string; slotIndex:number; status:"assigned"|"completed"; reflection:string|null;
   assignedAt:string; completedAt:string|null; instructorName:string;
@@ -133,6 +134,7 @@ export interface CardPlayPracticeState {
   perspective:"declarer"|"guided_defence";seatLabels:Record<BridgeSeat,string>;exposedDummy?:{seat:BridgeSeat;cards:BridgeCard[]};
   turn?:BridgeSeat|null;hands?:Partial<Record<BridgeSeat,BridgeCard[]>>;tricks?:Array<{leader:BridgeSeat;cards:Array<{seat:BridgeSeat;card:BridgeCard}>;winner?:BridgeSeat}>;currentTrick?:Array<{seat:BridgeSeat;card:BridgeCard}>;legalCardKeys?:string[];
   decisionPointStatus:string;declarerTricksWon?:number|null;outcomeFeedback:string|null;completedAt?:string|null;
+  journey?:{stage:"bidding"|"card_play"|"complete";versionId:string;title:string;objective:string;transitionInstruction:string;system:BiddingSystemSummary;item:BiddingPracticeItem;evaluation:null|{attemptId:string;result:"preferred"|"acceptable"|"review";selectedCall:AuctionCall;preferredCall:AuctionCall;feedback:string;misconception:string;systemVersionId:string;selectedContractLabel:string;reviewedContractLabel:string;contractsMatch:boolean}};
 }
 
 export type ConceptLearningStatus = "not_started"|"learning"|"demonstrated"|"needs_review";

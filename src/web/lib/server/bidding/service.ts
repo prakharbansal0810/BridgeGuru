@@ -40,11 +40,11 @@ export function gradeBiddingCall(itemVersionId: string, selectedCall: AuctionCal
   return { item, result, feedback };
 }
 
-export async function evaluateBiddingCall(learnerId: string, itemVersionId: string, selectedCall: AuctionCall, context: "practice" | "placement" | "lesson" = "practice") {
+export async function evaluateBiddingCall(learnerId: string, itemVersionId: string, selectedCall: AuctionCall, context: "practice" | "placement" | "lesson" = "practice", practiceAssignmentId?:string) {
   const { item, result, feedback } = gradeBiddingCall(itemVersionId, selectedCall);
 
   const attempt = await prisma.biddingAttempt.create({ data: {
-    learnerId, itemVersionId: item.versionId, systemVersionId: PILOT_BIDDING_SYSTEM.versionId, context,
+    learnerId, itemVersionId: item.versionId, systemVersionId: PILOT_BIDDING_SYSTEM.versionId, context,practiceAssignmentId,
     auction: item.auction as unknown as Prisma.InputJsonValue,
     hand: item.hand as unknown as Prisma.InputJsonValue,
     selectedCall: selectedCall as unknown as Prisma.InputJsonValue,

@@ -6,9 +6,10 @@ import { findReviewedConcepts, REVIEWED_CONCEPTS, type ContentLevel } from "./fo
 import { BRAND_NAME } from "@/lib/brand";
 import { validateInstructorAnimationAttachments, type AnimationDocument } from "./animationStudio";
 import { PRACTICE_DEALS, practiceDealByVersion } from "./practiceDeals";
+import { practiceJourneyByVersion } from "./practiceJourneys";
 
 export interface LessonSection { conceptVersionId: string; title: string; objective: string; explanation: string; activity: string; misconception: string; instructorNote: string; minutes: number; animation?: { draftId:string;revisionId:string;revisionNumber:number;document:AnimationDocument } }
-export interface LessonPracticeReference { dealVersionId:string;conceptVersionId:string;title:string;instruction:string }
+export interface LessonPracticeReference { dealVersionId:string;conceptVersionId:string;title:string;instruction:string;journeyVersionId?:string;biddingItemVersionId?:string }
 export interface LessonDocument { title: string; learnerLevel: ContentLevel; objective: string; durationMinutes: number; sections: LessonSection[]; followUp: string[]; practice?:LessonPracticeReference[] }
 
 export function generateGroundedLesson(level: ContentLevel, objective: string, durationMinutes: number): LessonDocument {
@@ -26,7 +27,11 @@ export function validateGrounding(document: LessonDocument): void {
   const sectionVersions = new Set(document.sections.map((section) => section.conceptVersionId));
   if ((document.practice || []).some((reference) => {
     const deal = practiceDealByVersion(reference.dealVersionId);
-    return !deal || deal.conceptVersionId !== reference.conceptVersionId || !sectionVersions.has(reference.conceptVersionId);
+    const journey=reference.journeyVersionId?practiceJourneyByVersion(reference.journeyVersionId):undefined;
+    const journeyInvalid=reference.journeyVersionId
+      ?!journey||journey.dealVersionId!==reference.dealVersionId||journey.biddingItemVersionId!==reference.biddingItemVersionId
+      :!!reference.biddingItemVersionId;
+    return !deal || deal.conceptVersionId !== reference.conceptVersionId || !sectionVersions.has(reference.conceptVersionId)||journeyInvalid;
   })) throw new HttpError(400, `Every practice deal must cite a reviewed concept in this lesson`);
 }
 function publicDraft(draft: { id:string; title:string; learnerLevel:string; objective:string; durationMinutes:number; status:string; outcome:string|null; createdAt:Date; updatedAt:Date; revisions:{id:string; revisionNumber:number; document:unknown; note:string|null; createdAt:Date}[] }) {

@@ -24,6 +24,40 @@ async function setupAssignment(objective="Finesse and honour placement"){
 beforeEach(async()=>{await resetDb();signupIpLimiter.resetKey("direct");});
 
 describe("instructor-assigned card-play practice",()=>{
+  it("gates an integrated deal behind its reviewed auction and preserves the lesson-scoped attempt",async()=>{
+    const{instructor,learner,lesson,booking}=await setupAssignment("Declarer planning before the first card");
+    const document=lesson.body.revision.document;
+    document.practice=document.practice.map((item:{dealVersionId:string})=>item.dealVersionId==="declarer-plan-winners-v1"?{...item,title:"Accept game, then make the plan",journeyVersionId:"accept-game-and-plan-v1",biddingItemVersionId:"balanced-rebid-game-v1"}:item);
+    await request().patch(`/instructor-lessons/${lesson.body.id}`).set("Cookie",instructor.cookie).send({document});
+    const assigned=await request().post(`/instructor-lessons/${lesson.body.id}/assign`).set("Cookie",instructor.cookie).send({bookingId:booking.id,slotIndex:0,occurrenceDate:"2026-08-24"});
+    const practice=assigned.body.practiceAssignments.find((item:{dealVersionId:string})=>item.dealVersionId==="declarer-plan-winners-v1");
+    expect(practice).toMatchObject({journeyVersionId:"accept-game-and-plan-v1",biddingItemVersionId:"balanced-rebid-game-v1",biddingStatus:"pending"});
+    const before=await request().get(`/practice-assignments/${practice.id}`).set("Cookie",learner.cookie);
+    expect(before.body.journey).toMatchObject({stage:"bidding",versionId:"accept-game-and-plan-v1",item:{versionId:"balanced-rebid-game-v1"}});
+    expect(before.body.journey.item).not.toHaveProperty("preferredCall");
+    expect((await request().post(`/practice-assignments/${practice.id}`).set("Cookie",learner.cookie)).status).toBe(409);
+
+    const bid=await request().post(`/practice-assignments/${practice.id}/bid`).set("Cookie",learner.cookie).send({call:{type:"bid",level:3,strain:"NT"}});
+    expect(bid.status).toBe(200);
+    expect(bid.body.journey).toMatchObject({stage:"card_play",evaluation:{result:"preferred",selectedContractLabel:"3NT by S",reviewedContractLabel:"3NT by S",contractsMatch:true}});
+    const attempt=await prisma.biddingAttempt.findUniqueOrThrow({where:{practiceAssignmentId:practice.id}});
+    expect(attempt).toMatchObject({learnerId:learner.userId,itemVersionId:"balanced-rebid-game-v1",context:"lesson"});
+    const started=await request().post(`/practice-assignments/${practice.id}`).set("Cookie",learner.cookie);
+    expect(started.body).toMatchObject({status:"in_progress",journey:{stage:"card_play"}});
+  });
+
+  it("shows the learner's actual contract when a reviewed journey call leads elsewhere",async()=>{
+    const{instructor,learner,lesson,booking}=await setupAssignment("Declarer planning before the first card");
+    const document=lesson.body.revision.document;
+    document.practice=document.practice.map((item:{dealVersionId:string})=>item.dealVersionId==="declarer-plan-winners-v1"?{...item,title:"Accept game, then make the plan",journeyVersionId:"accept-game-and-plan-v1",biddingItemVersionId:"balanced-rebid-game-v1"}:item);
+    await request().patch(`/instructor-lessons/${lesson.body.id}`).set("Cookie",instructor.cookie).send({document});
+    const assigned=await request().post(`/instructor-lessons/${lesson.body.id}/assign`).set("Cookie",instructor.cookie).send({bookingId:booking.id,slotIndex:0,occurrenceDate:"2026-08-24"});
+    const practice=assigned.body.practiceAssignments.find((item:{dealVersionId:string})=>item.dealVersionId==="declarer-plan-winners-v1");
+    const bid=await request().post(`/practice-assignments/${practice.id}/bid`).set("Cookie",learner.cookie).send({call:{type:"pass"}});
+    expect(bid.body.journey.evaluation).toMatchObject({result:"review",selectedContractLabel:"2NT by S",reviewedContractLabel:"3NT by S",contractsMatch:false});
+    expect(bid.body.contract).toBe("3NT by South");
+  });
+
   it("pins a reviewed deal to a lesson assignment and scopes it to that learner",async()=>{
     const{instructor,learner,assigned}=await setupAssignment();
     expect(assigned.status).toBe(201);

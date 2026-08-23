@@ -1,12 +1,18 @@
 import "server-only";
 
-import type { CardPlayPracticeAssignment, Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { HttpError } from "../http";
 import { applyPlay, IllegalPlayError, initPlayState, isHandComplete, legalMoves, type PlayState } from "../bridge/playEngine";
 import { chooseAutomatedCard } from "../bridge/defenseBot";
 import { evaluateDecisionPoint, type DecisionStatus } from "../bridge/decisionPoint";
 import { cardKey, type Card, type Deal, type DecisionPoint, type Seat, type TrickCard } from "../bridge/types";
+import { evaluateBiddingCall, getPublicBiddingItem, gradeBiddingCall } from "../bidding/service";
+import { PILOT_BIDDING_SYSTEM } from "../bidding/items";
+import { journeyContractComparison, practiceJourneyByVersion } from "../content/practiceJourneys";
+import type { AuctionCall } from "../bridge/auction";
+
+type PracticeRow=Prisma.CardPlayPracticeAssignmentGetPayload<{include:{biddingAttempt:true}}>;
 
 function restoreState(deal: Deal, playLog: TrickCard[]): PlayState {
   const state = initPlayState(deal);
@@ -40,10 +46,20 @@ function presentation(deal:Deal){
   };
 }
 
-function toPublicState(row: CardPlayPracticeAssignment) {
+function journeyState(row:PracticeRow){
+  if(!row.journeyVersionId||!row.biddingItemVersionId)return undefined;
+  const journey=practiceJourneyByVersion(row.journeyVersionId);
+  if(!journey||journey.biddingItemVersionId!==row.biddingItemVersionId||journey.dealVersionId!==row.dealVersionId)throw new Error(`Invalid pinned practice journey ${row.journeyVersionId}`);
+  if(!row.biddingAttempt)return{stage:"bidding" as const,versionId:journey.versionId,title:journey.title,objective:journey.objective,transitionInstruction:journey.transitionInstruction,system:PILOT_BIDDING_SYSTEM,item:getPublicBiddingItem(row.biddingItemVersionId),evaluation:null};
+  const selectedCall=row.biddingAttempt.selectedCall as unknown as AuctionCall;
+  const graded=gradeBiddingCall(row.biddingItemVersionId,selectedCall);
+  return{stage:row.status==="completed"?"complete" as const:"card_play" as const,versionId:journey.versionId,title:journey.title,objective:journey.objective,transitionInstruction:journey.transitionInstruction,system:PILOT_BIDDING_SYSTEM,item:getPublicBiddingItem(row.biddingItemVersionId),evaluation:{attemptId:row.biddingAttempt.id,result:graded.result,selectedCall,preferredCall:graded.item.preferredCall,feedback:graded.feedback,misconception:graded.item.misconception,systemVersionId:row.biddingAttempt.systemVersionId,...journeyContractComparison(journey.versionId,selectedCall)}};
+}
+
+function toPublicState(row: PracticeRow) {
   const deal = row.dealData as unknown as Deal;
   const view=presentation(deal);
-  const common={assignmentId:row.id,status:row.status,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,...view};
+  const common={assignmentId:row.id,status:row.status,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,journey:journeyState(row),...view};
   if (row.status === "assigned") return {
     ...common,outcomeFeedback:null,
   };
@@ -59,7 +75,7 @@ function toPublicState(row: CardPlayPracticeAssignment) {
 }
 
 async function ownedAssignment(learnerId:string, assignmentId:string) {
-  const row = await prisma.cardPlayPracticeAssignment.findFirst({ where:{id:assignmentId,learnerId} });
+  const row = await prisma.cardPlayPracticeAssignment.findFirst({ where:{id:assignmentId,learnerId},include:{biddingAttempt:true} });
   if (!row) throw new HttpError(404,"Practice assignment not found");
   return row;
 }
@@ -71,11 +87,27 @@ export async function getCardPlayPractice(learnerId:string, assignmentId:string)
 export async function startCardPlayPractice(learnerId:string, assignmentId:string) {
   const row = await ownedAssignment(learnerId,assignmentId);
   if (row.status !== "assigned") return toPublicState(row);
+  if(row.journeyVersionId&&!row.biddingAttempt)throw new HttpError(409,"Complete the auction decision before starting card play");
   const deal = row.dealData as unknown as Deal;
   const state = initPlayState(deal);
   while(!isHandComplete(state)&&(state.turn==="E"||state.turn==="W"))applyPlay(state,deal,state.turn,chooseAutomatedCard(state.turn,deal,state));
   const claimed = await prisma.cardPlayPracticeAssignment.updateMany({ where:{id:row.id,learnerId,status:"assigned"},data:{status:"in_progress",playLog:flatten(state) as unknown as Prisma.InputJsonValue,currentTurn:state.turn,startedAt:new Date()} });
   if (claimed.count !== 1) return getCardPlayPractice(learnerId,assignmentId);
+  return getCardPlayPractice(learnerId,assignmentId);
+}
+
+export async function submitCardPlayPracticeBid(learnerId:string,assignmentId:string,call:AuctionCall){
+  const row=await ownedAssignment(learnerId,assignmentId);
+  if(!row.journeyVersionId||!row.biddingItemVersionId)throw new HttpError(409,"This practice assignment does not include an auction decision");
+  if(row.status!=="assigned")throw new HttpError(409,"The auction stage is already closed");
+  if(row.biddingAttempt)return toPublicState(row);
+  journeyState(row); // Validate the pinned catalogue composition before persisting evidence.
+  try{
+    await evaluateBiddingCall(learnerId,row.biddingItemVersionId,call,"lesson",row.id);
+  }catch(error){
+    const raced=await prisma.biddingAttempt.findUnique({where:{practiceAssignmentId:row.id}});
+    if(!raced)throw error;
+  }
   return getCardPlayPractice(learnerId,assignmentId);
 }
 

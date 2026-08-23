@@ -2,6 +2,7 @@ import "server-only";
 
 import { buildDeclarerPlanningPracticeDeal, buildDefensiveSignalPracticeDeal, buildFinessePracticeDeal, buildFollowingSuitPracticeDeal } from "../bridge/dealBuilder";
 import type { Deal } from "../bridge/types";
+import type { PracticeJourneySummary } from "./practiceJourneys";
 
 export interface PracticeDealSummary {
   versionId: string;
@@ -10,6 +11,7 @@ export interface PracticeDealSummary {
   objective: string;
   contractLabel: string;
   defaultInstruction: string;
+  journey?: PracticeJourneySummary;
 }
 
 export const PRACTICE_DEALS: readonly PracticeDealSummary[] = [

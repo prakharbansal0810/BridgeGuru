@@ -170,6 +170,8 @@ model BiddingAttempt {
   learner              User                  @relation(fields: [learnerId], references: [id], onDelete: Cascade)
   placementAssessmentId String?
   placementAssessment   PlacementAssessment?  @relation(fields: [placementAssessmentId], references: [id], onDelete: Cascade)
+  practiceAssignmentId  String?                @unique
+  practiceAssignment    CardPlayPracticeAssignment? @relation(fields: [practiceAssignmentId], references: [id], onDelete: Cascade)
   itemVersionId        String
   systemVersionId      String
   context              BiddingAttemptContext @default(practice)
@@ -323,6 +325,8 @@ model CardPlayPracticeAssignment {
   learner              User                   @relation("PracticeAssignmentLearner", fields: [learnerId], references: [id], onDelete: Cascade)
   conceptVersionId    String
   dealVersionId       String
+  journeyVersionId    String?
+  biddingItemVersionId String?
   title               String
   instruction         String
   dealData             Json
@@ -335,6 +339,7 @@ model CardPlayPracticeAssignment {
   startedAt            DateTime?
   completedAt          DateTime?
   updatedAt            DateTime               @updatedAt
+  biddingAttempt       BiddingAttempt?
 
   @@unique([lessonAssignmentId, dealVersionId])
   @@index([learnerId, status, assignedAt])
