@@ -9,6 +9,9 @@ export type AuctionCall =
   | { type: "redouble" };
 
 export interface AuctionEntry { seat: Seat; call: AuctionCall }
+// `vulnerability` is carried on every auction so it is available the moment a
+// scoring feature exists (duplicate/IMP scoring is explicitly deferred past
+// MVP). Nothing reads it today — that is intentional, not a missed wiring.
 export interface AuctionState { dealer: Seat; vulnerability: "none" | "ns" | "ew" | "both"; calls: AuctionEntry[] }
 export interface AuctionContract { level: number; strain: BidStrain; declarer: Seat; doubled: boolean; redoubled: boolean }
 

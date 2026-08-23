@@ -63,6 +63,28 @@ Every MVP change must include evidence proportional to its risk:
 
 The repository owns build and image publication, but not the external homelab Argo CD application. A successful `release-and-publish` run proves that the versioned production image exists in GHCR; it does not by itself prove that Argo CD reconciled or that the public application passed a smoke check. Production is reported as deployed only when an external rollout/health signal is available and verified.
 
+## 2026-08-23 bidding-coverage and CI-gate slice
+
+Follow-up to an independent codebase and Bridge-domain review. Scope: broaden the reviewed bidding item bank and close two CI gaps the review found — no new curriculum system, no placement-calibration change, no architecture change.
+
+### Included implementation
+
+- Reviewed bidding item bank broadened from 12 to 20 items: Stayman inquiry and response, Jacoby transfer initiation and completion (extending the already-taught 1NT opening), and the first competitive-auction items — simple overcall, takeout-double shape, responding to partner's takeout double, and raising partner's overcall. These exercise double/redouble legality the auction engine already enforced but no prior item had used.
+- `AuctionState.vulnerability` documented in `auction.ts` as intentionally unused pending a future scoring feature, rather than left as an unexplained field.
+- CI (`ci.yml`) now runs `npm audit --audit-level=high` after dependency install and `npx prisma validate` after Prisma client generation, on every push and pull request.
+
+### Automated evidence
+
+- New `tests/biddingItems.test.ts` runs the real auction-legality engine (`currentBidder`, `isLegalCall`) against every item in the bank, including all 8 new ones, plus a 13-card/no-duplicate-rank well-formedness check on every authored hand.
+- `tests/biddingPractice.test.ts`'s hardcoded item-count assertion updated from 12 to 20.
+- Full suite: 399 tests across 49 Vitest files passed; application and test type-checks passed; lint reported zero errors and the same six pre-existing warnings; production build passed.
+- `npm audit --audit-level=high` and `npx prisma validate` both verified clean against the repository before being added as CI gates.
+- Live-verified against a running local instance (not just automated tests): logged in as the seeded demo learner and called the real `/api/bidding-practice` endpoint — confirmed all 20 items serve with no answer key exposed, and graded three new items (overcall, takeout double, Stayman) live, each returning `"preferred"`.
+
+### Open item
+
+- The two new CI steps have been verified to pass locally against current `main`; their first live confirmation inside GitHub Actions itself happens on this slice's own push and is reported once observed, per this document's standing rule of distinguishing local verification from confirmed CI outcome.
+
 ## Open release risks
 
 1. Human Bridge correctness review is not replaceable by automated tests.

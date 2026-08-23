@@ -25,7 +25,7 @@ The following connected loop is functional:
 | MVP capability | Status | Current implementation | Remaining launch work |
 |---|---|---|---|
 | Rules and foundations | Functional | Reviewed, versioned lessons with objectives, explanations, examples, misconceptions, checks and prerequisite links | Human beginner usability pass and corpus review |
-| Bidding | Functional foundation | System-labelled bidding box, legal calls, reviewed grading, independent practice, placement items and assigned complete-hand journeys | Broaden the reviewed item bank; do not attempt a universal bidding engine for MVP |
+| Bidding | Functional foundation | System-labelled bidding box, legal calls, reviewed grading, independent practice, placement items and assigned complete-hand journeys. Item bank broadened from 12 to 20 items: added Stayman and Jacoby-transfer coverage for the already-taught 1NT opening, plus the first competitive-auction items (simple overcall, takeout double and its response, raising partner's overcall) exercising double/redouble legality that the auction engine already enforced but no content had exercised | Continue broadening the reviewed item bank (weak twos, further competitive sequences) as pilot demand indicates; do not attempt a universal bidding engine for MVP |
 | Proficiency placement | Functional | Bidding stage plus fixed-contract 3NT card-play calibration, dimensional result and replay | Human calibration with instructors; confidence wording |
 | Foundational content library | Functional starter corpus | Reviewed concepts, deal catalogue, topic/level grounding and immutable version IDs | Two-instructor review of every launch concept and item |
 | Instructor session builder | Functional | Generated grounded drafts, revisions, outcome capture, per-instructor annotations and animation attachments | Reordering/duplication ergonomics and pilot usage feedback |
@@ -45,7 +45,7 @@ The following connected loop is functional:
 | Lesson and practice feedback | Functional | Learner reflections, draft outcomes, private/published instructor practice review and editable occurrence-owned post-session feedback |
 | Founder pilot metrics | Functional first version | Placement completion, draft adoption, practice completion, review coverage, follow-ups, foundation checks, session rating, confidence, pace and renewal intent |
 | Automated browser coverage | Functional starter | The authenticated learner-feedback-to-instructor handoff runs in desktop Chromium and a 390×844 touch/mobile viewport with horizontal-overflow assertions |
-| Production release automation | Functional image pipeline | Pushes to `main` run CI, create a patch release and publish a versioned/`latest` GHCR image; runtime rollout still depends on the configured external Argo CD environment |
+| Production release automation | Functional image pipeline | Pushes to `main` run CI, create a patch release and publish a versioned/`latest` GHCR image; runtime rollout still depends on the configured external Argo CD environment. CI now also runs `npm audit --audit-level=high` and `npx prisma validate` on every push and pull request, so a high-severity dependency vulnerability or a malformed schema can no longer merge to `main` unnoticed |
 
 ## Architecture decision
 

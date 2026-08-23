@@ -18,7 +18,7 @@ describe("reviewed bidding practice",()=>{
     signupIpLimiter.resetKey("direct");
     const learner=await signup("bidding-learner@example.in");
     const response=await request().get("/bidding-practice").set("Cookie",learner.cookie);
-    expect(response.status).toBe(200);expect(response.body.system.versionId).toBe("bridgeguru-pilot-natural-v1");expect(response.body.items).toHaveLength(12);
+    expect(response.status).toBe(200);expect(response.body.system.versionId).toBe("bridgeguru-pilot-natural-v1");expect(response.body.items).toHaveLength(20);
     expect(response.body.items[0]).not.toHaveProperty("preferredCall");expect(response.body.items[0]).not.toHaveProperty("explanation");
     expect(response.body.items[0].legalCallKeys).toContain("1S");
   });
