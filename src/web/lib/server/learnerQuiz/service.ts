@@ -9,6 +9,9 @@ import { chooseDefenseCard } from "../bridge/defenseBot";
 import { evaluateDecisionPoint, type DecisionStatus } from "../bridge/decisionPoint";
 import { analyzeDeal, type DealAnalysis } from "../bridge/analysis";
 import { cardKey, type Card, type Deal, type Seat, type TrickCard } from "../bridge/types";
+import { PILOT_BIDDING_SYSTEM, PLACEMENT_BIDDING_ITEM_VERSION_IDS } from "../bidding/items";
+import { getPublicBiddingItem, gradeBiddingCall } from "../bidding/service";
+import type { AuctionCall } from "../bridge/auction";
 import { BRAND_NAME } from "@/lib/brand";
 
 type Difficulty = "foundation" | "developing" | "advanced";
@@ -19,7 +22,7 @@ function nextDifficulty(level: string | null): Difficulty {
 }
 
 export function getAssessmentOverview() {
-  return { mode: "adaptive_deal", title: "Adaptive deal assessment", description: `Play a freshly constructed deal. ${BRAND_NAME} observes legal play, declarer planning and a key decision to recommend your starting point.` };
+  return { mode: "bidding_and_adaptive_deal", title: "Bidding and play assessment", description: `Make four partnership bidding decisions, then play a freshly constructed deal. ${BRAND_NAME} reports bidding and card play separately to recommend your starting point.` };
 }
 
 export async function startAssessment(userId: string) {
@@ -32,8 +35,19 @@ export async function startAssessment(userId: string) {
   const state = initPlayState(deal);
   applyPlay(state, deal, "W", chooseDefenseCard("W", deal, state));
   const assessment = await prisma.$transaction(async (tx) => {
-    await tx.placementAssessment.deleteMany({ where: { userId, status: "deal_in_progress" } });
-    return tx.placementAssessment.create({ data: { userId, difficulty, dealData: deal as unknown as Prisma.InputJsonValue, playLog: flatten(state) as unknown as Prisma.InputJsonValue, currentTurn: state.turn, decisionPointStatus: "pending" } });
+    await tx.placementAssessment.deleteMany({ where: { userId, status: { in: ["bidding_in_progress", "deal_in_progress"] } } });
+    return tx.placementAssessment.create({ data: {
+      userId,
+      status: "bidding_in_progress",
+      difficulty,
+      biddingSystemVersionId: PILOT_BIDDING_SYSTEM.versionId,
+      biddingItemVersionIds: [...PLACEMENT_BIDDING_ITEM_VERSION_IDS],
+      biddingResults: [],
+      dealData: deal as unknown as Prisma.InputJsonValue,
+      playLog: flatten(state) as unknown as Prisma.InputJsonValue,
+      currentTurn: state.turn,
+      decisionPointStatus: "pending",
+    } });
   });
   return toPublicState(assessment);
 }
@@ -56,7 +70,62 @@ function resultFor(difficulty: Difficulty, decision: DecisionStatus, tricks: num
   return "beginner";
 }
 
-function toPublicState(row: { id: string; status: string; difficulty: string; dealData: unknown; playLog: unknown; decisionPointStatus: string | null; declarerTricksWon: number | null; resultLevel: string | null }) {
+type StoredBiddingResult = { itemVersionId: string; selectedCall?: AuctionCall; result: "preferred" | "acceptable" | "review" };
+
+function biddingDimension(results: StoredBiddingResult[]) {
+  const preferred = results.filter((entry) => entry.result === "preferred").length;
+  const acceptable = results.filter((entry) => entry.result === "acceptable").length;
+  const review = results.filter((entry) => entry.result === "review").length;
+  const descriptive = preferred + acceptable;
+  const interpretation = descriptive === results.length
+    ? "Consistently descriptive choices in this short pilot sample"
+    : descriptive >= Math.ceil(results.length / 2)
+      ? "Developing consistency in foundational auction choices"
+      : "Start with opening strength, fit and game-level foundations";
+  return { preferred, acceptable, review, total: results.length, systemVersionId: PILOT_BIDDING_SYSTEM.versionId, interpretation };
+}
+
+function biddingReview(results: StoredBiddingResult[]) {
+  return results.flatMap((stored) => {
+    if (!stored.selectedCall) return [];
+    const { item, feedback } = gradeBiddingCall(stored.itemVersionId, stored.selectedCall);
+    return [{
+      itemVersionId: item.versionId,
+      explanationVersionId: item.explanationVersionId,
+      title: item.title,
+      prompt: item.prompt,
+      selectedCall: stored.selectedCall,
+      preferredCall: item.preferredCall,
+      result: stored.result,
+      feedback,
+    }];
+  });
+}
+
+type PlacementRow = {
+  id: string; status: string; difficulty: string; dealData: unknown; playLog: unknown;
+  decisionPointStatus: string | null; declarerTricksWon: number | null; resultLevel: string | null;
+  biddingSystemVersionId: string | null; biddingItemVersionIds: unknown; biddingResults: unknown;
+  biddingIndex: number; dimensionResults: unknown;
+};
+
+function toPublicState(row: PlacementRow) {
+  const biddingItems = row.biddingItemVersionIds as string[];
+  if (row.status === "bidding_in_progress") {
+    const itemVersionId = biddingItems[row.biddingIndex];
+    if (!itemVersionId) throw new Error(`Placement ${row.id} has no bidding item at index ${row.biddingIndex}`);
+    return {
+      status: row.status,
+      assessmentId: row.id,
+      difficulty: row.difficulty,
+      bidding: {
+        system: PILOT_BIDDING_SYSTEM,
+        current: row.biddingIndex + 1,
+        total: biddingItems.length,
+        item: getPublicBiddingItem(itemVersionId),
+      },
+    };
+  }
   const deal = row.dealData as Deal;
   const state = restoreState(deal, row.playLog as TrickCard[]);
   const completed = row.status === "completed";
@@ -75,7 +144,51 @@ function toPublicState(row: { id: string; status: string; difficulty: string; de
     legalCardKeys: state.turn === "N" || state.turn === "S" ? legalMoves(state.remainingHands[state.turn], state.currentTrick).map(cardKey) : [],
     decisionPointStatus: row.decisionPointStatus, declarerTricksWon: row.declarerTricksWon, resultLevel: row.resultLevel,
     recommendation: completed ? recommendation(row.resultLevel, row.decisionPointStatus as DecisionStatus) : null,
+    dimensions: completed ? row.dimensionResults : null,
+    biddingReview: completed ? biddingReview(row.biddingResults as unknown as StoredBiddingResult[]) : null,
   };
+}
+
+export async function submitPlacementBid(userId: string, assessmentId: string, itemVersionId: string, selectedCall: AuctionCall) {
+  const row = await prisma.placementAssessment.findFirst({ where: { id: assessmentId, userId } });
+  if (!row) throw new HttpError(404, "Placement attempt not found");
+  if (row.status !== "bidding_in_progress") throw new HttpError(409, "This assessment is not accepting bidding decisions");
+  const itemVersions = row.biddingItemVersionIds as string[];
+  const expectedVersion = itemVersions[row.biddingIndex];
+  if (itemVersionId !== expectedVersion) throw new HttpError(409, "That is not the current placement bidding decision");
+  const { item, result } = gradeBiddingCall(itemVersionId, selectedCall);
+  const existingResults = row.biddingResults as unknown as StoredBiddingResult[];
+  const nextResults = [...existingResults, { itemVersionId, selectedCall, result }];
+  const nextIndex = row.biddingIndex + 1;
+  const biddingComplete = nextIndex >= itemVersions.length;
+  const preferredCount = nextResults.filter((entry) => entry.result === "preferred").length;
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.placementAssessment.updateMany({
+      where: { id: row.id, userId, status: "bidding_in_progress", biddingIndex: row.biddingIndex },
+      data: {
+        biddingIndex: nextIndex,
+        biddingResults: nextResults as unknown as Prisma.InputJsonValue,
+        biddingPreferredCount: biddingComplete ? preferredCount : null,
+        status: biddingComplete ? "deal_in_progress" : "bidding_in_progress",
+      },
+    });
+    if (claimed.count !== 1) throw new HttpError(409, "This bidding decision was already recorded");
+    await tx.biddingAttempt.create({ data: {
+      learnerId: userId,
+      placementAssessmentId: row.id,
+      itemVersionId: item.versionId,
+      systemVersionId: row.biddingSystemVersionId || PILOT_BIDDING_SYSTEM.versionId,
+      context: "placement",
+      auction: item.auction as unknown as Prisma.InputJsonValue,
+      hand: item.hand as unknown as Prisma.InputJsonValue,
+      selectedCall: selectedCall as unknown as Prisma.InputJsonValue,
+      result,
+      explanationVersionId: item.explanationVersionId,
+    } });
+    return tx.placementAssessment.findUniqueOrThrow({ where: { id: row.id } });
+  });
+  return toPublicState(updated);
 }
 
 export async function getPlacementState(userId: string) {
@@ -88,6 +201,7 @@ export interface PastAssessmentSummary {
   difficulty: string;
   resultLevel: string | null;
   declarerTricksWon: number | null;
+  biddingPreferredCount: number | null;
   completedAt: string;
 }
 
@@ -103,7 +217,7 @@ export async function listPastAssessments(userId: string): Promise<PastAssessmen
   const rows = await prisma.placementAssessment.findMany({
     where: { userId, status: "completed" },
     orderBy: { completedAt: "desc" },
-    select: { id: true, difficulty: true, resultLevel: true, declarerTricksWon: true, completedAt: true },
+    select: { id: true, difficulty: true, resultLevel: true, declarerTricksWon: true, biddingPreferredCount: true, completedAt: true },
   });
   return rows.map((row) => ({ ...row, completedAt: (row.completedAt as Date).toISOString() }));
 }
@@ -159,8 +273,13 @@ export async function playPlacementCard(userId: string, assessmentId: string, ha
   const decision = evaluateDecisionPoint(deal, state.tricks, complete);
   const declarerTricksWon = complete ? state.tricks.filter((trick) => trick.winner === "N" || trick.winner === "S").length : null;
   const resultLevel = complete ? resultFor(row.difficulty as Difficulty, decision, declarerTricksWon || 0) : null;
+  const biddingResults = row.biddingResults as unknown as StoredBiddingResult[];
+  const dimensions = complete ? {
+    bidding: biddingDimension(biddingResults),
+    cardPlay: { declarerTricksWon, decisionPointStatus: decision, indicativeLevel: resultLevel },
+  } : null;
   const updated = await prisma.$transaction(async (tx) => {
-    const attempt = await tx.placementAssessment.update({ where: { id: row.id }, data: { playLog: flatten(state) as unknown as Prisma.InputJsonValue, currentTurn: complete ? null : state.turn, decisionPointStatus: decision, declarerTricksWon, resultLevel, status: complete ? "completed" : "deal_in_progress", completedAt: complete ? new Date() : null } });
+    const attempt = await tx.placementAssessment.update({ where: { id: row.id }, data: { playLog: flatten(state) as unknown as Prisma.InputJsonValue, currentTurn: complete ? null : state.turn, decisionPointStatus: decision, declarerTricksWon, resultLevel, dimensionResults: dimensions as unknown as Prisma.InputJsonValue, status: complete ? "completed" : "deal_in_progress", completedAt: complete ? new Date() : null } });
     if (complete) await tx.user.update({ where: { id: userId }, data: { learnerLevel: resultLevel, learnerLevelAssessedAt: new Date() } });
     return attempt;
   });

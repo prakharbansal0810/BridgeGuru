@@ -38,6 +38,16 @@ export const REVIEWED_BIDDING_ITEMS: readonly ReviewedBiddingItem[] = [
   {id:"pass-after-opening",versionId:"pass-after-opening-v1",explanationVersionId:"pass-after-opening-explanation-v1",conceptVersionId:"hand-evaluation-v1",title:"Pass with insufficient responding values",level:"beginner",tags:["response","pass","evaluation"],learnerSeat:"S",hand:{S:"84",H:"Q73",D:"J842",C:"T963"},auction:auction("N",entries(["N",bid(1,"H")],["E",P])),prompt:"Partner opened 1♥ and East passed. What is your call?",preferredCall:P,acceptableCalls:[],explanation:"This hand is too weak for a normal response. Pass communicates the limit of the hand rather than keeping the auction alive without sufficient values.",misconception:"Responder is not required to bid simply because partner opened."},
 ] as const;
 
+// A deliberately short diagnostic, not a claim to measure a learner's
+// complete bidding ability. Pinning exact item versions on an assessment
+// keeps historic results interpretable after the practice library evolves.
+export const PLACEMENT_BIDDING_ITEM_VERSION_IDS = [
+  "open-five-card-major-v1",
+  "raise-major-fit-v1",
+  "one-notrump-opening-v1",
+  "notrump-game-v1",
+] as const;
+
 export function biddingItemByVersion(versionId: string): ReviewedBiddingItem | undefined {
   return REVIEWED_BIDDING_ITEMS.find((item) => item.versionId === versionId);
 }

@@ -1,10 +1,11 @@
 import { get, post } from "./client";
-import type { BridgeCard, DealAnalysis, PastAssessmentSummary, PlacementState } from "./types";
+import type { AuctionCall, BridgeCard, DealAnalysis, PastAssessmentSummary, PlacementState } from "./types";
 
 export const learnerQuizApi = {
   assessmentOverview: () => get<{ mode: string; title: string; description: string }>("/learner-quiz"),
   startAssessment: () => post<PlacementState>("/learner-quiz"),
   placementState: () => get<PlacementState>("/learner-quiz/deal"),
+  submitPlacementBid: (assessmentId: string, itemVersionId: string, call: AuctionCall) => post<PlacementState>("/learner-quiz/bid", { assessmentId, itemVersionId, call }),
   playPlacementCard: (assessmentId: string, hand: "declarer" | "dummy", card: BridgeCard) => post<PlacementState>("/learner-quiz/play", { assessmentId, hand, card }),
   // A real double-dummy solve, not instant like the rest of this API —
   // see analysis.ts's own comment. Only ever meaningful once the current

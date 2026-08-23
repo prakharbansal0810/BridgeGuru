@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError, type BridgeCard, type BridgeSeat, type PlacementState } from "@/lib/api";
+import { api, ApiError, type AuctionCall, type BridgeCard, type BridgeSeat, type PlacementState } from "@/lib/api";
 import { LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import { AnalysisPanel, DealTable, ResultSummary, SeatLegend, type DealTableView, delay, pairOf } from "../_shared";
+import { AnalysisPanel, DealTable, PlacementDimensions, ResultSummary, SeatLegend, type DealTableView, delay, pairOf } from "../_shared";
+import { AuctionView, BIDDING_SUITS, BiddingBox } from "../../bidding-practice/_shared";
 
 // How long a defender's card sits before it appears — the whole point
 // being addressed here: without this, a defender's response to your card
@@ -22,6 +23,45 @@ const TRICK_SETTLE_MS = 1700;
 const COLLECT_MS = 600;
 
 type TrickPlay = { seat: BridgeSeat; card: BridgeCard };
+
+function BiddingStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next: PlacementState) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const bidding = state.bidding;
+  if (!bidding) return <div className="note"><h4>Placement data unavailable</h4><p>The current bidding decision could not be loaded.</p></div>;
+  const item = bidding.item;
+
+  async function choose(call: AuctionCall) {
+    setBusy(true);
+    setError(null);
+    try {
+      onUpdate(await api.submitPlacementBid(state.assessmentId, item.versionId, call));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to record that bidding decision.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <>
+    <div className="phead">
+      <span className="lab">Adaptive placement · Bidding {bidding.current} of {bidding.total}</span>
+      <h1>Choose the call that best describes your hand</h1>
+      <p className="sub">This is a short diagnostic under the stated pilot system. Explanations are held until the assessment is complete.</p>
+    </div>
+    <div className="bidding-layout">
+      <main className="panel"><div className="panel-b">
+        <div className="spread"><span className="badge">{item.level}</span><span className="small dim">{item.title}</span></div>
+        <AuctionView item={item} />
+        <div className="bridge-hand"><span className="lab">Your hand · {item.learnerSeat}</span>{BIDDING_SUITS.map((suit) => <div className={suit.key === "H" || suit.key === "D" ? "red-suit" : ""} key={suit.key}><b>{suit.symbol}</b><span>{item.hand[suit.key] || "—"}</span></div>)}</div>
+        <h2>{item.prompt}</h2>
+        <BiddingBox item={item} busy={busy} onCall={choose} />
+        {error && <p className="feedback">{error}</p>}
+      </div></main>
+      <aside className="note"><h4>{bidding.system.name}</h4><p className="small">{bidding.system.summary}</p><p className="small dim">{bidding.system.disclaimer}</p></aside>
+    </div>
+  </>;
+}
 
 /** Every card played so far, in play order — completed tricks' cards first, then whatever's in progress. */
 function flattenPlays(s: Pick<PlacementState, "tricks" | "currentTrick">): TrickPlay[] {
@@ -136,6 +176,7 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
 
 function ResultStage({ state }: { state: PlacementState }) {
   return <><div className="phead"><span className="lab">Placement complete</span><h1>Your indicative level is {LEVEL[state.resultLevel || ""] || state.resultLevel}</h1><p className="sub">This result reflects observed play in a freshly generated deal. Your instructor can refine it through further observation.</p></div>
+    <PlacementDimensions state={state} />
     <ResultSummary state={state} />
     {/* Once completed, PlacementState.hands always carries all four seats (see toPublicState) — the type stays Partial because it's also used mid-deal, when only N/S are known. */}
     {state.tricks && <AnalysisPanel tricks={state.tricks} load={api.dealAnalysis} contract={state.contract} hands={state.hands as Record<BridgeSeat, BridgeCard[]>} />}
@@ -152,6 +193,7 @@ export default function PlacementDealPage() {
   useEffect(() => { if (!hasRole("learner")) return; api.placementState().then(setState).catch((err) => { if (err instanceof ApiError && err.status === 404) router.replace("/learner-quiz"); else setError(err instanceof Error ? err.message : "Unable to load placement."); }); }, [hasRole, router]);
   if (error) return <div className="note"><h4>Placement unavailable</h4><p className="small">{error}</p></div>;
   if (!state) return <p className="small dim">Preparing your placement…</p>;
+  if (state.status === "bidding_in_progress") return <BiddingStage state={state} onUpdate={setState} />;
   if (state.status === "deal_in_progress") return <DealStage state={state} onUpdate={setState} />;
   return <ResultStage state={state} />;
 }

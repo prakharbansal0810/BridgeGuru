@@ -54,9 +54,10 @@ export type BridgeSuit = "S" | "H" | "D" | "C";
 export type BridgeSeat = "N" | "E" | "S" | "W";
 export interface BridgeCard { suit: BridgeSuit; rank: number }
 export interface PlacementState {
-  status: "deal_in_progress" | "completed";
+  status: "bidding_in_progress" | "deal_in_progress" | "completed";
   assessmentId: string;
   difficulty?: "foundation" | "developing" | "advanced";
+  bidding?: { system: BiddingSystemSummary; current: number; total: number; item: BiddingPracticeItem };
   contract?: string;
   turn?: BridgeSeat;
   hands?: Partial<Record<BridgeSeat, BridgeCard[]>>;
@@ -67,6 +68,14 @@ export interface PlacementState {
   declarerTricksWon?: number | null;
   resultLevel?: "improver" | "competitive" | null;
   recommendation?: { title: string; concepts: string[] } | null;
+  dimensions?: {
+    bidding: { preferred: number; acceptable: number; review: number; total: number; systemVersionId: string; interpretation: string };
+    cardPlay: { declarerTricksWon: number; decisionPointStatus: string; indicativeLevel: string };
+  } | null;
+  biddingReview?: Array<{
+    itemVersionId: string; explanationVersionId: string; title: string; prompt: string;
+    selectedCall: AuctionCall; preferredCall: AuctionCall; result: "preferred" | "acceptable" | "review"; feedback: string;
+  }> | null;
 }
 
 export interface TrickPlayAnalysis {
@@ -89,6 +98,7 @@ export interface PastAssessmentSummary {
   difficulty: string;
   resultLevel: string | null;
   declarerTricksWon: number | null;
+  biddingPreferredCount: number | null;
   completedAt: string;
 }
 

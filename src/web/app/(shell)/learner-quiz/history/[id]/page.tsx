@@ -7,7 +7,7 @@ import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BridgeSeat, type BridgeCard, type PlacementState } from "@/lib/api";
 import { LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import { AnalysisPanel, ResultSummary } from "../../_shared";
+import { AnalysisPanel, PlacementDimensions, ResultSummary } from "../../_shared";
 
 export default function LearnerQuizHistoryDetailPage() {
   const router = useRouter();
@@ -29,6 +29,7 @@ export default function LearnerQuizHistoryDetailPage() {
       <h1>Your indicative level was {LEVEL[state.resultLevel || ""] || state.resultLevel}</h1>
       <p className="sub">A completed deal from your assessment history — the same analysis you&rsquo;d see right after finishing it.</p>
     </div>
+    <PlacementDimensions state={state} />
     <ResultSummary state={state} />
     {/* Once completed, PlacementState.hands always carries all four seats (see toPublicState). */}
     {state.tricks && <AnalysisPanel tricks={state.tricks} load={() => api.historyAnalysis(id)} contract={state.contract} hands={state.hands as Record<BridgeSeat, BridgeCard[]>} />}

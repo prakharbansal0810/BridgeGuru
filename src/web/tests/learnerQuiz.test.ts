@@ -4,6 +4,7 @@ import { prisma } from "@/lib/server/db";
 import { placementDealLimiter, signupIpLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
+import { completePlacementBidding } from "./helpers/placement";
 
 async function signup(email: string, role: "learner" | "instructor" = "learner") {
   const res = await request().post("/auth/signup").send({ email, password: "password1", displayName: "Test User", role });
@@ -13,17 +14,17 @@ async function signup(email: string, role: "learner" | "instructor" = "learner")
 beforeEach(async () => { await resetDb(); signupIpLimiter.resetKey("direct"); });
 
 describe("adaptive learner placement", () => {
-  it("describes the deal-based assessment without returning a question bank", async () => {
+  it("describes the bidding-and-deal assessment without returning a question bank", async () => {
     const { cookie } = await signup("adaptive-a@example.in");
     const res = await request().get("/learner-quiz").set("Cookie", cookie);
-    expect(res.status).toBe(200); expect(res.body.mode).toBe("adaptive_deal"); expect(res.body).not.toHaveProperty("questions");
+    expect(res.status).toBe(200); expect(res.body.mode).toBe("bidding_and_adaptive_deal"); expect(res.body).not.toHaveProperty("questions");
   });
-  it("creates a fresh generated deal without immediately assigning a level", async () => {
+  it("starts with a short bidding diagnostic without immediately assigning a level", async () => {
     const { cookie, userId } = await signup("adaptive-b@example.in"); placementDealLimiter.resetKey(userId);
     const res = await request().post("/learner-quiz").set("Cookie", cookie);
-    expect(res.status).toBe(200); expect(res.body.status).toBe("deal_in_progress");
-    expect(res.body.hands.N).toHaveLength(13); expect(res.body.hands.S).toHaveLength(13);
-    expect(res.body.hands).not.toHaveProperty("E"); expect(res.body.hands).not.toHaveProperty("W");
+    expect(res.status).toBe(200); expect(res.body.status).toBe("bidding_in_progress");
+    expect(res.body.bidding.current).toBe(1); expect(res.body.bidding.total).toBe(4);
+    expect(res.body.bidding.item).not.toHaveProperty("preferredCall");
     expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).learnerLevel).toBeNull();
   });
   it("replaces an incomplete attempt with a fresh generated deal", async () => {
@@ -31,11 +32,66 @@ describe("adaptive learner placement", () => {
     const first = await request().post("/learner-quiz").set("Cookie", cookie);
     const second = await request().post("/learner-quiz").set("Cookie", cookie);
     expect(second.body.assessmentId).not.toBe(first.body.assessmentId);
-    expect(await prisma.placementAssessment.count({ where: { userId, status: "deal_in_progress" } })).toBe(1);
+    expect(await prisma.placementAssessment.count({ where: { userId, status: "bidding_in_progress" } })).toBe(1);
   });
   it("requires a learner account", async () => {
     const { cookie } = await signup("adaptive-d@example.in", "instructor");
     expect((await request().post("/learner-quiz").set("Cookie", cookie)).status).toBe(403);
+  });
+});
+
+describe("adaptive learner placement — bidding stage", () => {
+  it("records four version-pinned calls before revealing the fixed-contract deal", async () => {
+    const { cookie, userId } = await signup("placement-bids@example.in");
+    placementDealLimiter.resetKey(userId);
+    const start = await request().post("/learner-quiz").set("Cookie", cookie);
+    const assessmentId = start.body.assessmentId as string;
+
+    const prematurePlay = await request().post("/learner-quiz/play").set("Cookie", cookie).send({
+      assessmentId, hand: "declarer", card: { suit: "C", rank: 2 },
+    });
+    expect(prematurePlay.status).toBe(409);
+
+    let state = start.body;
+    for (let decision = 1; decision <= 4; decision++) {
+      expect(state.status).toBe("bidding_in_progress");
+      expect(state.bidding.current).toBe(decision);
+      expect(state.bidding.item).not.toHaveProperty("preferredCall");
+      const response = await request().post("/learner-quiz/bid").set("Cookie", cookie).send({
+        assessmentId,
+        itemVersionId: state.bidding.item.versionId,
+        call: { type: "pass" },
+      });
+      expect(response.status).toBe(200);
+      expect(response.body).not.toHaveProperty("feedback");
+      state = response.body;
+    }
+
+    expect(state.status).toBe("deal_in_progress");
+    expect(state.hands.N).toHaveLength(13);
+    expect(state.hands.S).toHaveLength(13);
+    expect(state.hands).not.toHaveProperty("E");
+    expect(state.hands).not.toHaveProperty("W");
+    const attempts = await prisma.biddingAttempt.findMany({ where: { placementAssessmentId: assessmentId }, orderBy: { createdAt: "asc" } });
+    expect(attempts).toHaveLength(4);
+    expect(attempts.every((attempt) => attempt.context === "placement")).toBe(true);
+    expect(attempts.every((attempt) => attempt.systemVersionId === "bridgeguru-pilot-natural-v1")).toBe(true);
+  });
+
+  it("rejects illegal, stale and cross-learner placement calls without advancing", async () => {
+    const owner = await signup("placement-owner@example.in");
+    const other = await signup("placement-other@example.in");
+    placementDealLimiter.resetKey(owner.userId);
+    const start = await request().post("/learner-quiz").set("Cookie", owner.cookie);
+    const body = { assessmentId: start.body.assessmentId, itemVersionId: start.body.bidding.item.versionId };
+
+    expect((await request().post("/learner-quiz/bid").set("Cookie", other.cookie).send({ ...body, call: { type: "pass" } })).status).toBe(404);
+    expect((await request().post("/learner-quiz/bid").set("Cookie", owner.cookie).send({ ...body, call: { type: "redouble" } })).status).toBe(400);
+    const accepted = await request().post("/learner-quiz/bid").set("Cookie", owner.cookie).send({ ...body, call: { type: "pass" } });
+    expect(accepted.status).toBe(200);
+    expect((await request().post("/learner-quiz/bid").set("Cookie", owner.cookie).send({ ...body, call: { type: "pass" } })).status).toBe(409);
+    const row = await prisma.placementAssessment.findUniqueOrThrow({ where: { id: start.body.assessmentId } });
+    expect(row.biddingIndex).toBe(1);
   });
 });
 
@@ -59,6 +115,7 @@ describe("adaptive learner placement — full play-through", () => {
     placementDealLimiter.resetKey(userId);
     const start = await request().post("/learner-quiz").set("Cookie", cookie);
     const { assessmentId } = start.body;
+    await completePlacementBidding(cookie, assessmentId);
 
     let last;
     for (let i = 0; i < 60; i++) {
@@ -86,6 +143,10 @@ describe("adaptive learner placement — full play-through", () => {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(user.learnerLevel).toBe(last.resultLevel);
     expect(user.learnerLevelAssessedAt).not.toBeNull();
+    expect(last.dimensions.bidding.total).toBe(4);
+    expect(last.dimensions.cardPlay.indicativeLevel).toBe(last.resultLevel);
+    expect(last.biddingReview).toHaveLength(4);
+    expect(last.biddingReview.every((decision: { explanationVersionId?: string }) => !!decision.explanationVersionId)).toBe(true);
   });
 
   it("rejects playing another learner's assessment", async () => {
@@ -93,6 +154,7 @@ describe("adaptive learner placement — full play-through", () => {
     const intruder = await signup("playthrough-intruder@example.in");
     placementDealLimiter.resetKey(owner.userId);
     const start = await request().post("/learner-quiz").set("Cookie", owner.cookie);
+    await completePlacementBidding(owner.cookie, start.body.assessmentId);
     const state = (await request().get("/learner-quiz/deal").set("Cookie", owner.cookie)).body;
     const key = state.legalCardKeys[0];
     const card = state.hands[state.turn].find((c: { suit: string; rank: number }) => `${c.suit}${c.rank}` === key);
@@ -108,6 +170,7 @@ describe("adaptive learner placement — full play-through", () => {
     placementDealLimiter.resetKey(userId);
     const start = await request().post("/learner-quiz").set("Cookie", cookie);
     const { assessmentId } = start.body;
+    await completePlacementBidding(cookie, assessmentId);
     const before = (await request().get("/learner-quiz/deal").set("Cookie", cookie)).body;
 
     // A card the active seat genuinely does not hold — computed from its
@@ -212,6 +275,7 @@ describe("adaptive learner placement — deterministic decision-point grading", 
     placementDealLimiter.resetKey(userId);
     const start = await request().post("/learner-quiz").set("Cookie", cookie);
     const { assessmentId } = start.body;
+    await completePlacementBidding(cookie, assessmentId);
     await seedControlledDeal(assessmentId, "N");
 
     // North's opening lead — the very first card of the deal, so there's
@@ -233,6 +297,7 @@ describe("adaptive learner placement — deterministic decision-point grading", 
     placementDealLimiter.resetKey(userId);
     const start = await request().post("/learner-quiz").set("Cookie", cookie);
     const { assessmentId } = start.body;
+    await completePlacementBidding(cookie, assessmentId);
     await seedControlledDeal(assessmentId, "S");
 
     // South's opening lead, cashing the suit outright — already

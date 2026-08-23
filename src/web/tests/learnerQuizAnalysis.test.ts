@@ -4,6 +4,7 @@ import { prisma } from "@/lib/server/db";
 import { placementDealLimiter, signupIpLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
+import { completePlacementBidding } from "./helpers/placement";
 
 async function signup(email: string, role: "learner" | "instructor" = "learner") {
   const res = await request().post("/auth/signup").send({ email, password: "password1", displayName: "Test User", role });
@@ -19,6 +20,7 @@ async function playFirstLegal(cookie: string, assessmentId: string) {
 }
 
 async function playToCompletion(cookie: string, assessmentId: string) {
+  await completePlacementBidding(cookie, assessmentId);
   let last;
   for (let i = 0; i < 60; i++) {
     const mid = (await request().get("/learner-quiz/deal").set("Cookie", cookie)).body;

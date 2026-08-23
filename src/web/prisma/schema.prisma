@@ -163,6 +163,8 @@ model BiddingAttempt {
   id                   String                @id @default(uuid())
   learnerId            String
   learner              User                  @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  placementAssessmentId String?
+  placementAssessment   PlacementAssessment?  @relation(fields: [placementAssessmentId], references: [id], onDelete: Cascade)
   itemVersionId        String
   systemVersionId      String
   context              BiddingAttemptContext @default(practice)
@@ -175,6 +177,7 @@ model BiddingAttempt {
 
   @@index([learnerId, createdAt])
   @@index([learnerId, itemVersionId])
+  @@index([placementAssessmentId])
   @@map("bidding_attempts")
 }
 
@@ -225,6 +228,7 @@ model LessonRevision {
 }
 
 enum PlacementAssessmentStatus {
+  bidding_in_progress
   deal_in_progress
   completed
 }
@@ -235,6 +239,12 @@ model PlacementAssessment {
   user                User @relation(fields: [userId], references: [id], onDelete: Cascade)
   status              PlacementAssessmentStatus @default(deal_in_progress)
   difficulty          String
+  biddingSystemVersionId String?
+  biddingItemVersionIds  Json                      @default("[]")
+  biddingResults         Json                      @default("[]")
+  biddingIndex           Int                       @default(0)
+  biddingPreferredCount  Int?
+  dimensionResults       Json?
   dealData            Json
   playLog             Json @default("[]")
   currentTurn         String?
@@ -251,6 +261,7 @@ model PlacementAssessment {
   completedAt         DateTime?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+  biddingAttempts     BiddingAttempt[]
 
   @@index([userId, status])
   @@map("placement_assessments")

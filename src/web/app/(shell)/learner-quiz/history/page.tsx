@@ -101,7 +101,7 @@ export default function LearnerQuizHistoryPage() {
                 </div>
                 <div className="history-row-mid">
                   <strong>{LEVEL[a.resultLevel || ""] || a.resultLevel || "Result pending"}</strong>
-                  <span className="small muted">{a.declarerTricksWon != null ? `${a.declarerTricksWon} declarer tricks` : ""}</span>
+                  <span className="small muted">{a.declarerTricksWon != null ? `${a.declarerTricksWon} declarer tricks` : ""}{a.biddingPreferredCount != null ? ` · ${a.biddingPreferredCount}/4 preferred pilot calls` : ""}</span>
                   <span className="history-row-arrow" aria-hidden="true">→</span>
                 </div>
               </div>

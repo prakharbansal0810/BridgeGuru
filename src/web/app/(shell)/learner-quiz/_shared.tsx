@@ -6,7 +6,7 @@
 // whether the deal is being played live or revisited afterward.
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { BridgeCard, BridgeSeat, DealAnalysis, PlacementState, TrickPlayAnalysis } from "@/lib/api";
+import type { AuctionCall, BridgeCard, BridgeSeat, DealAnalysis, PlacementState, TrickPlayAnalysis } from "@/lib/api";
 
 export const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -23,6 +23,37 @@ export const SEAT_CLASS: Record<BridgeSeat, string> = { N: "n", E: "e", S: "s", 
 // toward West, regardless of which specific seat of the pair actually
 // held the winning card.
 export const pairOf = (winner: BridgeSeat): "S" | "W" => (winner === "N" || winner === "S" ? "S" : "W");
+
+function callLabel(call: AuctionCall) {
+  if (call.type === "pass") return "Pass";
+  if (call.type === "double") return "Double";
+  if (call.type === "redouble") return "Redouble";
+  const strain = { C: "♣", D: "♦", H: "♥", S: "♠", NT: "NT" }[call.strain];
+  return `${call.level}${strain}`;
+}
+
+export function PlacementDimensions({ state }: { state: PlacementState }) {
+  if (!state.dimensions) return null;
+  return <>
+    <div className="history-stats" style={{ marginBottom: "var(--s4)" }}>
+      <div className="stat-card"><span className="stat-value">{state.dimensions.bidding.preferred + state.dimensions.bidding.acceptable}/{state.dimensions.bidding.total}</span><span className="stat-label">Descriptive bidding choices</span></div>
+      <div className="stat-card"><span className="stat-value">{state.dimensions.cardPlay.declarerTricksWon}</span><span className="stat-label">Declarer tricks</span></div>
+      <div className="stat-card" style={{ gridColumn: "span 2" }}><span className="stat-value" style={{ fontSize: "1rem" }}>{state.dimensions.bidding.interpretation}</span><span className="stat-label">Bidding dimension · {state.dimensions.bidding.systemVersionId}</span></div>
+    </div>
+    {!!state.biddingReview?.length && <section className="panel" style={{ marginBottom: "var(--s4)" }}><div className="panel-b">
+      <span className="lab">Bidding decision review</span>
+      <h2>What each call communicated</h2>
+      <p className="small muted">Calls are reviewed against the stated pilot agreement. An instructor may teach and annotate a different partnership agreement.</p>
+      <div className="lesson-sections">{state.biddingReview.map((decision, index) => <article key={decision.itemVersionId} className="lesson-section">
+        <div className="spread"><strong>{index + 1}. {decision.title}</strong><span className="badge">{decision.result}</span></div>
+        <p className="small">{decision.prompt}</p>
+        <p><b>Your call:</b> {callLabel(decision.selectedCall)} · <b>Pilot preference:</b> {callLabel(decision.preferredCall)}</p>
+        <p className="small muted">{decision.feedback}</p>
+        <p className="small dim">Reviewed explanation · {decision.explanationVersionId}</p>
+      </article>)}</div>
+    </div></section>}
+  </>;
+}
 
 export type ArenaTrickCard = { seat: BridgeSeat; card: BridgeCard };
 type Tricks = NonNullable<PlacementState["tricks"]>;

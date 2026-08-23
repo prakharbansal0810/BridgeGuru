@@ -3,6 +3,7 @@ import { request } from "./helpers/testRequest";
 import { placementDealLimiter, signupIpLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
+import { completePlacementBidding } from "./helpers/placement";
 
 async function signup(email: string, role: "learner" | "instructor" = "learner") {
   const res = await request().post("/auth/signup").send({ email, password: "password1", displayName: "Test User", role });
@@ -18,6 +19,7 @@ async function playFirstLegal(cookie: string, assessmentId: string) {
 }
 
 async function playToCompletion(cookie: string, assessmentId: string) {
+  await completePlacementBidding(cookie, assessmentId);
   let last;
   for (let i = 0; i < 60; i++) {
     const mid = (await request().get("/learner-quiz/deal").set("Cookie", cookie)).body;
@@ -79,6 +81,8 @@ describe("GET /learner-quiz/history/:id and .../analysis", () => {
     expect(result.status).toBe(200);
     expect(result.body.status).toBe("completed");
     expect(result.body.assessmentId).toBe(start.body.assessmentId);
+    expect(result.body.dimensions.bidding.total).toBe(4);
+    expect(result.body.biddingReview).toHaveLength(4);
 
     const analysis = await request().get(`/learner-quiz/history/${start.body.assessmentId}/analysis`).set("Cookie", cookie);
     expect(analysis.status).toBe(200);
