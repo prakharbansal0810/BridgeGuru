@@ -1,5 +1,5 @@
 import { get, patch, post } from "./client";
-import type { LessonDocument, LessonDraft } from "./types";
+import type { InstructorLessonAssignment, LearnerLessonAssignment, LessonDocument, LessonDraft } from "./types";
 
 export const lessonsApi={
   lessonDrafts:()=>get<{drafts:LessonDraft[]}>("/instructor-lessons").then(r=>r.drafts),
@@ -7,4 +7,8 @@ export const lessonsApi={
   lessonDraft:(id:string)=>get<LessonDraft>(`/instructor-lessons/${id}`),
   reviseLessonDraft:(id:string,document:LessonDocument,note?:string)=>patch<LessonDraft>(`/instructor-lessons/${id}`,{document,note}),
   recordLessonOutcome:(id:string,outcome:"used"|"lightly_adapted"|"substantially_rewritten"|"rejected")=>post<LessonDraft>(`/instructor-lessons/${id}/outcome`,{outcome}),
+  assignLesson:(id:string,input:{bookingId:string;slotIndex:number;occurrenceDate:string})=>post<LearnerLessonAssignment>(`/instructor-lessons/${id}/assign`,input),
+  instructorLessonAssignments:()=>get<{assignments:InstructorLessonAssignment[]}>("/instructor-lessons/assignments").then(r=>r.assignments),
+  learnerLessonAssignments:()=>get<{assignments:LearnerLessonAssignment[]}>("/learners/me/lessons").then(r=>r.assignments),
+  completeLearnerLesson:(id:string,reflection?:string)=>patch<LearnerLessonAssignment>(`/learners/me/lessons/${id}`,{reflection}),
 };

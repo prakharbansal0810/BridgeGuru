@@ -105,6 +105,16 @@ export interface PastAssessmentSummary {
 export interface LessonSection { conceptVersionId:string; title:string; objective:string; explanation:string; activity:string; misconception:string; instructorNote:string; minutes:number }
 export interface LessonDocument { title:string; learnerLevel:"beginner"|"improver"|"competitive"; objective:string; durationMinutes:number; sections:LessonSection[]; followUp:string[] }
 export interface LessonDraft { id:string; title:string; learnerLevel:string; objective:string; durationMinutes:number; status:"draft"|"edited"|"taught"|"rejected"; outcome:"used"|"lightly_adapted"|"substantially_rewritten"|"rejected"|null; createdAt:string; updatedAt:string; revision:{id:string;revisionNumber:number;document:LessonDocument;note:string|null;createdAt:string} }
+export interface LearnerLessonDocument extends Omit<LessonDocument,"sections"> { sections:Array<Omit<LessonSection,"instructorNote">> }
+export interface LearnerLessonAssignment {
+  id:string; occurrenceDate:string; slotIndex:number; status:"assigned"|"completed"; reflection:string|null;
+  assignedAt:string; completedAt:string|null; instructorName:string;
+  lesson:{draftId:string;revisionId:string;revisionNumber:number;document:LearnerLessonDocument};
+}
+export interface InstructorLessonAssignment {
+  id:string;learnerName:string;bookingId:string;slotIndex:number;occurrenceDate:string;status:"assigned"|"completed";
+  reflection:string|null;completedAt:string|null;lessonDraftId:string;lessonTitle:string;revisionNumber:number;
+}
 
 export interface FoundationConcept {
   id: string; versionId: string; title: string; level: "beginner" | "improver" | "competitive";

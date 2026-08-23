@@ -90,6 +90,7 @@ export default function LearnerDashboardPage() {
       {reminder && <ReminderBanner message={reminder} />}
       <div className="grid g-2" style={{ marginBottom: "var(--s4)" }}>
         <Link href="/foundations" className="pick"><span className="lab">Learn</span><h3 style={{ marginTop: "var(--s2)" }}>Bridge foundations</h3><p className="small muted">Build or refresh the essential ideas behind every hand.</p></Link>
+        <Link href="/my-lessons" className="pick"><span className="lab">Instructor-guided</span><h3 style={{ marginTop: "var(--s2)" }}>My assigned lessons</h3><p className="small muted">Review the exact lesson revision your instructor prepared for you.</p></Link>
         <Link href="/learner-quiz" className="pick"><span className="lab">Assess</span><h3 style={{ marginTop: "var(--s2)" }}>Find your level</h3><p className="small muted">Identify a suitable starting point for your next session.</p></Link>
       </div>
       {user && !user.learnerLevel && (

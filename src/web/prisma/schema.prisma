@@ -115,6 +115,8 @@ model User {
   foundationProgress     FoundationProgress[]
   conceptAnnotations     InstructorConceptAnnotation[]
   biddingAttempts        BiddingAttempt[]
+  lessonAssignmentsAsInstructor LessonAssignment[] @relation("LessonAssignmentInstructor")
+  lessonAssignmentsAsLearner    LessonAssignment[] @relation("LessonAssignmentLearner")
 
   @@map("users")
 }
@@ -222,9 +224,42 @@ model LessonRevision {
   document       Json
   note           String?
   createdAt      DateTime @default(now())
+  assignments    LessonAssignment[]
 
   @@unique([lessonDraftId, revisionNumber])
   @@map("lesson_revisions")
+}
+
+enum LessonAssignmentStatus {
+  assigned
+  completed
+}
+
+// Pins one immutable lesson revision to one learner's real booked class
+// occurrence. Group classes therefore have one assignment per roster entry,
+// keeping completion/reflection private to that learner.
+model LessonAssignment {
+  id               String                 @id @default(uuid())
+  instructorId     String
+  instructor       User                   @relation("LessonAssignmentInstructor", fields: [instructorId], references: [id], onDelete: Cascade)
+  learnerId        String
+  learner           User                   @relation("LessonAssignmentLearner", fields: [learnerId], references: [id], onDelete: Cascade)
+  bookingId        String
+  booking           Booking                @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  lessonRevisionId String
+  lessonRevision   LessonRevision         @relation(fields: [lessonRevisionId], references: [id], onDelete: Restrict)
+  slotIndex        Int
+  occurrenceDate   String
+  status           LessonAssignmentStatus @default(assigned)
+  reflection       String?
+  assignedAt       DateTime               @default(now())
+  completedAt      DateTime?
+  updatedAt        DateTime               @updatedAt
+
+  @@unique([bookingId, slotIndex, occurrenceDate])
+  @@index([instructorId, occurrenceDate])
+  @@index([learnerId, status, occurrenceDate])
+  @@map("lesson_assignments")
 }
 
 enum PlacementAssessmentStatus {
@@ -635,6 +670,7 @@ model Booking {
 
   attendance Attendance[]
   payments   Payment[]
+  lessonAssignments LessonAssignment[]
 
   @@index([instructorId])
   @@index([learnerId])
