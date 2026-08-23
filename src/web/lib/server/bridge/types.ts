@@ -5,12 +5,17 @@ export interface Card { suit: Suit; rank: Rank }
 export interface TrickCard { seat: Seat; card: Card }
 export interface Trick { leader: Seat; cards: TrickCard[]; winner?: Seat }
 export interface Contract { level: 1 | 2 | 3 | 4 | 5 | 6 | 7; strain: Suit | "NT"; declarer: Seat }
+export type DecisionPoint =
+  | { type: "finesse"; suit: Suit }
+  | { type: "follow_suit"; suit: Suit; seat: "N" | "S" }
+  | { type: "establish_suit"; suit: Suit }
+  | { type: "defensive_signal"; suit: Suit; leader: "N" | "S"; signalSeat: "N" | "S"; preferredRank: Rank };
 export interface Deal {
   hands: Record<Seat, Card[]>;
   contract: Contract;
   dummy: Seat;
   openingLeader: Seat;
-  decisionPoint: { type: "finesse"; suit: Suit };
+  decisionPoint: DecisionPoint;
 }
 
 export const SUITS: readonly Suit[] = ["S", "H", "D", "C"];

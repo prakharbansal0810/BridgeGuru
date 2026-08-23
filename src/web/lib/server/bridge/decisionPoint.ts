@@ -2,20 +2,35 @@ import type { Deal, Trick } from "./types";
 
 export type DecisionStatus = "pending" | "correct" | "incorrect" | "not_reached";
 
-/**
- * Classifies the controlled finesse decision by who LED each trick, not by
- * whichever N/S card happens to appear first in play order. A defender can
- * end up forced to lead the decision suit late in the hand (having run out
- * of every other suit) — see defenseBot.ts's own "avoid leading it unless
- * forced" rule, which only covers the common case, not every deal. If that
- * happens, South/North merely following suit involuntarily must not be
- * mistaken for declarer's side voluntarily touching the position: only a
- * trick genuinely LED by South (cashing the suit outright) or by North
- * (leading toward the tenace — the intended finesse attempt) is a real
- * decision point.
- */
+/** Grades the first authored teaching decision described by the deal's versioned discriminator. */
 export function evaluateDecisionPoint(deal: Deal, tricks: Trick[], complete = false): DecisionStatus {
-  const suit = deal.decisionPoint.suit;
+  const point = deal.decisionPoint;
+  if (point.type === "follow_suit") {
+    for (const trick of tricks) {
+      const ledCard = trick.cards[0];
+      if (!ledCard || ledCard.card.suit !== point.suit) continue;
+      const response = trick.cards.find((play) => play.seat === point.seat);
+      return response?.card.suit === point.suit ? "correct" : "incorrect";
+    }
+    return complete ? "not_reached" : "pending";
+  }
+  if (point.type === "establish_suit") {
+    for (const trick of tricks) {
+      if (trick.leader !== "N" && trick.leader !== "S") continue;
+      return trick.cards[0]?.card.suit === point.suit ? "correct" : "incorrect";
+    }
+    return complete ? "not_reached" : "pending";
+  }
+  if (point.type === "defensive_signal") {
+    for (const trick of tricks) {
+      if (trick.leader !== point.leader) continue;
+      const ledCard = trick.cards[0];
+      const signal = trick.cards.find((play) => play.seat === point.signalSeat);
+      return ledCard?.card.suit === point.suit && signal?.card.suit === point.suit && signal.card.rank === point.preferredRank ? "correct" : "incorrect";
+    }
+    return complete ? "not_reached" : "pending";
+  }
+  const suit = point.suit;
   for (const trick of tricks) {
     const ledCard = trick.cards[0];
     if (!ledCard || ledCard.card.suit !== suit) continue;

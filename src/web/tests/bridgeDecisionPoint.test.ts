@@ -56,4 +56,21 @@ describe("evaluateDecisionPoint", () => {
     // textbook-correct lead doesn't get a second chance to overwrite it.
     expect(evaluateDecisionPoint(deal, [southLeadsFirst, thenNorthLeadsCorrectly], false)).toBe("incorrect");
   });
+
+  it("recognises the specified learner hand following the opening suit",()=>{
+    const following={...deal,decisionPoint:{type:"follow_suit" as const,suit:"H" as const,seat:"N" as const}};
+    expect(evaluateDecisionPoint(following,[trick("W",[["W",heart(2)],["N",heart(7)],["E",heart(3)],["S",heart(14)]])])).toBe("correct");
+  });
+
+  it("grades declarer's first lead against the planned source of tricks",()=>{
+    const planning={...deal,decisionPoint:{type:"establish_suit" as const,suit:"H" as const}};
+    expect(evaluateDecisionPoint(planning,[trick("S",[["S",heart(2)],["W",heart(3)],["N",heart(4)],["E",heart(5)]])])).toBe("correct");
+    expect(evaluateDecisionPoint(planning,[trick("S",[["S",club(2)],["W",club(3)],["N",club(4)],["E",club(5)]])])).toBe("incorrect");
+  });
+
+  it("grades both the defensive lead and the agreed signal",()=>{
+    const signal={...deal,decisionPoint:{type:"defensive_signal" as const,suit:"C" as const,leader:"S" as const,signalSeat:"N" as const,preferredRank:9 as const}};
+    expect(evaluateDecisionPoint(signal,[trick("S",[["S",club(14)],["W",club(2)],["N",club(9)],["E",club(3)]])])).toBe("correct");
+    expect(evaluateDecisionPoint(signal,[trick("S",[["S",club(14)],["W",club(2)],["N",club(4)],["E",club(3)]])])).toBe("incorrect");
+  });
 });

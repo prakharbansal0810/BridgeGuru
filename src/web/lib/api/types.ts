@@ -130,6 +130,7 @@ export interface InstructorLessonAssignment {
 
 export interface CardPlayPracticeState {
   assignmentId:string;status:"assigned"|"in_progress"|"completed";title:string;instruction:string;conceptVersionId:string;dealVersionId:string;contract:string;
+  perspective:"declarer"|"guided_defence";seatLabels:Record<BridgeSeat,string>;exposedDummy?:{seat:BridgeSeat;cards:BridgeCard[]};
   turn?:BridgeSeat|null;hands?:Partial<Record<BridgeSeat,BridgeCard[]>>;tricks?:Array<{leader:BridgeSeat;cards:Array<{seat:BridgeSeat;card:BridgeCard}>;winner?:BridgeSeat}>;currentTrick?:Array<{seat:BridgeSeat;card:BridgeCard}>;legalCardKeys?:string[];
   decisionPointStatus:string;declarerTricksWon?:number|null;outcomeFeedback:string|null;completedAt?:string|null;
 }
@@ -151,6 +152,7 @@ export interface FoundationConcept {
   id: string; versionId: string; title: string; level: "beginner" | "improver" | "competitive";
   topics: string[]; objective: string; explanation: string; example: string; misconception: string;
   durationMinutes: number; visual?: "partnership_table" | "suits";
+  prerequisiteVersionIds: string[]; nextConceptVersionIds: string[];
   knowledgeCheck: { question: string; options: readonly string[] };
 }
 export interface FoundationProgress { conceptVersionId: string; completedAt: string | null; updatedAt: string }

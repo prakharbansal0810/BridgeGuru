@@ -87,12 +87,12 @@ export function CardButton({ card, enabled, onClick }: { card: BridgeCard; enabl
 }
 
 /** One of the four positions in the arena — just the card once it's played, sliding in from that seat's own side (or, in the replay, simply present). `winner` outlines the slot that took the trick. */
-export function ArenaSlot({ seat, play, winner }: { seat: BridgeSeat; play?: ArenaTrickCard; winner?: boolean }) {
+export function ArenaSlot({ seat, play, winner, label=SEAT_LABEL[seat] }: { seat: BridgeSeat; play?: ArenaTrickCard; winner?: boolean; label?:string }) {
   return (
     <div className={`arena-slot ${SEAT_CLASS[seat]}${winner ? " winner" : ""}`}>
       {play && (
         <span className="trick-card" key={cardKey(play.card)}>
-          <img src={cardImageSrc(play.card)} alt={`${SUIT_SYMBOL[play.card.suit]} ${RANK[play.card.rank] || play.card.rank}, played by ${SEAT_LABEL[seat]}`} draggable={false} />
+          <img src={cardImageSrc(play.card)} alt={`${SUIT_SYMBOL[play.card.suit]} ${RANK[play.card.rank] || play.card.rank}, played by ${label}`} draggable={false} />
         </span>
       )}
     </div>
@@ -104,13 +104,13 @@ export function SeatAvatar({ seat, active }: { seat: BridgeSeat; active: boolean
   return <span className={`seat-avatar ${SEAT_CLASS[seat]}${active ? " on-turn" : ""}`}>{seat}</span>;
 }
 
-export function SeatLegend() {
+export function SeatLegend({labels=SEAT_LABEL}:{labels?:Record<BridgeSeat,string>}={}) {
   return (
     <div className="seat-legend">
-      <span className="sn"><i />{SEAT_LABEL.N}</span>
-      <span className="se"><i />{SEAT_LABEL.E}</span>
-      <span className="ss"><i />{SEAT_LABEL.S}</span>
-      <span className="sw"><i />{SEAT_LABEL.W}</span>
+      <span className="sn"><i />{labels.N}</span>
+      <span className="se"><i />{labels.E}</span>
+      <span className="ss"><i />{labels.S}</span>
+      <span className="sw"><i />{labels.W}</span>
     </div>
   );
 }
@@ -151,21 +151,25 @@ function HandRow({ seat, cards, onPlay, legalCardKeys, busy, activeSeat }: {
   );
 }
 
-function SeatHeadingRow({ seat, active }: { seat: "N" | "S"; active: boolean }) {
+export function StaticHand({cards,label}:{cards:BridgeCard[];label:string}){
+  return <div><span className="small muted">{label}</span><HandRow seat="W" cards={cards}/></div>;
+}
+
+function SeatHeadingRow({ seat, active, label }: { seat: "N" | "S"; active: boolean; label:string }) {
   return (
     <div className={`seat-heading ${SEAT_CLASS[seat]}`}>
       <SeatAvatar seat={seat} active={active} />
-      <span className="seat-label">{SEAT_LABEL[seat]}</span>
+      <span className="seat-label">{label}</span>
     </div>
   );
 }
 
-function SideRail({ seat, active, remaining }: { seat: "E" | "W"; active: boolean; remaining: number }) {
+function SideRail({ seat, active, remaining, label }: { seat: "E" | "W"; active: boolean; remaining: number;label:string }) {
   return (
     <div className={`side-rail ${seat === "W" ? "west" : "east"}`}>
       <div className="side-id">
         <SeatAvatar seat={seat} active={active} />
-        <span className="side-label">{SEAT_LABEL[seat]}</span>
+        <span className="side-label">{label}</span>
       </div>
       <div className="facedown-stack">{Array.from({ length: remaining }).map((_, i) => <span className="facedown" key={i} />)}</div>
     </div>
@@ -197,35 +201,36 @@ export interface DealTableView {
  * at a time — a genuine shared template, not two views that merely look
  * alike, so a table change made here is a table change everywhere.
  */
-export function DealTable({ view, onPlay, legalCardKeys, busy }: {
+export function DealTable({ view, onPlay, legalCardKeys, busy, seatLabels=SEAT_LABEL }: {
   view: DealTableView;
   onPlay?: (seat: "N" | "S", card: BridgeCard) => void; legalCardKeys?: Set<string>; busy?: boolean;
+  seatLabels?:Record<BridgeSeat,string>;
 }) {
   const slotFor = (seat: BridgeSeat) => view.currentTrick.find((p) => p.seat === seat);
   return (
     <div className="deal-table">
-      <SeatHeadingRow seat="N" active={view.activeSeat === "N"} />
+      <SeatHeadingRow seat="N" active={view.activeSeat === "N"} label={seatLabels.N} />
       <HandRow seat="N" cards={view.hands.N} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} />
       <div className="table-mid">
-        <SideRail seat="W" active={view.activeSeat === "W"} remaining={view.remaining.W} />
+        <SideRail seat="W" active={view.activeSeat === "W"} remaining={view.remaining.W} label={seatLabels.W} />
         <div className="arena-column">
           <div className={`trick-arena${view.collecting ? ` collecting-${SEAT_CLASS[view.collecting]}` : ""}`}>
-            <ArenaSlot seat="N" play={slotFor("N")} winner={!!view.winner && view.winner === "N"} />
-            <ArenaSlot seat="E" play={slotFor("E")} winner={!!view.winner && view.winner === "E"} />
-            <ArenaSlot seat="S" play={slotFor("S")} winner={!!view.winner && view.winner === "S"} />
-            <ArenaSlot seat="W" play={slotFor("W")} winner={!!view.winner && view.winner === "W"} />
+            <ArenaSlot seat="N" play={slotFor("N")} winner={!!view.winner && view.winner === "N"} label={seatLabels.N} />
+            <ArenaSlot seat="E" play={slotFor("E")} winner={!!view.winner && view.winner === "E"} label={seatLabels.E} />
+            <ArenaSlot seat="S" play={slotFor("S")} winner={!!view.winner && view.winner === "S"} label={seatLabels.S} />
+            <ArenaSlot seat="W" play={slotFor("W")} winner={!!view.winner && view.winner === "W"} label={seatLabels.W} />
             {!view.currentTrick.length && view.centreLabel && <span className="trick-centre-label">{view.centreLabel}</span>}
-            {!!view.currentTrick.length && view.winner && <span className="trick-centre-label">Won by {SEAT_LABEL[view.winner].split(" ")[0]}</span>}
+            {!!view.currentTrick.length && view.winner && <span className="trick-centre-label">Won by {seatLabels[view.winner].split(" ")[0]}</span>}
           </div>
           <div className="trick-piles">
             <TrickPile pair="S" count={view.nsWon} />
             <TrickPile pair="W" count={view.ewWon} />
           </div>
         </div>
-        <SideRail seat="E" active={view.activeSeat === "E"} remaining={view.remaining.E} />
+        <SideRail seat="E" active={view.activeSeat === "E"} remaining={view.remaining.E} label={seatLabels.E} />
       </div>
       <HandRow seat="S" cards={view.hands.S} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} />
-      <SeatHeadingRow seat="S" active={view.activeSeat === "S"} />
+      <SeatHeadingRow seat="S" active={view.activeSeat === "S"} label={seatLabels.S} />
     </div>
   );
 }

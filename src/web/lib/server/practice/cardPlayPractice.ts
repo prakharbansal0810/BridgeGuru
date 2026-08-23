@@ -4,9 +4,9 @@ import type { CardPlayPracticeAssignment, Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { HttpError } from "../http";
 import { applyPlay, IllegalPlayError, initPlayState, isHandComplete, legalMoves, type PlayState } from "../bridge/playEngine";
-import { chooseDefenseCard } from "../bridge/defenseBot";
-import { evaluateDecisionPoint } from "../bridge/decisionPoint";
-import { cardKey, type Card, type Deal, type Seat, type TrickCard } from "../bridge/types";
+import { chooseAutomatedCard } from "../bridge/defenseBot";
+import { evaluateDecisionPoint, type DecisionStatus } from "../bridge/decisionPoint";
+import { cardKey, type Card, type Deal, type DecisionPoint, type Seat, type TrickCard } from "../bridge/types";
 
 function restoreState(deal: Deal, playLog: TrickCard[]): PlayState {
   const state = initPlayState(deal);
@@ -18,27 +18,43 @@ function flatten(state: PlayState): TrickCard[] {
   return [...state.tricks.flatMap((trick) => trick.cards), ...state.currentTrick];
 }
 
-function outcomeFeedback(status: string) {
-  if (status === "correct") return "You preserved the finesse position and took the key decision in the intended direction.";
-  if (status === "incorrect") return "Review the direction of the finesse: keep the ace available and lead toward the unsupported queen.";
-  if (status === "not_reached") return "The key finesse was not reached. Replay the deal and form the suit plan before using entries.";
+function outcomeFeedback(point:DecisionPoint,status:DecisionStatus) {
+  const messages:Record<DecisionPoint["type"],Record<Exclude<DecisionStatus,"pending">,string>>={
+    finesse:{correct:"You preserved the finesse position and took the key decision in the intended direction.",incorrect:"Review the direction of the finesse: keep the ace available and lead toward the unsupported queen.",not_reached:"The key finesse was not reached. Replay the deal and form the suit plan before using entries."},
+    follow_suit:{correct:"You identified the suit led and followed it legally from the guided hand.",incorrect:"Review the opening lead and identify every card in that suit before considering another suit.",not_reached:"The following-suit decision was not reached in this play-through."},
+    establish_suit:{correct:"Your first lead from the declaring side began developing the planned long-suit source of tricks.",incorrect:"Recount the immediate winners and identify which long suit must be established before the defenders gain control.",not_reached:"The declaring side did not reach its planned suit-development decision."},
+    defensive_signal:{correct:"South's lead and North's high attitude card communicated the reviewed encouraging message.",incorrect:"Review both partnership decisions: the opening lead and North's agreed high-card encouragement after dummy appears.",not_reached:"The guided defensive signal was not reached in this play-through."},
+  };
+  if(status!=="pending")return messages[point.type][status];
   return null;
+}
+
+const seatName:Record<Seat,string>={N:"North",E:"East",S:"South",W:"West"};
+function presentation(deal:Deal){
+  const guided=deal.decisionPoint.type==="defensive_signal";
+  return{
+    perspective:guided?"guided_defence" as const:"declarer" as const,
+    seatLabels:guided
+      ?{N:"North · You (defender)",E:"East · Declarer",S:"South · You (opening leader)",W:"West · Dummy"}
+      :{N:"North · Dummy",E:"East · Defender",S:"South · Declarer",W:"West · Defender"},
+  };
 }
 
 function toPublicState(row: CardPlayPracticeAssignment) {
   const deal = row.dealData as unknown as Deal;
+  const view=presentation(deal);
+  const common={assignmentId:row.id,status:row.status,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,...view};
   if (row.status === "assigned") return {
-    assignmentId:row.id,status:row.status,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,
-    contract:`${deal.contract.level}${deal.contract.strain} by South`,decisionPointStatus:row.decisionPointStatus,outcomeFeedback:null,
+    ...common,outcomeFeedback:null,
   };
   const state = restoreState(deal, row.playLog as unknown as TrickCard[]);
   const completed = row.status === "completed";
   return {
-    assignmentId:row.id,status:row.status,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,
-    contract:`${deal.contract.level}${deal.contract.strain} by South`,turn:completed?null:state.turn,
+    ...common,turn:completed?null:state.turn,
     hands:completed?deal.hands:{N:state.remainingHands.N,S:state.remainingHands.S},tricks:state.tricks,currentTrick:state.currentTrick,
+    exposedDummy:!completed&&view.perspective==="guided_defence"&&(row.playLog as unknown as TrickCard[]).length?{seat:deal.dummy,cards:state.remainingHands[deal.dummy]}:undefined,
     legalCardKeys:!completed&&(state.turn==="N"||state.turn==="S")?legalMoves(state.remainingHands[state.turn],state.currentTrick).map(cardKey):[],
-    decisionPointStatus:row.decisionPointStatus,declarerTricksWon:row.declarerTricksWon,outcomeFeedback:outcomeFeedback(row.decisionPointStatus),completedAt:row.completedAt,
+    declarerTricksWon:row.declarerTricksWon,outcomeFeedback:outcomeFeedback(deal.decisionPoint,row.decisionPointStatus as DecisionStatus),completedAt:row.completedAt,
   };
 }
 
@@ -57,23 +73,24 @@ export async function startCardPlayPractice(learnerId:string, assignmentId:strin
   if (row.status !== "assigned") return toPublicState(row);
   const deal = row.dealData as unknown as Deal;
   const state = initPlayState(deal);
-  applyPlay(state,deal,"W",chooseDefenseCard("W",deal,state));
+  while(!isHandComplete(state)&&(state.turn==="E"||state.turn==="W"))applyPlay(state,deal,state.turn,chooseAutomatedCard(state.turn,deal,state));
   const claimed = await prisma.cardPlayPracticeAssignment.updateMany({ where:{id:row.id,learnerId,status:"assigned"},data:{status:"in_progress",playLog:flatten(state) as unknown as Prisma.InputJsonValue,currentTurn:state.turn,startedAt:new Date()} });
   if (claimed.count !== 1) return getCardPlayPractice(learnerId,assignmentId);
   return getCardPlayPractice(learnerId,assignmentId);
 }
 
-export async function playCardPlayPractice(learnerId:string, assignmentId:string, hand:"declarer"|"dummy", card:Card) {
+export async function playCardPlayPractice(learnerId:string, assignmentId:string, hand:"declarer"|"dummy"|"N"|"S", card:Card) {
   const row = await ownedAssignment(learnerId,assignmentId);
   if (row.status !== "in_progress") throw new HttpError(409,"This practice deal is not accepting cards");
   const deal = row.dealData as unknown as Deal;
   const state = restoreState(deal,row.playLog as unknown as TrickCard[]);
-  const seat:Seat = hand === "dummy" ? "N" : "S";
+  const seat:Seat = hand === "dummy"||hand==="N" ? "N" : "S";
   try { applyPlay(state,deal,seat,card); } catch (error) { if (error instanceof IllegalPlayError) throw new HttpError(400,error.message); throw error; }
-  while (!isHandComplete(state)&&(state.turn==="E"||state.turn==="W")) applyPlay(state,deal,state.turn,chooseDefenseCard(state.turn,deal,state));
+  while (!isHandComplete(state)&&(state.turn==="E"||state.turn==="W")) applyPlay(state,deal,state.turn,chooseAutomatedCard(state.turn,deal,state));
   const complete = isHandComplete(state);
   const decision = evaluateDecisionPoint(deal,state.tricks,complete);
-  const declarerTricksWon = complete ? state.tricks.filter((trick) => trick.winner === "N" || trick.winner === "S").length : null;
+  const declarerIsNS=deal.contract.declarer==="N"||deal.contract.declarer==="S";
+  const declarerTricksWon = complete ? state.tricks.filter((trick) => !!trick.winner&&((trick.winner==="N"||trick.winner==="S")===declarerIsNS)).length : null;
   const saved=await prisma.cardPlayPracticeAssignment.updateMany({where:{id:row.id,learnerId,status:"in_progress",updatedAt:row.updatedAt},data:{playLog:flatten(state) as unknown as Prisma.InputJsonValue,currentTurn:complete?null:state.turn,decisionPointStatus:decision,declarerTricksWon,status:complete?"completed":"in_progress",completedAt:complete?new Date():null}});
   if(saved.count!==1)throw new HttpError(409,"This practice decision was already recorded");
   return getCardPlayPractice(learnerId,assignmentId);

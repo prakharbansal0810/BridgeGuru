@@ -24,6 +24,7 @@ export default function FoundationsPage() {
   }, [hasRole]);
 
   const lesson = concepts[active];
+  const prerequisiteTitles = lesson?.prerequisiteVersionIds.map((versionId) => concepts.find((concept) => concept.versionId === versionId)?.title ?? versionId) ?? [];
   const isComplete = lesson ? completed.includes(lesson.versionId) : false;
   const progress = concepts.length ? Math.round((completed.length / concepts.length) * 100) : 0;
   const progressLabel = useMemo(() => completed.length === concepts.length && concepts.length ? "Foundations complete" : `${completed.length} of ${concepts.length} essentials complete`, [completed, concepts.length]);
@@ -57,6 +58,7 @@ export default function FoundationsPage() {
       </nav>
       <article className="foundation-lesson panel"><div className="panel-b">
         <div className="spread"><span className="badge">Reviewed · {lesson.versionId}</span><span className="small dim">{lesson.durationMinutes} min</span></div>
+        {!!prerequisiteTitles.length && <p className="small dim">Builds on: {prerequisiteTitles.join(", ")}</p>}
         <h2>{lesson.title}</h2><p className="foundation-summary">{lesson.explanation}</p>
         {lesson.visual === "partnership_table" && <div className="bridge-table" aria-label="Bridge table seating diagram"><span className="seat north">N</span><span className="seat east">E</span><span className="seat south">S</span><span className="seat west">W</span><div><b>North–South</b><small>partners</small><b>East–West</b><small>partners</small></div></div>}
         {lesson.visual === "suits" && <div className="foundation-suits" aria-label="The four card suits"><span>♠<small>Spades</small></span><span className="red-suit">♥<small>Hearts</small></span><span className="red-suit">♦<small>Diamonds</small></span><span>♣<small>Clubs</small></span></div>}
@@ -64,7 +66,7 @@ export default function FoundationsPage() {
         <div className="note"><h4>Common misconception</h4><p className="small">{lesson.misconception}</p></div>
         <section className="knowledge-check"><span className="lab">Quick check</span><h3>{lesson.knowledgeCheck.question}</h3><div className="check-options">{lesson.knowledgeCheck.options.map((option, index) => <button key={option} className={choice === index ? (feedback?.correct ? "correct" : "incorrect") : ""} onClick={() => answer(index)}>{option}</button>)}</div>{feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}{feedback.explanation}</p>}</section>
         {error && <p className="feedback">{error}</p>}
-        <div className="foundation-actions"><button className="btn btn-q" disabled={active === 0} onClick={() => selectModule(active - 1)}>Previous</button>{active < concepts.length - 1 ? <button className="btn btn-p" disabled={!isComplete} onClick={() => selectModule(active + 1)}>Next essential &rarr;</button> : <Link className="btn btn-p" href="/learner-quiz">Find my level &rarr;</Link>}</div>
+        <div className="foundation-actions"><button className="btn btn-q" disabled={active === 0} onClick={() => selectModule(active - 1)}>Previous</button>{lesson.nextConceptVersionIds.length ? <button className="btn btn-p" disabled={!isComplete} onClick={() => { const next=concepts.findIndex((concept)=>concept.versionId===lesson.nextConceptVersionIds[0]); if(next>=0)selectModule(next); }}>Next essential &rarr;</button> : <Link className="btn btn-p" href="/learner-quiz">Find my level &rarr;</Link>}</div>
       </div></article>
     </div>
   </>;

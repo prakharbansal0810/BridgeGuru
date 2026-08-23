@@ -1,8 +1,8 @@
 import { get, post } from "./client";
-import type { BridgeCard, CardPlayPracticeState } from "./types";
+import type { BridgeCard, BridgeSeat, CardPlayPracticeState } from "./types";
 
 export const practiceApi={
   cardPlayPractice:(id:string)=>get<CardPlayPracticeState>(`/practice-assignments/${id}`),
   startCardPlayPractice:(id:string)=>post<CardPlayPracticeState>(`/practice-assignments/${id}`),
-  playCardPlayPractice:(id:string,hand:"declarer"|"dummy",card:BridgeCard)=>post<CardPlayPracticeState>(`/practice-assignments/${id}/play`,{hand,card}),
+  playCardPlayPractice:(id:string,seat:Extract<BridgeSeat,"N"|"S">,card:BridgeCard)=>post<CardPlayPracticeState>(`/practice-assignments/${id}/play`,{seat,card}),
 };
