@@ -81,9 +81,9 @@ Follow-up to an independent codebase and Bridge-domain review. Scope: broaden th
 - `npm audit --audit-level=high` and `npx prisma validate` both verified clean against the repository before being added as CI gates.
 - Live-verified against a running local instance (not just automated tests): logged in as the seeded demo learner and called the real `/api/bidding-practice` endpoint — confirmed all 20 items serve with no answer key exposed, and graded three new items (overcall, takeout double, Stayman) live, each returning `"preferred"`.
 
-### Open item
+### Confirmed release
 
-- The two new CI steps have been verified to pass locally against current `main`; their first live confirmation inside GitHub Actions itself happens on this slice's own push and is reported once observed, per this document's standing rule of distinguishing local verification from confirmed CI outcome.
+- `bc9c376` / `v0.0.20`: both `BridgeGuru CI` (including the two new `npm audit` and `prisma validate` steps, confirmed running against the real CI Postgres service rather than only verified locally) and `release-and-publish` completed successfully. `v0.0.20` resolves exactly to `bc9c376`. As with every prior release, this confirms the versioned image was published to GHCR — it does not by itself confirm the external Argo CD environment has rolled it out or that the live application is serving this code.
 
 ## Open release risks
 
