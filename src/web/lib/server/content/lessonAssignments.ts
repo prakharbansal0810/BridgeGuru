@@ -5,6 +5,7 @@ import { prisma } from "../db";
 import { HttpError } from "../http";
 import { occurrencesForBooking, WEEKS_PER_MONTH, type Slot } from "../booking/occurrences";
 import type { LessonDocument } from "./lessonBuilder";
+import { buildPracticeDeal, practiceDealByVersion } from "./practiceDeals";
 
 function learnerDocument(document: LessonDocument) {
   return {
@@ -21,6 +22,7 @@ function publicLearnerAssignment(row: {
   assignedAt: Date; completedAt: Date | null;
   instructor: { displayName: string };
   lessonRevision: { id: string; revisionNumber: number; document: unknown; lessonDraft: { id: string } };
+  practiceAssignments: Array<{ id:string;conceptVersionId:string;dealVersionId:string;title:string;instruction:string;status:string;decisionPointStatus:string;declarerTricksWon:number|null;assignedAt:Date;startedAt:Date|null;completedAt:Date|null }>;
 }) {
   const document = learnerDocument(row.lessonRevision.document as LessonDocument);
   return {
@@ -38,12 +40,17 @@ function publicLearnerAssignment(row: {
       revisionNumber: row.lessonRevision.revisionNumber,
       document,
     },
+    practiceAssignments: row.practiceAssignments.map((practice) => ({
+      id:practice.id,conceptVersionId:practice.conceptVersionId,dealVersionId:practice.dealVersionId,title:practice.title,instruction:practice.instruction,status:practice.status,
+      decisionPointStatus:practice.decisionPointStatus,declarerTricksWon:practice.declarerTricksWon,assignedAt:practice.assignedAt,startedAt:practice.startedAt,completedAt:practice.completedAt,
+    })),
   };
 }
 
 const learnerInclude = {
   instructor: { select: { displayName: true } },
   lessonRevision: { include: { lessonDraft: { select: { id: true } } } },
+  practiceAssignments: { orderBy: { assignedAt: "asc" } },
 } satisfies Prisma.LessonAssignmentInclude;
 
 export async function assignLessonToOccurrence(instructorId: string, lessonDraftId: string, input: { bookingId: string; slotIndex: number; occurrenceDate: string }) {
@@ -64,15 +71,33 @@ export async function assignLessonToOccurrence(instructorId: string, lessonDraft
   if (!occurrenceExists) throw new HttpError(404, "That class occurrence is not part of this learner's booking");
 
   const unique = { bookingId_slotIndex_occurrenceDate: { bookingId: booking.id, slotIndex: input.slotIndex, occurrenceDate: input.occurrenceDate } };
-  const existing = await prisma.lessonAssignment.findUnique({ where: unique });
+  const existing = await prisma.lessonAssignment.findUnique({ where: unique,include:{practiceAssignments:{select:{status:true}}} });
   if (existing?.status === "completed" && existing.lessonRevisionId !== revision.id) {
     throw new HttpError(409, "A completed lesson assignment cannot be replaced");
   }
-  const assignment = await prisma.lessonAssignment.upsert({
-    where: unique,
-    create: { instructorId, learnerId: booking.learnerId, bookingId: booking.id, lessonRevisionId: revision.id, slotIndex: input.slotIndex, occurrenceDate: input.occurrenceDate },
-    update: existing?.status === "completed" ? {} : { lessonRevisionId: revision.id, status: "assigned", reflection: null, completedAt: null },
-    include: learnerInclude,
+  if (existing?.lessonRevisionId !== revision.id && existing?.practiceAssignments.some((practice) => practice.status !== "assigned")) {
+    throw new HttpError(409,"A lesson assignment with started practice cannot be replaced");
+  }
+  const document = revision.document as unknown as LessonDocument;
+  const references = document.practice || [];
+  const assignment = await prisma.$transaction(async (tx) => {
+    const saved = await tx.lessonAssignment.upsert({
+      where: unique,
+      create: { instructorId, learnerId: booking.learnerId, bookingId: booking.id, lessonRevisionId: revision.id, slotIndex: input.slotIndex, occurrenceDate: input.occurrenceDate },
+      update: existing?.status === "completed" ? {} : { lessonRevisionId: revision.id, status: "assigned", reflection: null, completedAt: null },
+    });
+    if (existing?.status !== "completed") {
+      await tx.cardPlayPracticeAssignment.deleteMany({ where: { lessonAssignmentId:saved.id,status:"assigned",dealVersionId:{notIn:references.map((reference) => reference.dealVersionId)} } });
+      for (const reference of references) {
+        const catalogue = practiceDealByVersion(reference.dealVersionId);
+        const deal = buildPracticeDeal(reference.dealVersionId);
+        if (!catalogue || !deal || catalogue.conceptVersionId !== reference.conceptVersionId) throw new HttpError(400, "Lesson contains an unavailable practice deal");
+        const current = await tx.cardPlayPracticeAssignment.findUnique({ where: { lessonAssignmentId_dealVersionId: { lessonAssignmentId:saved.id,dealVersionId:reference.dealVersionId } } });
+        if (!current) await tx.cardPlayPracticeAssignment.create({ data: { lessonAssignmentId:saved.id,instructorId,learnerId:booking.learnerId,conceptVersionId:reference.conceptVersionId,dealVersionId:reference.dealVersionId,title:reference.title,instruction:reference.instruction,dealData:deal as unknown as Prisma.InputJsonValue } });
+        else if (current.status === "assigned") await tx.cardPlayPracticeAssignment.update({ where:{id:current.id},data:{conceptVersionId:reference.conceptVersionId,title:reference.title,instruction:reference.instruction,dealData:deal as unknown as Prisma.InputJsonValue,playLog:[],status:"assigned",currentTurn:null,decisionPointStatus:"pending",declarerTricksWon:null,startedAt:null,completedAt:null} });
+      }
+    }
+    return tx.lessonAssignment.findUniqueOrThrow({ where:{id:saved.id},include:learnerInclude });
   });
   return publicLearnerAssignment(assignment);
 }
@@ -83,6 +108,7 @@ export async function listInstructorLessonAssignments(instructorId: string) {
     include: {
       learner: { select: { displayName: true } },
       lessonRevision: { include: { lessonDraft: { select: { id: true, title: true } } } },
+      practiceAssignments: { select: { status:true } },
     },
     orderBy: [{ occurrenceDate: "desc" }, { assignedAt: "desc" }],
     take: 200,
@@ -99,6 +125,8 @@ export async function listInstructorLessonAssignments(instructorId: string) {
     lessonDraftId: row.lessonRevision.lessonDraft.id,
     lessonTitle: row.lessonRevision.lessonDraft.title,
     revisionNumber: row.lessonRevision.revisionNumber,
+    practiceAssigned: row.practiceAssignments.length,
+    practiceCompleted: row.practiceAssignments.filter((practice) => practice.status === "completed").length,
   }));
 }
 

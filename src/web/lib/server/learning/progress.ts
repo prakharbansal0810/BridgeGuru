@@ -15,6 +15,9 @@ interface ConceptEvidence {
   biddingAttempts: number;
   successfulBiddingDecisions: number;
   reviewBiddingDecisions: number;
+  practiceAttempts: number;
+  successfulPracticeDecisions: number;
+  reviewPracticeDecisions: number;
   placementEvidence: "none" | "positive" | "review";
 }
 
@@ -23,11 +26,11 @@ type StoredDimensionResults = {
   cardPlay?: { declarerTricksWon?: number; decisionPointStatus?: string; indicativeLevel?: string };
 };
 
-function statusFor(evidence: ConceptEvidence, recentBiddingResults: string[]): ConceptLearningStatus {
-  if (evidence.placementEvidence === "review" || recentBiddingResults[0] === "review" || recentBiddingResults.slice(0, 3).filter((result) => result === "review").length >= 2) return "needs_review";
-  if (evidence.placementEvidence === "positive") return "demonstrated";
+function statusFor(evidence: ConceptEvidence, recentBiddingResults: string[], recentPracticeResults:string[]): ConceptLearningStatus {
+  if (recentPracticeResults[0] === "incorrect" || recentPracticeResults[0] === "not_reached" || evidence.placementEvidence === "review" || recentBiddingResults[0] === "review" || recentBiddingResults.slice(0, 3).filter((result) => result === "review").length >= 2) return "needs_review";
+  if (recentPracticeResults[0] === "correct" || evidence.placementEvidence === "positive") return "demonstrated";
   if (recentBiddingResults.length >= 2 && recentBiddingResults.slice(0, 3).every((result) => result === "preferred" || result === "acceptable")) return "demonstrated";
-  if (evidence.foundationCompleted || evidence.assignedLessons || evidence.completedLessons || evidence.biddingAttempts) return "learning";
+  if (evidence.foundationCompleted || evidence.assignedLessons || evidence.completedLessons || evidence.biddingAttempts || evidence.practiceAttempts) return "learning";
   return "not_started";
 }
 
@@ -37,6 +40,7 @@ function evidenceReasons(evidence: ConceptEvidence, status: ConceptLearningStatu
   if (evidence.completedLessons) reasons.push(`${evidence.completedLessons} instructor lesson${evidence.completedLessons === 1 ? "" : "s"} completed`);
   else if (evidence.assignedLessons) reasons.push("Included in an assigned instructor lesson");
   if (evidence.biddingAttempts) reasons.push(`${evidence.successfulBiddingDecisions} of ${evidence.biddingAttempts} bidding decisions successful`);
+  if (evidence.practiceAttempts) reasons.push(`${evidence.successfulPracticeDecisions} of ${evidence.practiceAttempts} assigned deal decisions demonstrated`);
   if (evidence.placementEvidence === "positive") reasons.push("Demonstrated in the latest placement deal");
   if (evidence.placementEvidence === "review") reasons.push("Latest placement deal identified this as a review area");
   if (!reasons.length && status === "not_started") reasons.push("No learning evidence yet");
@@ -44,7 +48,7 @@ function evidenceReasons(evidence: ConceptEvidence, status: ConceptLearningStatu
 }
 
 export async function getLearnerProgress(learnerId: string) {
-  const [learner, foundationRows, assignments, biddingAttempts, placementAttempts, activeBookings, attendanceCount] = await Promise.all([
+  const [learner, foundationRows, assignments, biddingAttempts, practiceAssignments, placementAttempts, activeBookings, attendanceCount] = await Promise.all([
     prisma.user.findUnique({ where: { id: learnerId }, select: { id: true, displayName: true, learnerLevel: true, learnerLevelAssessedAt: true } }),
     prisma.foundationProgress.findMany({ where: { learnerId }, select: { conceptVersionId: true, completedAt: true, updatedAt: true } }),
     prisma.lessonAssignment.findMany({
@@ -54,6 +58,7 @@ export async function getLearnerProgress(learnerId: string) {
       take: 100,
     }),
     prisma.biddingAttempt.findMany({ where: { learnerId }, select: { itemVersionId: true, result: true, context: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 200 }),
+    prisma.cardPlayPracticeAssignment.findMany({ where:{learnerId},select:{id:true,conceptVersionId:true,status:true,decisionPointStatus:true,assignedAt:true,completedAt:true},orderBy:{assignedAt:"desc"},take:200 }),
     prisma.placementAssessment.findMany({ where: { userId: learnerId, status: "completed" }, select: { id: true, resultLevel: true, dimensionResults: true, decisionPointStatus: true, declarerTricksWon: true, completedAt: true }, orderBy: { completedAt: "desc" }, take: 20 }),
     prisma.booking.count({ where: { learnerId, status: "active" } }),
     prisma.attendance.count({ where: { booking: { learnerId }, present: true } }),
@@ -86,6 +91,8 @@ export async function getLearnerProgress(learnerId: string) {
   const concepts = REVIEWED_CONCEPTS.map((concept) => {
     const lessonEvidence = assignmentEvidence.get(concept.versionId) ?? { assigned: 0, completed: 0 };
     const conceptBidding = biddingByConcept.get(concept.versionId) ?? [];
+    const conceptPractice = practiceAssignments.filter((practice) => practice.conceptVersionId === concept.versionId);
+    const completedPractice = conceptPractice.filter((practice) => practice.status === "completed");
     let placementEvidence: ConceptEvidence["placementEvidence"] = "none";
     if (completedDeal && concept.versionId === "tricks-following-v1") placementEvidence = "positive";
     if (completedDeal && (concept.versionId === "declarer-plan-v1" || concept.versionId === "finesse-v1")) placementEvidence = cardPlayPositive ? "positive" : "review";
@@ -96,13 +103,17 @@ export async function getLearnerProgress(learnerId: string) {
       biddingAttempts: conceptBidding.length,
       successfulBiddingDecisions: conceptBidding.filter((attempt) => attempt.result === "preferred" || attempt.result === "acceptable").length,
       reviewBiddingDecisions: conceptBidding.filter((attempt) => attempt.result === "review").length,
+      practiceAttempts:conceptPractice.length,
+      successfulPracticeDecisions:completedPractice.filter((practice) => practice.decisionPointStatus === "correct").length,
+      reviewPracticeDecisions:completedPractice.filter((practice) => practice.decisionPointStatus === "incorrect" || practice.decisionPointStatus === "not_reached").length,
       placementEvidence,
     };
-    const status = statusFor(evidence, conceptBidding.map((attempt) => attempt.result));
+    const status = statusFor(evidence, conceptBidding.map((attempt) => attempt.result), completedPractice.map((practice) => practice.decisionPointStatus));
     return { versionId: concept.versionId, title: concept.title, level: concept.level, topics: concept.topics, status, reasons: evidenceReasons(evidence, status), evidence };
   });
 
   const pendingAssignment = assignments.find((assignment) => assignment.status === "assigned");
+  const pendingPractice = practiceAssignments.find((practice) => practice.status !== "completed");
   const completedFoundations = foundationRows.filter((row) => row.completedAt).length;
   const practiceBiddingAttempts = biddingAttempts.filter((attempt) => attempt.context === "practice");
   const needsReview = concepts.filter((concept) => concept.status === "needs_review");
@@ -110,6 +121,8 @@ export async function getLearnerProgress(learnerId: string) {
   let nextAction: { kind: string; title: string; reason: string; href: string; conceptVersionId?: string };
   if (pendingAssignment) {
     nextAction = { kind: "assigned_lesson", title: `Continue ${pendingAssignment.lessonRevision.lessonDraft.title}`, reason: `This lesson is assigned for your class on ${pendingAssignment.occurrenceDate}.`, href: "/my-lessons" };
+  } else if (pendingPractice) {
+    nextAction = { kind:"assigned_practice",title:"Complete your assigned decision deal",reason:"Your instructor attached this practice to a lesson so the taught concept can be tried at the table.",href:`/practice/${pendingPractice.id}`,conceptVersionId:pendingPractice.conceptVersionId };
   } else if (!latestPlacement && completedFoundations === 0) {
     nextAction = { kind: "foundation", title: "Start with Bridge foundations", reason: "A short rules foundation makes the placement decisions easier to understand.", href: "/foundations", conceptVersionId: REVIEWED_CONCEPTS[0]?.versionId };
   } else if (!latestPlacement) {
@@ -139,6 +152,8 @@ export async function getLearnerProgress(learnerId: string) {
       foundationsTotal: REVIEWED_CONCEPTS.length,
       completedLessons: assignments.filter((assignment) => assignment.status === "completed").length,
       pendingLessons: assignments.filter((assignment) => assignment.status === "assigned").length,
+      completedPracticeDeals:practiceAssignments.filter((practice) => practice.status === "completed").length,
+      pendingPracticeDeals:practiceAssignments.filter((practice) => practice.status !== "completed").length,
       biddingAttempts: practiceBiddingAttempts.length,
       placementAttempts: placementAttempts.length,
       attendedSessions: attendanceCount,

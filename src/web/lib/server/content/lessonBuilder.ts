@@ -5,9 +5,11 @@ import { HttpError } from "../http";
 import { findReviewedConcepts, REVIEWED_CONCEPTS, type ContentLevel } from "./foundations";
 import { BRAND_NAME } from "@/lib/brand";
 import { validateInstructorAnimationAttachments, type AnimationDocument } from "./animationStudio";
+import { PRACTICE_DEALS, practiceDealByVersion } from "./practiceDeals";
 
 export interface LessonSection { conceptVersionId: string; title: string; objective: string; explanation: string; activity: string; misconception: string; instructorNote: string; minutes: number; animation?: { draftId:string;revisionId:string;revisionNumber:number;document:AnimationDocument } }
-export interface LessonDocument { title: string; learnerLevel: ContentLevel; objective: string; durationMinutes: number; sections: LessonSection[]; followUp: string[] }
+export interface LessonPracticeReference { dealVersionId:string;conceptVersionId:string;title:string;instruction:string }
+export interface LessonDocument { title: string; learnerLevel: ContentLevel; objective: string; durationMinutes: number; sections: LessonSection[]; followUp: string[]; practice?:LessonPracticeReference[] }
 
 export function generateGroundedLesson(level: ContentLevel, objective: string, durationMinutes: number): LessonDocument {
   const concepts = findReviewedConcepts(level, objective, durationMinutes <= 30 ? 2 : 3);
@@ -15,11 +17,17 @@ export function generateGroundedLesson(level: ContentLevel, objective: string, d
   const minutes = Math.max(5, Math.floor(usable / concepts.length));
   return { title: `${objective.trim()} · ${level} lesson`, learnerLevel: level, objective: objective.trim(), durationMinutes,
     sections: concepts.map((concept) => ({ conceptVersionId: concept.versionId, title: concept.title, objective: concept.objective, explanation: concept.explanation, activity: concept.example, misconception: concept.misconception, instructorNote: concept.instructorNote, minutes })),
-    followUp: concepts.map((concept) => `Review ${concept.title.toLowerCase()} and explain one decision in your own words.`) };
+    followUp: concepts.map((concept) => `Review ${concept.title.toLowerCase()} and explain one decision in your own words.`),
+    practice: PRACTICE_DEALS.filter((deal) => concepts.some((concept) => concept.versionId === deal.conceptVersionId)).map((deal) => ({ dealVersionId:deal.versionId,conceptVersionId:deal.conceptVersionId,title:deal.title,instruction:deal.defaultInstruction })) };
 }
 export function validateGrounding(document: LessonDocument): void {
   const versions = new Set(REVIEWED_CONCEPTS.map((concept) => concept.versionId));
   if (!document.sections.length || document.sections.some((section) => !versions.has(section.conceptVersionId))) throw new HttpError(400, `Every lesson section must cite reviewed ${BRAND_NAME} content`);
+  const sectionVersions = new Set(document.sections.map((section) => section.conceptVersionId));
+  if ((document.practice || []).some((reference) => {
+    const deal = practiceDealByVersion(reference.dealVersionId);
+    return !deal || deal.conceptVersionId !== reference.conceptVersionId || !sectionVersions.has(reference.conceptVersionId);
+  })) throw new HttpError(400, `Every practice deal must cite a reviewed concept in this lesson`);
 }
 function publicDraft(draft: { id:string; title:string; learnerLevel:string; objective:string; durationMinutes:number; status:string; outcome:string|null; createdAt:Date; updatedAt:Date; revisions:{id:string; revisionNumber:number; document:unknown; note:string|null; createdAt:Date}[] }) {
   const latest = draft.revisions.slice().sort((a,b) => b.revisionNumber-a.revisionNumber)[0];

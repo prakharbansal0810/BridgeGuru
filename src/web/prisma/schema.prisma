@@ -117,6 +117,8 @@ model User {
   biddingAttempts        BiddingAttempt[]
   lessonAssignmentsAsInstructor LessonAssignment[] @relation("LessonAssignmentInstructor")
   lessonAssignmentsAsLearner    LessonAssignment[] @relation("LessonAssignmentLearner")
+  practiceAssignmentsAsInstructor CardPlayPracticeAssignment[] @relation("PracticeAssignmentInstructor")
+  practiceAssignmentsAsLearner    CardPlayPracticeAssignment[] @relation("PracticeAssignmentLearner")
   animationDrafts                AnimationDraft[]
 
   @@map("users")
@@ -294,11 +296,51 @@ model LessonAssignment {
   assignedAt       DateTime               @default(now())
   completedAt      DateTime?
   updatedAt        DateTime               @updatedAt
+  practiceAssignments CardPlayPracticeAssignment[]
 
   @@unique([bookingId, slotIndex, occurrenceDate])
   @@index([instructorId, occurrenceDate])
   @@index([learnerId, status, occurrenceDate])
   @@map("lesson_assignments")
+}
+
+enum CardPlayPracticeStatus {
+  assigned
+  in_progress
+  completed
+}
+
+// A version-pinned decision deal assigned through a real instructor lesson.
+// Deal data is copied onto the assignment so later catalogue revisions never
+// change what the learner actually played.
+model CardPlayPracticeAssignment {
+  id                  String                 @id @default(uuid())
+  lessonAssignmentId  String
+  lessonAssignment    LessonAssignment       @relation(fields: [lessonAssignmentId], references: [id], onDelete: Cascade)
+  instructorId        String
+  instructor          User                   @relation("PracticeAssignmentInstructor", fields: [instructorId], references: [id], onDelete: Cascade)
+  learnerId           String
+  learner              User                   @relation("PracticeAssignmentLearner", fields: [learnerId], references: [id], onDelete: Cascade)
+  conceptVersionId    String
+  dealVersionId       String
+  title               String
+  instruction         String
+  dealData             Json
+  playLog              Json                   @default("[]")
+  status               CardPlayPracticeStatus @default(assigned)
+  currentTurn          String?
+  decisionPointStatus  String                 @default("pending")
+  declarerTricksWon    Int?
+  assignedAt           DateTime               @default(now())
+  startedAt            DateTime?
+  completedAt          DateTime?
+  updatedAt            DateTime               @updatedAt
+
+  @@unique([lessonAssignmentId, dealVersionId])
+  @@index([learnerId, status, assignedAt])
+  @@index([instructorId, assignedAt])
+  @@index([learnerId, conceptVersionId])
+  @@map("card_play_practice_assignments")
 }
 
 enum PlacementAssessmentStatus {

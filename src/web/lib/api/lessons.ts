@@ -1,8 +1,9 @@
 import { get, patch, post } from "./client";
-import type { InstructorLessonAssignment, LearnerLessonAssignment, LessonDocument, LessonDraft } from "./types";
+import type { InstructorLessonAssignment, LearnerLessonAssignment, LessonDocument, LessonDraft, PracticeDealSummary } from "./types";
 
 export const lessonsApi={
   lessonDrafts:()=>get<{drafts:LessonDraft[]}>("/instructor-lessons").then(r=>r.drafts),
+  practiceDealCatalog:()=>get<{deals:PracticeDealSummary[]}>("/instructor-lessons/practice-deals").then(r=>r.deals),
   createLessonDraft:(input:{level:"beginner"|"improver"|"competitive";objective:string;durationMinutes:number})=>post<LessonDraft>("/instructor-lessons",input),
   lessonDraft:(id:string)=>get<LessonDraft>(`/instructor-lessons/${id}`),
   reviseLessonDraft:(id:string,document:LessonDocument,note?:string)=>patch<LessonDraft>(`/instructor-lessons/${id}`,{document,note}),

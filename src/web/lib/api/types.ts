@@ -111,28 +111,38 @@ export interface AnimationDraft {
 }
 export interface LessonAnimationAttachment { draftId:string;revisionId:string;revisionNumber:number;document:AnimationDocument }
 export interface LessonSection { conceptVersionId:string; title:string; objective:string; explanation:string; activity:string; misconception:string; instructorNote:string; minutes:number;animation?:LessonAnimationAttachment }
-export interface LessonDocument { title:string; learnerLevel:"beginner"|"improver"|"competitive"; objective:string; durationMinutes:number; sections:LessonSection[]; followUp:string[] }
+export interface LessonPracticeReference { dealVersionId:string;conceptVersionId:string;title:string;instruction:string }
+export interface PracticeDealSummary { versionId:string;conceptVersionId:string;title:string;objective:string;contractLabel:string;defaultInstruction:string }
+export interface LessonDocument { title:string; learnerLevel:"beginner"|"improver"|"competitive"; objective:string; durationMinutes:number; sections:LessonSection[]; followUp:string[];practice?:LessonPracticeReference[] }
 export interface LessonDraft { id:string; title:string; learnerLevel:string; objective:string; durationMinutes:number; status:"draft"|"edited"|"taught"|"rejected"; outcome:"used"|"lightly_adapted"|"substantially_rewritten"|"rejected"|null; createdAt:string; updatedAt:string; revision:{id:string;revisionNumber:number;document:LessonDocument;note:string|null;createdAt:string} }
 export interface LearnerLessonDocument extends Omit<LessonDocument,"sections"> { sections:Array<Omit<LessonSection,"instructorNote">> }
+export interface CardPlayPracticeSummary { id:string;conceptVersionId:string;dealVersionId:string;title:string;instruction:string;status:"assigned"|"in_progress"|"completed";decisionPointStatus:string;declarerTricksWon:number|null;assignedAt:string;startedAt:string|null;completedAt:string|null }
 export interface LearnerLessonAssignment {
   id:string; occurrenceDate:string; slotIndex:number; status:"assigned"|"completed"; reflection:string|null;
   assignedAt:string; completedAt:string|null; instructorName:string;
   lesson:{draftId:string;revisionId:string;revisionNumber:number;document:LearnerLessonDocument};
+  practiceAssignments:CardPlayPracticeSummary[];
 }
 export interface InstructorLessonAssignment {
   id:string;learnerName:string;bookingId:string;slotIndex:number;occurrenceDate:string;status:"assigned"|"completed";
-  reflection:string|null;completedAt:string|null;lessonDraftId:string;lessonTitle:string;revisionNumber:number;
+  reflection:string|null;completedAt:string|null;lessonDraftId:string;lessonTitle:string;revisionNumber:number;practiceAssigned:number;practiceCompleted:number;
+}
+
+export interface CardPlayPracticeState {
+  assignmentId:string;status:"assigned"|"in_progress"|"completed";title:string;instruction:string;conceptVersionId:string;dealVersionId:string;contract:string;
+  turn?:BridgeSeat|null;hands?:Partial<Record<BridgeSeat,BridgeCard[]>>;tricks?:Array<{leader:BridgeSeat;cards:Array<{seat:BridgeSeat;card:BridgeCard}>;winner?:BridgeSeat}>;currentTrick?:Array<{seat:BridgeSeat;card:BridgeCard}>;legalCardKeys?:string[];
+  decisionPointStatus:string;declarerTricksWon?:number|null;outcomeFeedback:string|null;completedAt?:string|null;
 }
 
 export type ConceptLearningStatus = "not_started"|"learning"|"demonstrated"|"needs_review";
 export interface LearnerConceptProgress {
   versionId:string;title:string;level:"beginner"|"improver"|"competitive";topics:string[];status:ConceptLearningStatus;reasons:string[];
-  evidence:{foundationCompleted:boolean;assignedLessons:number;completedLessons:number;biddingAttempts:number;successfulBiddingDecisions:number;reviewBiddingDecisions:number;placementEvidence:"none"|"positive"|"review"};
+  evidence:{foundationCompleted:boolean;assignedLessons:number;completedLessons:number;biddingAttempts:number;successfulBiddingDecisions:number;reviewBiddingDecisions:number;practiceAttempts:number;successfulPracticeDecisions:number;reviewPracticeDecisions:number;placementEvidence:"none"|"positive"|"review"};
 }
 export interface LearnerProgress {
   learner:{id:string;displayName:string;level:string|null;assessedAt:string|null};policyVersion:"learning-path-v1";
   nextAction:{kind:string;title:string;reason:string;href:string;conceptVersionId?:string};
-  summary:{concepts:Record<ConceptLearningStatus,number>;foundationsCompleted:number;foundationsTotal:number;completedLessons:number;pendingLessons:number;biddingAttempts:number;placementAttempts:number;attendedSessions:number;activeInstructorBookings:number};
+  summary:{concepts:Record<ConceptLearningStatus,number>;foundationsCompleted:number;foundationsTotal:number;completedLessons:number;pendingLessons:number;completedPracticeDeals:number;pendingPracticeDeals:number;biddingAttempts:number;placementAttempts:number;attendedSessions:number;activeInstructorBookings:number};
   latestPlacement:null|{id:string;resultLevel:string|null;completedAt:string|null;bidding:null|{preferred?:number;acceptable?:number;review?:number;total?:number;interpretation?:string};cardPlay:null|{declarerTricksWon?:number;decisionPointStatus?:string;indicativeLevel?:string};declarerTricksWon:number|null};
   concepts:LearnerConceptProgress[];
 }
