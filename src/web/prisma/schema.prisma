@@ -117,6 +117,7 @@ model User {
   biddingAttempts        BiddingAttempt[]
   lessonAssignmentsAsInstructor LessonAssignment[] @relation("LessonAssignmentInstructor")
   lessonAssignmentsAsLearner    LessonAssignment[] @relation("LessonAssignmentLearner")
+  animationDrafts                AnimationDraft[]
 
   @@map("users")
 }
@@ -228,6 +229,44 @@ model LessonRevision {
 
   @@unique([lessonDraftId, revisionNumber])
   @@map("lesson_revisions")
+}
+
+enum AnimationDraftStatus {
+  draft
+  ready
+}
+
+// Instructor-owned teaching interpretation of one immutable reviewed concept.
+// The source is shared, but every draft and revision is private to its author;
+// a revision reaches a learner only when the instructor pins it into a lesson.
+model AnimationDraft {
+  id               String               @id @default(uuid())
+  instructorId     String
+  instructor       User                 @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  conceptVersionId String
+  title            String
+  teachingAngle    String
+  status           AnimationDraftStatus @default(draft)
+  revisions        AnimationRevision[]
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@index([instructorId, updatedAt])
+  @@index([instructorId, conceptVersionId])
+  @@map("animation_drafts")
+}
+
+model AnimationRevision {
+  id               String         @id @default(uuid())
+  animationDraftId String
+  animationDraft   AnimationDraft @relation(fields: [animationDraftId], references: [id], onDelete: Cascade)
+  revisionNumber   Int
+  document         Json
+  note             String?
+  createdAt        DateTime       @default(now())
+
+  @@unique([animationDraftId, revisionNumber])
+  @@map("animation_revisions")
 }
 
 enum LessonAssignmentStatus {

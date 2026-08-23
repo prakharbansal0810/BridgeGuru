@@ -51,6 +51,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     items: [
       ["/instructor-dashboard", "Bookings"],
       ["/instructor-lessons", "Lesson builder"],
+      ["/animation-studio", "Animation studio"],
       ["/instructor-profile", "My profile"],
       // Not linked in the legacy nav table either (page existed, no way to
       // reach it but typing the URL) — added here since an unreachable

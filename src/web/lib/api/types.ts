@@ -102,7 +102,15 @@ export interface PastAssessmentSummary {
   completedAt: string;
 }
 
-export interface LessonSection { conceptVersionId:string; title:string; objective:string; explanation:string; activity:string; misconception:string; instructorNote:string; minutes:number }
+export type AnimationSceneType = "title"|"table"|"cards"|"auction"|"explain"|"prompt";
+export interface AnimationScene { id:string;type:AnimationSceneType;durationSeconds:number;heading:string;body:string;annotation:string;items:string[];focusSeat?:BridgeSeat }
+export interface AnimationDocument { schemaVersion:1;conceptVersionId:string;title:string;teachingAngle:string;scenes:AnimationScene[] }
+export interface AnimationDraft {
+  id:string;conceptVersionId:string;title:string;teachingAngle:string;status:"draft"|"ready";createdAt:string;updatedAt:string;
+  revision:{id:string;revisionNumber:number;document:AnimationDocument;note:string|null;createdAt:string};
+}
+export interface LessonAnimationAttachment { draftId:string;revisionId:string;revisionNumber:number;document:AnimationDocument }
+export interface LessonSection { conceptVersionId:string; title:string; objective:string; explanation:string; activity:string; misconception:string; instructorNote:string; minutes:number;animation?:LessonAnimationAttachment }
 export interface LessonDocument { title:string; learnerLevel:"beginner"|"improver"|"competitive"; objective:string; durationMinutes:number; sections:LessonSection[]; followUp:string[] }
 export interface LessonDraft { id:string; title:string; learnerLevel:string; objective:string; durationMinutes:number; status:"draft"|"edited"|"taught"|"rejected"; outcome:"used"|"lightly_adapted"|"substantially_rewritten"|"rejected"|null; createdAt:string; updatedAt:string; revision:{id:string;revisionNumber:number;document:LessonDocument;note:string|null;createdAt:string} }
 export interface LearnerLessonDocument extends Omit<LessonDocument,"sections"> { sections:Array<Omit<LessonSection,"instructorNote">> }
