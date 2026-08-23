@@ -96,6 +96,28 @@ export interface LessonSection { conceptVersionId:string; title:string; objectiv
 export interface LessonDocument { title:string; learnerLevel:"beginner"|"improver"|"competitive"; objective:string; durationMinutes:number; sections:LessonSection[]; followUp:string[] }
 export interface LessonDraft { id:string; title:string; learnerLevel:string; objective:string; durationMinutes:number; status:"draft"|"edited"|"taught"|"rejected"; outcome:"used"|"lightly_adapted"|"substantially_rewritten"|"rejected"|null; createdAt:string; updatedAt:string; revision:{id:string;revisionNumber:number;document:LessonDocument;note:string|null;createdAt:string} }
 
+export interface FoundationConcept {
+  id: string; versionId: string; title: string; level: "beginner" | "improver" | "competitive";
+  topics: string[]; objective: string; explanation: string; example: string; misconception: string;
+  durationMinutes: number; visual?: "partnership_table" | "suits";
+  knowledgeCheck: { question: string; options: readonly string[] };
+}
+export interface FoundationProgress { conceptVersionId: string; completedAt: string | null; updatedAt: string }
+export interface FoundationsResponse { concepts: FoundationConcept[]; progress: FoundationProgress[] }
+export interface FoundationAnswerResult { correct: boolean; explanation: string; progress: FoundationProgress | null }
+export interface InstructorConceptAnnotation {
+  id: string; instructorId: string; conceptVersionId: string; note: string;
+  overlays: Array<{ sceneId: string; type: "text" | "arrow" | "highlight" | "pause" | "prompt"; payload: Record<string, unknown> }>;
+  createdAt: string; updatedAt: string;
+}
+export type BidStrain = BridgeSuit | "NT";
+export type AuctionCall = {type:"pass"}|{type:"double"}|{type:"redouble"}|{type:"bid";level:1|2|3|4|5|6|7;strain:BidStrain};
+export interface BiddingPracticeItem { id:string;versionId:string;conceptVersionId:string;title:string;level:"beginner"|"improver";tags:string[];learnerSeat:BridgeSeat;hand:Record<BridgeSuit,string>;auction:{dealer:BridgeSeat;vulnerability:"none"|"ns"|"ew"|"both";calls:Array<{seat:BridgeSeat;call:AuctionCall}>};prompt:string;legalCallKeys:string[] }
+export interface BiddingAttemptSummary {id:string;itemVersionId:string;systemVersionId:string;context:"practice"|"placement"|"lesson";selectedCall:AuctionCall;result:"preferred"|"acceptable"|"review";createdAt:string}
+export interface BiddingSystemSummary {id:string;versionId:string;name:string;summary:string;disclaimer:string}
+export interface BiddingPracticeResponse {system:BiddingSystemSummary;items:BiddingPracticeItem[];attempts:BiddingAttemptSummary[]}
+export interface BiddingEvaluation {attemptId:string;result:"preferred"|"acceptable"|"review";preferredCall:AuctionCall;feedback:string;misconception:string;systemVersionId:string}
+
 // The only time the PIN is ever available in the clear — only its argon2
 // hash is persisted (see identityService.signupChild). Show it to the
 // guardian once and don't try to fetch it again.

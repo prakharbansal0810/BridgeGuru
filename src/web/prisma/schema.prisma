@@ -112,8 +112,70 @@ model User {
   reportsReviewed      MessageReport[]           @relation("ReportsReviewed")
   placementAssessments   PlacementAssessment[]
   lessonDrafts           LessonDraft[]
+  foundationProgress     FoundationProgress[]
+  conceptAnnotations     InstructorConceptAnnotation[]
+  biddingAttempts        BiddingAttempt[]
 
   @@map("users")
+}
+
+model FoundationProgress {
+  id               String   @id @default(uuid())
+  learnerId        String
+  learner          User     @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  conceptVersionId String
+  completedAt      DateTime?
+  lastAnswer       Json?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([learnerId, conceptVersionId])
+  @@index([learnerId, updatedAt])
+  @@map("foundation_progress")
+}
+
+// A private teaching layer over immutable reviewed content. Two instructors
+// can annotate the same concept version without changing the shared source or
+// seeing each other's notes. Later animation annotations reuse this ownership
+// and version-pinning boundary.
+model InstructorConceptAnnotation {
+  id               String   @id @default(uuid())
+  instructorId     String
+  instructor       User     @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  conceptVersionId String
+  note             String
+  overlays         Json     @default("[]")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([instructorId, conceptVersionId])
+  @@index([instructorId, updatedAt])
+  @@map("instructor_concept_annotations")
+}
+
+enum BiddingAttemptContext {
+  practice
+  placement
+  lesson
+}
+
+model BiddingAttempt {
+  id                   String                @id @default(uuid())
+  learnerId            String
+  learner              User                  @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  itemVersionId        String
+  systemVersionId      String
+  context              BiddingAttemptContext @default(practice)
+  auction              Json
+  hand                 Json
+  selectedCall         Json
+  result               String
+  explanationVersionId String
+  createdAt            DateTime              @default(now())
+
+  @@index([learnerId, createdAt])
+  @@index([learnerId, itemVersionId])
+  @@map("bidding_attempts")
 }
 
 enum LessonDraftStatus {

@@ -10,6 +10,8 @@ import { marketplaceApi } from "./marketplace";
 import { messagesApi } from "./messages";
 import { paymentsApi } from "./payments";
 import { videoApi } from "./video";
+import { foundationsApi } from "./foundations";
+import { biddingApi } from "./bidding";
 
 export const api = {
   ...identityApi,
@@ -21,6 +23,8 @@ export const api = {
   ...messagesApi,
   ...learnerQuizApi,
   ...lessonsApi,
+  ...foundationsApi,
+  ...biddingApi,
 };
 
 export { ApiError, BASE_URL } from "./client";

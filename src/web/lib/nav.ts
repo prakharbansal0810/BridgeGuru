@@ -27,6 +27,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     items: [
       ["/learner-dashboard", "Home"],
       ["/foundations", "Bridge foundations"],
+      ["/bidding-practice", "Bidding practice"],
       ["/find-instructor", "Find an instructor"],
       ["/find-partner", "Find a partner"],
       ["/learner-quiz", "Find my level"],
@@ -38,6 +39,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     items: [
       ["/learner-dashboard", "Home"],
       ["/foundations", "Bridge foundations"],
+      ["/bidding-practice", "Bidding practice"],
       ["/find-instructor", "Find an instructor"],
       ["/learner-quiz", "Find my level"],
     ],
