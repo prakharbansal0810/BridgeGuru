@@ -372,6 +372,21 @@ export interface SeekerHostBookingSummary {
 
 export type OccurrenceStatus = "completed" | "today" | "upcoming";
 
+export type SessionConfidenceChange = "lower" | "unchanged" | "higher";
+export type SessionPace = "too_slow" | "about_right" | "too_fast";
+export type RenewalIntent = "likely" | "maybe" | "unlikely" | "not_ready";
+
+export interface SessionFeedback {
+  id: string;
+  rating: number;
+  confidenceChange: SessionConfidenceChange;
+  pace: SessionPace;
+  renewalIntent: RenewalIntent;
+  note: string;
+  submittedAt: string;
+  updatedAt: string;
+}
+
 export interface RosterEntry {
   bookingId: string;
   learnerId: string;
@@ -379,6 +394,8 @@ export interface RosterEntry {
   // Null if that learner hasn't taken the placement quiz yet — see
   // lib/server/learnerQuiz/service.ts.
   learnerLevel: string | null;
+  /** Learner-to-instructor feedback for this exact occurrence, if submitted. */
+  feedback?: SessionFeedback | null;
 }
 
 /** One row per (slotIndex, date) — a group class with several learners is one row, multi-entry roster. */
@@ -406,6 +423,8 @@ export interface LearnerOccurrence {
   status: OccurrenceStatus;
   instructorId: string;
   instructorName: string;
+  attendance: boolean | null;
+  feedback: SessionFeedback | null;
 }
 
 // getHostOccurrences reuses the same grouped-occurrence shape as
@@ -525,6 +544,14 @@ export interface AnalyticsSummary {
     practiceReviewRate: number | null;
     practiceFollowUps: number;
     foundationChecksCompleted: number;
+    sessionFeedbackSubmitted: number;
+    averageSessionRating: number | null;
+    confidenceImproved: number;
+    confidenceImprovementRate: number | null;
+    paceAboutRight: number;
+    paceFitRate: number | null;
+    renewalInterested: number;
+    renewalInterestRate: number | null;
   };
   revenue: {
     grossTotal: number;

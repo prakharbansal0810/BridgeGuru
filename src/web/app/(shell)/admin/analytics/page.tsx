@@ -84,6 +84,16 @@ export default function AdminAnalyticsPage() {
           </div>
 
           <span className="lab" style={{ display: "block", marginBottom: "var(--s2)" }}>
+            Post-session pilot signals
+          </span>
+          <div className="grid g-4" style={{ marginBottom: "var(--s5)" }}>
+            <div className="panel"><div className="panel-b"><div className="metric"><span className="v">{analytics.learningLoop.averageSessionRating===null?"—":analytics.learningLoop.averageSessionRating.toFixed(1)}</span><span className="k lab">Average rating</span><small>{analytics.learningLoop.sessionFeedbackSubmitted} submitted</small></div></div></div>
+            <div className="panel"><div className="panel-b"><div className="metric"><span className="v">{percent(analytics.learningLoop.confidenceImprovementRate)}</span><span className="k lab">Confidence improved</span><small>{analytics.learningLoop.confidenceImproved}/{analytics.learningLoop.sessionFeedbackSubmitted} responses</small></div></div></div>
+            <div className="panel"><div className="panel-b"><div className="metric"><span className="v">{percent(analytics.learningLoop.paceFitRate)}</span><span className="k lab">Pace fit</span><small>{analytics.learningLoop.paceAboutRight}/{analytics.learningLoop.sessionFeedbackSubmitted} about right</small></div></div></div>
+            <div className="panel"><div className="panel-b"><div className="metric"><span className="v">{percent(analytics.learningLoop.renewalInterestRate)}</span><span className="k lab">Renewal interest</span><small>{analytics.learningLoop.renewalInterested}/{analytics.learningLoop.sessionFeedbackSubmitted} likely or maybe</small></div></div></div>
+          </div>
+
+          <span className="lab" style={{ display: "block", marginBottom: "var(--s2)" }}>
             Revenue ({REGION})
           </span>
           <div className="grid g-3" style={{ marginBottom: "var(--s5)" }}>

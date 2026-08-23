@@ -198,6 +198,7 @@ describe("GET /admin/analytics — aggregation", () => {
     await prisma.cardPlayPracticeAssignment.update({where:{id:practice.id},data:{status:"completed",decisionPointStatus:"correct",completedAt:new Date()}});
     await prisma.instructorPracticeReview.create({data:{practiceAssignmentId:practice.id,status:"follow_up"}});
     await prisma.foundationProgress.create({data:{learnerId:learner.userId,conceptVersionId:"finesse-v1",completedAt:new Date()}});
+    await prisma.sessionFeedback.create({data:{bookingId:booking.body.booking.id,slotIndex:0,occurrenceDate:"2026-08-24",rating:4,confidenceChange:"higher",pace:"about_right",renewalIntent:"maybe",note:"More bidding examples, please."}});
     await prisma.placementAssessment.createMany({data:[
       {userId:learner.userId,status:"completed",difficulty:"developing",dealData:{},completedAt:new Date()},
       {userId:learner.userId,status:"deal_in_progress",difficulty:"developing",dealData:{}},
@@ -210,6 +211,8 @@ describe("GET /admin/analytics — aggregation", () => {
       lessonDrafts:1,lessonOutcomesRecorded:1,lessonDraftsUsedOrLightlyAdapted:1,lessonAdoptionRate:1,
       practiceAssigned:assignment.body.practiceAssignments.length,practiceCompleted:1,
       practiceReviewed:1,practiceReviewRate:1,practiceFollowUps:1,foundationChecksCompleted:1,
+      sessionFeedbackSubmitted:1,averageSessionRating:4,confidenceImproved:1,confidenceImprovementRate:1,
+      paceAboutRight:1,paceFitRate:1,renewalInterested:1,renewalInterestRate:1,
     });
     expect(res.body.analytics.learningLoop.practiceCompletionRate).toBe(1/assignment.body.practiceAssignments.length);
   });

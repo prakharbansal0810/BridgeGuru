@@ -780,6 +780,7 @@ model Booking {
   attendance Attendance[]
   payments   Payment[]
   lessonAssignments LessonAssignment[]
+  sessionFeedback SessionFeedback[]
 
   @@index([instructorId])
   @@index([learnerId])
@@ -831,6 +832,50 @@ model Attendance {
 
   @@unique([bookingId, slotIndex, occurrenceDate])
   @@map("attendance")
+}
+
+// Learner-owned evidence about one real instructor-led class occurrence.
+// Occurrences remain computed rather than materialized; the same composite
+// identity used by Attendance pins feedback to the booked slot and date.
+enum SessionConfidenceChange {
+  lower
+  unchanged
+  higher
+}
+
+enum SessionPace {
+  too_slow
+  about_right
+  too_fast
+}
+
+enum RenewalIntent {
+  likely
+  maybe
+  unlikely
+  not_ready
+}
+
+model SessionFeedback {
+  id               String                  @id @default(uuid())
+  bookingId        String
+  booking          Booking                 @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  slotIndex        Int
+  occurrenceDate   String
+  rating           Int
+  confidenceChange SessionConfidenceChange
+  pace             SessionPace
+  renewalIntent    RenewalIntent
+  // Explicitly learner-to-instructor, not anonymous and not included in
+  // founder analytics responses. UI copy makes that visibility clear.
+  note             String                  @default("")
+  submittedAt      DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  @@unique([bookingId, slotIndex, occurrenceDate])
+  @@index([renewalIntent, updatedAt])
+  @@index([occurrenceDate])
+  @@map("session_feedback")
 }
 
 // ---------- Payments (simulated for now) ----------

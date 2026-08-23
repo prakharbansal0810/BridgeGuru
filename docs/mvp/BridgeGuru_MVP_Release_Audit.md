@@ -31,6 +31,7 @@ Every MVP change must include evidence proportional to its risk:
 | `e44bcd9` | Assigned bidding-to-card-play complete-hand journey |
 | `512a10b` | Instructor evidence review with private and learner-visible fields |
 | release commit containing this record | Instructor-aware progress v2 and founder learning-loop metrics |
+| release commit containing this record | Occurrence-owned post-session feedback, instructor visibility and aggregate renewal metrics |
 
 ### Security and privacy assertions
 
@@ -40,16 +41,20 @@ Every MVP change must include evidence proportional to its risk:
 - Learner practice and lesson responses are integration-tested to ensure the private note is absent.
 - Hidden defender cards remain excluded until the relevant deal/replay state permits them.
 - Shared foundational content is immutable; instructor annotations, animation drafts and revisions are scoped to their author.
+- Post-session feedback can be written only by the learner who owns the booking, only for a genuine eligible occurrence, and remains editable as one record per occurrence.
+- The booked instructor receives that learner's structured answers and optional note; founder analytics exposes aggregate counts/rates only and never returns the learner note.
 
 ### Database changes
 
-- Migrations through `20260823170000_instructor_practice_reviews` are forward-only and applied successfully to local development and isolated test databases.
+- Migrations through `20260823180000_session_feedback` are forward-only and applied successfully to local development and isolated test databases.
 - Instructor reviews cascade with their immutable practice assignment and are unique per assignment.
+- Session feedback cascades with its booking, is unique per booking/slot/date occurrence and has a database-enforced 1–5 rating constraint.
 
 ### Automated evidence
 
 - `512a10b` baseline: 348 tests across 45 files passed; application type-check and production build passed; lint reported zero errors and six existing warnings.
-- Current release candidate: application and test type-checks passed; 352 tests across 46 files passed; production build passed; lint reported zero errors and the same six existing warnings. Coverage includes unit tests for instructor-aware concept projection and integration tests for progress/recommendation behavior and pilot analytics.
+- `5c20e27` / `v0.0.17`: application and test type-checks passed; 352 tests across 46 files passed; production build passed; lint reported zero errors and the same six existing warnings. Both GitHub workflows completed successfully and published the release image.
+- Current release candidate: application and test type-checks passed; 358 tests across 48 files passed; production build passed; lint reported zero errors and the same six existing warnings. New coverage includes feedback eligibility policy, authenticated create/edit behavior, occurrence validation, ownership/role boundaries, learner/instructor projections and aggregate founder metrics.
 - Final full-suite totals and external workflow results are authoritative in the CI runs attached to the release commit.
 
 ### Deployment evidence model

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { ReminderBanner } from "@/components/ReminderBanner";
-import { api, type LearnerOccurrence, type LearnerProgress } from "@/lib/api";
+import { SessionFeedbackForm } from "@/components/SessionFeedbackForm";
+import { api, type LearnerOccurrence, type LearnerProgress, type SessionFeedback } from "@/lib/api";
 import { isInProgress, isReminderWorthy } from "@/lib/bookingReminders";
 import { fmtDate, fmtHour, LEVEL } from "@/lib/format";
 import { usePollWhileFocused } from "@/lib/usePoll";
@@ -57,6 +58,14 @@ export default function LearnerDashboardPage() {
     } finally {
       setCancelling(null);
     }
+  }
+
+  function feedbackSaved(occurrence: LearnerOccurrence, feedback: SessionFeedback) {
+    setSessions((current) => current?.map((item) =>
+      item.bookingId === occurrence.bookingId && item.slotIndex === occurrence.slotIndex && item.date === occurrence.date
+        ? { ...item, feedback }
+        : item
+    ) ?? null);
   }
 
   const reminder = useMemo(() => {
@@ -148,6 +157,9 @@ export default function LearnerDashboardPage() {
                     </button>
                   )}
                 </div>
+                {(s.feedback || (s.attendance !== false && (s.status === "completed" || (s.status === "today" && s.attendance === true)))) && (
+                  <SessionFeedbackForm occurrence={s} onSaved={(feedback) => feedbackSaved(s, feedback)} />
+                )}
               </div>
             </div>
           );

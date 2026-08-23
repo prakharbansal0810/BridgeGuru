@@ -18,6 +18,7 @@ The following connected loop is functional:
 6. The learner completes the assigned decision practice and replay.
 7. The instructor reviews the evidence, keeps a private teaching note and publishes separate learner feedback.
 8. Instructor follow-up becomes explicit evidence in the learner path and pilot dashboard.
+9. After each eligible session, the learner records rating, confidence change, pace and renewal intent; the instructor sees that learner's feedback while founders see aggregates only.
 
 ## P0 capability status
 
@@ -41,8 +42,8 @@ The following connected loop is functional:
 | Instructor onboarding and profiles | Functional | Application, admin verification and public directory |
 | Scheduling, attendance and video | Functional | Occurrence-based calendars, attendance and provider-backed join links |
 | Booking, payment and earnings | Functional beyond learning-loop need | Real provider seams plus safe fallback; retain without expanding payment scope |
-| Lesson and practice feedback | Functional | Learner reflections, draft outcomes and private/published instructor practice review |
-| Founder pilot metrics | Functional first version | Placement completion, draft adoption, practice completion, review coverage, follow-ups and foundation checks |
+| Lesson and practice feedback | Functional | Learner reflections, draft outcomes, private/published instructor practice review and editable occurrence-owned post-session feedback |
+| Founder pilot metrics | Functional first version | Placement completion, draft adoption, practice completion, review coverage, follow-ups, foundation checks, session rating, confidence, pace and renewal intent |
 | Production release automation | Functional image pipeline | Pushes to `main` run CI, create a patch release and publish a versioned/`latest` GHCR image; runtime rollout still depends on the configured external Argo CD environment |
 
 ## Architecture decision
@@ -52,10 +53,10 @@ BridgeGuru remains one Next.js/TypeScript deployable backed by PostgreSQL. Biddi
 ## Next priorities
 
 1. Run the instructor correctness and usability review across the launch corpus, bidding items, practice deals and animation snippets.
-2. Add structured post-session/pilot feedback and renewal-intent capture to complete the MVP scorecard.
-3. Add end-to-end browser coverage for the complete learner/instructor loop and mobile layout checks.
+2. Add end-to-end browser coverage for the complete learner/instructor loop and mobile layout checks.
+3. Run the pilot and inspect the complete scorecard, including post-session confidence, pace and renewal signals.
 4. Exercise backup restore and production rollback procedures against the deployed environment.
-5. Use pilot evidence—not catalogue size—to decide whether to deepen bidding, animation rendering or group teaching next.
+5. Use the observed evidence—not catalogue size—to decide whether to deepen bidding, animation rendering or group teaching next.
 
 ## Definition-of-done gap
 

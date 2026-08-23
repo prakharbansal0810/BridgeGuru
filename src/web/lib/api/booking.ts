@@ -6,6 +6,10 @@ import type {
   HostOccurrence,
   InstructorOccurrence,
   LearnerOccurrence,
+  RenewalIntent,
+  SessionConfidenceChange,
+  SessionFeedback,
+  SessionPace,
   SeekerHostBookingSummary,
 } from "./types";
 
@@ -41,6 +45,21 @@ export const bookingApi = {
   instructorOccurrences: () =>
     get<{ occurrences: InstructorOccurrence[] }>("/instructors/me/occurrences").then((r) => r.occurrences),
   learnerSessions: () => get<{ sessions: LearnerOccurrence[] }>("/learners/me/sessions").then((r) => r.sessions),
+  submitSessionFeedback: (
+    bookingId: string,
+    slotIndex: number,
+    date: string,
+    input: {
+      rating: number;
+      confidenceChange: SessionConfidenceChange;
+      pace: SessionPace;
+      renewalIntent: RenewalIntent;
+      note: string;
+    },
+  ) => post<SessionFeedback>(
+    `/learners/me/sessions/${bookingId}/${slotIndex}/${date}/feedback`,
+    input,
+  ),
   markAttendance: (bookingId: string, slotIndex: number, date: string, present: boolean) =>
     post<null>("/instructors/me/attendance", { bookingId, slotIndex, date, present }),
   cancelInstructorBooking: (bookingId: string) => post<null>(`/learners/me/bookings/${bookingId}/cancel`),

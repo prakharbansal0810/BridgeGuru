@@ -24,6 +24,7 @@ import {
   learnerOccurrences as computeLearnerOccurrences,
   occurrencesForBooking,
 } from "./occurrences";
+import { toSessionFeedbackView, type SessionFeedbackView } from "./sessionFeedback";
 
 export interface CreateBookingInput {
   slotIndices: number[];
@@ -153,7 +154,10 @@ export async function createInstructorBooking(learnerId: string, instructorId: s
  */
 export async function getInstructorOccurrences(
   instructorId: string
-): Promise<(InstructorOccurrence & { present: boolean | null })[]> {
+): Promise<(Omit<InstructorOccurrence, "roster"> & {
+  present: boolean | null;
+  roster: (InstructorOccurrence["roster"][number] & { feedback: SessionFeedbackView | null })[];
+})[]> {
   const profile = await prisma.instructorProfile.findUnique({ where: { userId: instructorId } });
   if (!profile) throw new HttpError(404, "Instructor not found");
 
@@ -177,13 +181,24 @@ export async function getInstructorOccurrences(
   );
 
   const bookingIds = bookings.map((b) => b.id);
-  const attendanceRows = bookingIds.length
-    ? await prisma.attendance.findMany({ where: { bookingId: { in: bookingIds } } })
-    : [];
+  const [attendanceRows, feedbackRows] = bookingIds.length
+    ? await Promise.all([
+        prisma.attendance.findMany({ where: { bookingId: { in: bookingIds } } }),
+        prisma.sessionFeedback.findMany({ where: { bookingId: { in: bookingIds } } }),
+      ])
+    : [[], []];
   const attendanceByKey = new Map(attendanceRows.map((a) => [`${a.bookingId}|${a.slotIndex}|${a.occurrenceDate}`, a.present]));
+  const feedbackByKey = new Map(feedbackRows.map((row) => [
+    `${row.bookingId}|${row.slotIndex}|${row.occurrenceDate}`,
+    toSessionFeedbackView(row),
+  ]));
 
   return occurrences.map((occ) => ({
     ...occ,
+    roster: occ.roster.map((entry) => ({
+      ...entry,
+      feedback: feedbackByKey.get(`${entry.bookingId}|${occ.slotIndex}|${occ.date}`) ?? null,
+    })),
     // Roster entries share (slotIndex, date) but each has its own bookingId,
     // so attendance is really per-roster-entry, not per-occurrence-row —
     // exposed here as the first roster entry's mark for a single-learner
@@ -194,13 +209,18 @@ export async function getInstructorOccurrences(
 }
 
 /** All of one learner's sessions across every instructor they've booked, most recent first. */
-export async function getLearnerOccurrences(learnerId: string): Promise<LearnerOccurrence[]> {
+export async function getLearnerOccurrences(
+  learnerId: string,
+): Promise<(LearnerOccurrence & {
+  attendance: boolean | null;
+  feedback: SessionFeedbackView | null;
+})[]> {
   const bookings = await prisma.booking.findMany({
     where: { learnerId, status: "active" },
     include: { instructor: { include: { user: { select: { displayName: true } } } } },
   });
 
-  return computeLearnerOccurrences(
+  const occurrences = computeLearnerOccurrences(
     bookings.map((b) => ({
       id: b.id,
       slotIndices: b.slotIndices,
@@ -212,6 +232,26 @@ export async function getLearnerOccurrences(learnerId: string): Promise<LearnerO
       holidays: b.instructor.holidays as unknown as string[],
     }))
   );
+  const bookingIds = bookings.map((booking) => booking.id);
+  const [feedbackRows, attendanceRows] = bookingIds.length
+    ? await Promise.all([
+        prisma.sessionFeedback.findMany({ where: { bookingId: { in: bookingIds } } }),
+        prisma.attendance.findMany({ where: { bookingId: { in: bookingIds } }, select: { bookingId: true, slotIndex: true, occurrenceDate: true, present: true } }),
+      ])
+    : [[], []];
+  const feedbackByKey = new Map(feedbackRows.map((row) => [
+    `${row.bookingId}|${row.slotIndex}|${row.occurrenceDate}`,
+    toSessionFeedbackView(row),
+  ]));
+  const attendanceByKey = new Map(attendanceRows.map((row) => [
+    `${row.bookingId}|${row.slotIndex}|${row.occurrenceDate}`,
+    row.present,
+  ]));
+  return occurrences.map((occurrence) => ({
+    ...occurrence,
+    feedback: feedbackByKey.get(`${occurrence.bookingId}|${occurrence.slotIndex}|${occurrence.date}`) ?? null,
+    attendance: attendanceByKey.get(`${occurrence.bookingId}|${occurrence.slotIndex}|${occurrence.date}`) ?? null,
+  }));
 }
 
 /**

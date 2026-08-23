@@ -21,6 +21,14 @@ export const markAttendanceSchema = z.object({
   present: z.boolean(),
 });
 
+export const sessionFeedbackSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  confidenceChange: z.enum(["lower", "unchanged", "higher"]),
+  pace: z.enum(["too_slow", "about_right", "too_fast"]),
+  renewalIntent: z.enum(["likely", "maybe", "unlikely", "not_ready"]),
+  note: z.string().trim().max(1000).default(""),
+});
+
 export const createHostBookingSchema = z.object({
   slotIndex: z.number().int().nonnegative(),
   totalSessions: z.number().int().positive(),

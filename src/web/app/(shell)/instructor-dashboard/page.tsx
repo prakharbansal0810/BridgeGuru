@@ -44,6 +44,19 @@ function StatusBanner({ status }: { status: ApplicantStatus }) {
   );
 }
 
+const FEEDBACK_LABELS: Record<string, string> = {
+  lower: "less confident",
+  unchanged: "confidence unchanged",
+  higher: "more confident",
+  too_slow: "pace too slow",
+  about_right: "pace about right",
+  too_fast: "pace too fast",
+  likely: "likely to continue",
+  maybe: "may continue",
+  unlikely: "unlikely to continue",
+  not_ready: "too early to decide",
+};
+
 export default function InstructorDashboardPage() {
   const router = useRouter();
   const { user, hasRole, loading: sessionLoading } = useSession();
@@ -163,6 +176,10 @@ export default function InstructorDashboardPage() {
                           </div>
                         );
                       })}
+                    {o.roster.filter((entry) => entry.feedback).map((entry) => {
+                      const feedback = entry.feedback!;
+                      return <div className="note note-k" style={{marginTop:"var(--s3)"}} key={`feedback-${entry.bookingId}`}><span className="lab">Learner feedback · {entry.learnerName}</span><h4>{feedback.rating}/5 · {FEEDBACK_LABELS[feedback.confidenceChange]}</h4><p className="small muted">{FEEDBACK_LABELS[feedback.pace]} · {FEEDBACK_LABELS[feedback.renewalIntent]}</p>{feedback.note&&<p className="small" style={{marginTop:"var(--s2)"}}>{feedback.note}</p>}</div>;
+                    })}
                   </div>
                 </div>
               );

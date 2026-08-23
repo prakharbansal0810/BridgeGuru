@@ -33,6 +33,14 @@ export interface AnalyticsSummary {
     practiceReviewRate: number | null;
     practiceFollowUps: number;
     foundationChecksCompleted: number;
+    sessionFeedbackSubmitted: number;
+    averageSessionRating: number | null;
+    confidenceImproved: number;
+    confidenceImprovementRate: number | null;
+    paceAboutRight: number;
+    paceFitRate: number | null;
+    renewalInterested: number;
+    renewalInterestRate: number | null;
   };
   revenue: {
     grossTotal: number;
@@ -67,6 +75,7 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
   const [
     roleGroups, payments, instructorBookingGroups, hostBookingGroups, applicationGroups, reportGroups,
     placementGroups, lessonOutcomeGroups, lessonDrafts, practiceGroups, practiceReviewGroups, foundationChecksCompleted,
+    feedbackAggregate, confidenceGroups, paceGroups, renewalGroups,
   ] = await Promise.all([
       prisma.roleGrant.groupBy({ by: ["role"], _count: { role: true } }),
       // Full rows (not a groupBy) — needed to bucket by calendar month,
@@ -87,6 +96,10 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
       prisma.cardPlayPracticeAssignment.groupBy({ by: ["status"], _count: { status: true } }),
       prisma.instructorPracticeReview.groupBy({ by: ["status"], _count: { status: true } }),
       prisma.foundationProgress.count({ where: { completedAt: { not: null } } }),
+      prisma.sessionFeedback.aggregate({ _count: { rating: true }, _avg: { rating: true } }),
+      prisma.sessionFeedback.groupBy({ by: ["confidenceChange"], _count: { confidenceChange: true } }),
+      prisma.sessionFeedback.groupBy({ by: ["pace"], _count: { pace: true } }),
+      prisma.sessionFeedback.groupBy({ by: ["renewalIntent"], _count: { renewalIntent: true } }),
     ]);
 
   const usersByRole = Object.fromEntries(ALL_ROLES.map((r) => [r, 0])) as Record<Role, number>;
@@ -124,6 +137,12 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
   const practiceCompleted = countOf(practiceGroups, "completed");
   const practiceReviewed = practiceReviewGroups.reduce((sum, row) => sum + row._count.status, 0);
   const rate = (numerator: number, denominator: number) => denominator === 0 ? null : numerator / denominator;
+  const sessionFeedbackSubmitted = feedbackAggregate._count.rating;
+  const confidenceImproved = confidenceGroups.find((row) => row.confidenceChange === "higher")?._count.confidenceChange ?? 0;
+  const paceAboutRight = paceGroups.find((row) => row.pace === "about_right")?._count.pace ?? 0;
+  const renewalInterested = renewalGroups
+    .filter((row) => row.renewalIntent === "likely" || row.renewalIntent === "maybe")
+    .reduce((sum, row) => sum + row._count.renewalIntent, 0);
 
   return {
     usersByRole,
@@ -142,6 +161,14 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
       practiceReviewRate: rate(practiceReviewed, practiceCompleted),
       practiceFollowUps: countOf(practiceReviewGroups, "follow_up"),
       foundationChecksCompleted,
+      sessionFeedbackSubmitted,
+      averageSessionRating: feedbackAggregate._avg.rating,
+      confidenceImproved,
+      confidenceImprovementRate: rate(confidenceImproved, sessionFeedbackSubmitted),
+      paceAboutRight,
+      paceFitRate: rate(paceAboutRight, sessionFeedbackSubmitted),
+      renewalInterested,
+      renewalInterestRate: rate(renewalInterested, sessionFeedbackSubmitted),
     },
     revenue: { grossTotal, commissionTotal, netTotal, byMonth },
     bookings: {
