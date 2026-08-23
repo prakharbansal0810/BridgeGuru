@@ -312,6 +312,11 @@ enum CardPlayPracticeStatus {
   completed
 }
 
+enum InstructorPracticeReviewStatus {
+  reviewed
+  follow_up
+}
+
 // A version-pinned decision deal assigned through a real instructor lesson.
 // Deal data is copied onto the assignment so later catalogue revisions never
 // change what the learner actually played.
@@ -340,12 +345,30 @@ model CardPlayPracticeAssignment {
   completedAt          DateTime?
   updatedAt            DateTime               @updatedAt
   biddingAttempt       BiddingAttempt?
+  instructorReview     InstructorPracticeReview?
 
   @@unique([lessonAssignmentId, dealVersionId])
   @@index([learnerId, status, assignedAt])
   @@index([instructorId, assignedAt])
   @@index([learnerId, conceptVersionId])
   @@map("card_play_practice_assignments")
+}
+
+// The instructor's interpretation of one learner's immutable practice
+// evidence. privateNote is never projected to learners; learnerFeedback is
+// deliberately separate so publishing feedback cannot leak working notes.
+model InstructorPracticeReview {
+  id                   String                         @id @default(uuid())
+  practiceAssignmentId String                         @unique
+  practiceAssignment   CardPlayPracticeAssignment     @relation(fields: [practiceAssignmentId], references: [id], onDelete: Cascade)
+  status               InstructorPracticeReviewStatus @default(reviewed)
+  privateNote          String                         @default("")
+  learnerFeedback      String                         @default("")
+  createdAt            DateTime                       @default(now())
+  updatedAt            DateTime                       @updatedAt
+
+  @@index([status, updatedAt])
+  @@map("instructor_practice_reviews")
 }
 
 enum PlacementAssessmentStatus {

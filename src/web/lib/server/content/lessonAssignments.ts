@@ -22,7 +22,7 @@ function publicLearnerAssignment(row: {
   assignedAt: Date; completedAt: Date | null;
   instructor: { displayName: string };
   lessonRevision: { id: string; revisionNumber: number; document: unknown; lessonDraft: { id: string } };
-  practiceAssignments: Array<{ id:string;conceptVersionId:string;dealVersionId:string;journeyVersionId:string|null;biddingItemVersionId:string|null;title:string;instruction:string;status:string;decisionPointStatus:string;declarerTricksWon:number|null;assignedAt:Date;startedAt:Date|null;completedAt:Date|null;biddingAttempt:{result:string}|null }>;
+  practiceAssignments: Array<{ id:string;conceptVersionId:string;dealVersionId:string;journeyVersionId:string|null;biddingItemVersionId:string|null;title:string;instruction:string;status:string;decisionPointStatus:string;declarerTricksWon:number|null;assignedAt:Date;startedAt:Date|null;completedAt:Date|null;biddingAttempt:{result:string}|null;instructorReview:{status:string;learnerFeedback:string;updatedAt:Date}|null }>;
 }) {
   const document = learnerDocument(row.lessonRevision.document as LessonDocument);
   return {
@@ -42,7 +42,7 @@ function publicLearnerAssignment(row: {
     },
     practiceAssignments: row.practiceAssignments.map((practice) => ({
       id:practice.id,conceptVersionId:practice.conceptVersionId,dealVersionId:practice.dealVersionId,journeyVersionId:practice.journeyVersionId,biddingItemVersionId:practice.biddingItemVersionId,biddingStatus:practice.journeyVersionId?(practice.biddingAttempt?"completed":"pending"):"not_required",biddingResult:practice.biddingAttempt?.result||null,title:practice.title,instruction:practice.instruction,status:practice.status,
-      decisionPointStatus:practice.decisionPointStatus,declarerTricksWon:practice.declarerTricksWon,assignedAt:practice.assignedAt,startedAt:practice.startedAt,completedAt:practice.completedAt,
+      decisionPointStatus:practice.decisionPointStatus,declarerTricksWon:practice.declarerTricksWon,assignedAt:practice.assignedAt,startedAt:practice.startedAt,completedAt:practice.completedAt,reviewStatus:practice.instructorReview?.status||null,instructorFeedback:practice.instructorReview?.learnerFeedback||null,reviewedAt:practice.instructorReview?.updatedAt||null,
     })),
   };
 }
@@ -50,7 +50,7 @@ function publicLearnerAssignment(row: {
 const learnerInclude = {
   instructor: { select: { displayName: true } },
   lessonRevision: { include: { lessonDraft: { select: { id: true } } } },
-  practiceAssignments: { orderBy: { assignedAt: "asc" },include:{biddingAttempt:{select:{result:true}}} },
+  practiceAssignments: { orderBy: { assignedAt: "asc" },include:{biddingAttempt:{select:{result:true}},instructorReview:{select:{status:true,learnerFeedback:true,updatedAt:true}}} },
 } satisfies Prisma.LessonAssignmentInclude;
 
 export async function assignLessonToOccurrence(instructorId: string, lessonDraftId: string, input: { bookingId: string; slotIndex: number; occurrenceDate: string }) {
@@ -108,7 +108,7 @@ export async function listInstructorLessonAssignments(instructorId: string) {
     include: {
       learner: { select: { displayName: true } },
       lessonRevision: { include: { lessonDraft: { select: { id: true, title: true } } } },
-      practiceAssignments: { select: { status:true } },
+      practiceAssignments: { select: { id:true,title:true,dealVersionId:true,journeyVersionId:true,status:true,decisionPointStatus:true,instructorReview:{select:{status:true}} } },
     },
     orderBy: [{ occurrenceDate: "desc" }, { assignedAt: "desc" }],
     take: 200,
@@ -127,6 +127,8 @@ export async function listInstructorLessonAssignments(instructorId: string) {
     revisionNumber: row.lessonRevision.revisionNumber,
     practiceAssigned: row.practiceAssignments.length,
     practiceCompleted: row.practiceAssignments.filter((practice) => practice.status === "completed").length,
+    practiceReviewed:row.practiceAssignments.filter((practice)=>!!practice.instructorReview).length,
+    practiceAssignments:row.practiceAssignments.map((practice)=>({id:practice.id,title:practice.title,dealVersionId:practice.dealVersionId,journeyVersionId:practice.journeyVersionId,status:practice.status,decisionPointStatus:practice.decisionPointStatus,reviewStatus:practice.instructorReview?.status||null})),
   }));
 }
 

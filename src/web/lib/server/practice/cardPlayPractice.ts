@@ -12,7 +12,7 @@ import { PILOT_BIDDING_SYSTEM } from "../bidding/items";
 import { journeyContractComparison, practiceJourneyByVersion } from "../content/practiceJourneys";
 import type { AuctionCall } from "../bridge/auction";
 
-type PracticeRow=Prisma.CardPlayPracticeAssignmentGetPayload<{include:{biddingAttempt:true}}>;
+type PracticeRow=Prisma.CardPlayPracticeAssignmentGetPayload<{include:{biddingAttempt:true;instructorReview:true}}>;
 
 function restoreState(deal: Deal, playLog: TrickCard[]): PlayState {
   const state = initPlayState(deal);
@@ -59,7 +59,8 @@ function journeyState(row:PracticeRow){
 function toPublicState(row: PracticeRow) {
   const deal = row.dealData as unknown as Deal;
   const view=presentation(deal);
-  const common={assignmentId:row.id,status:row.status,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,journey:journeyState(row),...view};
+  const instructorReview=row.instructorReview?{status:row.instructorReview.status,learnerFeedback:row.instructorReview.learnerFeedback,updatedAt:row.instructorReview.updatedAt}:null;
+  const common={assignmentId:row.id,status:row.status,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,journey:journeyState(row),instructorReview,...view};
   if (row.status === "assigned") return {
     ...common,outcomeFeedback:null,
   };
@@ -75,9 +76,23 @@ function toPublicState(row: PracticeRow) {
 }
 
 async function ownedAssignment(learnerId:string, assignmentId:string) {
-  const row = await prisma.cardPlayPracticeAssignment.findFirst({ where:{id:assignmentId,learnerId},include:{biddingAttempt:true} });
+  const row = await prisma.cardPlayPracticeAssignment.findFirst({ where:{id:assignmentId,learnerId},include:{biddingAttempt:true,instructorReview:true} });
   if (!row) throw new HttpError(404,"Practice assignment not found");
   return row;
+}
+
+export async function getInstructorPracticeReview(instructorId:string,assignmentId:string){
+  const row=await prisma.cardPlayPracticeAssignment.findFirst({where:{id:assignmentId,instructorId},include:{biddingAttempt:true,instructorReview:true,learner:{select:{displayName:true}},lessonAssignment:{select:{occurrenceDate:true,lessonRevision:{select:{revisionNumber:true,lessonDraft:{select:{title:true}}}}}}}});
+  if(!row)throw new HttpError(404,"Practice assignment not found");
+  return{learnerName:row.learner.displayName,occurrenceDate:row.lessonAssignment.occurrenceDate,lessonTitle:row.lessonAssignment.lessonRevision.lessonDraft.title,lessonRevisionNumber:row.lessonAssignment.lessonRevision.revisionNumber,practice:toPublicState(row),review:row.instructorReview?{id:row.instructorReview.id,status:row.instructorReview.status,privateNote:row.instructorReview.privateNote,learnerFeedback:row.instructorReview.learnerFeedback,createdAt:row.instructorReview.createdAt,updatedAt:row.instructorReview.updatedAt}:null};
+}
+
+export async function saveInstructorPracticeReview(instructorId:string,assignmentId:string,input:{status:"reviewed"|"follow_up";privateNote?:string;learnerFeedback?:string}){
+  const assignment=await prisma.cardPlayPracticeAssignment.findFirst({where:{id:assignmentId,instructorId},select:{id:true,status:true}});
+  if(!assignment)throw new HttpError(404,"Practice assignment not found");
+  if(assignment.status!=="completed")throw new HttpError(409,"Complete practice can be reviewed after the learner finishes the deal");
+  await prisma.instructorPracticeReview.upsert({where:{practiceAssignmentId:assignment.id},create:{practiceAssignmentId:assignment.id,status:input.status,privateNote:input.privateNote?.trim()||"",learnerFeedback:input.learnerFeedback?.trim()||""},update:{status:input.status,privateNote:input.privateNote?.trim()||"",learnerFeedback:input.learnerFeedback?.trim()||""}});
+  return getInstructorPracticeReview(instructorId,assignmentId);
 }
 
 export async function getCardPlayPractice(learnerId:string, assignmentId:string) {

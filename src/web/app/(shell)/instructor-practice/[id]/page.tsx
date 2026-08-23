@@ -1,0 +1,38 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { ErrorPanel } from "@/components/ErrorPanel";
+import { api, type BridgeCard, type BridgeSeat, type CardPlayPracticeState, type InstructorPracticeReviewDetail, type InstructorPracticeReviewStatus } from "@/lib/api";
+import { fmtDate } from "@/lib/format";
+import { useSession } from "@/lib/session";
+import { AuctionView, biddingCallLabel } from "../../bidding-practice/_shared";
+import { DealTable, SeatLegend, StaticHand, pairOf, remainingHandAt, type DealTableView } from "../../learner-quiz/_shared";
+
+function EvidenceReplay({state}:{state:CardPlayPracticeState}){
+  const tricks=state.tricks||[];
+  const[index,setIndex]=useState(Math.max(0,tricks.length-1));
+  if(state.status!=="completed"||!state.hands||!tricks.length)return <div className="note"><h4>Replay not ready</h4><p className="small">The learner has not completed this deal yet. Review and feedback unlock after completion.</p></div>;
+  const hands=state.hands as Record<BridgeSeat,BridgeCard[]>;const trick=tricks[index];
+  const won=tricks.slice(0,index+1).reduce((score,item)=>{if(item.winner&&pairOf(item.winner)==="S")score.ns+=1;else if(item.winner)score.ew+=1;return score;},{ns:0,ew:0});
+  const view:DealTableView={hands:{N:remainingHandAt(hands.N||[],tricks,index,"N"),S:remainingHandAt(hands.S||[],tricks,index,"S")},currentTrick:trick.cards,remaining:{E:Math.max(0,12-index),W:Math.max(0,12-index)},activeSeat:null,winner:trick.winner||null,nsWon:won.ns,ewWon:won.ew};
+  const publicDummy=state.perspective==="guided_defence"?remainingHandAt(hands.W||[],tricks,index,"W"):null;
+  return <><div className="spread" style={{margin:"var(--s4) 0 var(--s2)"}}><h2>Replay trick {index+1} of {tricks.length}</h2><div className="btn-row"><button className="btn btn-q btn-sm" disabled={index===0} onClick={()=>setIndex(old=>old-1)}>← Previous</button><button className="btn btn-q btn-sm" disabled={index===tricks.length-1} onClick={()=>setIndex(old=>old+1)}>Next →</button></div></div>{publicDummy&&<section className="panel" style={{marginBottom:"var(--s3)"}}><div className="panel-b"><StaticHand cards={publicDummy} label={state.seatLabels.W}/></div></section>}<SeatLegend labels={state.seatLabels}/><DealTable view={view} seatLabels={state.seatLabels}/></>;
+}
+
+export default function InstructorPracticeReviewPage(){
+  const{id}=useParams<{id:string}>();const router=useRouter();const{hasRole,loading}=useSession();
+  const[detail,setDetail]=useState<InstructorPracticeReviewDetail|null>(null);const[status,setStatus]=useState<InstructorPracticeReviewStatus>("reviewed");const[privateNote,setPrivateNote]=useState("");const[learnerFeedback,setLearnerFeedback]=useState("");const[busy,setBusy]=useState(false);const[message,setMessage]=useState<string|null>(null);const[error,setError]=useState<unknown>(null);
+  const load=useCallback(()=>api.instructorPracticeReview(decodeURIComponent(id)).then(value=>{setDetail(value);setStatus(value.review?.status||"reviewed");setPrivateNote(value.review?.privateNote||"");setLearnerFeedback(value.review?.learnerFeedback||"");},setError),[id]);
+  useEffect(()=>{if(!loading&&!hasRole("instructor"))router.replace("/register/instructor");},[hasRole,loading,router]);
+  useEffect(()=>{if(hasRole("instructor"))load();},[hasRole,load]);
+  async function save(){if(!detail)return;setBusy(true);setError(null);setMessage(null);try{const saved=await api.saveInstructorPracticeReview(detail.practice.assignmentId,{status,privateNote,learnerFeedback});setDetail(saved);setMessage(status==="follow_up"?"Review saved and follow-up flagged.":"Review saved for this learner.");}catch(reason){setError(reason);}finally{setBusy(false);}}
+  if(!hasRole("instructor"))return null;if(error&&!detail)return <ErrorPanel error={error}/>;if(!detail)return <p className="small dim">Loading practice evidence…</p>;
+  const practice=detail.practice;const evaluation=practice.journey?.evaluation;
+  return <><div className="phead"><span className="lab">Instructor evidence review</span><h1>{detail.learnerName} · {practice.title}</h1><p className="sub">{detail.lessonTitle} · revision {detail.lessonRevisionNumber} · {fmtDate(detail.occurrenceDate)}</p><Link className="btn btn-q btn-sm" href="/instructor-lessons" style={{marginTop:"var(--s3)"}}>← Lesson workspace</Link></div>
+    <div className="history-stats"><div className="stat-card"><span className="stat-value" style={{fontSize:"1rem"}}>{practice.status.replace("_"," ")}</span><span className="stat-label">Practice status</span></div><div className="stat-card"><span className="stat-value">{practice.declarerTricksWon??"—"}</span><span className="stat-label">Declarer tricks</span></div><div className="stat-card"><span className="stat-value" style={{fontSize:"1rem"}}>{practice.decisionPointStatus.replace("_"," ")}</span><span className="stat-label">Key decision</span></div></div>
+    {practice.journey&&<section className="panel" style={{marginBottom:"var(--s4)"}}><div className="panel-b"><span className="lab">Auction evidence · {practice.journey.versionId}</span><AuctionView item={practice.journey.item}/>{evaluation?<><h3>{biddingCallLabel(evaluation.selectedCall)} selected · {evaluation.result}</h3><p>{evaluation.feedback}</p><p className="small"><b>Learner auction:</b> {evaluation.selectedContractLabel}. <b>Reviewed play:</b> {evaluation.reviewedContractLabel}.</p>{!evaluation.contractsMatch&&<p className="small muted">The learner’s call did not produce the reviewed contract; BridgeGuru presented the play stage explicitly as a comparison.</p>}</>:<p className="small dim">The learner has not made the assigned auction decision.</p>}</div></section>}
+    <section className="panel" style={{marginBottom:"var(--s4)"}}><div className="panel-b"><span className="lab">Card-play evidence · {practice.dealVersionId}</span><h2>{practice.contract}</h2><p>{practice.outcomeFeedback||practice.instruction}</p></div></section><EvidenceReplay state={practice}/>
+    <section className="panel" style={{marginTop:"var(--s5)"}}><div className="panel-b"><span className="lab">Instructor interpretation</span><h2>Record your review</h2><p className="small muted">Your private note is visible only in your review workspace. Only the separate learner feedback field is published to the learner.</p><label className="field"><span className="lab">Review outcome</span><select value={status} disabled={practice.status!=="completed"||busy} onChange={event=>setStatus(event.target.value as InstructorPracticeReviewStatus)}><option value="reviewed">Reviewed</option><option value="follow_up">Follow-up needed</option></select></label><label className="field"><span className="lab">Private teaching note</span><textarea rows={5} maxLength={4000} disabled={practice.status!=="completed"||busy} value={privateNote} onChange={event=>setPrivateNote(event.target.value)}/></label><label className="field"><span className="lab">Feedback shared with learner</span><textarea rows={5} maxLength={2000} disabled={practice.status!=="completed"||busy} value={learnerFeedback} onChange={event=>setLearnerFeedback(event.target.value)}/></label><button className="btn btn-p" disabled={practice.status!=="completed"||busy} onClick={save}>{busy?"Saving…":"Save review →"}</button>{practice.status!=="completed"&&<p className="small dim">Review unlocks when the learner completes the deal.</p>}{Boolean(error)&&<div style={{marginTop:"var(--s3)"}}><ErrorPanel error={error}/></div>}{message&&<div className="note note-k" style={{marginTop:"var(--s3)"}}><p className="small">{message}</p></div>}</div></section></>;
+}

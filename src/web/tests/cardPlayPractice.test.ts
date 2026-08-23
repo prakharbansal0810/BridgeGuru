@@ -21,6 +21,17 @@ async function setupAssignment(objective="Finesse and honour placement"){
   return{instructor,learner,lesson,assigned,booking};
 }
 
+async function completePractice(practiceId:string,learnerCookie:string){
+  let state=(await request().post(`/practice-assignments/${practiceId}`).set("Cookie",learnerCookie)).body;
+  while(state.status==="in_progress"){
+    const legal=new Set(state.legalCardKeys as string[]);
+    const card=(state.hands[state.turn] as Array<{suit:string;rank:number}>).find(item=>legal.has(`${item.suit}${item.rank}`));
+    expect(card).toBeTruthy();
+    state=(await request().post(`/practice-assignments/${practiceId}/play`).set("Cookie",learnerCookie).send({seat:state.turn,card})).body;
+  }
+  return state;
+}
+
 beforeEach(async()=>{await resetDb();signupIpLimiter.resetKey("direct");});
 
 describe("instructor-assigned card-play practice",()=>{
@@ -99,6 +110,42 @@ describe("instructor-assigned card-play practice",()=>{
     const finesse=progress.body.concepts.find((concept:{versionId:string})=>concept.versionId==="finesse-v1");
     expect(finesse.evidence.practiceAttempts).toBe(1);
     expect(finesse.status).toBe(state.decisionPointStatus==="correct"?"demonstrated":"needs_review");
+  });
+
+  it("keeps instructor notes private while publishing an owned practice review",async()=>{
+    const{instructor,learner,assigned}=await setupAssignment();
+    const practiceId=assigned.body.practiceAssignments.find((item:{dealVersionId:string})=>item.dealVersionId==="finesse-basic-v1").id as string;
+    const reviewPath=`/instructor-lessons/practice-assignments/${practiceId}/review`;
+
+    const before=await request().get(reviewPath).set("Cookie",instructor.cookie);
+    expect(before.status).toBe(200);
+    expect(before.body).toMatchObject({learnerName:"practice-learner",practice:{assignmentId:practiceId,status:"assigned"},review:null});
+    expect((await request().patch(reviewPath).set("Cookie",instructor.cookie).send({status:"reviewed",privateNote:"not yet",learnerFeedback:"not yet"})).status).toBe(409);
+
+    const completed=await completePractice(practiceId,learner.cookie);
+    expect(completed.status).toBe("completed");
+    signupIpLimiter.resetKey("direct");
+    const outsider=await signup("review-outsider@example.in","instructor");
+    expect((await request().get(reviewPath).set("Cookie",outsider.cookie)).status).toBe(404);
+    expect((await request().get(reviewPath).set("Cookie",learner.cookie)).status).toBe(403);
+
+    const privateNote="Privately revisit the losing finesse sequence.";
+    const learnerFeedback="Good plan. Next time, pause before committing the queen.";
+    const saved=await request().patch(reviewPath).set("Cookie",instructor.cookie).send({status:"follow_up",privateNote,learnerFeedback});
+    expect(saved.status).toBe(200);
+    expect(saved.body.review).toMatchObject({status:"follow_up",privateNote,learnerFeedback});
+
+    const learnerPractice=await request().get(`/practice-assignments/${practiceId}`).set("Cookie",learner.cookie);
+    expect(learnerPractice.body.instructorReview).toMatchObject({status:"follow_up",learnerFeedback});
+    expect(JSON.stringify(learnerPractice.body)).not.toContain(privateNote);
+    const learnerLessons=await request().get("/learners/me/lessons").set("Cookie",learner.cookie);
+    const learnerSummary=learnerLessons.body.assignments[0].practiceAssignments.find((item:{id:string})=>item.id===practiceId);
+    expect(learnerSummary).toMatchObject({reviewStatus:"follow_up",instructorFeedback:learnerFeedback});
+    expect(JSON.stringify(learnerLessons.body)).not.toContain(privateNote);
+
+    const instructorAssignments=await request().get("/instructor-lessons/assignments").set("Cookie",instructor.cookie);
+    expect(instructorAssignments.body.assignments[0]).toMatchObject({practiceReviewed:1,practiceAssignments:expect.arrayContaining([expect.objectContaining({id:practiceId,reviewStatus:"follow_up"})])});
+    expect(await prisma.instructorPracticeReview.findUnique({where:{practiceAssignmentId:practiceId}})).toMatchObject({status:"follow_up",privateNote,learnerFeedback});
   });
 
   it("does not replace the pinned lesson revision after its practice has started",async()=>{
