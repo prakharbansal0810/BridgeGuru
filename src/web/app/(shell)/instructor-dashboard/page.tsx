@@ -129,6 +129,7 @@ export default function InstructorDashboardPage() {
                     <p className="small dim" style={{ marginTop: 4 }}>
                       {rosterHTML}
                     </p>
+                    <div className="btn-row" style={{marginTop:"var(--s2)"}}>{o.roster.map((r)=><Link className="btn btn-q btn-sm" href={`/instructor-learners/${encodeURIComponent(r.learnerId)}`} key={r.learnerId}>{r.learnerName} · learning context</Link>)}</div>
                     {o.status === "today" && (
                       <button className="btn btn-p btn-sm" style={{ marginTop: 6 }} onClick={() => joinClass(o.slotIndex, o.date)}>
                         Join class &rarr;

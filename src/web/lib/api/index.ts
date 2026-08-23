@@ -13,6 +13,7 @@ import { videoApi } from "./video";
 import { foundationsApi } from "./foundations";
 import { biddingApi } from "./bidding";
 import { animationsApi } from "./animations";
+import { learningApi } from "./learning";
 
 export const api = {
   ...identityApi,
@@ -27,6 +28,7 @@ export const api = {
   ...foundationsApi,
   ...biddingApi,
   ...animationsApi,
+  ...learningApi,
 };
 
 export { ApiError, BASE_URL } from "./client";

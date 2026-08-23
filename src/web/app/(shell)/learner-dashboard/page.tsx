@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { ReminderBanner } from "@/components/ReminderBanner";
-import { api, type LearnerOccurrence } from "@/lib/api";
+import { api, type LearnerOccurrence, type LearnerProgress } from "@/lib/api";
 import { isInProgress, isReminderWorthy } from "@/lib/bookingReminders";
 import { fmtDate, fmtHour, LEVEL } from "@/lib/format";
 import { usePollWhileFocused } from "@/lib/usePoll";
@@ -18,11 +18,12 @@ export default function LearnerDashboardPage() {
   const router = useRouter();
   const { isSignedIn, isChild, user, loading: sessionLoading } = useSession();
   const [sessions, setSessions] = useState<LearnerOccurrence[] | null>(null);
+  const [progress, setProgress] = useState<LearnerProgress | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    api.learnerSessions().then(setSessions, setError);
+    Promise.all([api.learnerSessions(), api.learnerProgress()]).then(([loadedSessions, loadedProgress]) => { setSessions(loadedSessions); setProgress(loadedProgress); }, setError);
   }, []);
 
   useEffect(() => {
@@ -88,10 +89,12 @@ export default function LearnerDashboardPage() {
         )}
       </div>
       {reminder && <ReminderBanner message={reminder} />}
+      {progress && <section className="learning-next" style={{marginBottom:"var(--s4)"}}><div><span className="lab">Recommended now</span><h2>{progress.nextAction.title}</h2><p>{progress.nextAction.reason}</p></div><Link className="btn btn-p" href={progress.nextAction.href}>Continue →</Link></section>}
       <div className="grid g-2" style={{ marginBottom: "var(--s4)" }}>
         <Link href="/foundations" className="pick"><span className="lab">Learn</span><h3 style={{ marginTop: "var(--s2)" }}>Bridge foundations</h3><p className="small muted">Build or refresh the essential ideas behind every hand.</p></Link>
         <Link href="/my-lessons" className="pick"><span className="lab">Instructor-guided</span><h3 style={{ marginTop: "var(--s2)" }}>My assigned lessons</h3><p className="small muted">Review the exact lesson revision your instructor prepared for you.</p></Link>
         <Link href="/learner-quiz" className="pick"><span className="lab">Assess</span><h3 style={{ marginTop: "var(--s2)" }}>Find your level</h3><p className="small muted">Identify a suitable starting point for your next session.</p></Link>
+        <Link href="/progress" className="pick"><span className="lab">Review</span><h3 style={{ marginTop: "var(--s2)" }}>My progress and next steps</h3><p className="small muted">See the evidence behind your learning path—not just a single score.</p></Link>
       </div>
       {user && !user.learnerLevel && (
         <div className="note" style={{ marginBottom: "var(--s4)" }}>
