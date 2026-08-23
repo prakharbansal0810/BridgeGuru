@@ -1,0 +1,62 @@
+# BridgeGuru MVP Implementation Status
+
+**Status:** Living implementation record
+**Updated:** 2026-08-23
+**Scope authority:** `BridgeGuru_MVP_Product_Vision.md` and `BridgeGuru_MVP_Technical_Specification.md`
+
+This document records what the current product actually does. It does not expand MVP scope. A capability is described as complete only when its learner/instructor workflow, role boundary and automated release gates exist.
+
+## Current product loop
+
+The following connected loop is functional:
+
+1. Learners complete short, versioned Bridge foundations.
+2. Placement samples reviewed bidding decisions and rules-correct card play.
+3. The learner receives an explainable concept path and next action.
+4. An instructor generates and edits a grounded, version-pinned lesson.
+5. The instructor can attach a reviewed deal or an auction-to-card-play journey.
+6. The learner completes the assigned decision practice and replay.
+7. The instructor reviews the evidence, keeps a private teaching note and publishes separate learner feedback.
+8. Instructor follow-up becomes explicit evidence in the learner path and pilot dashboard.
+
+## P0 capability status
+
+| MVP capability | Status | Current implementation | Remaining launch work |
+|---|---|---|---|
+| Rules and foundations | Functional | Reviewed, versioned lessons with objectives, explanations, examples, misconceptions, checks and prerequisite links | Human beginner usability pass and corpus review |
+| Bidding | Functional foundation | System-labelled bidding box, legal calls, reviewed grading, independent practice, placement items and assigned complete-hand journeys | Broaden the reviewed item bank; do not attempt a universal bidding engine for MVP |
+| Proficiency placement | Functional | Bidding stage plus fixed-contract 3NT card-play calibration, dimensional result and replay | Human calibration with instructors; confidence wording |
+| Foundational content library | Functional starter corpus | Reviewed concepts, deal catalogue, topic/level grounding and immutable version IDs | Two-instructor review of every launch concept and item |
+| Instructor session builder | Functional | Generated grounded drafts, revisions, outcome capture, per-instructor annotations and animation attachments | Reordering/duplication ergonomics and pilot usage feedback |
+| Animated teaching snippets | Functional authoring MVP | Instructor supplies a teaching angle, receives a deterministic scene draft, edits/annotates it and pins a private revision into a lesson | Pilot the authoring flow; later add provider-backed rendering only after demand |
+| Interactive deal player | Functional | Shared legal-play engine, constrained bots, declarer and guided-defence perspectives, decision feedback and replay | Increase reviewed deal variety and run instructor correctness review |
+| Learner path and progress | Functional v2 | Explainable rules over foundations, bidding, placement, lessons, practice and instructor follow-up | Validate recommendation ordering with pilot instructors |
+| Flexible teaching container | Operational approximation | Existing bookings support 1:1 and group formats without forcing cohort size | Consolidating into a new `LearningGroup` model is deferred unless pilot workflows require it |
+
+## P1 operating status
+
+| Capability | Status | Notes |
+|---|---|---|
+| Identity, roles and guardian/child accounts | Functional | Database sessions, verification flows and role-scoped routes |
+| Instructor onboarding and profiles | Functional | Application, admin verification and public directory |
+| Scheduling, attendance and video | Functional | Occurrence-based calendars, attendance and provider-backed join links |
+| Booking, payment and earnings | Functional beyond learning-loop need | Real provider seams plus safe fallback; retain without expanding payment scope |
+| Lesson and practice feedback | Functional | Learner reflections, draft outcomes and private/published instructor practice review |
+| Founder pilot metrics | Functional first version | Placement completion, draft adoption, practice completion, review coverage, follow-ups and foundation checks |
+| Production release automation | Functional image pipeline | Pushes to `main` run CI, create a patch release and publish a versioned/`latest` GHCR image; runtime rollout still depends on the configured external Argo CD environment |
+
+## Architecture decision
+
+BridgeGuru remains one Next.js/TypeScript deployable backed by PostgreSQL. Bidding, content, practice, learning and operations have typed service/API boundaries that can be extracted later, but measured pilot load does not justify microservices. This follows the current technical specification and avoids distributed consistency and operating cost before product validation.
+
+## Next priorities
+
+1. Run the instructor correctness and usability review across the launch corpus, bidding items, practice deals and animation snippets.
+2. Add structured post-session/pilot feedback and renewal-intent capture to complete the MVP scorecard.
+3. Add end-to-end browser coverage for the complete learner/instructor loop and mobile layout checks.
+4. Exercise backup restore and production rollback procedures against the deployed environment.
+5. Use pilot evidence—not catalogue size—to decide whether to deepen bidding, animation rendering or group teaching next.
+
+## Definition-of-done gap
+
+The code now supports the end-to-end learning loop. Launch readiness is still conditional on human Bridge-content review, observed pilot usage, production smoke verification and operational restore/rollback rehearsal. Those are release activities, not reasons to add broader product scope.

@@ -66,4 +66,29 @@ describe("explainable learner path projection", () => {
     const unrelatedInstructor = await signup("progress-unrelated@example.in", "instructor");
     expect((await request().get(`/instructors/me/learners/${learner.userId}/progress`).set("Cookie", unrelatedInstructor.cookie)).status).toBe(404);
   });
+
+  it("uses an instructor follow-up as explainable progress evidence until the review is cleared",async()=>{
+    const{instructor,learner,booking}=await setupActiveClass();
+    const lesson=await request().post("/instructor-lessons").set("Cookie",instructor.cookie).send({level:"improver",objective:"Finesse and honour placement",durationMinutes:30});
+    const assigned=await request().post(`/instructor-lessons/${lesson.body.id}/assign`).set("Cookie",instructor.cookie).send({bookingId:booking.id,slotIndex:0,occurrenceDate:"2026-08-24"});
+    const practice=assigned.body.practiceAssignments.find((item:{conceptVersionId:string})=>item.conceptVersionId==="finesse-v1");
+    expect(practice).toBeTruthy();
+    await prisma.lessonAssignment.update({where:{id:assigned.body.id},data:{status:"completed",completedAt:new Date()}});
+    await prisma.cardPlayPracticeAssignment.update({where:{id:practice.id},data:{status:"completed",decisionPointStatus:"correct",completedAt:new Date()}});
+    await prisma.instructorPracticeReview.create({data:{practiceAssignmentId:practice.id,status:"follow_up",learnerFeedback:"Revisit the timing before the next lesson."}});
+
+    let progress=await request().get("/learners/me/progress").set("Cookie",learner.cookie);
+    let finesse=progress.body.concepts.find((concept:{versionId:string})=>concept.versionId==="finesse-v1");
+    expect(progress.body.policyVersion).toBe("learning-path-v2");
+    expect(progress.body.nextAction).toMatchObject({kind:"instructor_follow_up",href:`/practice/${practice.id}`,conceptVersionId:"finesse-v1"});
+    expect(progress.body.summary).toMatchObject({instructorReviewedPractice:1,instructorFollowUps:1});
+    expect(finesse).toMatchObject({status:"needs_review",evidence:{successfulPracticeDecisions:1,instructorReviewedPractice:1,instructorFollowUps:1}});
+    expect(finesse.reasons.join(" ")).toContain("Instructor requested follow-up");
+
+    await prisma.instructorPracticeReview.update({where:{practiceAssignmentId:practice.id},data:{status:"reviewed"}});
+    progress=await request().get("/learners/me/progress").set("Cookie",learner.cookie);
+    finesse=progress.body.concepts.find((concept:{versionId:string})=>concept.versionId==="finesse-v1");
+    expect(finesse.status).toBe("demonstrated");
+    expect(finesse.reasons.join(" ")).toContain("Instructor reviewed 1 completed practice deal");
+  });
 });

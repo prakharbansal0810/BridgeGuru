@@ -17,6 +17,8 @@ export function LearningProgressView({ progress, instructorView = false }: { pro
       <article><strong>{summary.foundationsCompleted}/{summary.foundationsTotal}</strong><span>Foundations completed</span></article>
       <article><strong>{summary.completedLessons}</strong><span>Instructor lessons completed</span></article>
       <article><strong>{summary.completedPracticeDeals}</strong><span>Assigned deals completed</span></article>
+      <article><strong>{summary.instructorReviewedPractice}</strong><span>Instructor reviews</span></article>
+      <article><strong>{summary.instructorFollowUps}</strong><span>Follow-ups requested</span></article>
       <article><strong>{summary.biddingAttempts}</strong><span>Independent bidding decisions</span></article>
       <article><strong>{summary.attendedSessions}</strong><span>Sessions attended</span></article>
     </div>

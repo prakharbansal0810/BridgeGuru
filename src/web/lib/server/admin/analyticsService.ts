@@ -18,6 +18,22 @@ export interface RevenueByMonth {
 
 export interface AnalyticsSummary {
   usersByRole: Record<Role, number>;
+  learningLoop: {
+    placementStarted: number;
+    placementCompleted: number;
+    placementCompletionRate: number | null;
+    lessonDrafts: number;
+    lessonOutcomesRecorded: number;
+    lessonDraftsUsedOrLightlyAdapted: number;
+    lessonAdoptionRate: number | null;
+    practiceAssigned: number;
+    practiceCompleted: number;
+    practiceCompletionRate: number | null;
+    practiceReviewed: number;
+    practiceReviewRate: number | null;
+    practiceFollowUps: number;
+    foundationChecksCompleted: number;
+  };
   revenue: {
     grossTotal: number;
     commissionTotal: number;
@@ -48,8 +64,10 @@ export interface AnalyticsSummary {
 const ALL_ROLES: Role[] = ["learner", "instructor", "host", "seeker", "admin"];
 
 export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
-  const [roleGroups, payments, instructorBookingGroups, hostBookingGroups, applicationGroups, reportGroups] =
-    await Promise.all([
+  const [
+    roleGroups, payments, instructorBookingGroups, hostBookingGroups, applicationGroups, reportGroups,
+    placementGroups, lessonOutcomeGroups, lessonDrafts, practiceGroups, practiceReviewGroups, foundationChecksCompleted,
+  ] = await Promise.all([
       prisma.roleGrant.groupBy({ by: ["role"], _count: { role: true } }),
       // Full rows (not a groupBy) — needed to bucket by calendar month,
       // which Prisma can't do at the query level for a jsonb-free schema
@@ -63,6 +81,12 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
       prisma.hostBooking.groupBy({ by: ["status"], _count: { status: true } }),
       prisma.verificationApplication.groupBy({ by: ["status"], _count: { status: true } }),
       prisma.messageReport.groupBy({ by: ["status"], _count: { status: true } }),
+      prisma.placementAssessment.groupBy({ by: ["status"], _count: { status: true } }),
+      prisma.lessonDraft.groupBy({ by: ["outcome"], _count: { outcome: true } }),
+      prisma.lessonDraft.count(),
+      prisma.cardPlayPracticeAssignment.groupBy({ by: ["status"], _count: { status: true } }),
+      prisma.instructorPracticeReview.groupBy({ by: ["status"], _count: { status: true } }),
+      prisma.foundationProgress.count({ where: { completedAt: { not: null } } }),
     ]);
 
   const usersByRole = Object.fromEntries(ALL_ROLES.map((r) => [r, 0])) as Record<Role, number>;
@@ -90,9 +114,35 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
   const approved = countOf(applicationGroups, "approved");
   const rejected = countOf(applicationGroups, "rejected");
   const decided = approved + rejected;
+  const placementStarted = placementGroups.reduce((sum, row) => sum + row._count.status, 0);
+  const placementCompleted = countOf(placementGroups, "completed");
+  const lessonOutcomesRecorded = lessonOutcomeGroups.reduce((sum, row) => sum + row._count.outcome, 0);
+  const lessonDraftsUsedOrLightlyAdapted = lessonOutcomeGroups
+    .filter((row) => row.outcome === "used" || row.outcome === "lightly_adapted")
+    .reduce((sum, row) => sum + row._count.outcome, 0);
+  const practiceAssigned = practiceGroups.reduce((sum, row) => sum + row._count.status, 0);
+  const practiceCompleted = countOf(practiceGroups, "completed");
+  const practiceReviewed = practiceReviewGroups.reduce((sum, row) => sum + row._count.status, 0);
+  const rate = (numerator: number, denominator: number) => denominator === 0 ? null : numerator / denominator;
 
   return {
     usersByRole,
+    learningLoop: {
+      placementStarted,
+      placementCompleted,
+      placementCompletionRate: rate(placementCompleted, placementStarted),
+      lessonDrafts,
+      lessonOutcomesRecorded,
+      lessonDraftsUsedOrLightlyAdapted,
+      lessonAdoptionRate: rate(lessonDraftsUsedOrLightlyAdapted, lessonOutcomesRecorded),
+      practiceAssigned,
+      practiceCompleted,
+      practiceCompletionRate: rate(practiceCompleted, practiceAssigned),
+      practiceReviewed,
+      practiceReviewRate: rate(practiceReviewed, practiceCompleted),
+      practiceFollowUps: countOf(practiceReviewGroups, "follow_up"),
+      foundationChecksCompleted,
+    },
     revenue: { grossTotal, commissionTotal, netTotal, byMonth },
     bookings: {
       instructorActive: countOf(instructorBookingGroups, "active"),

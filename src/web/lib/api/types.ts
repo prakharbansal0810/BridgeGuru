@@ -147,12 +147,12 @@ export interface InstructorPracticeReviewDetail {
 export type ConceptLearningStatus = "not_started"|"learning"|"demonstrated"|"needs_review";
 export interface LearnerConceptProgress {
   versionId:string;title:string;level:"beginner"|"improver"|"competitive";topics:string[];status:ConceptLearningStatus;reasons:string[];
-  evidence:{foundationCompleted:boolean;assignedLessons:number;completedLessons:number;biddingAttempts:number;successfulBiddingDecisions:number;reviewBiddingDecisions:number;practiceAttempts:number;successfulPracticeDecisions:number;reviewPracticeDecisions:number;placementEvidence:"none"|"positive"|"review"};
+  evidence:{foundationCompleted:boolean;assignedLessons:number;completedLessons:number;biddingAttempts:number;successfulBiddingDecisions:number;reviewBiddingDecisions:number;practiceAttempts:number;successfulPracticeDecisions:number;reviewPracticeDecisions:number;instructorReviewedPractice:number;instructorFollowUps:number;placementEvidence:"none"|"positive"|"review"};
 }
 export interface LearnerProgress {
   learner:{id:string;displayName:string;level:string|null;assessedAt:string|null};policyVersion:"learning-path-v1";
   nextAction:{kind:string;title:string;reason:string;href:string;conceptVersionId?:string};
-  summary:{concepts:Record<ConceptLearningStatus,number>;foundationsCompleted:number;foundationsTotal:number;completedLessons:number;pendingLessons:number;completedPracticeDeals:number;pendingPracticeDeals:number;biddingAttempts:number;placementAttempts:number;attendedSessions:number;activeInstructorBookings:number};
+  summary:{concepts:Record<ConceptLearningStatus,number>;foundationsCompleted:number;foundationsTotal:number;completedLessons:number;pendingLessons:number;completedPracticeDeals:number;pendingPracticeDeals:number;instructorReviewedPractice:number;instructorFollowUps:number;biddingAttempts:number;placementAttempts:number;attendedSessions:number;activeInstructorBookings:number};
   latestPlacement:null|{id:string;resultLevel:string|null;completedAt:string|null;bidding:null|{preferred?:number;acceptable?:number;review?:number;total?:number;interpretation?:string};cardPlay:null|{declarerTricksWon?:number;decisionPointStatus?:string;indicativeLevel?:string};declarerTricksWon:number|null};
   concepts:LearnerConceptProgress[];
 }
@@ -510,6 +510,22 @@ export interface RevenueByMonth {
 // GET /admin/analytics response — the admin analytics dashboard's data source.
 export interface AnalyticsSummary {
   usersByRole: Record<Role, number>;
+  learningLoop: {
+    placementStarted: number;
+    placementCompleted: number;
+    placementCompletionRate: number | null;
+    lessonDrafts: number;
+    lessonOutcomesRecorded: number;
+    lessonDraftsUsedOrLightlyAdapted: number;
+    lessonAdoptionRate: number | null;
+    practiceAssigned: number;
+    practiceCompleted: number;
+    practiceCompletionRate: number | null;
+    practiceReviewed: number;
+    practiceReviewRate: number | null;
+    practiceFollowUps: number;
+    foundationChecksCompleted: number;
+  };
   revenue: {
     grossTotal: number;
     commissionTotal: number;

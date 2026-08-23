@@ -183,4 +183,34 @@ describe("GET /admin/analytics — aggregation", () => {
     expect(res.body.analytics.reports.open).toBe(1);
     expect(res.body.analytics.reports.resolved).toBe(1);
   });
+
+  it("reports the MVP learning-loop conversion and instructor-review signals",async()=>{
+    const instructor=await signup("analytics-loop-instructor@example.in","instructor");
+    await createVerifiedInstructor(instructor.userId);
+    const learner=await signup("analytics-loop-learner@example.in");
+    const admin=await signupAdmin("analytics-loop-admin@example.in");
+    const booking=await request().post(`/instructors/${instructor.userId}/bookings`).set("Cookie",learner.cookie).send({slotIndices:[0],termMonths:1,paymentMethod:"Card",amount:1000,region:"IN",startDate:"2026-08-24"});
+    const lesson=await request().post("/instructor-lessons").set("Cookie",instructor.cookie).send({level:"improver",objective:"Finesse and honour placement",durationMinutes:30});
+    await request().post(`/instructor-lessons/${lesson.body.id}/outcome`).set("Cookie",instructor.cookie).send({outcome:"lightly_adapted"});
+    const assignment=await request().post(`/instructor-lessons/${lesson.body.id}/assign`).set("Cookie",instructor.cookie).send({bookingId:booking.body.booking.id,slotIndex:0,occurrenceDate:"2026-08-24"});
+    const practice=assignment.body.practiceAssignments[0];
+    expect(practice).toBeTruthy();
+    await prisma.cardPlayPracticeAssignment.update({where:{id:practice.id},data:{status:"completed",decisionPointStatus:"correct",completedAt:new Date()}});
+    await prisma.instructorPracticeReview.create({data:{practiceAssignmentId:practice.id,status:"follow_up"}});
+    await prisma.foundationProgress.create({data:{learnerId:learner.userId,conceptVersionId:"finesse-v1",completedAt:new Date()}});
+    await prisma.placementAssessment.createMany({data:[
+      {userId:learner.userId,status:"completed",difficulty:"developing",dealData:{},completedAt:new Date()},
+      {userId:learner.userId,status:"deal_in_progress",difficulty:"developing",dealData:{}},
+    ]});
+
+    const res=await request().get("/admin/analytics").set("Cookie",admin);
+    expect(res.status).toBe(200);
+    expect(res.body.analytics.learningLoop).toMatchObject({
+      placementStarted:2,placementCompleted:1,placementCompletionRate:0.5,
+      lessonDrafts:1,lessonOutcomesRecorded:1,lessonDraftsUsedOrLightlyAdapted:1,lessonAdoptionRate:1,
+      practiceAssigned:assignment.body.practiceAssignments.length,practiceCompleted:1,
+      practiceReviewed:1,practiceReviewRate:1,practiceFollowUps:1,foundationChecksCompleted:1,
+    });
+    expect(res.body.analytics.learningLoop.practiceCompletionRate).toBe(1/assignment.body.practiceAssignments.length);
+  });
 });

@@ -23,6 +23,8 @@ function monthLabel(month: string): string {
   return new Date(y ?? 2026, (m ?? 1) - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
+function percent(value:number|null):string{return value===null?"—":`${Math.round(value*100)}%`;}
+
 export default function AdminAnalyticsPage() {
   const router = useRouter();
   const { hasRole, loading: sessionLoading } = useSession();
@@ -67,6 +69,18 @@ export default function AdminAnalyticsPage() {
                 </div>
               </div>
             ))}
+          </div>
+
+          <span className="lab" style={{ display: "block", marginBottom: "var(--s2)" }}>
+            MVP learning loop
+          </span>
+          <div className="grid g-3" style={{ marginBottom: "var(--s5)" }}>
+            <div className="panel"><div className="panel-b"><div className="metric"><span className="v">{percent(analytics.learningLoop.placementCompletionRate)}</span><span className="k lab">Placement completion</span><small>{analytics.learningLoop.placementCompleted}/{analytics.learningLoop.placementStarted} attempts</small></div></div></div>
+            <div className="panel"><div className="panel-b"><div className="metric"><span className="v">{percent(analytics.learningLoop.lessonAdoptionRate)}</span><span className="k lab">Draft adoption</span><small>{analytics.learningLoop.lessonDraftsUsedOrLightlyAdapted}/{analytics.learningLoop.lessonOutcomesRecorded} recorded outcomes</small></div></div></div>
+            <div className="panel"><div className="panel-b"><div className="metric"><span className="v">{percent(analytics.learningLoop.practiceCompletionRate)}</span><span className="k lab">Practice completion</span><small>{analytics.learningLoop.practiceCompleted}/{analytics.learningLoop.practiceAssigned} assigned deals</small></div></div></div>
+            <div className="panel"><div className="panel-b"><div className="metric"><span className="v">{percent(analytics.learningLoop.practiceReviewRate)}</span><span className="k lab">Instructor review coverage</span><small>{analytics.learningLoop.practiceReviewed}/{analytics.learningLoop.practiceCompleted} completed deals</small></div></div></div>
+            <div className="panel"><div className="panel-b"><div className="metric"><span className="v">{analytics.learningLoop.practiceFollowUps}</span><span className="k lab">Follow-ups requested</span><small>Open instructor interpretation</small></div></div></div>
+            <div className="panel"><div className="panel-b"><div className="metric"><span className="v">{analytics.learningLoop.foundationChecksCompleted}</span><span className="k lab">Foundation checks</span><small>{analytics.learningLoop.lessonDrafts} lesson drafts created</small></div></div></div>
           </div>
 
           <span className="lab" style={{ display: "block", marginBottom: "var(--s2)" }}>
