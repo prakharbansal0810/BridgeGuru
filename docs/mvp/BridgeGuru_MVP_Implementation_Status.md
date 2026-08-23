@@ -44,6 +44,7 @@ The following connected loop is functional:
 | Booking, payment and earnings | Functional beyond learning-loop need | Real provider seams plus safe fallback; retain without expanding payment scope |
 | Lesson and practice feedback | Functional | Learner reflections, draft outcomes, private/published instructor practice review and editable occurrence-owned post-session feedback |
 | Founder pilot metrics | Functional first version | Placement completion, draft adoption, practice completion, review coverage, follow-ups, foundation checks, session rating, confidence, pace and renewal intent |
+| Automated browser coverage | Functional starter | The authenticated learner-feedback-to-instructor handoff runs in desktop Chromium and a 390×844 touch/mobile viewport with horizontal-overflow assertions |
 | Production release automation | Functional image pipeline | Pushes to `main` run CI, create a patch release and publish a versioned/`latest` GHCR image; runtime rollout still depends on the configured external Argo CD environment |
 
 ## Architecture decision
@@ -53,8 +54,8 @@ BridgeGuru remains one Next.js/TypeScript deployable backed by PostgreSQL. Biddi
 ## Next priorities
 
 1. Run the instructor correctness and usability review across the launch corpus, bidding items, practice deals and animation snippets.
-2. Add end-to-end browser coverage for the complete learner/instructor loop and mobile layout checks.
-3. Run the pilot and inspect the complete scorecard, including post-session confidence, pace and renewal signals.
+2. Run the pilot and inspect the complete scorecard, including post-session confidence, pace and renewal signals.
+3. Expand browser coverage from the session-feedback handoff through placement, lesson assignment, decision practice and instructor review; add targeted mobile visual regression only where pilot use finds layout risk.
 4. Exercise backup restore and production rollback procedures against the deployed environment.
 5. Use the observed evidence—not catalogue size—to decide whether to deepen bidding, animation rendering or group teaching next.
 

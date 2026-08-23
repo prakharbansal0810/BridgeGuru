@@ -15,7 +15,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "ts-node -r ./scripts/stub-server-only.js -P tsconfig.seed.json prisma/seed.ts",
     "prisma:studio": "prisma studio",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "prisma": {
     "seed": "ts-node -r ./scripts/stub-server-only.js -P tsconfig.seed.json prisma/seed.ts"
@@ -33,6 +34,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.57.0",
     "@types/node": "^20",
     "@types/pg": "^8.20.4",
     "@types/react": "^19",
@@ -47,5 +49,8 @@
     "ts-node": "^10.9.2",
     "typescript": "^5",
     "vitest": "^4.1.10"
+  },
+  "overrides": {
+    "nanoid": "3.3.18"
   }
 }

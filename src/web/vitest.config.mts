@@ -1,5 +1,5 @@
 import path from "path";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
@@ -15,6 +15,10 @@ export default defineConfig({
     },
   },
   test: {
+    // Browser journeys are owned by Playwright. Retain Vitest's standard
+    // exclusions while keeping the two runners from collecting each other's
+    // suites.
+    exclude: [...configDefaults.exclude, "tests/e2e/**"],
     globalSetup: ["./tests/globalSetup.ts"],
     setupFiles: ["./tests/setup.ts"],
     // The whole suite shares one Postgres database (bridgeguru_test) and each

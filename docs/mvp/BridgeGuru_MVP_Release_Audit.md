@@ -31,7 +31,8 @@ Every MVP change must include evidence proportional to its risk:
 | `e44bcd9` | Assigned bidding-to-card-play complete-hand journey |
 | `512a10b` | Instructor evidence review with private and learner-visible fields |
 | release commit containing this record | Instructor-aware progress v2 and founder learning-loop metrics |
-| release commit containing this record | Occurrence-owned post-session feedback, instructor visibility and aggregate renewal metrics |
+| `76d4285` | Occurrence-owned post-session feedback, instructor visibility and aggregate renewal metrics |
+| release commit containing this record | Desktop/mobile authenticated feedback-handoff E2E coverage and CI report retention |
 
 ### Security and privacy assertions
 
@@ -54,7 +55,8 @@ Every MVP change must include evidence proportional to its risk:
 
 - `512a10b` baseline: 348 tests across 45 files passed; application type-check and production build passed; lint reported zero errors and six existing warnings.
 - `5c20e27` / `v0.0.17`: application and test type-checks passed; 352 tests across 46 files passed; production build passed; lint reported zero errors and the same six existing warnings. Both GitHub workflows completed successfully and published the release image.
-- Current release candidate: application and test type-checks passed; 358 tests across 48 files passed; production build passed; lint reported zero errors and the same six existing warnings. New coverage includes feedback eligibility policy, authenticated create/edit behavior, occurrence validation, ownership/role boundaries, learner/instructor projections and aggregate founder metrics.
+- `76d4285` / `v0.0.18`: application and test type-checks passed; 358 tests across 48 files passed; production build passed; lint reported zero errors and the same six existing warnings. Both GitHub workflows completed successfully and published the release image. Coverage includes feedback eligibility policy, authenticated create/edit behavior, occurrence validation, ownership/role boundaries, learner/instructor projections and aggregate founder metrics.
+- Current release candidate: application and test type-checks passed; 358 tests across 48 Vitest files passed; the production build passed; lint reported zero errors and the same six existing warnings. The two-project Playwright suite also passes the authenticated feedback handoff in desktop Chromium and a 390×844 touch/mobile viewport, including learner/instructor visibility and horizontal-overflow assertions. The harness uses only `bridgeguru_test`, applies forward migrations, seeds synthetic `.invalid` identities and adds no test-only application endpoint. Dependency audit reports zero vulnerabilities.
 - Final full-suite totals and external workflow results are authoritative in the CI runs attached to the release commit.
 
 ### Deployment evidence model
@@ -65,5 +67,5 @@ The repository owns build and image publication, but not the external homelab Ar
 
 1. Human Bridge correctness review is not replaceable by automated tests.
 2. The six lint warnings are pre-existing image-optimization/test-helper warnings, not errors; they should be removed in an operational-hardening slice.
-3. Browser end-to-end coverage and mobile visual regression remain outstanding.
+3. Browser coverage now protects the post-session handoff, but the longer placement-to-instructor-review journey and targeted visual regression remain outstanding.
 4. Backup restore and rollback need a real production-environment rehearsal.

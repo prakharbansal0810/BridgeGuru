@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/playwright-report
+/test-results
 
 # local Postgres data directory created by `npm run db:start`
 # (scripts/local-db.js). Real database files — never commit these.
