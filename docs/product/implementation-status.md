@@ -78,6 +78,25 @@ practice corpus to ~15–20 deals and an in-app deal-authoring form — see ADR-
 
 440 tests pass; typecheck / lint / build green.
 
+### P2 polish (same branch) — [`../decisions/ADR-007-p2-polish-and-the-auction-bot.md`](../decisions/ADR-007-p2-polish-and-the-auction-bot.md)
+
+- **Wider placement evidence.** A completed placement deal now also marks
+  following-suit and know-the-target positive, and routes the card-play outcome
+  to declarer-plan and count-winners-losers — nudging the finesse concept only
+  when the deal's decision actually was a finesse.
+- **Dead code removed.** `learnerQuiz/questions.ts` (13 orphaned trivia
+  questions from the removed MCQ placement) deleted; no importers, no behaviour
+  change.
+- **Auction drills.** New `/bidding-practice/auction` surface: the learner bids
+  a whole auction from one seat, a deterministic rule-based bot
+  (`bridge/biddingBot.ts`, pilot natural system, **not instructor-reviewed**)
+  takes the other three. Three authored drills with pinned par; the contract is
+  scored against par and every learner call graded against the bot's choice
+  from that position. Stateless re-post (`POST /api/bidding-practice/auction`),
+  no schema change.
+
+455 tests pass; typecheck / typecheck:test / lint / production build green.
+
 ## P1 operating status
 
 | Capability | Status | Notes |
