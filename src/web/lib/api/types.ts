@@ -177,12 +177,18 @@ export interface LearnerProgress {
   concepts:LearnerConceptProgress[];
 }
 
+export type FoundationInteraction =
+  | { mode: "pick_card"; prompt: string; cards: { suit: "S" | "H" | "D" | "C"; rank: number }[] }
+  | { mode: "pick_seat"; prompt: string; you: "N" | "E" | "S" | "W"; options: readonly ("North" | "East" | "South" | "West")[] }
+  | { mode: "pick_target"; prompt: string; label: string; targets: readonly number[] };
+
 export interface FoundationConcept {
   id: string; versionId: string; title: string; level: "beginner" | "improver" | "competitive";
   topics: string[]; objective: string; explanation: string; example: string; misconception: string;
   durationMinutes: number; visual?: "partnership_table" | "suits";
   prerequisiteVersionIds: string[]; nextConceptVersionIds: string[];
   knowledgeCheck: { question: string; options: readonly string[] };
+  interaction?: FoundationInteraction;
 }
 export interface FoundationProgress { conceptVersionId: string; completedAt: string | null; updatedAt: string }
 export interface FoundationsResponse { concepts: FoundationConcept[]; progress: FoundationProgress[] }

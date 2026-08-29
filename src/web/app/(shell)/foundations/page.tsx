@@ -2,8 +2,54 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { api, type FoundationConcept } from "@/lib/api";
+import { api, type FoundationConcept, type FoundationInteraction } from "@/lib/api";
 import { useSession } from "@/lib/session";
+
+const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
+const cardFile = (card: { suit: string; rank: number }) =>
+  `${card.rank === 14 ? "A" : card.rank === 13 ? "K" : card.rank === 12 ? "Q" : card.rank === 11 ? "J" : card.rank}${card.suit}`;
+
+function InteractionCheck({ interaction, chosen, feedback, onPick }: {
+  interaction: FoundationInteraction;
+  chosen: number | null;
+  feedback: { correct: boolean; explanation: string } | null;
+  onPick: (index: number) => void;
+}) {
+  const cls = (index: number) => (chosen === index ? (feedback?.correct ? "correct" : "incorrect") : "");
+  return (
+    <section className="knowledge-check foundation-interaction">
+      <span className="lab">Try it</span>
+      <h3>{interaction.prompt}</h3>
+      {interaction.mode === "pick_card" && (
+        <div className="interaction-cards">
+          {interaction.cards.map((card, index) => (
+            <button key={cardFile(card)} type="button" className={`interaction-card ${cls(index)}`} onClick={() => onPick(index)}
+              aria-label={`${SUIT_SYMBOL[card.suit]} ${card.rank === 14 ? "A" : card.rank === 13 ? "K" : card.rank === 12 ? "Q" : card.rank === 11 ? "J" : card.rank}`}>
+              <img src={`/cards/${cardFile(card)}.svg`} alt="" draggable={false} />
+            </button>
+          ))}
+        </div>
+      )}
+      {interaction.mode === "pick_seat" && (
+        <div className="interaction-seats">
+          <span className="interaction-you">You: {interaction.you}</span>
+          {interaction.options.map((seat, index) => (
+            <button key={seat} type="button" className={`interaction-seat ${cls(index)}`} onClick={() => onPick(index)}>{seat}</button>
+          ))}
+        </div>
+      )}
+      {interaction.mode === "pick_target" && (
+        <div className="interaction-targets">
+          <span className="badge badge-k">{interaction.label}</span>
+          {interaction.targets.map((target, index) => (
+            <button key={target} type="button" className={`interaction-target ${cls(index)}`} onClick={() => onPick(index)}>{target}</button>
+          ))}
+        </div>
+      )}
+      {feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}{feedback.explanation}</p>}
+    </section>
+  );
+}
 
 export default function FoundationsPage() {
   const { hasRole } = useSession();
@@ -64,7 +110,9 @@ export default function FoundationsPage() {
         {lesson.visual === "suits" && <div className="foundation-suits" aria-label="The four card suits"><span>♠<small>Spades</small></span><span className="red-suit">♥<small>Hearts</small></span><span className="red-suit">♦<small>Diamonds</small></span><span>♣<small>Clubs</small></span></div>}
         <div className="learning-cue"><span className="lab">Worked example</span><p>{lesson.example}</p></div>
         <div className="note"><h4>Common misconception</h4><p className="small">{lesson.misconception}</p></div>
-        <section className="knowledge-check"><span className="lab">Quick check</span><h3>{lesson.knowledgeCheck.question}</h3><div className="check-options">{lesson.knowledgeCheck.options.map((option, index) => <button key={option} className={choice === index ? (feedback?.correct ? "correct" : "incorrect") : ""} onClick={() => answer(index)}>{option}</button>)}</div>{feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}{feedback.explanation}</p>}</section>
+        {lesson.interaction
+          ? <InteractionCheck interaction={lesson.interaction} chosen={choice} feedback={feedback} onPick={answer} />
+          : <section className="knowledge-check"><span className="lab">Quick check</span><h3>{lesson.knowledgeCheck.question}</h3><div className="check-options">{lesson.knowledgeCheck.options.map((option, index) => <button key={option} className={choice === index ? (feedback?.correct ? "correct" : "incorrect") : ""} onClick={() => answer(index)}>{option}</button>)}</div>{feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}{feedback.explanation}</p>}</section>}
         {error && <p className="feedback">{error}</p>}
         <div className="foundation-actions"><button className="btn btn-q" disabled={active === 0} onClick={() => selectModule(active - 1)}>Previous</button>{lesson.nextConceptVersionIds.length ? <button className="btn btn-p" disabled={!isComplete} onClick={() => { const next=concepts.findIndex((concept)=>concept.versionId===lesson.nextConceptVersionIds[0]); if(next>=0)selectModule(next); }}>Next essential &rarr;</button> : <Link className="btn btn-p" href="/learner-quiz">Find my level &rarr;</Link>}</div>
       </div></article>

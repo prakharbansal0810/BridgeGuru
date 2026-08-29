@@ -181,6 +181,17 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .check-options button:hover{border-color:var(--accent)}.check-options button.correct{border-color:var(--good); background:var(--good-wash); color:var(--good)}
 .check-options button.incorrect{border-color:var(--accent); background:var(--accent-wash); color:var(--accent)}
 .feedback{font-size:12px; color:var(--accent); margin-top:var(--s2); font-weight:600}.feedback.good{color:var(--good)}
+.interaction-cards{display:flex; gap:var(--s2); flex-wrap:wrap; margin-top:var(--s3)}
+.interaction-card{padding:0; border:2px solid transparent; border-radius:8px; background:none; cursor:pointer; line-height:0}
+.interaction-card img{width:76px; height:auto; border-radius:6px; display:block}
+.interaction-card:hover{border-color:var(--accent)}
+.interaction-card.correct{border-color:var(--good)}.interaction-card.incorrect{border-color:var(--accent)}
+.interaction-seats,.interaction-targets{display:flex; gap:var(--s2); align-items:center; flex-wrap:wrap; margin-top:var(--s3)}
+.interaction-you{font:11px var(--mono); text-transform:uppercase; letter-spacing:.08em; color:var(--ink-3)}
+.interaction-seat,.interaction-target{min-width:64px; padding:14px 18px; border:1px solid var(--rule-strong); background:var(--surface); color:var(--ink); cursor:pointer; font:700 16px var(--sans); border-radius:6px}
+.interaction-seat:hover,.interaction-target:hover{border-color:var(--accent)}
+.interaction-seat.correct,.interaction-target.correct{border-color:var(--good); background:var(--good-wash); color:var(--good)}
+.interaction-seat.incorrect,.interaction-target.incorrect{border-color:var(--accent); background:var(--accent-wash); color:var(--accent)}
 .foundation-actions{display:flex; justify-content:space-between; gap:var(--s3); margin-top:var(--s5)}
 .foundation-suits{display:grid; grid-template-columns:repeat(4,1fr); margin-top:var(--s5); border:1px solid var(--rule)}
 .foundation-suits > span{font-size:42px; text-align:center; padding:var(--s3)}.foundation-suits > span + span{border-left:1px solid var(--rule)}
