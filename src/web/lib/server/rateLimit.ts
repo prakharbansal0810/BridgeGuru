@@ -50,6 +50,10 @@ export const verifyLimiter = new RateLimiter(15 * 60 * 1000, 20); // 15 minutes,
 // network. Tighter than verifyLimiter since each hit sends real mail/SMS.
 export const resendVerificationLimiter = new RateLimiter(10 * 60 * 1000, 3); // 10 minutes, 3 attempts
 export const placementDealLimiter = new RateLimiter(60 * 60 * 1000, 10); // 1 hour, 10 fresh deal attempts per learner
+// Keyed by userId. Each COMPLETED retry runs a full double-dummy solve
+// (seconds of CPU — see analysis.ts), so this is bounded, but generous
+// enough to iterate on one hand several times in the Decision Lab.
+export const placementRetryLimiter = new RateLimiter(60 * 60 * 1000, 40); // 1 hour, 40 retry submissions per learner
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike

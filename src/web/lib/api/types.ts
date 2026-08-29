@@ -93,6 +93,23 @@ export interface TrickPlayAnalysis {
 }
 export interface DealAnalysis { plays: TrickPlayAnalysis[]; totalTricksLost: number }
 
+/** Decision Lab "Rewind & Retry" branch state. Not persisted — the client
+ *  accumulates `moves` and re-posts the growing list each turn. */
+export interface RetryMove { hand: "declarer" | "dummy"; card: BridgeCard }
+export interface PlacementRetryState {
+  assessmentId: string;
+  fromTrick: number;
+  status: "retry_in_progress" | "retry_complete";
+  turn: BridgeSeat;
+  hands: Partial<Record<BridgeSeat, BridgeCard[]>>;
+  tricks: { leader: BridgeSeat; cards: { seat: BridgeSeat; card: BridgeCard }[]; winner?: BridgeSeat }[];
+  currentTrick: { seat: BridgeSeat; card: BridgeCard }[];
+  legalCardKeys: string[];
+  movesPlayed: number;
+  branch?: { totalTricksLost: number; declarerTricksWon: number; plays: TrickPlayAnalysis[] };
+  original?: { totalTricksLost: number; declarerTricksWon: number | null };
+}
+
 export interface PastAssessmentSummary {
   id: string;
   difficulty: string;

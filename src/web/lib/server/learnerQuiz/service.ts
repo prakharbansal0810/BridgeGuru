@@ -2,14 +2,14 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { HttpError } from "../http";
-import { placementDealLimiter } from "../rateLimit";
+import { placementDealLimiter, placementRetryLimiter } from "../rateLimit";
 import { buildPlacementDeal } from "../bridge/dealBuilder";
 import { applyPlay, IllegalPlayError, initPlayState, isHandComplete, legalMoves, type PlayState } from "../bridge/playEngine";
 import { chooseDefenseCard } from "../bridge/defenseBot";
 import { evaluateDecisionPoint, type DecisionStatus } from "../bridge/decisionPoint";
 import { analyzeDeal, type DealAnalysis } from "../bridge/analysis";
 import { cardKey, type Card, type Deal, type Seat, type TrickCard } from "../bridge/types";
-import { PILOT_BIDDING_SYSTEM, PLACEMENT_BIDDING_ITEM_VERSION_IDS } from "../bidding/items";
+import { PILOT_BIDDING_SYSTEM, selectPlacementBiddingItems } from "../bidding/items";
 import { getPublicBiddingItem, gradeBiddingCall } from "../bidding/service";
 import type { AuctionCall } from "../bridge/auction";
 import { BRAND_NAME } from "@/lib/brand";
@@ -31,7 +31,9 @@ export async function startAssessment(userId: string) {
   const limit = placementDealLimiter.check(userId);
   if (!limit.allowed) throw new HttpError(429, `Too many placement attempts. Try again in ${limit.retryAfterSeconds} seconds.`);
   const difficulty = nextDifficulty(user.learnerLevel);
-  const deal = buildPlacementDeal();
+  const seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+  const deal = buildPlacementDeal(difficulty);
+  const biddingItemVersionIds = selectPlacementBiddingItems(difficulty, seed);
   const state = initPlayState(deal);
   applyPlay(state, deal, "W", chooseDefenseCard("W", deal, state));
   const assessment = await prisma.$transaction(async (tx) => {
@@ -41,7 +43,7 @@ export async function startAssessment(userId: string) {
       status: "bidding_in_progress",
       difficulty,
       biddingSystemVersionId: PILOT_BIDDING_SYSTEM.versionId,
-      biddingItemVersionIds: [...PLACEMENT_BIDDING_ITEM_VERSION_IDS],
+      biddingItemVersionIds,
       biddingResults: [],
       dealData: deal as unknown as Prisma.InputJsonValue,
       playLog: flatten(state) as unknown as Prisma.InputJsonValue,
@@ -58,10 +60,19 @@ function restoreState(deal: Deal, playLog: TrickCard[]): PlayState {
   return state;
 }
 function flatten(state: PlayState): TrickCard[] { return [...state.tricks.flatMap((trick) => trick.cards), ...state.currentTrick]; }
-function recommendation(level: string | null, decision: DecisionStatus | null) {
+function recommendation(level: string | null, decision: DecisionStatus | null, decisionType?: string) {
   if (level === "competitive") return { title: "Decision-making in complete deals", concepts: ["Finesse timing", "Entry management", "Declarer planning"] };
-  if (level === "improver" && decision === "correct") return { title: "Developing declarer technique", concepts: ["Timing the finesse", "Counting winners", "Managing entries"] };
-  if (level === "improver") return { title: "Declarer planning fundamentals", concepts: ["Recognising a finesse", "Establishing winners", "Planning before playing"] };
+  const establish = decisionType === "establish_suit";
+  if (level === "improver" && decision === "correct") {
+    return establish
+      ? { title: "Developing declarer technique", concepts: ["Counting winners and losers", "Establishing a long suit", "Managing entries"] }
+      : { title: "Developing declarer technique", concepts: ["Timing the finesse", "Counting winners", "Managing entries"] };
+  }
+  if (level === "improver") {
+    return establish
+      ? { title: "Declarer planning fundamentals", concepts: ["Counting winners and losers", "Planning before playing", "Managing entries"] }
+      : { title: "Declarer planning fundamentals", concepts: ["Recognising a finesse", "Establishing winners", "Planning before playing"] };
+  }
   return { title: "Bridge foundations", concepts: ["Following suit", "Trick winners", "Declarer and dummy"] };
 }
 function resultFor(difficulty: Difficulty, decision: DecisionStatus, tricks: number): "beginner" | "improver" | "competitive" {
@@ -143,7 +154,7 @@ function toPublicState(row: PlacementRow) {
     tricks: state.tricks, currentTrick: state.currentTrick,
     legalCardKeys: state.turn === "N" || state.turn === "S" ? legalMoves(state.remainingHands[state.turn], state.currentTrick).map(cardKey) : [],
     decisionPointStatus: row.decisionPointStatus, declarerTricksWon: row.declarerTricksWon, resultLevel: row.resultLevel,
-    recommendation: completed ? recommendation(row.resultLevel, row.decisionPointStatus as DecisionStatus) : null,
+    recommendation: completed ? recommendation(row.resultLevel, row.decisionPointStatus as DecisionStatus, deal.decisionPoint.type) : null,
     dimensions: completed ? row.dimensionResults : null,
     biddingReview: completed ? biddingReview(row.biddingResults as unknown as StoredBiddingResult[]) : null,
   };
@@ -276,7 +287,7 @@ export async function playPlacementCard(userId: string, assessmentId: string, ha
   const biddingResults = row.biddingResults as unknown as StoredBiddingResult[];
   const dimensions = complete ? {
     bidding: biddingDimension(biddingResults),
-    cardPlay: { declarerTricksWon, decisionPointStatus: decision, indicativeLevel: resultLevel },
+    cardPlay: { declarerTricksWon, decisionPointStatus: decision, indicativeLevel: resultLevel, decisionType: deal.decisionPoint.type },
   } : null;
   const updated = await prisma.$transaction(async (tx) => {
     const attempt = await tx.placementAssessment.update({ where: { id: row.id }, data: { playLog: flatten(state) as unknown as Prisma.InputJsonValue, currentTurn: complete ? null : state.turn, decisionPointStatus: decision, declarerTricksWon, resultLevel, dimensionResults: dimensions as unknown as Prisma.InputJsonValue, status: complete ? "completed" : "deal_in_progress", completedAt: complete ? new Date() : null } });
@@ -284,4 +295,97 @@ export async function playPlacementCard(userId: string, assessmentId: string, ha
     return attempt;
   });
   return toPublicState(updated);
+}
+
+// ---------------------------------------------------------------------------
+// Decision Lab — "Rewind & Retry"
+//
+// A stateless learning sandbox over a COMPLETED placement deal: rewind to the
+// start of one trick, then replay the learner's own North/South cards from
+// there while the deterministic defenders fight the new line, and re-score
+// the branch against double-dummy. Nothing is persisted — the client
+// accumulates `moves` and re-posts the growing list each turn — so this
+// needs no schema change and cannot corrupt the real assessment result.
+// ---------------------------------------------------------------------------
+
+export interface RetryMove { hand: "declarer" | "dummy"; card: Card }
+
+export async function resumePlacementFromTrick(
+  userId: string,
+  assessmentId: string,
+  fromTrick: number,
+  moves: RetryMove[],
+) {
+  const row = await prisma.placementAssessment.findFirst({ where: { id: assessmentId, userId } });
+  if (!row) throw new HttpError(404, "Placement attempt not found");
+  if (row.status !== "completed") throw new HttpError(409, "Rewind & Retry is only available once the deal is finished");
+  if (!Number.isInteger(fromTrick) || fromTrick < 1 || fromTrick > 13) throw new HttpError(400, "fromTrick must be a trick number between 1 and 13");
+
+  const limit = placementRetryLimiter.check(userId);
+  if (!limit.allowed) throw new HttpError(429, `Too many retries. Try again in ${limit.retryAfterSeconds} seconds.`);
+
+  const deal = row.dealData as unknown as Deal;
+  const originalLog = row.playLog as unknown as TrickCard[];
+  const state = initPlayState(deal);
+
+  // Replay the real line exactly for every completed trick before `fromTrick`,
+  // plus any East/West cards that led the diverge trick (they happened before
+  // the learner's first card of that trick, so they stay faithful).
+  let cursor = (fromTrick - 1) * 4;
+  for (let i = 0; i < cursor && i < originalLog.length; i++) applyPlay(state, deal, originalLog[i].seat, originalLog[i].card);
+  for (; cursor < originalLog.length; cursor++) {
+    const { seat, card } = originalLog[cursor];
+    if (seat === "N" || seat === "S") break;
+    applyPlay(state, deal, seat, card);
+  }
+
+  const drainDefenders = () => {
+    while (!isHandComplete(state) && (state.turn === "E" || state.turn === "W")) {
+      applyPlay(state, deal, state.turn, chooseDefenseCard(state.turn, deal, state));
+    }
+  };
+  drainDefenders();
+
+  let played = 0;
+  for (const move of moves) {
+    if (isHandComplete(state)) throw new HttpError(400, "The retry hand is already complete — no more cards to play");
+    const expected: Seat = move.hand === "dummy" ? "N" : "S";
+    if (state.turn !== expected) throw new HttpError(400, `It is ${state.turn === "N" ? "the dummy" : state.turn === "S" ? "the declarer" : `${state.turn}'s`} turn, not the ${move.hand} hand`);
+    try { applyPlay(state, deal, expected, move.card); }
+    catch (error) { if (error instanceof IllegalPlayError) throw new HttpError(400, error.message); throw error; }
+    played++;
+    drainDefenders();
+  }
+
+  const complete = isHandComplete(state);
+  const base = {
+    assessmentId: row.id,
+    fromTrick,
+    status: complete ? ("retry_complete" as const) : ("retry_in_progress" as const),
+    turn: state.turn,
+    hands: complete ? deal.hands : { N: state.remainingHands.N, S: state.remainingHands.S },
+    tricks: state.tricks,
+    currentTrick: state.currentTrick,
+    legalCardKeys: state.turn === "N" || state.turn === "S"
+      ? legalMoves(state.remainingHands[state.turn], state.currentTrick).map(cardKey)
+      : [],
+    movesPlayed: played,
+  };
+  if (!complete) return base;
+
+  const branchAnalysis = await analyzeDeal(deal, state.tricks);
+  const original = await getDealAnalysis(userId, assessmentId);
+  const branchDeclarerTricks = state.tricks.filter((trick) => trick.winner === "N" || trick.winner === "S").length;
+  return {
+    ...base,
+    branch: {
+      totalTricksLost: branchAnalysis.totalTricksLost,
+      declarerTricksWon: branchDeclarerTricks,
+      plays: branchAnalysis.plays,
+    },
+    original: {
+      totalTricksLost: original.totalTricksLost,
+      declarerTricksWon: row.declarerTricksWon,
+    },
+  };
 }

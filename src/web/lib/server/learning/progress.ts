@@ -25,7 +25,7 @@ export interface ConceptEvidence {
 
 type StoredDimensionResults = {
   bidding?: { preferred?: number; acceptable?: number; review?: number; total?: number; interpretation?: string };
-  cardPlay?: { declarerTricksWon?: number; decisionPointStatus?: string; indicativeLevel?: string };
+  cardPlay?: { declarerTricksWon?: number; decisionPointStatus?: string; indicativeLevel?: string; decisionType?: string };
 };
 
 export function projectConceptStatus(evidence: ConceptEvidence, recentBiddingResults: string[], recentPracticeResults:string[]): ConceptLearningStatus {
@@ -99,8 +99,13 @@ export async function getLearnerProgress(learnerId: string) {
     const conceptPractice = practiceAssignments.filter((practice) => practice.conceptVersionId === concept.versionId);
     const completedPractice = conceptPractice.filter((practice) => practice.status === "completed");
     let placementEvidence: ConceptEvidence["placementEvidence"] = "none";
+    const placementDecisionType = latestDimensions?.cardPlay?.decisionType;
+    // Every completed placement deal exercises following suit and declarer
+    // planning; the specific second concept depends on which decision the
+    // deal was built around (a finesse, or establishing a long suit).
+    const cardPlayConcepts = new Set(["declarer-plan-v1", placementDecisionType === "establish_suit" ? "count-winners-losers-v1" : "finesse-v1"]);
     if (completedDeal && concept.versionId === "tricks-following-v1") placementEvidence = "positive";
-    if (completedDeal && (concept.versionId === "declarer-plan-v1" || concept.versionId === "finesse-v1")) placementEvidence = cardPlayPositive ? "positive" : "review";
+    if (completedDeal && cardPlayConcepts.has(concept.versionId)) placementEvidence = cardPlayPositive ? "positive" : "review";
     const evidence: ConceptEvidence = {
       foundationCompleted: Boolean(foundationByConcept.get(concept.versionId)?.completedAt),
       assignedLessons: lessonEvidence.assigned,

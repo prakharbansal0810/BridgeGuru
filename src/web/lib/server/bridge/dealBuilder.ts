@@ -22,8 +22,75 @@ function buildFinesseDeal(suit: typeof SUITS[number], random: () => number): Dea
   return { hands, contract: { level: 3, strain: "NT", declarer: "S" }, dummy: "N", openingLeader: "W", decisionPoint: { type: "finesse", suit } };
 }
 
-export function buildPlacementDeal(): Deal {
-  return buildFinesseDeal(SUITS[Math.floor(Math.random() * SUITS.length)], Math.random);
+const mkCard = (suit: Suit, rank: Rank): Card => ({ suit, rank });
+
+/**
+ * A 3NT count-and-establish placement deal. Declarer (South) has a long
+ * decision suit headed by A-K that must be developed by driving out the
+ * missing Q-J-T, plus an outside ace to win the opening lead so South is on
+ * lead for the key decision. `evaluateDecisionPoint` grades whether South's
+ * first lead is that long suit (establish_suit) — the concrete habit taught
+ * by `count-winners-losers-v1`. Procedurally dealt fresh every attempt; the
+ * honour skeleton is forced, everything else shuffled, so no two look alike.
+ */
+function buildEstablishmentDeal(decisionSuit: Suit, random: () => number): Deal {
+  const others = SUITS.filter((s) => s !== decisionSuit);
+  const entrySuit = others[Math.floor(random() * others.length)];
+  const fillerSuits = others.filter((s) => s !== entrySuit);
+  const hands: Record<Seat, Card[]> = { N: [], E: [], S: [], W: [] };
+
+  // decision suit: S = A K + 3 low, N = 2 low, E = Q + 2 low, W = J T + 1 low
+  const dLows = shuffle(makeDeck().filter((c) => c.suit === decisionSuit && c.rank <= 9), random).map((c) => c.rank);
+  hands.S.push(mkCard(decisionSuit, 14), mkCard(decisionSuit, 13), mkCard(decisionSuit, dLows[0]), mkCard(decisionSuit, dLows[1]), mkCard(decisionSuit, dLows[2]));
+  hands.N.push(mkCard(decisionSuit, dLows[3]), mkCard(decisionSuit, dLows[4]));
+  hands.E.push(mkCard(decisionSuit, 12), mkCard(decisionSuit, dLows[5]), mkCard(decisionSuit, dLows[6]));
+  hands.W.push(mkCard(decisionSuit, 11), mkCard(decisionSuit, 10), mkCard(decisionSuit, dLows[7]));
+
+  // entry suit: S = A, N = K + 1 low, E = 4 low, W = 6 low (so West's longest
+  // is the entry suit and the automated opening lead attacks it into South's ace)
+  const eLows = shuffle(makeDeck().filter((c) => c.suit === entrySuit && c.rank <= 12), random).map((c) => c.rank);
+  hands.S.push(mkCard(entrySuit, 14));
+  hands.N.push(mkCard(entrySuit, 13), mkCard(entrySuit, eLows[0]));
+  hands.E.push(...eLows.slice(1, 5).map((r) => mkCard(entrySuit, r)));
+  hands.W.push(...eLows.slice(5, 11).map((r) => mkCard(entrySuit, r)));
+
+  // fillers: dummy takes the 9 weakest so it never has a tempting side suit,
+  // then the rest shuffled to S:7 E:6 W:4
+  const fillers = shuffle(makeDeck().filter((c) => fillerSuits.includes(c.suit)), random).sort((a, b) => a.rank - b.rank);
+  hands.N.push(...fillers.slice(0, 9));
+  const rest = shuffle(fillers.slice(9), random);
+  const needs: Record<"S" | "E" | "W", number> = { S: 7, E: 6, W: 4 };
+  let cur = 0;
+  for (const seat of ["S", "E", "W"] as const) { hands[seat].push(...rest.slice(cur, cur + needs[seat])); cur += needs[seat]; }
+
+  for (const seat of SEATS) hands[seat].sort((a, b) => SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit) || b.rank - a.rank);
+  return { hands, contract: { level: 3, strain: "NT", declarer: "S" }, dummy: "N", openingLeader: "W", decisionPoint: { type: "establish_suit", suit: decisionSuit } };
+}
+
+/** A defender (E/W) holding a long, ace-headed side suit could run it before
+ *  declarer ever gets in — an unfair placement deal. Cheap to detect and reshuffle. */
+function defenderHasRunningSuit(deal: Deal): boolean {
+  for (const seat of ["E", "W"] as Seat[]) {
+    for (const suit of SUITS) {
+      const held = deal.hands[seat].filter((c) => c.suit === suit);
+      if (held.length >= 5 && held.some((c) => c.rank === 14)) return true;
+    }
+  }
+  return false;
+}
+
+export type PlacementDealDifficulty = "foundation" | "developing" | "advanced";
+
+export function buildPlacementDeal(difficulty: PlacementDealDifficulty = "developing"): Deal {
+  const suit = SUITS[Math.floor(Math.random() * SUITS.length)];
+  if (difficulty === "foundation") {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const deal = buildEstablishmentDeal(suit, Math.random);
+      if (!defenderHasRunningSuit(deal)) return deal;
+    }
+    return buildEstablishmentDeal(suit, Math.random);
+  }
+  return buildFinesseDeal(suit, Math.random);
 }
 
 function seededRandom(seed: number): () => number {
