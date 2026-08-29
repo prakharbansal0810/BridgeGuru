@@ -189,6 +189,10 @@ export async function listUsers(query?: string) {
       username: true,
       status: true,
       createdAt: true,
+      // Surfaced so the admin screen can show who is still stuck behind the
+      // verification gate — the thing markUserVerified exists to clear.
+      emailVerifiedAt: true,
+      phoneVerifiedAt: true,
       roles: { select: { role: true } },
     },
     orderBy: { createdAt: "desc" },
@@ -260,4 +264,39 @@ export async function resolveReport(reportId: string, reviewerId: string, status
     where: { id: reportId },
     data: { status, reviewedAt: new Date(), reviewedById: reviewerId },
   });
+}
+
+/**
+ * Marks a user's contact channel verified on an admin's say-so, without
+ * them ever clicking a link.
+ *
+ * Exists because outbound email is a console stub unless SENDGRID_API_KEY
+ * is configured (see notify/emailProvider.ts). On such a deployment a
+ * tester signs up, the verification link is written to the server log
+ * rather than sent, and assertVerified then blocks them from booking. This
+ * lets an admin vouch for the account instead — the pilot stopgap in
+ * ADR-004, NOT a substitute for configuring a real provider.
+ *
+ * Stamps whichever channel the account actually has, preferring email.
+ * Idempotent: an already-verified account keeps its original timestamp, so
+ * repeated clicks don't rewrite history.
+ *
+ * @throws HttpError 404 if there is no such user
+ * @throws HttpError 400 if the account has neither an email nor a phone to
+ *   verify (a child account authenticates by username under a guardian and
+ *   is exempt from the verification gate already).
+ */
+export async function markUserVerified(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new HttpError(404, "User not found");
+
+  if (user.emailVerifiedAt || user.phoneVerifiedAt) return user; // already vouched for
+
+  if (user.email) {
+    return prisma.user.update({ where: { id: userId }, data: { emailVerifiedAt: new Date() } });
+  }
+  if (user.phone) {
+    return prisma.user.update({ where: { id: userId }, data: { phoneVerifiedAt: new Date() } });
+  }
+  throw new HttpError(400, "This account has no email or phone to verify");
 }

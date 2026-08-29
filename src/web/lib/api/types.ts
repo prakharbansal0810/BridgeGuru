@@ -320,6 +320,8 @@ export interface AdminUser {
   status: "active" | "suspended" | "deactivated";
   createdAt: string;
   roles: Role[];
+  /** Whether any contact channel is verified — i.e. past the assertVerified gate. */
+  verified: boolean;
 }
 
 // POST /instructors/:id/bookings and POST /hosts/:id/bookings both return

@@ -40,6 +40,19 @@ export default function AdminUsersPage() {
     if (isAdmin) load();
   }, [isAdmin, load]);
 
+  async function verifyUser(u: AdminUser) {
+    setRowBusy((m) => ({ ...m, [u.id]: true }));
+    setRowError((m) => ({ ...m, [u.id]: "" }));
+    try {
+      await api.markUserVerified(u.id);
+      setUsers((prev) => prev?.map((x) => (x.id === u.id ? { ...x, verified: true } : x)) ?? null);
+    } catch (err) {
+      setRowError((m) => ({ ...m, [u.id]: err instanceof Error ? err.message : "Something went wrong." }));
+    } finally {
+      setRowBusy((m) => ({ ...m, [u.id]: false }));
+    }
+  }
+
   async function changeStatus(u: AdminUser, next: "active" | "suspended" | "deactivated") {
     setRowBusy((m) => ({ ...m, [u.id]: true }));
     setRowError((m) => ({ ...m, [u.id]: "" }));
@@ -89,6 +102,7 @@ export default function AdminUsersPage() {
                   {u.displayName} <span className="small dim">&middot; {u.roles.join(", ") || "no roles"}</span>
                 </b>
                 <span className={`badge ${u.status === "active" ? "badge-g" : "badge-w"}`}>{u.status}</span>
+                {!u.verified && <span className="badge badge-w">unverified</span>}
               </div>
               <p className="small dim" style={{ marginTop: 4 }}>
                 {u.email ?? u.phone ?? u.username} &middot; joined {fmtDate(u.createdAt)}
@@ -97,6 +111,16 @@ export default function AdminUsersPage() {
                 <p className="small" style={{ color: "var(--warn)", marginTop: 4 }}>
                   {rowError[u.id]}
                 </p>
+              )}
+              {!u.verified && (
+                <div className="row" style={{ gap: 6, marginTop: 6 }}>
+                  {/* Outbound email is a console stub on this deployment, so a
+                      tester never receives their link and stays blocked from
+                      booking. This vouches for them directly — see ADR-004. */}
+                  <button className="btn btn-q btn-sm" disabled={rowBusy[u.id]} onClick={() => verifyUser(u)}>
+                    Mark verified
+                  </button>
+                </div>
               )}
               {!u.roles.includes("admin") && (
                 <div className="row" style={{ gap: 6, marginTop: 6 }}>

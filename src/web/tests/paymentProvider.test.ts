@@ -189,3 +189,47 @@ describe("RazorpayPaymentProvider", () => {
     expect(await getPaymentProvider(INR).refund("pay_LiveTest123", 500)).toEqual({ status: "failed" });
   });
 });
+
+// PAYMENTS_MODE=simulated is the pilot kill switch (see ADR-004). It must
+// win over a fully configured live gateway, because its whole purpose is
+// running a pilot on a deployment that already holds real credentials —
+// leaving those secrets in place, verified and ready, instead of pulling
+// them out and having to re-verify at production time.
+describe("PAYMENTS_MODE=simulated (pilot kill switch)", () => {
+  beforeEach(() => {
+    process.env.RAZORPAY_KEY_ID = "rzp_live_realkey";
+    process.env.RAZORPAY_KEY_SECRET = "livesecret";
+  });
+
+  afterEach(() => {
+    delete process.env.PAYMENTS_MODE;
+  });
+
+  it("forces the mock provider even with live keys and an in-scope currency", async () => {
+    process.env.PAYMENTS_MODE = "simulated";
+    const fetchMock = vi.fn();
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    expect(currentProviderName(INR)).toBe("mock");
+    const result = await intent(500, INR);
+    expect(result.status).toBe("completed");
+    expect(result.providerRef).toMatch(/^mock_/);
+    // The decisive assertion: no money can move if the gateway is never called.
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("leaves the real gateway selected when unset", () => {
+    delete process.env.PAYMENTS_MODE;
+    expect(currentProviderName(INR)).toBe("razorpay");
+  });
+
+  // Fails safe in the wrong direction on purpose: an unrecognised value must
+  // not silently disable payments on a production deployment. Only the exact
+  // string "simulated" switches the gateway off.
+  it("ignores any value other than the exact string 'simulated'", () => {
+    for (const v of ["", "SIMULATED", "true", "mock", "yes", "1"]) {
+      process.env.PAYMENTS_MODE = v;
+      expect(currentProviderName(INR)).toBe("razorpay");
+    }
+  });
+});

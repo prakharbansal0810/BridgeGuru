@@ -128,6 +128,17 @@ const REAL_GATEWAY_CURRENCIES = new Set(["INR"]);
  * working exactly as it did before this integration existed.
  */
 export function getPaymentProvider(currency: string): PaymentProvider {
+  // Pilot kill switch (ADR-004). Checked FIRST, so it overrides a fully
+  // configured live gateway — that is the entire point: it lets a pilot run
+  // on a deployment that already holds real, verified credentials instead
+  // of stripping the secrets out and having to re-verify them at
+  // production time. Removing this one variable is the whole cutover.
+  //
+  // Compared against the exact string on purpose. An unrecognised value
+  // must NOT disable payments: a typo in a production manifest should be
+  // inert, not a silent outage where every booking is quietly free.
+  if (process.env.PAYMENTS_MODE === "simulated") return new MockPaymentProvider();
+
   const cfg = razorpayConfig();
   if (cfg && REAL_GATEWAY_CURRENCIES.has(currency)) return new RazorpayPaymentProvider(cfg);
   return new MockPaymentProvider();

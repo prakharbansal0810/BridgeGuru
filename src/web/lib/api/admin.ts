@@ -29,6 +29,8 @@ export const adminApi = {
     ),
   setUserStatus: (id: string, status: "active" | "suspended" | "deactivated") =>
     patch<null>(`/admin/users/${id}`, { status }),
+  /** Vouch for an account's contact channel without an email round-trip — see ADR-004. */
+  markUserVerified: (id: string) => patch<null>(`/admin/users/${id}`, { verified: true }),
   listReports: (status: ReportStatus = "open") =>
     get<{ reports: MessageReport[] }>(`/admin/reports?status=${status}`).then((r) => r.reports),
   resolveReport: (id: string, status: "reviewed" | "dismissed") =>

@@ -10,6 +10,12 @@ export const GET = withRoute(async (req: NextRequest) => {
   await requireRole(req, "admin");
   const query = req.nextUrl.searchParams.get("q") ?? undefined;
   const rows = await listUsers(query);
-  const users = rows.map((u) => ({ ...u, roles: u.roles.map((r) => r.role) }));
+  const users = rows.map(({ emailVerifiedAt, phoneVerifiedAt, ...u }) => ({
+    ...u,
+    roles: u.roles.map((r) => r.role),
+    // Collapsed to one flag: the gate (assertVerified) only cares that
+    // *some* channel is verified, not which.
+    verified: emailVerifiedAt !== null || phoneVerifiedAt !== null,
+  }));
   return NextResponse.json({ users });
 });
