@@ -32,7 +32,7 @@ export default function LearnerQuizHistoryDetailPage() {
     <PlacementDimensions state={state} />
     <ResultSummary state={state} />
     {/* Once completed, PlacementState.hands always carries all four seats (see toPublicState). */}
-    {state.tricks && <AnalysisPanel tricks={state.tricks} load={() => api.historyAnalysis(id)} contract={state.contract} hands={state.hands as Record<BridgeSeat, BridgeCard[]>} />}
+    {state.tricks && <AnalysisPanel tricks={state.tricks} load={() => api.historyAnalysis(id)} contract={state.contract} hands={state.hands as Record<BridgeSeat, BridgeCard[]>} assessmentId={id} />}
     <div className="btn-row" style={{ marginTop: "var(--s4)" }}>
       <Link href="/learner-quiz/history" className="btn btn-q">← All past assessments</Link>
       <Link href="/learner-quiz" className="btn btn-p">Start a new assessment</Link>

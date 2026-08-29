@@ -179,7 +179,7 @@ function ResultStage({ state }: { state: PlacementState }) {
     <PlacementDimensions state={state} />
     <ResultSummary state={state} />
     {/* Once completed, PlacementState.hands always carries all four seats (see toPublicState) — the type stays Partial because it's also used mid-deal, when only N/S are known. */}
-    {state.tricks && <AnalysisPanel tricks={state.tricks} load={api.dealAnalysis} contract={state.contract} hands={state.hands as Record<BridgeSeat, BridgeCard[]>} />}
+    {state.tricks && <AnalysisPanel tricks={state.tricks} load={api.dealAnalysis} contract={state.contract} hands={state.hands as Record<BridgeSeat, BridgeCard[]>} assessmentId={state.assessmentId} />}
     <div className="btn-row" style={{ marginTop: "var(--s4)" }}>
       <Link href="/learner-dashboard" className="btn btn-q">Back to my learning</Link>
       <Link href="/learner-quiz/history" className="btn btn-q">View past assessments</Link>

@@ -364,6 +364,7 @@ export async function resumePlacementFromTrick(
     status: complete ? ("retry_complete" as const) : ("retry_in_progress" as const),
     turn: state.turn,
     hands: complete ? deal.hands : { N: state.remainingHands.N, S: state.remainingHands.S },
+    remaining: { E: state.remainingHands.E.length, W: state.remainingHands.W.length },
     tricks: state.tricks,
     currentTrick: state.currentTrick,
     legalCardKeys: state.turn === "N" || state.turn === "S"

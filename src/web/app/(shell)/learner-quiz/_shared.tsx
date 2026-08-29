@@ -5,8 +5,9 @@
 // — the same table visuals and result/analysis presentation regardless of
 // whether the deal is being played live or revisited afterward.
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import type { AuctionCall, BridgeCard, BridgeSeat, DealAnalysis, PlacementState, TrickPlayAnalysis } from "@/lib/api";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { api } from "@/lib/api";
+import type { AuctionCall, BridgeCard, BridgeSeat, DealAnalysis, PlacementRetryState, PlacementState, RetryMove, TrickPlayAnalysis } from "@/lib/api";
 
 export const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -277,18 +278,22 @@ const REPLAY_REVEAL_MS = 550;
  * South's plays in one trick were being reported (a trick always has
  * exactly one of each).
  */
-export function ReplayAnalysis({ tricks, analysis, contract, hands }: {
+export function ReplayAnalysis({ tricks, analysis, contract, hands, assessmentId }: {
   tricks: Tricks; analysis: DealAnalysis; contract?: string;
   /** Every seat's full original 13-card hand — a completed PlacementState always has all four (see toPublicState). Needed to reconstruct "what was actually in hand" at any point in the replay. */
   hands: Record<BridgeSeat, BridgeCard[]>;
+  /** When set, a suboptimal trick offers "Rewind & Retry from here" — the Decision Lab's interactive branch. */
+  assessmentId?: string;
 }) {
   const [trickIndex, setTrickIndex] = useState(0);
+  const [retryFrom, setRetryFrom] = useState<number | null>(null);
   const total = tricks.length;
   const trickNumber = trickIndex + 1;
   const trick = tricks[trickIndex];
 
   const mistakeTrickNumbers = useMemo(() => new Set(analysis.plays.filter((p) => !p.wasOptimal).map((p) => p.trickNumber)), [analysis.plays]);
   const playsThisTrick = useMemo(() => analysis.plays.filter((p) => p.trickNumber === trickNumber), [analysis.plays, trickNumber]);
+  const originalDeclarerTricks = useMemo(() => tricks.filter((t) => t.winner === "N" || t.winner === "S").length, [tricks]);
   const { ns, ew } = useMemo(() => {
     let ns = 0, ew = 0;
     for (let i = 0; i <= trickIndex; i++) {
@@ -335,7 +340,157 @@ export function ReplayAnalysis({ tricks, analysis, contract, hands }: {
       <ReplayTrick key={trickIndex} trick={trick} trickIndex={trickIndex} tricks={tricks} hands={hands} nsWon={ns} ewWon={ew} />
       {playsThisTrick.length === 0 && <p className="small dim" style={{ textAlign: "center" }}>Neither North nor South was on play this trick — the defense led and won it outright.</p>}
       {playsThisTrick.map((play) => <TrickMistake key={play.seat} play={play} />)}
+      {assessmentId && mistakeTrickNumbers.has(trickNumber) && retryFrom !== trickNumber && (
+        <div className="btn-row" style={{ marginTop: "var(--s3)" }}>
+          <button type="button" className="btn btn-p btn-sm" onClick={() => setRetryFrom(trickNumber)}>
+            ↻ Rewind &amp; Retry from trick {trickNumber}
+          </button>
+        </div>
+      )}
+      {assessmentId && retryFrom === trickNumber && (
+        <RewindRetry
+          assessmentId={assessmentId}
+          fromTrick={trickNumber}
+          original={{ totalTricksLost: analysis.totalTricksLost, declarerTricksWon: originalDeclarerTricks }}
+          onExit={() => setRetryFrom(null)}
+        />
+      )}
     </div>
+  );
+}
+
+/**
+ * The Decision Lab's headline interaction. Rewinds the completed deal to the
+ * start of `fromTrick` and lets the learner play the rest of the hand their
+ * own way — the deterministic defenders fighting the new line — then scores
+ * the branch against double-dummy and shows it next to what actually
+ * happened. Stateless: every move re-posts the full, growing list (see
+ * /api/learner-quiz/retry), so this holds only the move list locally.
+ */
+function RewindRetry({ assessmentId, fromTrick, original, onExit }: {
+  assessmentId: string;
+  fromTrick: number;
+  original: { totalTricksLost: number; declarerTricksWon: number };
+  onExit: () => void;
+}) {
+  const [moves, setMoves] = useState<RetryMove[]>([]);
+  const [branch, setBranch] = useState<PlacementRetryState | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Button-driven moves. Flips busy first (the caller wants the "…thinking"
+  // state); every state write happens after the await.
+  const restart = useCallback((next: RetryMove[]) => {
+    setBusy(true);
+    (async () => {
+      try {
+        const res = await api.retryFromTrick(assessmentId, fromTrick, next);
+        setBranch(res);
+        setMoves(next);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "The retry could not be scored.");
+      } finally {
+        setBusy(false);
+      }
+    })();
+  }, [assessmentId, fromTrick]);
+
+  // Initial rewind — same shape as ReplayTrick's reveal effect: an async IIFE
+  // guarded by a mounted flag, no synchronous setState.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.retryFromTrick(assessmentId, fromTrick, []);
+        if (active) { setBranch(res); setError(null); }
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "The retry could not be scored.");
+      } finally {
+        if (active) setBusy(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [assessmentId, fromTrick]);
+
+  const wrap = (body: ReactNode) => (
+    <div className="panel retry-lab" style={{ marginTop: "var(--s3)" }}>
+      <div className="panel-b">
+        <span className="lab">Rewind &amp; Retry · from trick {fromTrick}</span>
+        {body}
+      </div>
+    </div>
+  );
+
+  if (error) return wrap(
+    <>
+      <p className="feedback" style={{ marginTop: "var(--s2)" }}>{error}</p>
+      <div className="btn-row"><button className="btn btn-q btn-sm" onClick={() => restart(moves)}>Try again</button><button className="btn btn-q btn-sm" onClick={onExit}>Close</button></div>
+    </>,
+  );
+  if (!branch) return wrap(<p className="small dim" style={{ marginTop: "var(--s2)" }}>Rewinding the deal…</p>);
+
+  if (branch.status === "retry_complete" && branch.branch) {
+    const b = branch.branch;
+    const delta = original.totalTricksLost - b.totalTricksLost;
+    const verdict =
+      b.totalTricksLost === 0 ? "That line is double-dummy perfect — nothing left on the table."
+      : delta > 0 ? `Better line — ${delta} trick${delta === 1 ? "" : "s"} closer to optimal than you played it.`
+      : delta === 0 ? "Same distance from optimal — the tricks were given up elsewhere in the hand."
+      : `That line gave up ${-delta} more — the original was closer.`;
+    return wrap(
+      <>
+        <div className="retry-compare" style={{ display: "flex", gap: "var(--s4)", marginTop: "var(--s3)", flexWrap: "wrap" }}>
+          <div>
+            <span className="small muted">You played</span>
+            <div className="result-score"><strong>{original.declarerTricksWon}</strong><span>declarer tricks</span></div>
+            <span className="small dim">{original.totalTricksLost} below optimal</span>
+          </div>
+          <div>
+            <span className="small muted">Your retry</span>
+            <div className="result-score"><strong>{b.declarerTricksWon}</strong><span>declarer tricks</span></div>
+            <span className="small dim">{b.totalTricksLost} below optimal</span>
+          </div>
+        </div>
+        <p className="learning-result" style={{ marginTop: "var(--s3)" }}>{verdict}</p>
+        <div className="btn-row">
+          <button className="btn btn-q btn-sm" onClick={() => restart([])}>Rewind again</button>
+          <button className="btn btn-q btn-sm" onClick={onExit}>Back to the replay</button>
+        </div>
+      </>,
+    );
+  }
+
+  // In progress — the interactive branch table.
+  const nsWon = branch.tricks.filter((t) => t.winner === "N" || t.winner === "S").length;
+  const ewWon = branch.tricks.length - nsWon;
+  const view: DealTableView = {
+    hands: { N: branch.hands.N ?? [], S: branch.hands.S ?? [] },
+    currentTrick: branch.currentTrick,
+    remaining: branch.remaining,
+    activeSeat: busy ? null : branch.turn,
+    winner: null,
+    centreLabel: branch.currentTrick.length ? undefined : `Trick ${branch.tricks.length + 1}`,
+    nsWon, ewWon,
+  };
+  const legal = new Set(branch.legalCardKeys);
+  const play = (seat: "N" | "S", card: BridgeCard) => {
+    if (busy) return;
+    restart([...moves, { hand: seat === "N" ? "dummy" : "declarer", card }]);
+  };
+  return wrap(
+    <>
+      <div className="deal-status" style={{ marginTop: "var(--s2)" }}>
+        <span className="small muted">N/S {nsWon} · E/W {ewWon} · {branch.tricks.length} of 13</span>
+        <span className="small"><b>{busy ? "Defenders are playing…" : branch.turn === "N" ? "Your turn from dummy" : branch.turn === "S" ? "Your turn from South" : "Defenders are playing…"}</b></span>
+      </div>
+      <p className="small dim" style={{ marginTop: "var(--s1)" }}>Play the rest of the hand your way — the defenders will respond.</p>
+      <DealTable view={view} onPlay={play} legalCardKeys={legal} busy={busy} />
+      <div className="btn-row" style={{ marginTop: "var(--s2)" }}>
+        <button className="btn btn-q btn-sm" onClick={() => restart([])} disabled={busy || moves.length === 0}>Start over</button>
+        <button className="btn btn-q btn-sm" onClick={onExit}>Cancel</button>
+      </div>
+    </>,
   );
 }
 
@@ -458,7 +613,7 @@ function LoadingProgress() {
 }
 
 /** Real double-dummy analysis, computed on demand (not eagerly — see api.dealAnalysis's own comment on why this is a real, multi-second solve unlike the rest of this API). `load` is passed in so the deal page and the history page can point it at different endpoints (the current attempt vs. one specific past one). `contract`, e.g. "3NT by South", is shown above the replay once loaded. `hands` must be all four seats' full original hands (a completed PlacementState always has them). */
-export function AnalysisPanel({ tricks, load, contract, hands }: { tricks: Tricks; load: () => Promise<DealAnalysis>; contract?: string; hands: Record<BridgeSeat, BridgeCard[]> }) {
+export function AnalysisPanel({ tricks, load, contract, hands, assessmentId }: { tricks: Tricks; load: () => Promise<DealAnalysis>; contract?: string; hands: Record<BridgeSeat, BridgeCard[]>; assessmentId?: string }) {
   const [status, setStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
   const [analysis, setAnalysis] = useState<DealAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -504,7 +659,7 @@ export function AnalysisPanel({ tricks, load, contract, hands }: { tricks: Trick
                 </>
               )}
             </div>
-            <ReplayAnalysis tricks={tricks} analysis={analysis} contract={contract} hands={hands} />
+            <ReplayAnalysis tricks={tricks} analysis={analysis} contract={contract} hands={hands} assessmentId={assessmentId} />
           </>
         )}
       </div>

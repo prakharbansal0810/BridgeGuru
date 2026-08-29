@@ -102,6 +102,7 @@ export interface PlacementRetryState {
   status: "retry_in_progress" | "retry_complete";
   turn: BridgeSeat;
   hands: Partial<Record<BridgeSeat, BridgeCard[]>>;
+  remaining: { E: number; W: number };
   tricks: { leader: BridgeSeat; cards: { seat: BridgeSeat; card: BridgeCard }[]; winner?: BridgeSeat }[];
   currentTrick: { seat: BridgeSeat; card: BridgeCard }[];
   legalCardKeys: string[];
