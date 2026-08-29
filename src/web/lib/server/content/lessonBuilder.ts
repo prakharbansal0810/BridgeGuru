@@ -10,28 +10,93 @@ import { practiceJourneyByVersion } from "./practiceJourneys";
 
 export interface LessonSection { conceptVersionId: string; title: string; objective: string; explanation: string; activity: string; misconception: string; instructorNote: string; minutes: number; animation?: { draftId:string;revisionId:string;revisionNumber:number;document:AnimationDocument } }
 export interface LessonPracticeReference { dealVersionId:string;conceptVersionId:string;title:string;instruction:string;journeyVersionId?:string;biddingItemVersionId?:string }
-export interface LessonDocument { title: string; learnerLevel: ContentLevel; objective: string; durationMinutes: number; sections: LessonSection[]; followUp: string[]; practice?:LessonPracticeReference[] }
+/** One timed phase of the lesson's teaching arc. */
+export interface LessonPhase { kind: "warm_up" | "teach" | "demonstrate" | "checkpoint" | "assign"; title: string; minutes: number; detail: string }
+/** A reviewed deal promoted to an in-lesson worked demonstration. */
+export interface LessonDemonstration { dealVersionId: string; conceptVersionId: string; title: string; contractLabel: string; talkingPoints: string[] }
+export interface LessonDocument { title: string; learnerLevel: ContentLevel; objective: string; durationMinutes: number; agenda: LessonPhase[]; sections: LessonSection[]; demonstration?: LessonDemonstration; checkpoints: string[]; followUp: string[]; practice?:LessonPracticeReference[] }
+
+// Fixed minutes reserved for the non-teaching phases, tuned by level; the
+// rest of the hour is split across the concept "teach" phases.
+const WARM_UP_MIN: Record<ContentLevel, number> = { beginner: 6, improver: 5, competitive: 4 };
+const DEMO_MIN: Record<ContentLevel, number> = { beginner: 10, improver: 8, competitive: 7 };
+const CHECKPOINT_MIN = 3;
+const ASSIGN_MIN = 2;
+
+function entryDealForConcept(conceptVersionId: string) {
+  return PRACTICE_DEALS
+    .filter((deal) => deal.conceptVersionId === conceptVersionId)
+    .sort((a, b) => (a.rung ?? 1) - (b.rung ?? 1))[0];
+}
 
 export function generateGroundedLesson(level: ContentLevel, objective: string, durationMinutes: number): LessonDocument {
   const concepts = findReviewedConcepts(level, objective, durationMinutes <= 30 ? 2 : 3);
-  const usable = Math.max(durationMinutes - 8, concepts.length * 5);
-  const minutes = Math.max(5, Math.floor(usable / concepts.length));
-  return { title: `${objective.trim()} · ${level} lesson`, learnerLevel: level, objective: objective.trim(), durationMinutes,
-    sections: concepts.map((concept) => ({ conceptVersionId: concept.versionId, title: concept.title, objective: concept.objective, explanation: concept.explanation, activity: concept.example, misconception: concept.misconception, instructorNote: concept.instructorNote, minutes })),
-    followUp: concepts.map((concept) => `Review ${concept.title.toLowerCase()} and explain one decision in your own words.`),
+
+  // Demonstration: the entry-rung deal of the first concept that has one.
+  const demoConcept = concepts.find((concept) => entryDealForConcept(concept.versionId));
+  const demoDeal = demoConcept ? entryDealForConcept(demoConcept.versionId) : undefined;
+  const demonstration: LessonDemonstration | undefined = demoConcept && demoDeal ? {
+    dealVersionId: demoDeal.versionId,
+    conceptVersionId: demoDeal.conceptVersionId,
+    title: demoDeal.title,
+    contractLabel: demoDeal.contractLabel,
+    talkingPoints: [
+      `Objective: ${demoConcept.objective}`,
+      `Watch for: ${demoConcept.misconception}`,
+      `Reviewed line: ${demoDeal.defaultInstruction}`,
+    ],
+  } : undefined;
+
+  const reserved = WARM_UP_MIN[level] + CHECKPOINT_MIN + ASSIGN_MIN + (demonstration ? DEMO_MIN[level] : 0);
+  const teachEach = Math.max(5, Math.floor(Math.max(durationMinutes - reserved, concepts.length * 5) / concepts.length));
+
+  const sections = concepts.map((concept) => ({
+    conceptVersionId: concept.versionId, title: concept.title, objective: concept.objective,
+    explanation: concept.explanation, activity: concept.example, misconception: concept.misconception,
+    instructorNote: concept.instructorNote, minutes: teachEach,
+  }));
+
+  const agenda: LessonPhase[] = [
+    { kind: "warm_up", title: "Warm up", minutes: WARM_UP_MIN[level],
+      detail: "Recap the previous session's key decision. Deal one hand and have the learner state the contract, the trick target, and their plan in a sentence before a card is played." },
+    ...concepts.map((concept): LessonPhase => ({
+      kind: "teach", title: `Teach — ${concept.title}`, minutes: teachEach,
+      detail: `${concept.objective} ${concept.explanation} Watch for: ${concept.misconception}`,
+    })),
+    ...(demonstration ? [{
+      kind: "demonstrate" as const, title: `Demonstrate — ${demonstration.title}`, minutes: DEMO_MIN[level],
+      detail: `Play ${demonstration.title} (${demonstration.contractLabel}) together. Pause at the decision point and ask the learner what they would play and why before revealing the reviewed line.`,
+    }] : []),
+    { kind: "checkpoint", title: "Checkpoint", minutes: CHECKPOINT_MIN,
+      detail: "Ask each check question aloud and have the learner explain the reasoning, not just pick an answer." },
+    { kind: "assign", title: "Assign follow-up", minutes: ASSIGN_MIN,
+      detail: "Assign the follow-up deal(s). Ask the learner to complete them before the next session and note any trick they were unsure about." },
+  ];
+
+  return {
+    title: `${objective.trim()} · ${level} lesson`, learnerLevel: level, objective: objective.trim(), durationMinutes,
+    agenda, sections, demonstration,
+    checkpoints: concepts.map((concept) => concept.knowledgeCheck.question),
+    followUp: concepts.map((concept) => `Complete the assigned deal for "${concept.title.toLowerCase()}" and be ready to explain one decision aloud.`),
     // One practice deal per lesson concept — the entry rung of its ladder.
     // The instructor adds harder rungs by hand as the learner progresses.
     practice: concepts.flatMap((concept) => {
-      const entry = PRACTICE_DEALS
-        .filter((deal) => deal.conceptVersionId === concept.versionId)
-        .sort((a, b) => (a.rung ?? 1) - (b.rung ?? 1))[0];
+      const entry = entryDealForConcept(concept.versionId);
       return entry ? [{ dealVersionId: entry.versionId, conceptVersionId: entry.conceptVersionId, title: entry.title, instruction: entry.defaultInstruction }] : [];
-    }) };
+    }),
+  };
 }
 export function validateGrounding(document: LessonDocument): void {
   const versions = new Set(REVIEWED_CONCEPTS.map((concept) => concept.versionId));
   if (!document.sections.length || document.sections.some((section) => !versions.has(section.conceptVersionId))) throw new HttpError(400, `Every lesson section must cite reviewed ${BRAND_NAME} content`);
+  if (!document.agenda?.length) throw new HttpError(400, "A lesson needs a teaching agenda");
   const sectionVersions = new Set(document.sections.map((section) => section.conceptVersionId));
+  if (document.demonstration) {
+    const demoDeal = practiceDealByVersion(document.demonstration.dealVersionId);
+    if (!demoDeal || demoDeal.conceptVersionId !== document.demonstration.conceptVersionId || !sectionVersions.has(document.demonstration.conceptVersionId)) {
+      throw new HttpError(400, "The lesson demonstration must cite a reviewed deal for a concept in this lesson");
+    }
+  }
   if ((document.practice || []).some((reference) => {
     const deal = practiceDealByVersion(reference.dealVersionId);
     const journey=reference.journeyVersionId?practiceJourneyByVersion(reference.journeyVersionId):undefined;

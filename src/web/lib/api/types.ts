@@ -129,10 +129,12 @@ export interface AnimationDraft {
 }
 export interface LessonAnimationAttachment { draftId:string;revisionId:string;revisionNumber:number;document:AnimationDocument }
 export interface LessonSection { conceptVersionId:string; title:string; objective:string; explanation:string; activity:string; misconception:string; instructorNote:string; minutes:number;animation?:LessonAnimationAttachment }
+export interface LessonPhase { kind:"warm_up"|"teach"|"demonstrate"|"checkpoint"|"assign"; title:string; minutes:number; detail:string }
+export interface LessonDemonstration { dealVersionId:string; conceptVersionId:string; title:string; contractLabel:string; talkingPoints:string[] }
 export interface LessonPracticeReference { dealVersionId:string;conceptVersionId:string;title:string;instruction:string;journeyVersionId?:string;biddingItemVersionId?:string }
 export interface PracticeJourneySummary {versionId:string;title:string;objective:string;biddingItemVersionId:string;biddingConceptVersionId:string;dealVersionId:string;dealConceptVersionId:string;transitionInstruction:string}
 export interface PracticeDealSummary { versionId:string;conceptVersionId:string;title:string;objective:string;contractLabel:string;defaultInstruction:string;journey?:PracticeJourneySummary }
-export interface LessonDocument { title:string; learnerLevel:"beginner"|"improver"|"competitive"; objective:string; durationMinutes:number; sections:LessonSection[]; followUp:string[];practice?:LessonPracticeReference[] }
+export interface LessonDocument { title:string; learnerLevel:"beginner"|"improver"|"competitive"; objective:string; durationMinutes:number; agenda:LessonPhase[]; sections:LessonSection[]; demonstration?:LessonDemonstration; checkpoints:string[]; followUp:string[];practice?:LessonPracticeReference[] }
 export interface LessonDraft { id:string; title:string; learnerLevel:string; objective:string; durationMinutes:number; status:"draft"|"edited"|"taught"|"rejected"; outcome:"used"|"lightly_adapted"|"substantially_rewritten"|"rejected"|null; createdAt:string; updatedAt:string; revision:{id:string;revisionNumber:number;document:LessonDocument;note:string|null;createdAt:string} }
 export interface LearnerLessonDocument extends Omit<LessonDocument,"sections"> { sections:Array<Omit<LessonSection,"instructorNote">> }
 export type InstructorPracticeReviewStatus="reviewed"|"follow_up";
