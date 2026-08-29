@@ -1,7 +1,7 @@
 # BridgeGuru MVP Technical Specification
 
 **Status:** Current source of truth
-**Companion:** `BridgeGuru_MVP_Product_Vision.md`
+**Companion:** `product-vision.md`
 **Objective:** Deliver the differentiated learning loop quickly while preserving clean seams for scale.
 
 ## 1. Engineering stance

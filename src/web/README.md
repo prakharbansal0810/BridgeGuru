@@ -2,10 +2,10 @@
 
 Next.js (App Router) + TypeScript. One deployable: every screen of the
 product **and** its real API live here — Milestones 0–5 of the incremental
-build described in `docs/founder-book/ADR-001-backend-scope-deviation.md`,
+build described in `docs/decisions/ADR-001-backend-scope-deviation.md`,
 originally built as a separate Express API (`src/backend/`) and folded into
 this app's own Route Handlers in Stage B of
-`docs/founder-book/ADR-002-frontend-nextjs.md`. `src/backend/` no longer
+`docs/decisions/ADR-002-frontend-nextjs.md`. `src/backend/` no longer
 exists — see that ADR for the two-stage migration history if curious.
 
 ## Run it locally
@@ -109,7 +109,7 @@ booking.
 
 For a real production deployment (a VPS, automatic HTTPS via Caddy, an
 env var checklist, and a Postgres backup strategy), see
-[`docs/DEPLOY.md`](docs/DEPLOY.md). What follows here is the quicker,
+[`docs/deploy/DEPLOY.md`](../../docs/deploy/DEPLOY.md). What follows here is the quicker,
 local-dev-and-evaluation path.
 
 **Docker Compose** (`docker-compose.yml`) — brings up Postgres and this app
@@ -270,8 +270,8 @@ dropped, not silently lost; see the Stage B commit history).
 This app serves the **individual instructor/host booking** product,
 originally prototyped in `src/frontend/` (retired) — not the cohort-based
 product described in
-`docs/founder-book/BridgeOS_Volume_2_Technical_Architecture.md`. See
-`docs/founder-book/ADR-001-backend-scope-deviation.md` for why, and what
+`docs/history/founder-book/volume-2-technical-architecture.md`. See
+`docs/decisions/ADR-001-backend-scope-deviation.md` for why, and what
 was kept from Volume 2 anyway (Prisma, Postgres, DB-revocable sessions,
 Argon2id, audit-log discipline).
 
@@ -287,7 +287,7 @@ The real flow reserves the slot, hands the browser a Razorpay Order, and
 confirms the booking **only** when a signature-verified `payment.captured`
 webhook arrives — reserved-but-unpaid bookings are held for 15 minutes and
 then released by a background sweep. Earnings count cleared payments only.
-Read `docs/founder-book/ADR-003-real-payments.md` before changing anything
+Read `docs/decisions/ADR-003-real-payments.md` before changing anything
 in `lib/server/payments/`; it covers why the webhook is the sole authority,
 why the currency scope is INR-only, and how late/duplicate deliveries are
 handled.

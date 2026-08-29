@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nightly Postgres backup — see docs/DEPLOY.md §7 for the full backup
+# Nightly Postgres backup — see docs/deploy/DEPLOY.md §7 for the full backup
 # strategy this is one half of (the other half is enabling scheduled disk
 # snapshots on the VPS provider, which this script can't do for you).
 # Intended to run from cron on the HOST, not inside a container, so it

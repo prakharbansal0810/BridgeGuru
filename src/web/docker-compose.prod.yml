@@ -1,6 +1,6 @@
 # Production overlay — run alongside the base file, never alone:
 #   docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml up --build -d
-# See docs/DEPLOY.md §4c for the full runbook this belongs to.
+# See docs/deploy/DEPLOY.md §4c for the full runbook this belongs to.
 #
 # What this changes from the base docker-compose.yml:
 #   - Adds a `caddy` service in front of `web` for automatic HTTPS

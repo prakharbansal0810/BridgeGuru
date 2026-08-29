@@ -1,6 +1,6 @@
 # BridgeGuru — Real Deal-Play Placement Assessment (Superseded Proposal)
 
-> **Status:** Superseded on 21 August 2026. This document records the earlier two-stage questionnaire-and-bidding proposal for design history only. The implemented MVP removes memorisable questionnaires entirely and starts with a dynamically constructed, rules-correct deal. The current source of truth is `docs/mvp/BridgeGuru_MVP_Product_Vision.md`, `docs/mvp/BridgeGuru_MVP_Technical_Specification.md`, and the implementation under `src/web/lib/server/bridge/` and `src/web/lib/server/learnerQuiz/`.
+> **Status:** Superseded on 21 August 2026. This document records the earlier two-stage questionnaire-and-bidding proposal for design history only. The implemented MVP removes memorisable questionnaires entirely and starts with a dynamically constructed, rules-correct deal. The current source of truth is `docs/product/product-vision.md`, `docs/product/technical-spec.md`, and the implementation under `src/web/lib/server/bridge/` and `src/web/lib/server/learnerQuiz/`.
 
 ## Context
 

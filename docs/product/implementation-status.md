@@ -2,7 +2,7 @@
 
 **Status:** Living implementation record
 **Updated:** 2026-08-23
-**Scope authority:** `BridgeGuru_MVP_Product_Vision.md` and `BridgeGuru_MVP_Technical_Specification.md`
+**Scope authority:** `product-vision.md` and `technical-spec.md`
 
 This document records what the current product actually does. It does not expand MVP scope. A capability is described as complete only when its learner/instructor workflow, role boundary and automated release gates exist.
 

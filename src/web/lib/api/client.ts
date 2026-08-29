@@ -5,7 +5,7 @@
  * lib/server/*) — same origin, so BASE_URL is just "/api" and
  * `credentials: "include"` (kept for parity/safety) doesn't even need to
  * cross an origin boundary anymore. See
- * docs/founder-book/ADR-002-frontend-nextjs.md.
+ * docs/decisions/ADR-002-frontend-nextjs.md.
  */
 
 export const BASE_URL = "/api";

@@ -1,5 +1,5 @@
 // BridgeGuru backend — Milestone 0 (identity domain only).
-// Scope: docs/founder-book/ADR-001-backend-scope-deviation.md.
+// Scope: docs/decisions/ADR-001-backend-scope-deviation.md.
 // Mirrors shared/data.js's SESSION/CHILDREN/REGIONS/REG_FEE/FEE_SEEKER shapes
 // so the existing prototype's demo data — and later its frontend swap — map
 // onto this schema without a redesign of the data itself.
@@ -577,7 +577,7 @@ model Fee {
 }
 
 // ---------- Milestone 1: instructor/host domain ----------
-// See docs/founder-book/ADR-001-backend-scope-deviation.md. Mirrors
+// See docs/decisions/ADR-001-backend-scope-deviation.md. Mirrors
 // shared/data.js's INSTRUCTORS/HOSTS/PENDING/QUEUE shapes.
 
 enum VerificationStatus {
@@ -716,7 +716,7 @@ model HostProfile {
 }
 
 // ---------- Milestone 2: booking, scheduling & attendance ----------
-// See docs/founder-book/ADR-001-backend-scope-deviation.md. Mirrors shared/data.js's
+// See docs/decisions/ADR-001-backend-scope-deviation.md. Mirrors shared/data.js's
 // BOOKINGS/HOST_BOOKINGS/ATTENDANCE arrays and the classSessionsFor/
 // instructorOccurrences/markAttendance/getAttendance functions built on them.
 //

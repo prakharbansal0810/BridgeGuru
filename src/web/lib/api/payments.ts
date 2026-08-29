@@ -4,7 +4,7 @@ import type { EarningsSummary, Payment } from "./types";
 
 // Payments are real for regions the gateway is scoped to, and simulated
 // elsewhere — see lib/server/payments/paymentProvider.ts and
-// docs/founder-book/ADR-003-real-payments.md. Real Payment rows and real
+// docs/decisions/ADR-003-real-payments.md. Real Payment rows and real
 // 10% commission math either way.
 export const paymentsApi = {
   // Like bookInstructor/bookHost, a returned `checkout` means the caller
