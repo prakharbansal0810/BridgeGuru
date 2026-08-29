@@ -1,7 +1,7 @@
 # BridgeGuru MVP Implementation Status
 
 **Status:** Living implementation record
-**Updated:** 2026-08-23
+**Updated:** 2026-08-30
 **Scope authority:** `product-vision.md` and `technical-spec.md`
 
 This document records what the current product actually does. It does not expand MVP scope. A capability is described as complete only when its learner/instructor workflow, role boundary and automated release gates exist.
@@ -33,6 +33,35 @@ The following connected loop is functional:
 | Interactive deal player | Functional | Shared legal-play engine, constrained bots, declarer and guided-defence perspectives, decision feedback and replay | Increase reviewed deal variety and run instructor correctness review |
 | Learner path and progress | Functional v2 | Explainable rules over foundations, bidding, placement, lessons, practice and instructor follow-up | Validate recommendation ordering with pilot instructors |
 | Flexible teaching container | Operational approximation | Existing bookings support 1:1 and group formats without forcing cohort size | Consolidating into a new `LearningGroup` model is deferred unless pilot workflows require it |
+
+## 2026-08-30 — differentiation slice (branch `feat/p0-differentiation`, unmerged)
+
+Closes the "wow / differentiation" gaps from the pilot-readiness review. Full
+rationale and the list of deferred decisions are in
+[`../decisions/ADR-005-differentiated-learning-loop.md`](../decisions/ADR-005-differentiated-learning-loop.md).
+
+- **Decision Lab — "Rewind & Retry".** Every completed placement deal ends in the
+  trick-by-trick double-dummy replay; on a non-optimal trick the learner rewinds and
+  replays the rest of the hand their way, the defenders responding, and the branch is
+  re-scored and shown next to the original. Stateless (`POST /api/learner-quiz/retry`,
+  no schema change), rate-limited 40/hr.
+- **Competent defender.** `defenseBot.ts` now plays real rules of thumb (second hand
+  low, third hand high, lead through strength, signals), deterministic, with
+  instructor-dialable tiers and a one-line rationale per card.
+- **Placement variety.** Foundation tier gets a procedural count-and-establish deal;
+  bidding items rotate from two curated pools weighted by tier and pinned to the row.
+- **Foundations 12 → 18.** Added auction flow, opening leads, game/slam targets,
+  competitive auctions, counting winners and losers, and an explicit
+  systems-and-conventions concept.
+- **Practice-deal ladders + authoring format.** `ladder` / `rung` / `bothSidesOf`
+  metadata; new `opening_lead` decision type; `defineDeal(spec)` parses+validates a
+  reviewed deal written in bridge notation; `bothSides()` auto-mirrors any deal into a
+  Both Sides drill. Corpus 4 → 9 deals across 6 concepts.
+
+Tests: 435 pass (one pre-existing `messaging.test.ts` timestamp-ordering flake, green
+in isolation). typecheck / lint / production build green. Not yet done: scaling the
+practice corpus to ~15–20 deals and an in-app deal-authoring form — see ADR-005
+"Not covered".
 
 ## P1 operating status
 
