@@ -206,6 +206,29 @@ export interface BiddingSystemSummary {id:string;versionId:string;name:string;su
 export interface BiddingPracticeResponse {system:BiddingSystemSummary;items:BiddingPracticeItem[];attempts:BiddingAttemptSummary[]}
 export interface BiddingEvaluation {attemptId:string;result:"preferred"|"acceptable"|"review";preferredCall:AuctionCall;feedback:string;misconception:string;systemVersionId:string}
 
+// --- "Bid it out" auction drills: the learner bids a whole auction, a bot takes the other three seats ---
+export interface AuctionDrillSummary {versionId:string;conceptVersionId:string;title:string;objective:string;dealer:BridgeSeat;learnerSeat:BridgeSeat}
+export interface AuctionDrillList {system:BiddingSystemSummary;drills:AuctionDrillSummary[]}
+export interface AuctionDrillRunResult {
+  drillVersionId:string;
+  status:"complete"|"in_progress";
+  dealer:BridgeSeat;
+  learnerSeat:BridgeSeat;
+  learnerHand:Record<BridgeSuit,string>;
+  system:BiddingSystemSummary;
+  auction:Array<{seat:BridgeSeat;call:string}>;
+  turn:BridgeSeat|null;
+  legalCallKeys:string[];
+  callsPlayed:number;
+  waitingForLearner:boolean;
+  contract?:{level:number;strain:string;declarer:string}|null;
+  contractLabel?:string;
+  par?:{level:number;strain:BidStrain;declarer:BridgeSeat;label:string;reached:boolean;explanation:string};
+  botCalls?:Array<{seat:string;call:string;rationale:string}>;
+  learnerReview?:Array<{call:string;systemCall:string;result:"preferred"|"acceptable"|"review";note:string}>;
+  hands?:Record<BridgeSeat,Record<BridgeSuit,string>>;
+}
+
 // The only time the PIN is ever available in the clear — only its argon2
 // hash is persisted (see identityService.signupChild). Show it to the
 // guardian once and don't try to fetch it again.
