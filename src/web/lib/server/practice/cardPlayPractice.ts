@@ -30,6 +30,7 @@ function outcomeFeedback(point:DecisionPoint,status:DecisionStatus) {
     follow_suit:{correct:"You identified the suit led and followed it legally from the guided hand.",incorrect:"Review the opening lead and identify every card in that suit before considering another suit.",not_reached:"The following-suit decision was not reached in this play-through."},
     establish_suit:{correct:"Your first lead from the declaring side began developing the planned long-suit source of tricks.",incorrect:"Recount the immediate winners and identify which long suit must be established before the defenders gain control.",not_reached:"The declaring side did not reach its planned suit-development decision."},
     defensive_signal:{correct:"South's lead and North's high attitude card communicated the reviewed encouraging message.",incorrect:"Review both partnership decisions: the opening lead and North's agreed high-card encouragement after dummy appears.",not_reached:"The guided defensive signal was not reached in this play-through."},
+    opening_lead:{correct:"That is the reviewed opening lead — you attacked from the right holding before seeing dummy.",incorrect:"Review the opening-lead rules: top of a touching sequence, otherwise fourth-highest of your longest, strongest suit.",not_reached:"The opening lead was not recorded for this play-through."},
   };
   if(status!=="pending")return messages[point.type][status];
   return null;
@@ -37,7 +38,7 @@ function outcomeFeedback(point:DecisionPoint,status:DecisionStatus) {
 
 const seatName:Record<Seat,string>={N:"North",E:"East",S:"South",W:"West"};
 function presentation(deal:Deal){
-  const guided=deal.decisionPoint.type==="defensive_signal";
+  const guided=deal.decisionPoint.type==="defensive_signal"||deal.decisionPoint.type==="opening_lead";
   return{
     perspective:guided?"guided_defence" as const:"declarer" as const,
     seatLabels:guided

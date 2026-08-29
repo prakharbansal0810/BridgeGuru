@@ -9,7 +9,10 @@ export type DecisionPoint =
   | { type: "finesse"; suit: Suit }
   | { type: "follow_suit"; suit: Suit; seat: "N" | "S" }
   | { type: "establish_suit"; suit: Suit }
-  | { type: "defensive_signal"; suit: Suit; leader: "N" | "S"; signalSeat: "N" | "S"; preferredRank: Rank };
+  | { type: "defensive_signal"; suit: Suit; leader: "N" | "S"; signalSeat: "N" | "S"; preferredRank: Rank }
+  // Guided-defence opening lead: the learner-controlled opening leader's
+  // first card to trick one must be exactly this suit + rank.
+  | { type: "opening_lead"; suit: Suit; rank: Rank; seat: "N" | "S" };
 export interface Deal {
   hands: Record<Seat, Card[]>;
   contract: Contract;

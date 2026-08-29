@@ -19,7 +19,14 @@ export function generateGroundedLesson(level: ContentLevel, objective: string, d
   return { title: `${objective.trim()} · ${level} lesson`, learnerLevel: level, objective: objective.trim(), durationMinutes,
     sections: concepts.map((concept) => ({ conceptVersionId: concept.versionId, title: concept.title, objective: concept.objective, explanation: concept.explanation, activity: concept.example, misconception: concept.misconception, instructorNote: concept.instructorNote, minutes })),
     followUp: concepts.map((concept) => `Review ${concept.title.toLowerCase()} and explain one decision in your own words.`),
-    practice: PRACTICE_DEALS.filter((deal) => concepts.some((concept) => concept.versionId === deal.conceptVersionId)).map((deal) => ({ dealVersionId:deal.versionId,conceptVersionId:deal.conceptVersionId,title:deal.title,instruction:deal.defaultInstruction })) };
+    // One practice deal per lesson concept — the entry rung of its ladder.
+    // The instructor adds harder rungs by hand as the learner progresses.
+    practice: concepts.flatMap((concept) => {
+      const entry = PRACTICE_DEALS
+        .filter((deal) => deal.conceptVersionId === concept.versionId)
+        .sort((a, b) => (a.rung ?? 1) - (b.rung ?? 1))[0];
+      return entry ? [{ dealVersionId: entry.versionId, conceptVersionId: entry.conceptVersionId, title: entry.title, instruction: entry.defaultInstruction }] : [];
+    }) };
 }
 export function validateGrounding(document: LessonDocument): void {
   const versions = new Set(REVIEWED_CONCEPTS.map((concept) => concept.versionId));

@@ -165,3 +165,51 @@ export function buildDeclarerPlanningPracticeDeal():Deal{
 export function buildDefensiveSignalPracticeDeal():Deal{
   return buildAuthoredDeal({seed:0xDEF305,forced:{S:[card("S",14)],W:[card("S",3)],N:[card("S",9),card("S",2)],E:[card("S",4)]},contract:{level:3,strain:"NT",declarer:"E"},dummy:"W",openingLeader:"S",decisionPoint:{type:"defensive_signal",suit:"S",leader:"S",signalSeat:"N",preferredRank:9}});
 }
+
+/**
+ * `finesse-repeat-v1` — finesse ladder rung 2. South holds A‑Q‑T of hearts
+ * opposite three low in dummy; the king and one guard sit with East, so the
+ * finesse must be taken twice, and the entries to repeat it must be counted.
+ * Graded on the same moment as the basic finesse (South plays the queen when
+ * dummy leads the suit low).
+ */
+export function buildRepeatedFinessePracticeDeal():Deal{
+  return buildAuthoredDeal({seed:0xF14E55E,forced:{
+    // A guaranteed dummy entry (♠A opposite ♠2) so the finesse can actually
+    // be led from the right hand — the entry count is the point of the rung.
+    S:[card("H",14),card("H",12),card("H",10),card("H",3),card("H",2),card("S",2)],
+    N:[card("H",9),card("H",8),card("H",7),card("S",14)],
+    E:[card("H",13),card("H",6),card("H",5),card("H",4)],
+    W:[card("H",11)],
+  },contract:{level:3,strain:"NT",declarer:"S"},dummy:"N",openingLeader:"W",decisionPoint:{type:"finesse",suit:"H"}});
+}
+
+/**
+ * `opening-lead-sequence-v1` — opening-leads ladder rung 1, guided defence.
+ * South is on lead against 3NT with K‑Q‑J of spades; the reviewed lead is
+ * the top of that touching sequence. The learner controls South (the
+ * opening leader) and North.
+ */
+export function buildOpeningLeadSequencePracticeDeal():Deal{
+  return buildAuthoredDeal({seed:0x09E27EAD,forced:{
+    S:[card("S",13),card("S",12),card("S",11)],
+    N:[card("S",4),card("S",3)],
+    E:[card("S",14),card("S",2)],
+    W:[card("S",10),card("S",9),card("S",8),card("S",7)],
+  },contract:{level:3,strain:"NT",declarer:"E"},dummy:"W",openingLeader:"S",decisionPoint:{type:"opening_lead",suit:"S",rank:13,seat:"S"}});
+}
+
+/**
+ * `count-winners-notrump-v1` — counting ladder rung 1. Seven top tricks in
+ * 3NT and a club suit (A‑K opposite Q) that yields two more once the missing
+ * J‑T‑9 are driven out. Graded as an establish decision: the learner's first
+ * lead from the declaring side must be the club suit.
+ */
+export function buildCountWinnersPracticeDeal():Deal{
+  return buildAuthoredDeal({seed:0xC0117E55,forced:{
+    S:[card("C",14),card("C",13),card("C",5),card("C",4),card("C",3)],
+    N:[card("C",12),card("C",6),card("C",2)],
+    E:[card("C",11),card("C",10)],
+    W:[card("C",9),card("C",8),card("C",7)],
+  },contract:{level:3,strain:"NT",declarer:"S"},dummy:"N",openingLeader:"W",decisionPoint:{type:"establish_suit",suit:"C"}});
+}
