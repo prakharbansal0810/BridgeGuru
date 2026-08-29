@@ -3,12 +3,51 @@
 import { useEffect, useState } from "react";
 import type { AnimationDocument, AnimationScene } from "@/lib/api";
 
+const SUIT_LETTER: Record<string, string> = { "♠": "S", "♥": "H", "♦": "D", "♣": "C" };
+const RANK_FILE: Record<string, string> = { A: "A", K: "K", Q: "Q", J: "J", T: "10", "10": "10", "9": "9", "8": "8", "7": "7", "6": "6", "5": "5", "4": "4", "3": "3", "2": "2" };
+
+/** A scene `items` entry like "♥K", "A♠" or "10♦" -> a real card face; anything
+ *  else (a phrase, a bid) returns null and is rendered as a plain chip. */
+function parseCardString(raw: string): { file: string; label: string } | null {
+  const suitMatch = raw.match(/[♠♥♦♣]/);
+  if (!suitMatch) return null;
+  const rankToken = raw.replace(/[♠♥♦♣\s]/g, "").toUpperCase();
+  const rankFile = RANK_FILE[rankToken];
+  if (!rankFile) return null;
+  return { file: `${rankFile}${SUIT_LETTER[suitMatch[0]]}`, label: `${suitMatch[0]}${rankToken}` };
+}
+
+/** Renders a call, colouring the ♥ / ♦ glyph red. */
+function AuctionCall({ call }: { call: string }) {
+  return <>{call.split(/([♥♦])/).map((part, index) => (part === "♥" || part === "♦")
+    ? <span key={index} className="red-suit">{part}</span>
+    : <span key={index}>{part}</span>)}</>;
+}
+
 function SceneVisual({ scene, revealed, onReveal }: { scene: AnimationScene; revealed: boolean; onReveal: () => void }) {
   if (scene.type === "table") {
-    return <div className="animation-table" aria-label="Bridge table"><span className={scene.focusSeat === "N" ? "focus" : ""}>N</span><span className={scene.focusSeat === "W" ? "focus" : ""}>W</span><i>Bridge</i><span className={scene.focusSeat === "E" ? "focus" : ""}>E</span><span className={scene.focusSeat === "S" ? "focus" : ""}>S</span></div>;
+    return <div className="animation-table" aria-label="Bridge table">
+      <span className={scene.focusSeat === "N" ? "focus" : ""}>N</span>
+      <span className={scene.focusSeat === "W" ? "focus" : ""}>W</span><i>Bridge</i><span className={scene.focusSeat === "E" ? "focus" : ""}>E</span>
+      <span className={scene.focusSeat === "S" ? "focus" : ""}>S</span>
+      {scene.items.length > 0 && <ul className="animation-table-notes">{scene.items.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul>}
+    </div>;
   }
-  if (scene.type === "cards") return <div className="animation-cards">{scene.items.map((item, index) => <span key={`${item}-${index}`} style={{ animationDelay: `${index * 90}ms` }}>{item}</span>)}</div>;
-  if (scene.type === "auction") return <div className="animation-auction">{scene.items.map((item, index) => <span key={`${item}-${index}`}><small>{["N", "E", "S", "W"][index % 4]}</small>{item}</span>)}</div>;
+  if (scene.type === "cards") {
+    const perCard = Math.max(120, Math.floor((scene.durationSeconds * 1000) / Math.max(scene.items.length, 1)));
+    return <div className="animation-cards">{scene.items.map((item, index) => {
+      const card = parseCardString(item);
+      return <span key={`${item}-${index}`} className={card ? "is-face" : ""} style={{ animationDelay: `${index * perCard}ms` }}>
+        {card ? <img src={`/cards/${card.file}.svg`} alt={card.label} draggable={false} /> : item}
+      </span>;
+    })}</div>;
+  }
+  if (scene.type === "auction") {
+    return <div className="animation-auction-grid" role="table" aria-label="Auction">
+      <div className="auction-head">{["North", "East", "South", "West"].map((seat) => <span key={seat}>{seat}</span>)}</div>
+      <div className="auction-calls">{scene.items.map((item, index) => <span key={`${item}-${index}`} style={{ animationDelay: `${index * 260}ms` }}><AuctionCall call={item} /></span>)}</div>
+    </div>;
+  }
   if (scene.type === "prompt") return <div className="animation-prompt"><button className="btn btn-q btn-sm" type="button" onClick={onReveal}>{revealed ? "Answer revealed" : "Reveal teaching point"}</button>{revealed && <div className="animation-reveal"><strong>{scene.items[0]}</strong><p>{scene.items[1]}</p></div>}</div>;
   return <div className={`animation-symbol ${scene.type === "title" ? "opening" : ""}`}>{scene.type === "title" ? "♠ ♥ ♦ ♣" : "Think · explain · decide"}</div>;
 }
