@@ -63,6 +63,21 @@ in isolation). typecheck / lint / production build green. Not yet done: scaling 
 practice corpus to ~15–20 deals and an in-app deal-authoring form — see ADR-005
 "Not covered".
 
+### P1 follow-on (same branch) — [`../decisions/ADR-006-making-the-differentiation-land.md`](../decisions/ADR-006-making-the-differentiation-land.md)
+
+- **Lesson templates.** `generateGroundedLesson` now produces a timed teaching
+  arc (`agenda`) — warm-up → teach per concept → demonstrate → checkpoint →
+  assign — plus a worked `demonstration` deal and `checkpoints` from the
+  concepts' own check questions. The instructor builder renders an editable
+  "Lesson plan" panel.
+- **Do-it foundations.** Four first-session concepts (following suit, partner
+  seat, trick target, the finesse) check by interaction — pick a card / seat /
+  number — grading through the same `selectedIndex` path as the multiple-choice.
+- **Animation player.** `cards` / `auction` / `table` scenes now render real
+  card faces, a N/E/S/W auction grid and the compass, not `items` text.
+
+440 tests pass; typecheck / lint / build green.
+
 ## P1 operating status
 
 | Capability | Status | Notes |
