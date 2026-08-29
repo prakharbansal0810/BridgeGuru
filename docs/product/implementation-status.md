@@ -97,6 +97,12 @@ practice corpus to ~15–20 deals and an in-app deal-authoring form — see ADR-
 
 455 tests pass; typecheck / typecheck:test / lint / production build green.
 
+**Content follow-ups (same branch).** `systems-conventions-v1` reworked to lead
+with *why* conventions exist and the test for adopting one. New
+`duplicate-scoring-v1` concept (foundations now 19) — how a raw score becomes
+matchpoints, IMPs or Victory Points, and how the scoring form changes what to
+bid and play for. Text/content only; no schema change.
+
 ## P1 operating status
 
 | Capability | Status | Notes |
