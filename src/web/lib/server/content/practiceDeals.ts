@@ -1,6 +1,8 @@
 import "server-only";
 
 import {
+  buildBothSidesFinesseDeclareDeal,
+  buildBothSidesFinesseDefendDeal,
   buildCountWinnersPracticeDeal,
   buildDeclarerPlanningPracticeDeal,
   buildDefensiveSignalPracticeDeal,
@@ -22,6 +24,8 @@ export interface PracticeDealSummary {
   /** Deals sharing a `ladder` are an escalating progression on one skill; `rung` is 1-based. */
   ladder?: string;
   rung?: number;
+  /** Both Sides drill: the versionId of the same deal played from the other partnership's seats. */
+  bothSidesOf?: string;
   journey?: PracticeJourneySummary;
 }
 
@@ -33,6 +37,8 @@ export const PRACTICE_DEALS: readonly PracticeDealSummary[] = [
   {versionId:"defensive-signal-basic-v1",conceptVersionId:"defence-signals-v1",title:"Lead and encourage as a partnership",objective:"Choose an opening lead and an attitude signal while controlling both defenders.",contractLabel:"3NT by East",defaultInstruction:"You control South and North as a guided defensive partnership. Lead the spade ace, study dummy, then use the reviewed high-card signal to encourage spades.",ladder:"defence-signals",rung:1},
   {versionId:"opening-lead-sequence-v1",conceptVersionId:"opening-leads-v1",title:"Lead the top of a sequence",objective:"Make the reviewed opening lead from a touching honour sequence.",contractLabel:"3NT by East",defaultInstruction:"You are on lead against 3NT holding K‑Q‑J of spades. Lead the top of the sequence — the reasons transfer to every future hand.",ladder:"opening-leads",rung:1},
   {versionId:"count-winners-notrump-v1",conceptVersionId:"count-winners-losers-v1",title:"Count seven, find nine",objective:"Count immediate winners in 3NT, then start the suit that produces the extra tricks.",contractLabel:"3NT by South",defaultInstruction:"Count your certain tricks before playing to trick one. You have seven; the club suit gives two more once the missing honours are gone — lead it first.",ladder:"counting",rung:1},
+  {versionId:"both-sides-finesse-declare-v1",conceptVersionId:"finesse-v1",title:"Both sides — you declare",objective:"Play the hand as declarer and take the heart finesse.",contractLabel:"3NT by South",defaultInstruction:"You are South in 3NT. Plan the play, then lead toward your A‑Q of hearts at the right moment. You will defend this exact deal next.",ladder:"both-sides",rung:1,bothSidesOf:"both-sides-finesse-defend-v1"},
+  {versionId:"both-sides-finesse-defend-v1",conceptVersionId:"opening-leads-v1",title:"Both sides — you defend",objective:"Defend the same deal from the other partnership's seats, starting with the opening lead.",contractLabel:"3NT by West",defaultInstruction:"Same 52 cards, other side of the table. You are on lead against 3NT — choose the reviewed opening lead, then defend against the finesse you just took.",ladder:"both-sides",rung:2,bothSidesOf:"both-sides-finesse-declare-v1"},
 ];
 
 const BUILDERS: Record<string, () => Deal> = {
@@ -43,7 +49,15 @@ const BUILDERS: Record<string, () => Deal> = {
   "defensive-signal-basic-v1": buildDefensiveSignalPracticeDeal,
   "opening-lead-sequence-v1": buildOpeningLeadSequencePracticeDeal,
   "count-winners-notrump-v1": buildCountWinnersPracticeDeal,
+  "both-sides-finesse-declare-v1": buildBothSidesFinesseDeclareDeal,
+  "both-sides-finesse-defend-v1": buildBothSidesFinesseDefendDeal,
 };
+
+/** The paired Both Sides deal (the same 52 cards from the other side), if any. */
+export function bothSidesPartner(versionId: string): PracticeDealSummary | undefined {
+  const self = practiceDealByVersion(versionId);
+  return self?.bothSidesOf ? practiceDealByVersion(self.bothSidesOf) : undefined;
+}
 
 export function practiceDealByVersion(versionId: string): PracticeDealSummary | undefined {
   return PRACTICE_DEALS.find((deal) => deal.versionId === versionId);

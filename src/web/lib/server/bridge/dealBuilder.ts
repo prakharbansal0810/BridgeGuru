@@ -166,6 +166,105 @@ export function buildDefensiveSignalPracticeDeal():Deal{
   return buildAuthoredDeal({seed:0xDEF305,forced:{S:[card("S",14)],W:[card("S",3)],N:[card("S",9),card("S",2)],E:[card("S",4)]},contract:{level:3,strain:"NT",declarer:"E"},dummy:"W",openingLeader:"S",decisionPoint:{type:"defensive_signal",suit:"S",leader:"S",signalSeat:"N",preferredRank:9}});
 }
 
+// ---------------------------------------------------------------------------
+// Reviewable deal specs — the authoring format
+//
+// An instructor / content reviewer supplies four hands written the way
+// bridge players already write them ("AK4 AQ5 A73 6532" = ♠A K 4 · ♥A Q 5 ·
+// ♦A 7 3 · ♣6 5 3 2, always in S‑H‑D‑C order), a contract, and the one
+// teaching decision. `defineDeal` parses and fully validates it; nothing
+// else in the pipeline changes. `bothSides` turns any such deal into a
+// Both Sides drill automatically — the SAME 52 cards, seats rotated so the
+// learner's partnership now holds what the opponents held, with a
+// defensive decision for the other side.
+// ---------------------------------------------------------------------------
+
+const RANK_CHARS: Record<string, Rank> = { A: 14, K: 13, Q: 12, J: 11, T: 10, "9": 9, "8": 8, "7": 7, "6": 6, "5": 5, "4": 4, "3": 3, "2": 2 };
+
+/** "AK4 AQ5 A73 6532" -> Card[] (four groups, S H D C order; "10" or "T" both accepted). */
+export function parseHand(spec: string): Card[] {
+  const groups = spec.trim().split(/\s+/);
+  if (groups.length !== 4) throw new Error(`A hand needs four suit groups in S H D C order: "${spec}"`);
+  const suits: Suit[] = ["S", "H", "D", "C"];
+  const cards: Card[] = [];
+  groups.forEach((group, index) => {
+    for (const ch of group.replace(/10/g, "T")) {
+      const rank = RANK_CHARS[ch.toUpperCase()];
+      if (!rank) throw new Error(`Unknown card rank "${ch}" in "${spec}"`);
+      cards.push({ suit: suits[index], rank });
+    }
+  });
+  return cards;
+}
+
+export interface DealSpec {
+  hands: Record<Seat, string>;
+  contract: Contract;
+  dummy: Seat;
+  openingLeader: Seat;
+  decisionPoint: DecisionPoint;
+}
+
+/** Parse + fully validate a reviewed deal spec into a playable Deal. Throws
+ *  a clear message on any malformed hand so a bad spec never reaches play. */
+export function defineDeal(spec: DealSpec): Deal {
+  const hands = Object.fromEntries(SEATS.map((seat) => [seat, parseHand(spec.hands[seat])])) as Record<Seat, Card[]>;
+  const all = SEATS.flatMap((seat) => hands[seat]);
+  if (all.length !== 52) throw new Error(`Deal has ${all.length} cards, not 52`);
+  if (new Set(all.map(cardKey)).size !== 52) throw new Error("Deal repeats a card");
+  for (const seat of SEATS) {
+    if (hands[seat].length !== 13) throw new Error(`${seat} holds ${hands[seat].length} cards, not 13`);
+    hands[seat].sort((a, b) => SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit) || b.rank - a.rank);
+  }
+  return { hands, contract: spec.contract, dummy: spec.dummy, openingLeader: spec.openingLeader, decisionPoint: spec.decisionPoint };
+}
+
+// The learner's partnership is always North/South in this app. This rotation
+// keeps partnerships intact ({N,S} <-> {E,W}) so "the other side" means the
+// learner now holds the cards the opponents held, against the same contract.
+const OTHER_SIDE: Record<Seat, Seat> = { N: "E", E: "N", S: "W", W: "S" };
+
+/**
+ * The Both Sides mirror of `base`: identical 52 cards, seats rotated so the
+ * learner (N/S) plays what the opponents held. `defence` is the defensive
+ * decision the learner now faces from the other seats. No play-engine
+ * change — only the seat labels move.
+ */
+export function bothSides(base: Deal, defence: DecisionPoint): Deal {
+  const hands = Object.fromEntries(SEATS.map((seat) => [seat, base.hands[OTHER_SIDE[seat]]])) as Record<Seat, Card[]>;
+  return {
+    hands,
+    contract: { ...base.contract, declarer: OTHER_SIDE[base.contract.declarer] },
+    dummy: OTHER_SIDE[base.dummy],
+    openingLeader: OTHER_SIDE[base.openingLeader],
+    decisionPoint: defence,
+  };
+}
+
+const BOTH_SIDES_FINESSE_SPEC: DealSpec = {
+  hands: {
+    S: "AK4 AQ5 A73 6532",
+    N: "QJ3 762 KQ42 A87",
+    E: "1098 K93 J1098 KQ4",
+    W: "7652 J1084 65 J109",
+  },
+  contract: { level: 3, strain: "NT", declarer: "S" },
+  dummy: "N",
+  openingLeader: "W",
+  decisionPoint: { type: "finesse", suit: "H" },
+};
+
+/** `both-sides-finesse-declare-v1` — you are declarer; take the heart finesse. */
+export function buildBothSidesFinesseDeclareDeal(): Deal {
+  return defineDeal(BOTH_SIDES_FINESSE_SPEC);
+}
+
+/** `both-sides-finesse-defend-v1` — the same 52 cards; now you defend, and the
+ *  reviewed opening lead is fourth-highest of your longest, strongest suit. */
+export function buildBothSidesFinesseDefendDeal(): Deal {
+  return bothSides(defineDeal(BOTH_SIDES_FINESSE_SPEC), { type: "opening_lead", suit: "H", rank: 4, seat: "S" });
+}
+
 /**
  * `finesse-repeat-v1` — finesse ladder rung 2. South holds A‑Q‑T of hearts
  * opposite three low in dummy; the king and one guard sit with East, so the

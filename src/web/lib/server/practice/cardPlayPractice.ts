@@ -10,6 +10,7 @@ import { cardKey, type Card, type Deal, type DecisionPoint, type Seat, type Tric
 import { evaluateBiddingCall, getPublicBiddingItem, gradeBiddingCall } from "../bidding/service";
 import { PILOT_BIDDING_SYSTEM } from "../bidding/items";
 import { journeyContractComparison, practiceJourneyByVersion } from "../content/practiceJourneys";
+import { practiceDealByVersion } from "../content/practiceDeals";
 import type { AuctionCall } from "../bridge/auction";
 
 type PracticeRow=Prisma.CardPlayPracticeAssignmentGetPayload<{include:{biddingAttempt:true;instructorReview:true}}>;
@@ -61,7 +62,8 @@ function toPublicState(row: PracticeRow) {
   const deal = row.dealData as unknown as Deal;
   const view=presentation(deal);
   const instructorReview=row.instructorReview?{status:row.instructorReview.status,learnerFeedback:row.instructorReview.learnerFeedback,updatedAt:row.instructorReview.updatedAt}:null;
-  const common={assignmentId:row.id,status:row.status,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,journey:journeyState(row),instructorReview,...view};
+  const bothSidesVersionId=practiceDealByVersion(row.dealVersionId)?.bothSidesOf??null;
+  const common={assignmentId:row.id,status:row.status,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,bothSidesVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,journey:journeyState(row),instructorReview,...view};
   if (row.status === "assigned") return {
     ...common,outcomeFeedback:null,
   };

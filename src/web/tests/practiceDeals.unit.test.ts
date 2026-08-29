@@ -3,7 +3,8 @@ import {applyPlay,initPlayState,isHandComplete,legalMoves,type PlayState} from "
 import {chooseDefenseCard} from "@/lib/server/bridge/defenseBot";
 import {evaluateDecisionPoint} from "@/lib/server/bridge/decisionPoint";
 import {cardKey,SEATS,type Card,type Deal,type Seat} from "@/lib/server/bridge/types";
-import {buildPracticeDeal,PRACTICE_DEALS} from "@/lib/server/content/practiceDeals";
+import {buildPracticeDeal,bothSidesPartner,PRACTICE_DEALS} from "@/lib/server/content/practiceDeals";
+import {parseHand,defineDeal,bothSides} from "@/lib/server/bridge/dealBuilder";
 
 /** Plays a deal to the last trick, letting E/W auto-play and asking `choose` for every North/South card. */
 function driveDeal(deal: Deal, choose: (seat: "N" | "S", state: PlayState, legal: Card[]) => Card): PlayState {
@@ -23,6 +24,7 @@ describe("versioned practice deal catalogue",()=>{
     expect(PRACTICE_DEALS.map(deal=>deal.versionId)).toEqual([
       "follow-suit-basic-v1","declarer-plan-winners-v1","finesse-basic-v1","finesse-repeat-v1",
       "defensive-signal-basic-v1","opening-lead-sequence-v1","count-winners-notrump-v1",
+      "both-sides-finesse-declare-v1","both-sides-finesse-defend-v1",
     ]);
     expect(new Set(PRACTICE_DEALS.map(deal=>deal.conceptVersionId)).size).toBe(6);
     // every ladder is 1-indexed and contiguous
@@ -108,5 +110,74 @@ describe("versioned practice deal catalogue",()=>{
     });
     expect(isHandComplete(state)).toBe(true);
     expect(evaluateDecisionPoint(deal,state.tricks,true)).toBe("correct");
+  });
+});
+
+describe("reviewed deal specs — the authoring format",()=>{
+  it("parses hands written in bridge shorthand (S H D C order, 10 or T)",()=>{
+    const hand=parseHand("AK4 AQ5 A73 6532");
+    expect(hand).toHaveLength(13);
+    expect(hand.filter(c=>c.suit==="S").map(c=>c.rank).sort((a,b)=>b-a)).toEqual([14,13,4]);
+    expect(hand.filter(c=>c.suit==="C").map(c=>c.rank).sort((a,b)=>b-a)).toEqual([6,5,3,2]);
+    expect(parseHand("A10 K 5 2").filter(c=>c.suit==="S").map(c=>c.rank)).toEqual([14,10]); // "10" == the ten
+    expect(()=>parseHand("AK4 AQ5 A73")).toThrow(/four suit groups/);
+    expect(()=>parseHand("AKX AQ5 A73 6532")).toThrow(/Unknown card rank/);
+  });
+
+  it("rejects a malformed spec before it can reach play",()=>{
+    const base={contract:{level:3,strain:"NT",declarer:"S"},dummy:"N",openingLeader:"W",decisionPoint:{type:"finesse",suit:"H"}} as const;
+    // 51 cards — South short one
+    expect(()=>defineDeal({...base,hands:{S:"AK4 AQ5 A73 653",N:"QJ3 762 KQ42 A87",E:"1098 K93 J1098 KQ4",W:"7652 J1084 65 J109"}})).toThrow(/not 52|not 13/);
+    // a repeated card (both S and W hold ♠2… by giving W an extra ♠2)
+    expect(()=>defineDeal({...base,hands:{S:"AK42 AQ5 A73 653",N:"QJ3 762 KQ4 A87",E:"1098 K93 J1098 KQ4",W:"7652 J1084 65 J109"}})).toThrow();
+  });
+
+  it("bothSides mirrors a deal onto the same 52 cards from the other seats",()=>{
+    const declare=buildPracticeDeal("both-sides-finesse-declare-v1")!;
+    const defend=buildPracticeDeal("both-sides-finesse-defend-v1")!;
+    const multiset=(d:typeof declare)=>SEATS.flatMap(s=>d.hands[s]).map(cardKey).sort();
+    expect(multiset(defend)).toEqual(multiset(declare)); // identical 52 cards
+    // learner's partnership (N/S) now holds what the opponents (E/W) held
+    expect(defend.hands.S.map(cardKey).sort()).toEqual(declare.hands.W.map(cardKey).sort());
+    expect(defend.hands.N.map(cardKey).sort()).toEqual(declare.hands.E.map(cardKey).sort());
+    expect(defend.contract.declarer).toBe("W");
+    expect(defend.decisionPoint.type).toBe("opening_lead");
+    // the pairing is symmetric
+    expect(bothSidesPartner("both-sides-finesse-declare-v1")?.versionId).toBe("both-sides-finesse-defend-v1");
+    expect(bothSidesPartner("both-sides-finesse-defend-v1")?.versionId).toBe("both-sides-finesse-declare-v1");
+    // bothSides() is a pure function of any deal
+    const roundTrip=bothSides(bothSides(declare,{type:"finesse",suit:"H"}),{type:"finesse",suit:"H"});
+    expect(multiset(roundTrip)).toEqual(multiset(declare));
+  });
+
+  it("makes both sides of the Both Sides pair reachable and gradeable",()=>{
+    // Declare: take the heart finesse.
+    const declare=buildPracticeDeal("both-sides-finesse-declare-v1")!;
+    const dState=driveDeal(declare,(seat,st,legal)=>{
+      if(seat==="N"&&!st.currentTrick.length){
+        const lowHeart=legal.filter(c=>c.suit==="H").sort((a,b)=>a.rank-b.rank)[0];
+        if(lowHeart) return lowHeart;
+      }
+      if(seat==="S"&&st.currentTrick[0]?.card.suit==="H"&&st.currentTrick[0].seat==="N"){
+        const q=legal.find(c=>c.suit==="H"&&c.rank===12);
+        if(q) return q;
+      }
+      if(seat==="S"&&!st.currentTrick.length){
+        const toDummy=legal.find(c=>c.suit==="C"&&c.rank<=3)??legal.find(c=>c.suit==="D");
+        if(toDummy) return toDummy;
+      }
+      return legal[0];
+    });
+    expect(isHandComplete(dState)).toBe(true);
+    expect(["correct","not_reached"]).toContain(evaluateDecisionPoint(declare,dState.tricks,true));
+
+    // Defend: South leads the reviewed fourth-highest heart.
+    const defend=buildPracticeDeal("both-sides-finesse-defend-v1")!;
+    const fState=driveDeal(defend,(seat,st,legal)=>{
+      if(seat==="S"&&st.tricks.length===0&&!st.currentTrick.length) return {suit:"H",rank:4};
+      return legal[0];
+    });
+    expect(isHandComplete(fState)).toBe(true);
+    expect(evaluateDecisionPoint(defend,fState.tricks,true)).toBe("correct");
   });
 });
