@@ -100,11 +100,17 @@ export async function getLearnerProgress(learnerId: string) {
     const completedPractice = conceptPractice.filter((practice) => practice.status === "completed");
     let placementEvidence: ConceptEvidence["placementEvidence"] = "none";
     const placementDecisionType = latestDimensions?.cardPlay?.decisionType;
-    // Every completed placement deal exercises following suit and declarer
-    // planning; the specific second concept depends on which decision the
-    // deal was built around (a finesse, or establishing a long suit).
-    const cardPlayConcepts = new Set(["declarer-plan-v1", placementDecisionType === "establish_suit" ? "count-winners-losers-v1" : "finesse-v1"]);
-    if (completedDeal && concept.versionId === "tricks-following-v1") placementEvidence = "positive";
+    // Playing a full 3NT deal to 13 tricks demonstrates the rules concepts you
+    // cannot complete a hand without — following suit, and reading a contract
+    // as a trick target.
+    const alwaysOnComplete = new Set(["tricks-following-v1", "auction-contract-v1"]);
+    // Every 3NT placement also exercises planning and counting; the finesse
+    // concept only when the deal was built around one.
+    const cardPlayConcepts = new Set([
+      "declarer-plan-v1", "count-winners-losers-v1",
+      ...(placementDecisionType === "establish_suit" ? [] : ["finesse-v1"]),
+    ]);
+    if (completedDeal && alwaysOnComplete.has(concept.versionId)) placementEvidence = "positive";
     if (completedDeal && cardPlayConcepts.has(concept.versionId)) placementEvidence = cardPlayPositive ? "positive" : "review";
     const evidence: ConceptEvidence = {
       foundationCompleted: Boolean(foundationByConcept.get(concept.versionId)?.completedAt),
