@@ -53,19 +53,28 @@ export default function PartnershipPracticePage() {
     setBusy(true);
     api.playPartnershipPractice(id, hand, card).then((r) => setState(r.practice), setError).finally(() => setBusy(false));
   }, [id]);
-  const defend = useCallback((card: BridgeCard) => {
+  const coopPlay = useCallback((card: BridgeCard) => {
     setBusy(true);
-    api.defendPartnershipPractice(id, card).then((r) => setState(r.practice), setError).finally(() => setBusy(false));
+    api.coopPlayPartnershipPractice(id, card).then((r) => setState(r.practice), setError).finally(() => setBusy(false));
   }, [id]);
 
   const legal = useMemo(() => new Set(state?.play?.legalCardKeys ?? state?.coop?.legalCardKeys ?? []), [state?.play?.legalCardKeys, state?.coop?.legalCardKeys]);
 
-  // While it's the partner's / bot's turn in a co-op deal, poll for their move.
+  // Live updates for a co-op deal via SSE — partner's moves and the bot's
+  // arrive without a poll.
+  const isCoop = state?.kind === "coop_defence" || state?.kind === "coop_declarer";
   useEffect(() => {
-    if (state?.kind !== "coop_defence" || !state.coop || state.coop.status === "complete" || state.coop.turnIsYou) return;
-    const t = window.setInterval(() => void load(), 4000);
-    return () => window.clearInterval(t);
-  }, [state?.kind, state?.coop, load]);
+    if (!isCoop) return;
+    const es = new EventSource(`/api/partnership/practice/${id}/stream`);
+    es.onmessage = (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        if (data?.practice) setState(data.practice);
+      } catch { /* ignore keep-alives */ }
+    };
+    es.onerror = () => { /* EventSource auto-reconnects */ };
+    return () => es.close();
+  }, [isCoop, id]);
 
   if (!hasRole("learner")) return null;
 
@@ -74,21 +83,26 @@ export default function PartnershipPracticePage() {
   if (error != null && !state) return <><div className="phead"><h1>Practice deal</h1></div><ErrorPanel error={error} />{back}</>;
   if (!state) return <p className="small dim">Loading…</p>;
 
-  // --- co-op defence ---
-  if (state.kind === "coop_defence" && state.coop) {
+  // --- co-op play (defence or declarer) ---
+  if ((state.kind === "coop_defence" || state.kind === "coop_declarer") && state.coop) {
     const co = state.coop;
     const complete = co.status === "complete";
+    const declarer = co.role === "declarer";
+    const slips = co.result?.plays.filter((x) => !x.optimal) ?? [];
     return (
       <>
         <div className="phead">
-          <span className="lab">Partnership practice · defend together</span>
-          <h1>{complete ? "Hand over" : `Defend ${state.contract}`}</h1>
-          <p className="sub">You sit {co.yourSeat === "W" ? "West" : "East"}; your partner sits {co.yourSeat === "W" ? "East" : "West"}. You take turns; the bot declares and plays dummy.</p>
+          <span className="lab">Partnership practice · {declarer ? "declare together" : "defend together"}</span>
+          <h1>{complete ? "Hand over" : `${declarer ? "Make" : "Defend"} ${state.contract}`}</h1>
+          <p className="sub">
+            You sit {SEAT_NAME[co.yourSeat]}; your partner sits {SEAT_NAME[co.partnerSeat]}. You take turns playing your own hand
+            {declarer ? "; the bot defends." : "; the bot declares and plays dummy."}
+          </p>
         </div>
         <section className="panel panel-b">
           <div className="rush-hand">
-            <span className="lab">Dummy · North</span>
-            <Cards cards={co.dummy.cards} />
+            <span className="lab">{declarer ? `Partner · ${SEAT_NAME[co.otherHand.seat]}` : `Dummy · ${SEAT_NAME[co.otherHand.seat]}`}</span>
+            <Cards cards={co.otherHand.cards} />
           </div>
           {co.currentTrick.length > 0 && (
             <div className="rush-hand">
@@ -101,24 +115,33 @@ export default function PartnershipPracticePage() {
             </div>
           )}
           <div className="rush-hand">
-            <span className="lab">You · {co.yourSeat === "W" ? "West" : "East"} — {complete ? "hand over" : co.turnLabel}</span>
-            <Cards cards={co.yourHand} legal={co.turnIsYou ? legal : undefined} onPlay={complete || !co.turnIsYou ? undefined : defend} busy={busy} />
+            <span className="lab">You · {SEAT_NAME[co.yourSeat]} — {complete ? "hand over" : co.turnLabel}</span>
+            <Cards cards={co.yourHand} legal={co.turnIsYou ? legal : undefined} onPlay={complete || !co.turnIsYou ? undefined : coopPlay} busy={busy} />
           </div>
-          <p className="small dim">Defence has {co.defenderTricks} · {co.tricksPlayed}/13 · beat the contract with {co.parDefenderTricks}.</p>
-          {!complete && !co.turnIsYou && <p className="small dim">Waiting… this refreshes automatically.</p>}
+          <p className="small dim">
+            Your side has {co.yourSideTricks} · {co.tricksPlayed}/13 · {declarer ? `make it with ${co.parTricks}` : `beat it with ${co.parTricks}`}.
+          </p>
+          {!complete && !co.turnIsYou && <p className="small dim">Live — {co.turnLabel.toLowerCase()}.</p>}
           {error != null && <ErrorPanel error={error} />}
           {complete && co.result && (
-            <div className={co.result.beatContract ? "note note-k" : "note"}>
+            <div className={co.result.made ? "note note-k" : "note"}>
               <span className="lab">Result</span>
-              <h3>Your side took {co.result.defenderTricks} trick{co.result.defenderTricks === 1 ? "" : "s"} — {co.result.beatContract ? "contract defeated." : "contract made."}</h3>
-              <p>Best defence takes {co.result.parDefenderTricks}. {co.result.plays.filter((x) => !x.optimal).length} sub-optimal defensive card{co.result.plays.filter((x) => !x.optimal).length === 1 ? "" : "s"}.</p>
-              {co.result.plays.filter((x) => !x.optimal).length > 0 && (
+              <h3>
+                Your side took {co.result.sideTricks} trick{co.result.sideTricks === 1 ? "" : "s"} —{" "}
+                {declarer
+                  ? co.result.made ? "contract made." : "contract went down."
+                  : co.result.made ? "contract defeated." : "contract made."}
+              </h3>
+              <p>
+                {declarer ? "Needed" : "Beat it with"} {co.result.parTricks}. {slips.length} sub-optimal card{slips.length === 1 ? "" : "s"} across the pair.
+              </p>
+              {slips.length > 0 && (
                 <ol className="ptprac-diff">
-                  {co.result.plays.filter((x) => !x.optimal).map((x, i) => (
+                  {slips.map((x, i) => (
                     <li key={i}>
                       <span className="ptprac-diff-t">T{x.trick} {x.seat}</span>
-                      <span>played <b>{x.card === "?" ? "—" : `${SUIT_SYMBOL[x.card[0]]}${RANK_LABEL[+x.card.slice(1)] ?? x.card.slice(1)}`}</b></span>
-                      <span className="small dim">best {x.best.length ? x.best.map((k) => `${SUIT_SYMBOL[k[0]]}${RANK_LABEL[+k.slice(1)] ?? k.slice(1)}`).join("/") : "—"}</span>
+                      <span>played <b>{keyLabel(x.card)}</b></span>
+                      <span className="small dim">best {x.best.length ? x.best.map(keyLabel).join("/") : "—"}</span>
                     </li>
                   ))}
                 </ol>

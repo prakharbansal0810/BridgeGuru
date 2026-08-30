@@ -1159,7 +1159,7 @@ export interface PartnershipView {
 export type PracticeMemberStatus = "not_started" | "in_progress" | "done";
 export interface PartnershipPracticeSummary {
   id: string;
-  kind: "solo_declarer" | "coop_defence";
+  kind: PartnershipPracticeKind;
   contract: string;
   themeLabel: string | null;
   createdAt: string;
@@ -1199,35 +1199,38 @@ export interface SoloDeclarerStateView {
   beatContract: boolean | null;
   playLog: Array<{ seat: BridgeSeat; card: BridgeCard }>;
 }
-export interface CoopDefenceView {
+export type PartnershipPracticeKind = "solo_declarer" | "coop_defence" | "coop_declarer";
+export interface CoopView {
+  role: "defence" | "declarer";
   status: "in_progress" | "complete";
-  yourSeat: "W" | "E";
+  yourSeat: BridgeSeat;
+  partnerSeat: BridgeSeat;
   turnSeat: BridgeSeat | null;
   turnIsYou: boolean;
   turnLabel: string;
   yourHand: BridgeCard[];
-  dummy: { seat: BridgeSeat; cards: BridgeCard[] };
+  otherHand: { seat: BridgeSeat; cards: BridgeCard[] };
   currentTrick: Array<{ seat: BridgeSeat; card: BridgeCard }>;
   tricks: Array<{ leader: BridgeSeat; cards: Array<{ seat: BridgeSeat; card: BridgeCard }>; winner?: BridgeSeat }>;
   legalCardKeys: string[];
-  defenderTricks: number;
-  parDefenderTricks: number;
+  yourSideTricks: number;
+  parTricks: number;
   tricksPlayed: number;
   result?: {
-    defenderTricks: number;
-    parDefenderTricks: number;
-    beatContract: boolean;
+    sideTricks: number;
+    parTricks: number;
+    made: boolean;
     plays: Array<{ trick: number; seat: string; card: string; best: string[]; optimal: boolean }>;
   };
 }
 export interface PartnershipPracticeState {
   id: string;
-  kind: "solo_declarer" | "coop_defence";
+  kind: PartnershipPracticeKind;
   mode: "play" | "waiting" | "comparison";
   contract: string;
   themeLabel: string | null;
   play?: SoloDeclarerStateView;
-  coop?: CoopDefenceView;
+  coop?: CoopView;
   waitingFor?: string;
   comparison?: PartnershipPracticeComparison;
 }

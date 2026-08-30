@@ -29,15 +29,16 @@ function PracticeSection({ partnerName }: { partnerName: string }) {
       <div className="spread">
         <span className="lab">Practice a deal together</span>
         <div className="btn-row">
-          <button className="btn btn-q btn-sm" disabled={busy} onClick={() => go(api.startCoopDefence())}>Defend a hand together</button>
+          <button className="btn btn-q btn-sm" disabled={busy} onClick={() => go(api.startCoopDefence())}>Defend together</button>
+          <button className="btn btn-q btn-sm" disabled={busy} onClick={() => go(api.startCoopDeclarer())}>Declare together</button>
           <button className="btn btn-q btn-sm" disabled={busy} onClick={() => go(api.startPartnershipPractice(true))}>Drill a shared weakness</button>
           <button className="btn btn-p btn-sm" disabled={busy} onClick={() => go(api.startPartnershipPractice(false))}>{busy ? "Dealing…" : "Deal a new hand"}</button>
         </div>
       </div>
       <p className="sub">
         <b>Deal a new hand</b> — each of you plays it alone as declarer, then compare your lines.
-        <b> Drill a shared weakness</b> — same, but the hand is built around a card-play mistake you both make.
-        <b> Defend a hand together</b> — you sit West, your partner East, and you take turns defending against the bot.
+        <b> Drill a shared weakness</b> — same, built around a card-play mistake you both make.
+        <b> Defend / Declare together</b> — one deal, live: you and your partner hold a seat each and take turns, the bot plays the other side.
       </p>
       {error != null && <ErrorPanel error={error} />}
       {!list ? (
@@ -51,14 +52,16 @@ function PracticeSection({ partnerName }: { partnerName: string }) {
               <Link href={`/partnership/practice/${pr.id}`}>
                 <div>
                   <strong>{pr.contract}</strong>
-                  <span className="badge defence-bs-tag">{pr.kind === "coop_defence" ? "Defend together" : "Declare"}</span>
+                  <span className="badge defence-bs-tag">
+                    {pr.kind === "coop_defence" ? "Defend together" : pr.kind === "coop_declarer" ? "Declare together" : "Compare lines"}
+                  </span>
                   {pr.themeLabel && <span className="badge defence-bs-tag">{pr.themeLabel}</span>}
                   {pr.headline && <span className="small dim"> · {pr.headline}</span>}
                 </div>
                 <span className="small dim">
-                  {pr.kind === "coop_defence"
-                    ? pr.status === "complete" ? "complete" : "in progress"
-                    : `you: ${PRACTICE_STATUS[pr.yourStatus]} · ${partnerName}: ${PRACTICE_STATUS[pr.partnerStatus]}`}
+                  {pr.kind === "solo_declarer"
+                    ? `you: ${PRACTICE_STATUS[pr.yourStatus]} · ${partnerName}: ${PRACTICE_STATUS[pr.partnerStatus]}`
+                    : pr.status === "complete" ? "complete" : "in progress"}
                 </span>
               </Link>
             </li>

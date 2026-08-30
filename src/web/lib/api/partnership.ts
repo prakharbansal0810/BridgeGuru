@@ -13,9 +13,10 @@ export const partnershipApi = {
   partnershipPractices: () => get<{ partnerName: string; practices: PartnershipPracticeSummary[] }>("/partnership/practice"),
   startPartnershipPractice: (targeted = false) => post<{ practice: PartnershipPracticeState }>("/partnership/practice", { targeted }),
   startCoopDefence: () => post<{ practice: PartnershipPracticeState }>("/partnership/practice/coop", {}),
+  startCoopDeclarer: () => post<{ practice: PartnershipPracticeState }>("/partnership/practice/coop-declarer", {}),
   partnershipPractice: (id: string) => get<{ practice: PartnershipPracticeState }>(`/partnership/practice/${id}`),
   playPartnershipPractice: (id: string, hand: "declarer" | "dummy", card: BridgeCard) =>
     post<{ practice: PartnershipPracticeState }>(`/partnership/practice/${id}/play`, { hand, card }),
-  defendPartnershipPractice: (id: string, card: BridgeCard) =>
-    post<{ practice: PartnershipPracticeState }>(`/partnership/practice/${id}/defend`, { card }),
+  coopPlayPartnershipPractice: (id: string, card: BridgeCard) =>
+    post<{ practice: PartnershipPracticeState }>(`/partnership/practice/${id}/coop`, { card }),
 };

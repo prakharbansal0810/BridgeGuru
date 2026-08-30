@@ -15,11 +15,11 @@ import {
   type SoloDeclarerState,
 } from "../bridge/soloDeclarerPlay";
 import { analyzeDeal, type DealAnalysis } from "../bridge/analysis";
-import { solveBoard } from "../bridge/doubleDummy";
 import { applyPlay, initPlayState, isHandComplete, legalMoves, IllegalPlayError, type PlayState } from "../bridge/playEngine";
 import { cardKey, type Card, type Deal, type Seat, type TrickCard } from "../bridge/types";
 import { getWeaknessProfile } from "../improve/weaknessProfile";
 import { skeletonsForTheme, generateRatedDeal, ddBestCard } from "../bridge/dealGen";
+import { emitPracticeChange } from "./practiceEvents";
 
 // Async full-deal partnership practice: one generated deal, both partners
 // play it independently as declarer (bot plays E/W), then a side-by-side of
@@ -38,10 +38,18 @@ type Results = Record<string, PartnerResult>;
 interface PracticeMeta {
   theme?: string;
   themeLabel?: string;
-  // coop_defence only
-  seats?: Record<string, "W" | "E">;
+  // coop_defence / coop_declarer only
+  seats?: Record<string, "W" | "E" | "S" | "N">;
   sharedLog?: TrickCard[];
-  sharedResult?: { defenderTricks: number; parDefenderTricks: number; beatContract: boolean; plays: Array<{ trick: number; seat: string; card: string; best: string[]; optimal: boolean }> };
+  sharedResult?: {
+    /** Tricks your partnership took. */
+    sideTricks: number;
+    /** For defence: tricks that beat the contract. For declarer: the contract requirement. */
+    parTricks: number;
+    /** Defeated the contract (defence) / made it (declarer). */
+    made: boolean;
+    plays: Array<{ trick: number; seat: string; card: string; best: string[]; optimal: boolean }>;
+  };
 }
 
 type Row = {
@@ -71,7 +79,7 @@ type MemberStatus = "not_started" | "in_progress" | "done";
 
 export interface PracticeSummary {
   id: string;
-  kind: "solo_declarer" | "coop_defence";
+  kind: PracticeKind;
   contract: string;
   themeLabel: string | null;
   createdAt: string;
@@ -86,7 +94,7 @@ const memberStatus = (r: PartnerResult | undefined): MemberStatus =>
 
 function summaryOf(row: Row, userId: string, partnerId: string, partnerName: string): PracticeSummary {
   const meta = (row.meta ?? {}) as PracticeMeta;
-  const coop = row.kind === "coop_defence";
+  const coop = row.kind === "coop_defence" || row.kind === "coop_declarer";
   const results = (row.results ?? {}) as Results;
   const mine = results[userId];
   const theirs = results[partnerId];
@@ -98,12 +106,18 @@ function summaryOf(row: Row, userId: string, partnerId: string, partnerName: str
   if (coop) {
     const sr = meta.sharedResult;
     if (row.status === "complete" && sr) {
-      const short = sr.parDefenderTricks - sr.defenderTricks;
-      headline = sr.beatContract
-        ? `Beaten it — ${sr.defenderTricks} tricks (par ${sr.parDefenderTricks}).`
-        : short <= 0
-          ? `Par defence: ${sr.defenderTricks} tricks. Contract made.`
-          : `${sr.defenderTricks} tricks, ${short} short of best defence.`;
+      const gap = Math.abs(sr.parTricks - sr.sideTricks);
+      if (row.kind === "coop_declarer") {
+        headline = sr.made
+          ? `Made it — ${sr.sideTricks} tricks${gap ? ` (+${gap})` : ""}.`
+          : `Down ${gap} — ${sr.sideTricks} of ${sr.parTricks}.`;
+      } else {
+        headline = sr.made
+          ? `Beaten it — ${sr.sideTricks} tricks (needed ${sr.parTricks}).`
+          : gap === 0
+            ? `Par defence: ${sr.sideTricks} tricks. Contract made.`
+            : `${sr.sideTricks} tricks, ${gap} short of beating it.`;
+      }
       yourStatus = partnerStatus = "done";
     } else {
       const inProgress = (meta.sharedLog?.length ?? 0) > 0;
@@ -124,7 +138,7 @@ function summaryOf(row: Row, userId: string, partnerId: string, partnerName: str
 
   return {
     id: row.id,
-    kind: coop ? "coop_defence" : "solo_declarer",
+    kind: row.kind as PracticeKind,
     contract: row.contract,
     themeLabel: meta.themeLabel ?? null,
     createdAt: row.createdAt.toISOString(),
@@ -146,32 +160,42 @@ export interface PracticeComparison {
   headline: string;
 }
 
-export interface CoopDefenceView {
+export interface CoopView {
+  /** "defence" — you + partner defend W/E; "declarer" — you + partner run S/N. */
+  role: "defence" | "declarer";
   status: "in_progress" | "complete";
-  yourSeat: "W" | "E";
+  yourSeat: Seat;
+  partnerSeat: Seat;
   turnSeat: Seat | null;
   turnIsYou: boolean;
   turnLabel: string;
   yourHand: Card[];
-  dummy: { seat: Seat; cards: Card[] };
+  /** The other hand your side is playing — dummy (defence) or partner's declaring hand. Always face up here. */
+  otherHand: { seat: Seat; cards: Card[] };
   currentTrick: TrickCard[];
   tricks: PlayState["tricks"];
   legalCardKeys: string[];
-  defenderTricks: number;
-  parDefenderTricks: number;
+  /** Tricks your partnership has taken so far. */
+  yourSideTricks: number;
+  /** The target: for defence, tricks that beat the contract; for declarer, the contract's requirement. */
+  parTricks: number;
   tricksPlayed: number;
   /** present when status === "complete" */
   result?: PracticeMeta["sharedResult"];
 }
+/** @deprecated kept as an alias for existing imports */
+export type CoopDefenceView = CoopView;
+
+export type PracticeKind = "solo_declarer" | "coop_defence" | "coop_declarer";
 
 export interface PracticeState {
   id: string;
-  kind: "solo_declarer" | "coop_defence";
+  kind: PracticeKind;
   mode: "play" | "waiting" | "comparison";
   contract: string;
   themeLabel: string | null;
   play?: SoloDeclarerState;
-  coop?: CoopDefenceView;
+  coop?: CoopView;
   waitingFor?: string;
   comparison?: PracticeComparison;
 }
@@ -302,8 +326,15 @@ export async function getPractice(userId: string, id: string): Promise<PracticeS
   const meta = (row.meta ?? {}) as PracticeMeta;
   const themeLabel = meta.themeLabel ?? null;
 
-  if (row.kind === "coop_defence") {
-    return { id: row.id, kind: "coop_defence", mode: row.status === "complete" ? "comparison" : "play", contract: row.contract, themeLabel, coop: coopView(deal, row, userId, other.id) };
+  if (row.kind === "coop_defence" || row.kind === "coop_declarer") {
+    return {
+      id: row.id,
+      kind: row.kind,
+      mode: row.status === "complete" ? "comparison" : "play",
+      contract: row.contract,
+      themeLabel,
+      coop: coopView(deal, row, userId, other.id),
+    };
   }
 
   const results = (row.results ?? {}) as Results;
@@ -330,96 +361,126 @@ export async function getPractice(userId: string, id: string): Promise<PracticeS
   return { id: row.id, kind: "solo_declarer", mode: "play", contract: row.contract, themeLabel, play };
 }
 
-// ---- co-op defence: both partners defend one deal, in turn ---------------
+// ---- co-op play: both partners play one deal, in turn -------------------
+// coop_defence  → partners hold W + E, the bot declares (double-dummy).
+// coop_declarer → partners hold S + N, the bot defends (double-dummy).
 
 const SEAT_LABEL: Record<Seat, string> = { N: "North", E: "East", S: "South", W: "West" };
 
-function restoreDefence(deal: Deal, log: TrickCard[]): PlayState {
+function restoreShared(deal: Deal, log: TrickCard[]): PlayState {
   const state = initPlayState(deal);
   for (const pl of log) applyPlay(state, deal, pl.seat, pl.card);
   return state;
 }
 const flattenState = (s: PlayState): TrickCard[] => [...s.tricks.flatMap((t) => t.cards), ...s.currentTrick];
 
-/** Advance North & South (double-dummy) until a defender is on turn or the hand ends. */
-async function driveDeclaringSide(deal: Deal, state: PlayState): Promise<void> {
-  while (!isHandComplete(state) && (state.turn === "N" || state.turn === "S")) {
+/** Which two seats the partners hold, for a coop kind. */
+const humanSeatsFor = (kind: string): [Seat, Seat] => (kind === "coop_declarer" ? ["S", "N"] : ["W", "E"]);
+
+/** Drive every bot seat (double-dummy) until a human is on turn or the hand ends. */
+async function driveBotSeats(deal: Deal, state: PlayState, humans: [Seat, Seat]): Promise<void> {
+  while (!isHandComplete(state) && !humans.includes(state.turn)) {
     applyPlay(state, deal, state.turn, await ddBestCard(deal, state));
   }
 }
 
-function coopView(deal: Deal, row: Row, userId: string, partnerId: string): CoopDefenceView {
+function coopView(deal: Deal, row: Row, userId: string, partnerId: string): CoopView {
   const meta = (row.meta ?? {}) as PracticeMeta;
-  const yourSeat = meta.seats?.[userId] ?? "W";
-  const state = restoreDefence(deal, meta.sharedLog ?? []);
+  const [h1, h2] = humanSeatsFor(row.kind);
+  const yourSeat = (meta.seats?.[userId] as Seat) ?? h1;
+  const partnerSeat = (meta.seats?.[partnerId] as Seat) ?? (yourSeat === h1 ? h2 : h1);
+  const isDeclarer = row.kind === "coop_declarer";
+  const state = restoreShared(deal, meta.sharedLog ?? []);
   const complete = isHandComplete(state);
-  const defenderTricks = state.tricks.filter((t) => t.winner === "E" || t.winner === "W").length;
+  const yourSideTricks = state.tricks.filter((t) => t.winner === h1 || t.winner === h2).length;
   const turnSeat = complete ? null : state.turn;
   const turnIsYou = turnSeat === yourSeat;
-  const partnerSeat = meta.seats?.[partnerId] ?? (yourSeat === "W" ? "E" : "W");
+  const botLabel = isDeclarer ? "The defence (bot) to play" : "Declarer (bot) to play";
   const turnLabel = complete
     ? "Hand over"
     : turnIsYou
       ? "Your turn"
       : turnSeat === partnerSeat
-        ? "Waiting on your partner"
-        : "Declarer (bot) to play";
+        ? `Waiting on your partner (${SEAT_LABEL[partnerSeat]})`
+        : botLabel;
+  const hand = (seat: Seat) => (complete ? deal.hands[seat] : state.remainingHands[seat]);
   return {
+    role: isDeclarer ? "declarer" : "defence",
     status: complete ? "complete" : "in_progress",
     yourSeat,
+    partnerSeat,
     turnSeat,
     turnIsYou,
     turnLabel,
-    yourHand: complete ? deal.hands[yourSeat] : state.remainingHands[yourSeat],
-    dummy: { seat: "N", cards: complete ? deal.hands.N : state.remainingHands.N },
+    yourHand: hand(yourSeat),
+    // Defence: dummy (North). Declarer: your partner's declaring hand — both
+    // are visible to both partners in a co-op practice.
+    otherHand: isDeclarer ? { seat: partnerSeat, cards: hand(partnerSeat) } : { seat: "N", cards: hand("N") },
     currentTrick: state.currentTrick,
     tricks: state.tricks,
     legalCardKeys: turnIsYou ? legalMoves(state.remainingHands[yourSeat], state.currentTrick).map(cardKey) : [],
-    defenderTricks,
-    parDefenderTricks: row.parTricks,
+    yourSideTricks,
+    parTricks: row.parTricks,
     tricksPlayed: state.tricks.length,
     result: complete ? meta.sharedResult : undefined,
   };
 }
 
-export async function startCoopDefence(userId: string): Promise<PracticeState> {
+async function startCoop(userId: string, kind: "coop_defence" | "coop_declarer"): Promise<PracticeState> {
   if (!partnershipPracticeLimiter.check(userId).allowed) throw new HttpError(429, "Too many practice deals — try again shortly.");
   const p = await activePartnership(userId);
   const other = otherMember(p, userId);
-
   const open = await prisma.partnershipPractice.count({ where: { partnershipId: p.id, status: "in_progress" } });
   if (open >= 5) throw new HttpError(409, "You have several practice deals on the go — finish some first.");
 
-  // A full deal with South declaring, so West & East (the partners) defend.
-  const deal = dealForDate(`coopdef-${p.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-  const solved = await solveBoard(deal.hands, deal.contract.strain, deal.openingLeader, []);
-  const parDefenderTricks = 13 - Math.max(...solved.map((c) => c.tricksRemaining));
+  // A full deal, South declaring. For coop_defence the partners sit W/E; for
+  // coop_declarer they sit S/N (the creator gets South, the declarer).
+  const deal = dealForDate(`${kind}-${p.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const need = 6 + deal.contract.level;
+  // What the partnership is shooting for: declarer must reach `need`; the
+  // defence must reach `14 - need` (one more than they can be held to).
+  const parTricks = kind === "coop_declarer" ? need : 14 - need;
+  const [h1, h2] = humanSeatsFor(kind);
+  const seats = kind === "coop_declarer"
+    ? { [userId]: "S" as const, [other.id]: "N" as const }
+    : { [userId]: "W" as const, [other.id]: "E" as const };
+
+  // Play the bot seats up to the first human turn (for coop_declarer the
+  // opening lead is a bot; for coop_defence West leads and is a human, so
+  // this is usually a no-op).
+  const state = initPlayState(deal);
+  await driveBotSeats(deal, state, [h1, h2]);
 
   const row = (await prisma.partnershipPractice.create({
     data: {
       partnershipId: p.id,
       createdById: userId,
-      kind: "coop_defence",
+      kind,
       dealData: deal as unknown as Prisma.InputJsonValue,
       contract: soloContractLabel(deal),
-      parTricks: parDefenderTricks,
-      meta: { seats: { [userId]: "W", [other.id]: "E" }, sharedLog: [] } as unknown as Prisma.InputJsonValue,
+      parTricks,
+      meta: { seats, sharedLog: flattenState(state) } as unknown as Prisma.InputJsonValue,
     },
   })) as Row;
   return getPractice(userId, row.id);
 }
 
-export async function playCoopDefence(userId: string, id: string, card: Card): Promise<PracticeState> {
+export const startCoopDefence = (userId: string) => startCoop(userId, "coop_defence");
+export const startCoopDeclarer = (userId: string) => startCoop(userId, "coop_declarer");
+
+/** Play one card from your seat in a co-op deal (defence or declarer). */
+export async function playCoopCard(userId: string, id: string, card: Card): Promise<PracticeState> {
   if (!partnershipPracticeLimiter.check(userId).allowed) throw new HttpError(429, "Too many moves — slow down.");
   const p = await activePartnership(userId);
   const row = (await prisma.partnershipPractice.findFirst({ where: { id, partnershipId: p.id } })) as Row | null;
-  if (!row || row.kind !== "coop_defence") throw new HttpError(404, "Co-op defence deal not found");
+  if (!row || (row.kind !== "coop_defence" && row.kind !== "coop_declarer")) throw new HttpError(404, "Co-op deal not found");
   if (row.status === "complete") throw new HttpError(409, "This deal is already complete");
 
   const deal = row.dealData as Deal;
   const meta = { ...((row.meta ?? {}) as PracticeMeta) };
-  const yourSeat = meta.seats?.[userId] ?? "W";
-  const state = restoreDefence(deal, meta.sharedLog ?? []);
+  const [h1, h2] = humanSeatsFor(row.kind);
+  const yourSeat = (meta.seats?.[userId] as Seat) ?? h1;
+  const state = restoreShared(deal, meta.sharedLog ?? []);
   if (isHandComplete(state)) throw new HttpError(409, "This deal is already complete");
   if (state.turn !== yourSeat) throw new HttpError(409, `It is ${SEAT_LABEL[state.turn]}'s turn, not yours`);
   try {
@@ -428,17 +489,18 @@ export async function playCoopDefence(userId: string, id: string, card: Card): P
     if (error instanceof IllegalPlayError) throw new HttpError(400, error.message);
     throw error;
   }
-  await driveDeclaringSide(deal, state);
+  await driveBotSeats(deal, state, [h1, h2]);
 
   meta.sharedLog = flattenState(state);
   let status = row.status;
   if (isHandComplete(state)) {
-    const analysis = await analyzeDeal(deal, state.tricks, { seats: ["W", "E"] });
-    const defenderTricks = state.tricks.filter((t) => t.winner === "E" || t.winner === "W").length;
+    const analysis = await analyzeDeal(deal, state.tricks, { seats: [h1, h2] });
+    const sideTricks = state.tricks.filter((t) => t.winner === h1 || t.winner === h2).length;
+    const need = 6 + deal.contract.level;
     meta.sharedResult = {
-      defenderTricks,
-      parDefenderTricks: row.parTricks,
-      beatContract: defenderTricks > 13 - (6 + deal.contract.level),
+      sideTricks,
+      parTricks: row.kind === "coop_declarer" ? need : 14 - need,
+      made: row.kind === "coop_declarer" ? sideTricks >= need : sideTricks >= 14 - need,
       plays: analysis.plays.map((pl) => ({ trick: pl.trickNumber, seat: pl.seat, card: cardKey(pl.cardPlayed), best: pl.betterCards.map(cardKey), optimal: pl.wasOptimal })),
     };
     status = "complete";
@@ -447,8 +509,12 @@ export async function playCoopDefence(userId: string, id: string, card: Card): P
     where: { id: row.id },
     data: { meta: meta as unknown as Prisma.InputJsonValue, status, completedAt: status === "complete" ? new Date() : null },
   });
+  emitPracticeChange(id);
   return getPractice(userId, id);
 }
+
+/** @deprecated use playCoopCard */
+export const playCoopDefence = playCoopCard;
 
 export async function playPractice(
   userId: string,
@@ -505,5 +571,6 @@ export async function playPractice(
       completedAt: bothDone ? new Date() : null,
     },
   });
+  emitPracticeChange(id);
   return getPractice(userId, id);
 }
