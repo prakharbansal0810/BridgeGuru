@@ -909,3 +909,35 @@ export interface AnalyticsSummary {
     resolved: number;
   };
 }
+
+// --- Partnerships (feat/p0-differentiation item 7) ---
+
+export type PartnershipStatus = "pending" | "active" | "declined" | "ended";
+export type AgreementState = "agreed" | "split" | "incomplete";
+
+export interface PartnershipCardRow {
+  key: string;
+  topic: string;
+  question: string;
+  options: string[];
+  /** My recorded answer index, or null. */
+  mine: number | null;
+  /** My partner's recorded answer index, or null. */
+  theirs: number | null;
+  /** The answer we've settled on together, or null. */
+  agreed: number | null;
+  state: AgreementState;
+}
+
+export interface PartnershipView {
+  id: string;
+  status: PartnershipStatus;
+  role: "inviter" | "partner";
+  me: { id: string; name: string };
+  them: { id: string; name: string };
+  awaitingTheirReply: boolean;
+  awaitingMyReply: boolean;
+  cardRevision: number;
+  card: PartnershipCardRow[];
+  summary: { agreed: number; split: number; incomplete: number; total: number };
+}

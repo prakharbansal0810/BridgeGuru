@@ -984,4 +984,30 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
   .pc-foot{flex-direction:column; align-items:flex-start; gap:var(--s2)}
   .pc-price{text-align:left}
   .sgrid{grid-template-columns:1fr}
+  .pcard-row{grid-template-columns:1fr}
+  .pcard-answers{grid-template-columns:1fr}
 }
+
+/* --- My partnership: /partnership --- */
+.pcard-invite{display:flex;gap:var(--s3);margin-top:var(--s3);flex-wrap:wrap}
+.pcard-invite .field{flex:1;min-width:220px}
+.pcard-actions{display:flex;gap:var(--s3);margin-top:var(--s3)}
+.pcard-summary{display:flex;gap:var(--s3);flex-wrap:wrap;align-items:baseline;margin-top:var(--s2);font-size:var(--fs-small)}
+.pcard-summary span{font-weight:600}
+.pcard-summary .s-agreed{color:var(--good)}
+.pcard-summary .s-split{color:var(--warn)}
+.pcard-summary .s-incomplete{color:var(--ink-3)}
+.pcard-list{display:grid;gap:0;padding:0}
+.pcard-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);gap:var(--s4);padding:var(--s4);border-top:1px solid var(--rule)}
+.pcard-row:first-child{border-top:0}
+.pcard-row.is-split{background:var(--warn-wash)}
+.pcard-q p{margin:.25rem 0 .4rem}
+.pcard-state{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:.1rem .4rem;border-radius:3px}
+.pcard-state.s-agreed{color:var(--good);background:var(--good-wash)}
+.pcard-state.s-split{color:var(--warn);background:var(--surface)}
+.pcard-state.s-incomplete{color:var(--ink-3);background:var(--surface-2)}
+.pcard-answers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3);align-items:start}
+.pcard-pick{display:grid;gap:.25rem}
+.pcard-pick select{width:100%}
+.pcard-theirs{font-weight:600;padding-top:.15rem}
+.pcard-endrow{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}

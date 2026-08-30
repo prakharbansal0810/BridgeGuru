@@ -22,6 +22,7 @@ import { instructorCockpitApi } from "./instructorCockpit";
 import { analyseApi } from "./analyse";
 import { dailyApi } from "./daily";
 import { contentReviewApi } from "./contentReview";
+import { partnershipApi } from "./partnership";
 
 export const api = {
   ...identityApi,
@@ -45,6 +46,7 @@ export const api = {
   ...analyseApi,
   ...dailyApi,
   ...contentReviewApi,
+  ...partnershipApi,
 };
 
 export { ApiError, BASE_URL } from "./client";

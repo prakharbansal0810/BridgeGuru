@@ -124,6 +124,8 @@ model User {
   countingSessions               CountingSession[]
   dailyDealAttempts              DailyDealAttempt[]
   contentReviews                 ContentReview[]
+  partnershipsInvited            Partnership[]      @relation("PartnershipInviter")
+  partnershipsReceived           Partnership[]      @relation("PartnershipPartner")
 
   @@map("users")
 }
@@ -453,6 +455,28 @@ model CountingSession {
 
   @@index([learnerId, createdAt])
   @@map("counting_sessions")
+}
+
+// A regular partnership as a first-class object: a shared, versioned system
+// card the app quizzes both partners on and flags where they don't actually
+// agree. Pair-first, but team-aware — a Team model later groups Partnerships.
+model Partnership {
+  id              String    @id @default(uuid())
+  status          String    @default("pending") // pending | active | declined | ended
+  inviterId       String
+  inviter         User      @relation("PartnershipInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  partnerId       String
+  partner         User      @relation("PartnershipPartner", fields: [partnerId], references: [id], onDelete: Cascade)
+  // { [agreementKey]: { inviterChoice?: int, partnerChoice?: int, agreedChoice?: int } }
+  systemCard      Json      @default("{}")
+  cardRevision    Int       @default(0)
+  cardUpdatedById String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([inviterId, status])
+  @@index([partnerId, status])
+  @@map("partnerships")
 }
 
 // One shared hand per calendar day: play it as declarer, see your tricks
