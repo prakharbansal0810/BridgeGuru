@@ -1,5 +1,5 @@
 import { get, post } from "./client";
-import type { PartnershipView } from "./types";
+import type { BridgeCard, PartnershipPracticeState, PartnershipPracticeSummary, PartnershipView } from "./types";
 
 export const partnershipApi = {
   partnership: () => get<{ partnership: PartnershipView | null }>("/partnership"),
@@ -9,4 +9,10 @@ export const partnershipApi = {
   endPartnership: (id: string) => post<{ ok: true }>(`/partnership/${id}/end`, {}),
   setAgreement: (key: string, input: { myChoice?: number | null; agreedChoice?: number | null }) =>
     post<{ partnership: PartnershipView }>("/partnership/agreements", { key, ...input }),
+  // async full-deal practice
+  partnershipPractices: () => get<{ partnerName: string; practices: PartnershipPracticeSummary[] }>("/partnership/practice"),
+  startPartnershipPractice: () => post<{ practice: PartnershipPracticeState }>("/partnership/practice", {}),
+  partnershipPractice: (id: string) => get<{ practice: PartnershipPracticeState }>(`/partnership/practice/${id}`),
+  playPartnershipPractice: (id: string, hand: "declarer" | "dummy", card: BridgeCard) =>
+    post<{ practice: PartnershipPracticeState }>(`/partnership/practice/${id}/play`, { hand, card }),
 };

@@ -566,10 +566,34 @@ model Partnership {
   cardUpdatedById String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
+  practices       PartnershipPractice[]
 
   @@index([inviterId, status])
   @@index([partnerId, status])
   @@map("partnerships")
+}
+
+// Async full-deal practice for a partnership: one generated deal that both
+// partners play independently as declarer (they hold N/S, the bot plays
+// E/W), then a side-by-side comparison of where each partner's line
+// matched the double-dummy optimum — the same "where do we actually
+// differ" idea as the system card, on card play.
+model PartnershipPractice {
+  id            String      @id @default(uuid())
+  partnershipId String
+  partnership   Partnership @relation(fields: [partnershipId], references: [id], onDelete: Cascade)
+  createdById   String
+  dealData      Json
+  contract      String
+  parTricks     Int
+  // { [userId]: { playLog, tricksMade, tricksLost, plays, completedAt } }
+  results       Json        @default("{}")
+  status        String      @default("in_progress") // in_progress | complete
+  createdAt     DateTime    @default(now())
+  completedAt   DateTime?
+
+  @@index([partnershipId, createdAt])
+  @@map("partnership_practices")
 }
 
 // One shared hand per calendar day: play it as declarer, see your tricks

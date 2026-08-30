@@ -1,10 +1,64 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type PartnershipCardRow, type PartnershipView } from "@/lib/api";
+import { api, type PartnershipCardRow, type PartnershipPracticeSummary, type PartnershipView } from "@/lib/api";
 import { useSession } from "@/lib/session";
+
+const PRACTICE_STATUS: Record<string, string> = { not_started: "not started", in_progress: "playing", done: "done" };
+
+function PracticeSection({ partnerName }: { partnerName: string }) {
+  const [list, setList] = useState<PartnershipPracticeSummary[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const router = useRouter();
+
+  const load = useCallback(() => api.partnershipPractices().then((r) => setList(r.practices), setError), []);
+  useEffect(() => { void load(); }, [load]);
+
+  const start = () => {
+    setBusy(true);
+    setError(null);
+    api.startPartnershipPractice().then((r) => router.push(`/partnership/practice/${r.practice.id}`), setError).finally(() => setBusy(false));
+  };
+
+  return (
+    <section className="panel panel-b">
+      <div className="spread">
+        <span className="lab">Practice a deal together</span>
+        <button className="btn btn-p btn-sm" disabled={busy} onClick={start}>{busy ? "Dealing…" : "Deal a new hand"}</button>
+      </div>
+      <p className="sub">
+        One hand, played by each of you on your own as declarer — the bot takes the opponents. When you&rsquo;ve
+        both finished, see where your lines matched the best play and where they didn&rsquo;t.
+      </p>
+      {error != null && <ErrorPanel error={error} />}
+      {!list ? (
+        <p className="small dim">Loading…</p>
+      ) : list.length === 0 ? (
+        <p className="small dim">No practice deals yet.</p>
+      ) : (
+        <ul className="ptprac-list">
+          {list.map((pr) => (
+            <li key={pr.id}>
+              <Link href={`/partnership/practice/${pr.id}`}>
+                <div>
+                  <strong>{pr.contract}</strong>
+                  {pr.headline && <span className="small dim"> · {pr.headline}</span>}
+                </div>
+                <span className="small dim">
+                  you: {PRACTICE_STATUS[pr.yourStatus]} · {partnerName}: {PRACTICE_STATUS[pr.partnerStatus]}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 const STATE_LABEL: Record<PartnershipCardRow["state"], string> = {
   agreed: "Agreed",
@@ -122,6 +176,8 @@ function ActiveCard({ p, reload }: { p: PartnershipView; reload: (next: Partners
           />
         ))}
       </section>
+
+      <PracticeSection partnerName={p.them.name} />
 
       <section className="panel panel-b">
         {confirmEnd ? (

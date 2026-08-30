@@ -1020,6 +1020,16 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .pcard-pick select{width:100%}
 .pcard-theirs{font-weight:600;padding-top:.15rem}
 .pcard-endrow{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}
+.ptprac-list{list-style:none;margin:var(--s3) 0 0;padding:0;display:grid;gap:var(--s2)}
+.ptprac-list a{display:flex;justify-content:space-between;gap:var(--s3);flex-wrap:wrap;padding:var(--s3) var(--s4);
+  border:1px solid var(--rule);border-radius:var(--r2);text-decoration:none;color:var(--ink)}
+.ptprac-list a:hover{border-color:var(--ink);transform:translateY(-1px);text-decoration:none}
+.ptprac-scores{display:flex;gap:var(--s5);flex-wrap:wrap;align-items:baseline}
+.ptprac-scores>div{display:flex;flex-direction:column;line-height:1.15}
+.ptprac-scores b{font-size:1.6rem;font-variant-numeric:tabular-nums}
+.ptprac-diff{list-style:none;margin:var(--s3) 0 0;padding:0;display:grid;gap:2px}
+.ptprac-diff li{display:flex;gap:var(--s3);flex-wrap:wrap;align-items:baseline;padding:.4rem .5rem;border:1px solid var(--rule);border-radius:6px}
+.ptprac-diff-t{font:700 .8rem var(--mono);color:var(--ink-3);min-width:3.4rem}
 
 /* --- Curriculum spine + spaced repetition: /curriculum --- */
 .curriculum-summary{display:flex;gap:var(--s5);align-items:center;flex-wrap:wrap}

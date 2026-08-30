@@ -1154,3 +1154,54 @@ export interface PartnershipView {
   card: PartnershipCardRow[];
   summary: { agreed: number; split: number; incomplete: number; total: number };
 }
+
+// Async full-deal partnership practice.
+export type PracticeMemberStatus = "not_started" | "in_progress" | "done";
+export interface PartnershipPracticeSummary {
+  id: string;
+  contract: string;
+  createdAt: string;
+  status: "in_progress" | "complete";
+  yourStatus: PracticeMemberStatus;
+  partnerStatus: PracticeMemberStatus;
+  headline: string | null;
+}
+export interface PartnershipPracticeComparison {
+  id: string;
+  contract: string;
+  parTricks: number;
+  you: { name: string; tricksMade: number; tricksLost: number };
+  partner: { name: string; tricksMade: number; tricksLost: number };
+  agreement: { sameCard: number; bothOptimal: number; youOnly: number; partnerOnly: number; neither: number; gradedTricks: number };
+  rows: Array<{ trick: number; seat: string; your: string; partner: string; best: string[]; note: string }>;
+  headline: string;
+}
+/** The raw declarer-play view from soloDeclarerPlay (learner holds declarer + dummy). */
+export interface SoloDeclarerStateView {
+  status: "in_progress" | "complete";
+  contract: string;
+  youPlay: BridgeSeat[];
+  declarer: BridgeSeat;
+  dummy: BridgeSeat;
+  parTricks: number;
+  yourHand: BridgeCard[];
+  dummyHand: BridgeCard[];
+  tricks: Array<{ leader: BridgeSeat; cards: Array<{ seat: BridgeSeat; card: BridgeCard }>; winner?: BridgeSeat }>;
+  currentTrick: Array<{ seat: BridgeSeat; card: BridgeCard }>;
+  legalCardKeys: string[];
+  turn: BridgeSeat | null;
+  declarerWon: number;
+  defenceWon: number;
+  tricksPlayed: number;
+  tricksMade: number | null;
+  beatContract: boolean | null;
+  playLog: Array<{ seat: BridgeSeat; card: BridgeCard }>;
+}
+export interface PartnershipPracticeState {
+  id: string;
+  mode: "play" | "waiting" | "comparison";
+  contract: string;
+  play?: SoloDeclarerStateView;
+  waitingFor?: string;
+  comparison?: PartnershipPracticeComparison;
+}
