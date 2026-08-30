@@ -132,6 +132,32 @@ and a tricks-bled **trend** on `/improve`.
 
 477 tests pass; typecheck / typecheck:test / lint / production build green.
 
+**"Your game" engine v2 — in progress (branch `feat/p0-differentiation`, roadmap
+NOW item 1).** Not yet an ADR.
+
+- **Deal-generation engine** (`lib/server/bridge/dealGen.ts`). A declarative
+  `Skeleton` (per-seat / per-suit length + honour + HCP / shape constraints) and
+  `generateDeal(skeleton, seed)` — a deterministic constrained rejection-sampler,
+  no Python sidecar. `verifyDeal(deal)` runs the WASM double-dummy solver from
+  the opening lead (par, contract margin, opening-lead sensitivity);
+  `rateDifficulty` turns that into a 1–5 band with named factors;
+  `generateRatedDeal(skeleton, seed, opts)` scans seeds for a playable deal in a
+  target band. Two starter skeletons, pilot content. **Not yet wired into
+  `/improve`** — that is the next slice (replace "replay your old hand" with a
+  fresh targeted deal, while keeping replay-from-the-mistake as its own path).
+- **Weakness taxonomy 8 → 25.** `mistakeThemes.ts` now publishes 25 named
+  weaknesses (`MISTAKE_THEME_SLUGS`), each with pillar + a `detection` tier:
+  ~14 `"auto"` (classifier tags them from the trick log + double-dummy analysis,
+  never a guess) and ~11 `"instructor"` (real named weaknesses that need a human
+  read — surfaced for manual tagging in the cockpit / analyse-any-hand, never
+  auto-emitted). New auto rules: broke-a-new-suit-on-defence,
+  didnt-return-partners-suit, drew-trumps-too-soon, didnt-draw-trumps,
+  didnt-cover-an-honour, wrong-or-missing-signal. **The whole table is pilot
+  content — instructor sign-off is a launch gate (see `release-audit.md`).**
+
+Deferred within item 1: per-weakness progress-over-time, and wiring generated
+rated deals into the "drill this weakness" button.
+
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
 where you're losing. Know how to improve.") instead of "guided learning

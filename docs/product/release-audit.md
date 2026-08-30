@@ -87,7 +87,13 @@ Follow-up to an independent codebase and Bridge-domain review. Scope: broaden th
 
 ## Open release risks
 
-1. Human Bridge correctness review is not replaceable by automated tests.
-2. The six lint warnings are pre-existing image-optimization/test-helper warnings, not errors; they should be removed in an operational-hardening slice.
+1. Human Bridge correctness review is not replaceable by automated tests. This
+   now explicitly includes the **25-entry card-play weakness taxonomy**
+   (`mistakeThemes.ts`, expanded from 8) and its auto-detection rules, plus the
+   **deal-generation skeleton library** (`dealGen.ts`) — all pilot content
+   pending sign-off by two trusted instructors before launch.
+2. The pre-existing image-optimization/test-helper lint warnings (now 8, one
+   unused-import warning removed) are warnings, not errors; they should be
+   removed in an operational-hardening slice.
 3. Browser coverage now protects the post-session handoff, but the longer placement-to-instructor-review journey and targeted visual regression remain outstanding.
 4. Backup restore and rollback need a real production-environment rehearsal.
