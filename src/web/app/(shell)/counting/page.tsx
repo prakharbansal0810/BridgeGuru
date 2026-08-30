@@ -65,9 +65,9 @@ function Board({ board }: { board: CountingBoard }) {
 
 function NumberPad({ onPick, disabled }: { onPick: (n: number) => void; disabled: boolean }) {
   return (
-    <div className="count-pad">
+    <div className="count-pad" role="group" aria-label="Your answer">
       {Array.from({ length: 14 }, (_, n) => (
-        <button key={n} className="btn btn-q" disabled={disabled} onClick={() => onPick(n)}>
+        <button key={n} type="button" disabled={disabled} onClick={() => onPick(n)}>
           {n}
         </button>
       ))}
