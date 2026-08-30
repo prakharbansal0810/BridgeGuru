@@ -123,15 +123,31 @@ the start. **First slice shipped** — see item 7.
    a change feed, content review of the 16 questions.
 8. **Curriculum spine + spaced repetition.** A clear path to competence with the
    *principles* of the classic books as spaced-repetition drills. — [Corpus][Habit]
+   **v1 shipped (2026-08-30, [ADR-010](../decisions/ADR-010-defence-ladder-curriculum-rush-and-toolkit.md)):**
+   24 principle cards in six stages, an SM-2-lite scheduler (≤5 new/day, review
+   streak), `/curriculum`. Still to build: more principles, and tying each to
+   the drill that trains it.
 9. **Defence trainer, properly.** 4 deals → 40+, instructor-authored, the full
    progression (attitude → count → suit-preference → signals under competition →
    counting declarer → the killing switch), plus Both-Sides deals. — [Corpus][Graph]
+   **v1 shipped (2026-08-30, [ADR-010](../decisions/ADR-010-defence-ladder-curriculum-rush-and-toolkit.md)):**
+   the nine-rung ladder with per-rung mastery, and Both-Sides (replay a
+   defended deal as declarer). Corpus still 4 solver-verified deals — rungs
+   5–9 and count/suit-preference signals are instructor + `defenseBot` work.
 10. **"Strong table" mode.** Ben or a licensed engine for a full competitive board
     against a near-expert, then analysed. Keep the explainable bot for teaching. — retention
+    *(Not started — needs a component we don't have.)*
 11. **Rush modes.** Declarer-rush / defence-rush, 3 minutes, harder as you go, a
     rush rating. — [Habit][Distribution]
+    **v1 shipped (2026-08-30, [ADR-010](../decisions/ADR-010-defence-ladder-curriculum-rush-and-toolkit.md)):**
+    both modes, streak-driven difficulty ramp, a rush rating, `/rush`.
+    Positions are a solver-generated cache that warms up over the first runs.
 12. **Creator & classroom toolkit.** One click: any deal → lesson / shareable
     puzzle link / embeddable widget / animated clip. Class dashboards. — [Graph][Distribution]
+    **v1 shipped (2026-08-30, [ADR-010](../decisions/ADR-010-defence-ladder-curriculum-rush-and-toolkit.md)):**
+    shareable one-decision puzzles (public link + iframe embed, login-free
+    solve) and the instructor class dashboard. Still to build: "share as
+    puzzle" from every surface, deal→lesson, deal→clip, named classes.
 
 ### LATER (9–18 months) — distribution, language, moat compounding
 

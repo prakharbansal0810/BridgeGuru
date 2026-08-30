@@ -343,7 +343,48 @@ Deferred (ADR-009): async full-deal partnership practice, teams and their
 shared surfaces, custom agreements, the change feed, and content review of the
 16 agreement questions.
 
-529 tests. Branch `feat/p0-differentiation`, unmerged.
+### NEXT / LATER roadmap items 8, 9, 11, 12 (2026-08-30) — [`../decisions/ADR-010-defence-ladder-curriculum-rush-and-toolkit.md`](../decisions/ADR-010-defence-ladder-curriculum-rush-and-toolkit.md)
+
+Item **10** ("strong table" mode) is explicitly skipped — it needs a licensed
+or neural bidding engine we don't have.
+
+- **Item 9 — defence ladder + Both-Sides.** `DEFENCE_RUNGS` (nine skill
+  families in teaching order); `listDefenceDeals` returns a per-rung rollup
+  (attempted / atPar / mastered / comingSoon) and the `/defence` UI groups by
+  rung, empty rungs shown as "coming". A `bothSides` deal replays from
+  declarer's chair ("Now make it →") via a new stateless
+  `lib/server/bridge/soloDeclarerPlay.ts` (learner plays declarer + dummy,
+  E/W by bot, scored vs par); `POST /api/defence/both-sides[/play]`. Corpus
+  stays at the 4 solver-verified deals (two `bothSides`); rungs 5–9 and
+  count/suit-preference checkpoints are instructor + `defenseBot` work.
+- **Item 8 — curriculum spine + spaced repetition.** 24 principle cards
+  (`lib/server/curriculum/principles.ts`) in six stages; an SM-2-lite
+  scheduler (`spacedRepetition.ts`) with four grades, ≤5 new/day, a UTC-day
+  streak. Model `PrincipleReview` (migration `20260830250000`);
+  `GET /api/curriculum`, `GET`/`POST /api/curriculum/review`; `/curriculum`
+  page (summary + review session + spine). New `principle` kind in
+  `/admin/content-review`.
+- **Item 11 — rush modes.** 3-minute one-decision sprint, declarer / defence,
+  difficulty ramps with the streak. Positions generated from the skeletons +
+  solver and **cached** in `RushPosition` (reused across sessions — a reflex
+  drill); `RushSession` holds a run. Client clock, server-checked with slack.
+  A rush rating per mode, separate from the skill rating. Migration
+  `20260830260000`; `GET`/`POST /api/rush`, `/rush/:id`, `/:id/answer`,
+  `/:id/finish`; `/rush` page.
+- **Item 12 — creator & classroom toolkit.** Shareable one-decision
+  **puzzles**: `Puzzle` model (migration `20260830270000`), `POST
+  /api/puzzles` + `/generate` + `GET /api/puzzles`, and the **login-free**
+  `GET /api/puzzles/:slug` + `POST /api/puzzles/:slug/solve`. Public
+  `/puzzle/:slug` (chrome-free) + `/embed/puzzle/:slug` (iframe); `/puzzles`
+  creator page with copyable link + embed. **Class dashboard**:
+  `GET /api/instructors/me/class` + `/class` — one table per active student
+  (principles, reviews due, rush best, drills, last active). Nav: Puzzles for
+  learner/child/instructor, Class for instructor.
+
+549 tests. Branch `feat/p0-differentiation`, unmerged. Follow-ons (ADR-010):
+defence rungs 5–9, rush-pool seeding, `soloDeclarerPlay`/daily-deal dedup,
+"share as puzzle" from `/analyse` and rush, deal→lesson / deal→clip, named
+classes.
 
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
