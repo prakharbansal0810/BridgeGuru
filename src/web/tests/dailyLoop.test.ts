@@ -64,6 +64,9 @@ describe("your day — the daily loop hub", () => {
     await prisma.dailyDealAttempt.create({ data: { userId: a.userId, dealDate: "2000-01-02", contract: "3NT", parTricks: 9, tricksMade: 8, status: "complete", completedAt: weekMonday } });
     await prisma.dailyDealAttempt.create({ data: { userId: b.userId, dealDate: "2000-01-01", contract: "3NT", parTricks: 9, tricksMade: 7, status: "complete", completedAt: weekMonday } });
 
+    // each learner's materialised row is refreshed when they open /today
+    dailyLoopLimiter.resetKey(b.userId);
+    await request().get("/today").set("Cookie", b.cookie);
     dailyLoopLimiter.resetKey(a.userId);
     const seen = await request().get("/today").set("Cookie", a.cookie);
     expect(seen.body.ladder.total).toBe(2);
@@ -71,6 +74,21 @@ describe("your day — the daily loop hub", () => {
     const names = seen.body.ladder.top.map((e: { name: string }) => e.name);
     expect(names).toContain("loop-a");
     expect(seen.body.ladder.top.find((e: { you: boolean }) => e.you)).toBeTruthy();
+  });
+
+  it("the ladder-sweep cron materialises rows for everyone active this week", async () => {
+    const { prisma: db } = await import("@/lib/server/db");
+    const { sweepLadder, weekStartKey } = await import("@/lib/server/habit/ladder");
+    const a = await signup("loop-sweep-a@example.in");
+    const weekMonday = (() => { const d = new Date(); const dow = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - dow); d.setUTCHours(12, 0, 0, 0); return d; })();
+    await db.dailyDealAttempt.create({ data: { userId: a.userId, dealDate: "2001-02-03", contract: "3NT", parTricks: 9, tricksMade: 10, status: "complete", completedAt: weekMonday } });
+
+    // no row until a sweep (or a /today visit)
+    expect(await db.ladderScore.count()).toBe(0);
+    const res = await sweepLadder();
+    expect(res.updated).toBe(1);
+    const row = await db.ladderScore.findUnique({ where: { userId_weekStart: { userId: a.userId, weekStart: weekStartKey() } } });
+    expect(row?.points).toBe(16); // 12 + 4 for beating par
   });
 
   it("buildDailyLoopDigest returns a nudge only when something is undone", async () => {

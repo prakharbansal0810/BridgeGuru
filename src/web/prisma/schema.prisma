@@ -129,8 +129,26 @@ model User {
   principleReviews               PrincipleReview[]
   rushSessions                   RushSession[]
   puzzles                        Puzzle[]
+  ladderScores                   LadderScore[]
 
   @@map("users")
+}
+
+// A materialised weekly ladder total, so /today reads one indexed row per
+// leaderboard entry instead of re-scanning the daily-deal / principle /
+// rush tables for every learner. Recomputed for a learner when they visit
+// /today, and for everyone active this week by the ladder-sweep cron.
+model LadderScore {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart String   // Monday of the ISO week, "YYYY-MM-DD" UTC
+  points    Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, weekStart])
+  @@index([weekStart, points])
+  @@map("ladder_scores")
 }
 
 model FoundationProgress {

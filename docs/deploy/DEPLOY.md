@@ -197,6 +197,7 @@ All of these are read by the `web` service; set them in `.env.prod`
 | `JAAS_APP_ID` + `JAAS_API_KEY_ID` + `JAAS_PRIVATE_KEY` | Optional | Video calls fall back to plain `meet.jit.si`, which disconnects embedded calls after 5 minutes (see `lib/server/video/jaasProvider.ts`). **Set all three for a real deployment** — that cap makes the core product (a class) unusable past 5 minutes otherwise. |
 | `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` | Optional | Payments fall back to the mock provider (no real money moves — see `lib/server/payments/paymentProvider.ts`'s header comment for exactly what real-Razorpay coverage exists today). |
 | `DOMAIN` | **Required** (Caddy) | The `caddy` service refuses to start without it (§4c). |
+| `CRON_SECRET` | Optional | `POST /api/cron/:job` always 401s; the daily-loop reminder email and the weekly-ladder sweep never run (§9). Set it + an external scheduler to enable them. |
 | `LOG_LEVEL` | Optional | Defaults to `info`. |
 
 The three "optional but you'll want it in prod" rows (SendGrid, JaaS,
@@ -261,3 +262,55 @@ docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod
 Take a backup (§7) before pulling a change that includes a Prisma
 migration — `prisma migrate deploy` doesn't roll back on its own if a
 later step in the same deploy fails.
+
+## 9. Scheduled jobs (daily-loop reminder + weekly-ladder sweep)
+
+The app has no in-process scheduler. Two jobs are exposed as an
+authenticated endpoint for an external scheduler to call:
+
+| Job | Endpoint | Cadence | What it does |
+|---|---|---|---|
+| Daily-loop reminder | `POST /api/cron/daily-reminders` | once a day (e.g. 17:00 local) | emails every recently-active learner who still has something undone in today's loop (no-op for anyone already done) |
+| Weekly-ladder sweep | `POST /api/cron/ladder-sweep` | hourly, or every few hours | recomputes the materialised `ladder_scores` rows for everyone active this week so the `/today` leaderboard isn't stale for people who haven't opened it |
+
+Both require `Authorization: Bearer $CRON_SECRET`. With `CRON_SECRET` unset
+the endpoint always returns 401 and the jobs never run — set it
+(`openssl rand -hex 32`) in the deployment env and wire a trigger:
+
+**crontab on the box:**
+```cron
+0 17 * * *  curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://YOURDOMAIN/api/cron/daily-reminders
+0 *  * * *  curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://YOURDOMAIN/api/cron/ladder-sweep
+```
+
+**k8s CronJob (homelab / Argo):**
+```yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: bridgeguru-daily-reminders }
+spec:
+  schedule: "0 17 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: curl
+              image: curlimages/curl:8.10.1
+              args:
+                - -fsS
+                - -X
+                - POST
+                - -H
+                - "Authorization: Bearer $(CRON_SECRET)"
+                - https://YOURDOMAIN/api/cron/daily-reminders
+              env:
+                - name: CRON_SECRET
+                  valueFrom: { secretKeyRef: { name: bridgeguru-secrets, key: CRON_SECRET } }
+```
+(duplicate with `schedule: "0 * * * *"` and `.../ladder-sweep` for the sweep.)
+
+The reminder email only actually sends if a real email provider
+(`SENDGRID_API_KEY`) is configured — otherwise it hits the console-log stub
+(see §6 and `lib/server/notify/`).
