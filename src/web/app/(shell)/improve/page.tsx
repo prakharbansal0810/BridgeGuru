@@ -32,7 +32,7 @@ export default function ImprovePage() {
   if (error && !profile) return <ErrorPanel error={error} />;
   if (!profile) return <p className="small dim">Measuring your game against double-dummy…</p>;
 
-  const { cardPlay, bidding, focus } = profile;
+  const { cardPlay, bidding, focus, drills } = profile;
   const nothingYet = cardPlay.dealsAnalysed === 0 && bidding.attempts === 0;
 
   return (
@@ -65,6 +65,23 @@ export default function ImprovePage() {
               {cardPlay.dealsPending > 0 && ` ${cardPlay.dealsPending} older deal${cardPlay.dealsPending === 1 ? "" : "s"} not analysed yet — refresh to work through them.`}
             </p>
           </section>
+
+          {drills.length > 0 && (
+            <section className="improve-drills">
+              <span className="lab">Drill your weak spots — replay the exact hands you slipped on</span>
+              {drills.map((drill, index) => (
+                <div key={index} className="panel panel-b improve-drill">
+                  <h3>{drill.label}</h3>
+                  <p className="small">
+                    Trick {drill.trickNumber}: you played {drill.cardPlayed}
+                    {drill.betterCards ? <>, {drill.betterCards} was the play</> : null} — {drill.tricksLost} trick{drill.tricksLost === 1 ? "" : "s"}.
+                  </p>
+                  <p className="small dim">{drill.coaching}</p>
+                  <Link className="btn btn-p btn-sm" href={drill.href}>{drill.actionLabel} →</Link>
+                </div>
+              ))}
+            </section>
+          )}
 
           {focus.length > 0 && (
             <section className="improve-focus">

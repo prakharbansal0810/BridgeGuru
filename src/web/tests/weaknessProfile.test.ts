@@ -55,6 +55,7 @@ describe("GET /improve — weakness profile", () => {
     expect(res.body.cardPlay.dealsAnalysed).toBe(0);
     expect(res.body.cardPlay.bySource).toEqual({ placement: 0, defence: 0, practice: 0 });
     expect(res.body.cardPlay.themes).toEqual([]);
+    expect(res.body.drills).toEqual([]);
     expect(res.body.bidding.attempts).toBe(0);
     expect(res.body.focus).toEqual([]);
   });
@@ -74,6 +75,15 @@ describe("GET /improve — weakness profile", () => {
     // the first-legal defence line loses tricks, so the profile has content
     expect(res.body.cardPlay.totalMistakes).toBeGreaterThan(0);
     expect(res.body.cardPlay.themes.every((t: { pillar: string }) => ["declarer", "defence"].includes(t.pillar))).toBe(true);
+    // a generative drill is produced from the learner's own worst mistake
+    if (res.body.cardPlay.themes.length > 0) {
+      expect(res.body.drills.length).toBeGreaterThan(0);
+      const drill = res.body.drills[0];
+      expect(drill.source).toBe("defence");
+      expect(drill.href).toBe("/defence");
+      expect(drill.trickNumber).toBeGreaterThanOrEqual(1);
+      expect(typeof drill.cardPlayed).toBe("string");
+    }
   });
 
   it("aggregates card-play mistakes and bidding reviews after a completed placement", async () => {

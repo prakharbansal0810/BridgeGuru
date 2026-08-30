@@ -106,6 +106,18 @@ export interface WeaknessTheme {
   dealsAffected: number;
   lastSeen: string;
 }
+export interface WeaknessDrill {
+  theme: string;
+  label: string;
+  coaching: string;
+  source: "placement" | "defence" | "practice";
+  trickNumber: number;
+  tricksLost: number;
+  cardPlayed: string;
+  betterCards: string;
+  href: string;
+  actionLabel: string;
+}
 export interface WeaknessProfile {
   generatedAt: string;
   cardPlay: {
@@ -117,6 +129,7 @@ export interface WeaknessProfile {
     untaggedMistakes: number;
     themes: WeaknessTheme[];
   };
+  drills: WeaknessDrill[];
   bidding: {
     attempts: number;
     reviews: number;

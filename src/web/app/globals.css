@@ -518,6 +518,10 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .improve-focus-card{display:block;text-decoration:none;color:inherit;border-left:3px solid var(--accent)}
 .improve-focus-card:hover{border-color:var(--ink);transform:translateY(-1px)}
 .improve-focus-card h3{margin:0 0 .3rem}
+.improve-drills{display:grid;gap:var(--s2)}
+.improve-drill{border-left:3px solid var(--good)}
+.improve-drill h3{margin:0 0 .3rem}
+.improve-drill .btn{margin-top:var(--s2)}
 .improve-themes{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;gap:var(--s3)}
 .improve-themes li{padding-bottom:var(--s3);border-bottom:1px solid var(--rule)}
 .improve-themes li:last-child{border-bottom:0;padding-bottom:0}

@@ -37,6 +37,21 @@ export interface WeaknessTheme {
   lastSeen: string;
 }
 
+export interface WeaknessDrill {
+  theme: string;
+  label: string;
+  coaching: string;
+  source: "placement" | "defence" | "practice";
+  /** Deal this instance came from, and where it went wrong. */
+  trickNumber: number;
+  tricksLost: number;
+  cardPlayed: string;
+  betterCards: string;
+  /** Deep link to replay it: the history replay (placement), the deal replay (practice), or the trainer (defence). */
+  href: string;
+  actionLabel: string;
+}
+
 export interface WeaknessProfile {
   generatedAt: string;
   cardPlay: {
@@ -48,6 +63,7 @@ export interface WeaknessProfile {
     untaggedMistakes: number;
     themes: WeaknessTheme[];
   };
+  drills: WeaknessDrill[];
   bidding: {
     attempts: number;
     reviews: number;
@@ -68,11 +84,24 @@ const conceptTitle = (versionId: string): string =>
 /** One completed deal's contribution to the profile: only the learner's own suboptimal plays. */
 interface DealMistakes {
   dealId: string;
+  source: "placement" | "defence" | "practice";
   completedAt: Date;
   mistakes: TrickPlayAnalysis[];
 }
 
-type ThemeAgg = Map<string, { occurrences: number; tricksBled: number; deals: Set<string>; lastSeen: Date }>;
+interface WorstInstance {
+  source: "placement" | "defence" | "practice";
+  dealId: string;
+  trickNumber: number;
+  tricksLost: number;
+  cardPlayed: string;
+  betterCards: string;
+}
+type ThemeAgg = Map<string, { occurrences: number; tricksBled: number; deals: Set<string>; lastSeen: Date; worst: WorstInstance }>;
+
+const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
+const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "T" };
+const cardLabel = (c: { suit: string; rank: number }) => `${SUIT_SYMBOL[c.suit]}${RANK_LABEL[c.rank] ?? c.rank}`;
 
 function fold(deal: DealMistakes, agg: ThemeAgg, counters: { totalMistakes: number; totalTricksBled: number; untaggedMistakes: number }) {
   for (const play of deal.mistakes) {
@@ -83,12 +112,21 @@ function fold(deal: DealMistakes, agg: ThemeAgg, counters: { totalMistakes: numb
       counters.untaggedMistakes += 1;
       continue;
     }
+    const instance: WorstInstance = {
+      source: deal.source,
+      dealId: deal.dealId,
+      trickNumber: play.trickNumber,
+      tricksLost: play.tricksLost,
+      cardPlayed: cardLabel(play.cardPlayed),
+      betterCards: play.betterCards.map(cardLabel).join(" / "),
+    };
     for (const slug of slugs) {
-      const entry = agg.get(slug) ?? { occurrences: 0, tricksBled: 0, deals: new Set<string>(), lastSeen: deal.completedAt };
+      const entry = agg.get(slug) ?? { occurrences: 0, tricksBled: 0, deals: new Set<string>(), lastSeen: deal.completedAt, worst: instance };
       entry.occurrences += 1;
       entry.tricksBled += play.tricksLost;
       entry.deals.add(deal.dealId);
       if (deal.completedAt > entry.lastSeen) entry.lastSeen = deal.completedAt;
+      if (play.tricksLost > entry.worst.tricksLost) entry.worst = instance;
       agg.set(slug, entry);
     }
   }
@@ -140,7 +178,7 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
     }
     if (!analysis) { dealsPending += 1; continue; }
     bySource.placement += 1;
-    deals.push({ dealId: row.id, completedAt: row.completedAt, mistakes: analysis.plays.filter((p) => !p.wasOptimal && (p.seat === "N" || p.seat === "S")) });
+    deals.push({ dealId: row.id, source: "placement", completedAt: row.completedAt, mistakes: analysis.plays.filter((p) => !p.wasOptimal && (p.seat === "N" || p.seat === "S")) });
   }
 
   // --- defence trainer: the learner's West seat, already solved on completion ---
@@ -148,7 +186,7 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
     if (!row.completedAt || !row.postMortem) continue;
     const analysis = row.postMortem as unknown as DealAnalysis;
     bySource.defence += 1;
-    deals.push({ dealId: row.id, completedAt: row.completedAt, mistakes: analysis.plays.filter((p) => !p.wasOptimal && p.seat === "W") });
+    deals.push({ dealId: row.id, source: "defence", completedAt: row.completedAt, mistakes: analysis.plays.filter((p) => !p.wasOptimal && p.seat === "W") });
   }
 
   // --- practice deals: the learner's N/S seats, lazily solved & cached on the row ---
@@ -162,25 +200,46 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
     }
     if (!analysis) { dealsPending += 1; continue; }
     bySource.practice += 1;
-    deals.push({ dealId: row.id, completedAt: row.completedAt, mistakes: analysis.plays.filter((p) => !p.wasOptimal && (p.seat === "N" || p.seat === "S")) });
+    deals.push({ dealId: row.id, source: "practice", completedAt: row.completedAt, mistakes: analysis.plays.filter((p) => !p.wasOptimal && (p.seat === "N" || p.seat === "S")) });
   }
 
   const agg: ThemeAgg = new Map();
   const counters = { totalMistakes: 0, totalTricksBled: 0, untaggedMistakes: 0 };
   for (const deal of deals) fold(deal, agg, counters);
 
-  const themes: WeaknessTheme[] = [...agg.entries()]
-    .map(([slug, e]) => ({
-      slug,
+  const sortedAgg = [...agg.entries()].sort((a, b) => b[1].tricksBled - a[1].tricksBled || b[1].occurrences - a[1].occurrences);
+
+  const themes: WeaknessTheme[] = sortedAgg.map(([slug, e]) => ({
+    slug,
+    label: MISTAKE_THEMES[slug].label,
+    coaching: MISTAKE_THEMES[slug].coaching,
+    pillar: MISTAKE_THEMES[slug].pillar,
+    occurrences: e.occurrences,
+    tricksBled: e.tricksBled,
+    dealsAffected: e.deals.size,
+    lastSeen: e.lastSeen.toISOString(),
+  }));
+
+  // --- generative drills: replay the exact position each top mistake came from ---
+  const drillHref: Record<WorstInstance["source"], (id: string) => { href: string; actionLabel: string }> = {
+    placement: (id) => ({ href: `/learner-quiz/history/${id}`, actionLabel: "Rewind & retry this deal" }),
+    practice: (id) => ({ href: `/practice/${id}`, actionLabel: "Replay this practice deal" }),
+    defence: () => ({ href: "/defence", actionLabel: "Defend a deal like this" }),
+  };
+  const drills: WeaknessDrill[] = sortedAgg.slice(0, 3).map(([slug, e]) => {
+    const link = drillHref[e.worst.source](e.worst.dealId);
+    return {
+      theme: slug,
       label: MISTAKE_THEMES[slug].label,
       coaching: MISTAKE_THEMES[slug].coaching,
-      pillar: MISTAKE_THEMES[slug].pillar,
-      occurrences: e.occurrences,
-      tricksBled: e.tricksBled,
-      dealsAffected: e.deals.size,
-      lastSeen: e.lastSeen.toISOString(),
-    }))
-    .sort((a, b) => b.tricksBled - a.tricksBled || b.occurrences - a.occurrences);
+      source: e.worst.source,
+      trickNumber: e.worst.trickNumber,
+      tricksLost: e.worst.tricksLost,
+      cardPlayed: e.worst.cardPlayed,
+      betterCards: e.worst.betterCards,
+      ...link,
+    };
+  });
 
   // --- bidding: review rate by reviewed concept ---
   const biddingByConcept = new Map<string, { attempts: number; reviews: number }>();
@@ -229,6 +288,7 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
       untaggedMistakes: counters.untaggedMistakes,
       themes,
     },
+    drills,
     bidding: {
       attempts: biddingAttempts.length,
       reviews: biddingAttempts.filter((a) => a.result === "review").length,
