@@ -195,23 +195,29 @@ defence path used a non-existent `/defence/<id>` page route; now
 `skel-finesse-direction-3nt-v1` + added a `decisionSuitSwings` gate to
 `generateRatedDeal`.
 
-**Two content-depth gaps remain before this is learner-ready** (tracked; not
-plumbing bugs):
+**Guided one-decision drill (2026-08-30).** Generated declarer drills are no
+longer free-play. `driveToDecision(deal, skeleton)` plays every seat
+double-dummy until the learner's seat is on the DD line to play the decision
+suit *and* the card choice there swings ≥ 1 trick; `startSelfDrill` pre-plays to
+that point and creates the row already `in_progress` with the learner on turn.
+The learner plays one card, the rest is driven double-dummy, and the verdict is
+the DD truth about that card (`wasOptimal` / `tricksLost` / `betterCards`),
+surfaced as `drillDecision` — "you lost N tricks here / best card" — with a "Try
+this decision again" button (same deal, same decision → replay from the
+mistake). Only `finesse_direction` skeletons feed this (a finesse is a pure card
+choice the solver grades immediately; `establish` / `cash_out` / `hold_up` are
+tempo decisions it can't). Two skeletons now: `skel-finesse-direction-3nt-v1`
+(hearts A-Q-J) and `skel-finesse-direction-spades-3nt-v1` (A-J vs K two-way);
+`startSelfDrill` rotates them per learner+theme.
 
-1. **`/improve`'s generated-drill card is rarely shown.** It only appears when
-   the learner's costliest weakness maps to a skeleton, and only
-   `finesse-wrong-card` does (1 of ~14 auto-detected themes). Needs skeletons
-   for the common themes — `opened-a-new-suit`, `didnt-establish-long-suit`,
-   `second-hand-too-high`, `third-hand-too-low`, `didnt-cover-an-honour`, …
-2. **Generated declarer drills are free-play — they do not steer the learner to
-   the trained decision.** Authored deals are shaped so the decision is the
-   natural next play; a generated deal drops the learner in cold and they can
-   play the whole hand without facing the finesse, so the drill often does not
-   tag its own theme. Needs either much tighter skeletons that make the decision
-   the *only* path to the contract **and** pre-playing the deal to the decision
-   point, or a guided decision-point mechanic like the authored practice deals.
+**Remaining Item-1 follow-on** (tracked; not plumbing bugs):
 
-The archive importer (§4) is the other follow-on.
+1. **Skeleton-library breadth.** `finesse-wrong-card` is the only auto-detected
+   theme with a skeleton, so `/improve`'s generated-drill card only shows for
+   that weakness. Adding skeletons for other themes needs bridge-correct deal
+   design where the decision is a clean card choice — instructor-authored
+   content, and only for decision kinds the solver can grade.
+2. **The archive importer** (§4) as the second deal source.
 
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
