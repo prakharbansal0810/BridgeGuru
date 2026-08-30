@@ -24,6 +24,7 @@ import { dailyApi } from "./daily";
 import { contentReviewApi } from "./contentReview";
 import { partnershipApi } from "./partnership";
 import { curriculumApi } from "./curriculum";
+import { rushApi } from "./rush";
 
 export const api = {
   ...identityApi,
@@ -49,6 +50,7 @@ export const api = {
   ...contentReviewApi,
   ...partnershipApi,
   ...curriculumApi,
+  ...rushApi,
 };
 
 export { ApiError, BASE_URL } from "./client";

@@ -948,6 +948,55 @@ export interface AnalyticsSummary {
   };
 }
 
+// --- Rush modes (feat/p0-differentiation item 11) ---
+
+export type RushMode = "declarer" | "defence";
+
+export interface RushPositionView {
+  positionId: string;
+  band: number;
+  contract: string;
+  seat: BridgeSeat;
+  seatLabel: string;
+  role: "declarer" | "dummy" | "defender";
+  yourHand: BridgeCard[];
+  dummy: { seat: BridgeSeat; cards: BridgeCard[] } | null;
+  currentTrick: Array<{ seat: BridgeSeat; card: BridgeCard }>;
+  tricksPlayed: number;
+  legalCardKeys: string[];
+  decisionSuit: string;
+  prompt: string;
+}
+
+export interface RushState {
+  sessionId: string;
+  mode: RushMode;
+  status: "in_progress" | "finished";
+  secondsTotal: number;
+  secondsLeft: number;
+  score: number;
+  correct: number;
+  attempted: number;
+  streak: number;
+  bestStreak: number;
+  level: number;
+  position: RushPositionView | null;
+  lastAnswer: { correct: boolean; bestCards: string[]; pointsAwarded: number } | null;
+}
+
+export interface RushRating {
+  mode: RushMode;
+  rating: number;
+  band: string;
+  bestScore: number;
+  runs: number;
+  recentScores: number[];
+}
+export interface RushLanding {
+  ratings: RushRating[];
+  poolReady: { declarer: number; defence: number };
+}
+
 // --- Curriculum spine + spaced repetition (feat/p0-differentiation item 8) ---
 
 export type PrincipleGrade = "again" | "hard" | "good" | "easy";

@@ -77,6 +77,8 @@ export const dailyGuestLimiter = new RateLimiter(60 * 60 * 1000, 120); // 1 hour
 export const partnershipLimiter = new RateLimiter(60 * 60 * 1000, 100); // 1 hour, 100 partnership actions per user
 // Keyed by userId. The curriculum spine + spaced-repetition review queue.
 export const curriculumLimiter = new RateLimiter(60 * 60 * 1000, 300); // 1 hour, 300 review actions per user
+// Keyed by userId. The 3-minute rush modes — answers fire fast, so this is loose.
+export const rushLimiter = new RateLimiter(60 * 60 * 1000, 600); // 1 hour, 600 rush actions per user
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike

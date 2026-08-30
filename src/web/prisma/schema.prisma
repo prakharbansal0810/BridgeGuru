@@ -127,6 +127,7 @@ model User {
   partnershipsInvited            Partnership[]      @relation("PartnershipInviter")
   partnershipsReceived           Partnership[]      @relation("PartnershipPartner")
   principleReviews               PrincipleReview[]
+  rushSessions                   RushSession[]
 
   @@map("users")
 }
@@ -478,6 +479,50 @@ model PrincipleReview {
   @@unique([userId, principleKey])
   @@index([userId, dueAt])
   @@map("principle_reviews")
+}
+
+// A cached "one decision" position for the rush modes. Generated lazily from
+// the deal skeletons + double-dummy solver (slow), then reused across
+// sessions — a reflex drill, not a fresh-deal drill. `bestCardKeys` are the
+// double-dummy-optimal plays; `worstLossTricks` is what the worst legal card
+// costs, used to weight the score.
+model RushPosition {
+  id              String   @id @default(uuid())
+  mode            String   // declarer | defence
+  band            Int      // 1..5 difficulty
+  themeSlug       String
+  dealData        Json
+  playLog         Json     // TrickCard[] pre-played to the decision
+  seat            String   // learner seat
+  decisionSuit    String
+  bestCardKeys    Json     // string[]
+  worstLossTricks Int      @default(1)
+  createdAt       DateTime @default(now())
+
+  @@index([mode, band])
+}
+
+// One 3-minute rush run. The clock is client-side; the server checks elapsed
+// against `startedAt` with slack. `positionIds` / `answers` are the ordered
+// served positions and their gradings.
+model RushSession {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode        String
+  score       Int       @default(0)
+  correct     Int       @default(0)
+  attempted   Int       @default(0)
+  bestStreak  Int       @default(0)
+  level       Int       @default(1)
+  positionIds Json      @default("[]")
+  answers     Json      @default("[]")
+  status      String    @default("in_progress")
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  @@index([userId, finishedAt])
+  @@map("rush_sessions")
 }
 
 // A regular partnership as a first-class object: a shared, versioned system

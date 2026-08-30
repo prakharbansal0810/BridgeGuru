@@ -1044,3 +1044,33 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .curriculum-options .btn.is-on{border-color:var(--accent);background:var(--accent-wash)}
 .curriculum-options .btn.is-right{border-color:var(--good);background:var(--good-wash);color:var(--good)}
 .curriculum-options .btn.is-wrong{border-color:var(--accent);background:var(--accent-wash);color:var(--accent)}
+
+/* --- Rush modes: /rush --- */
+.rush-modes{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+@media(max-width:640px){.rush-modes{grid-template-columns:1fr}}
+.rush-mode{display:grid;gap:var(--s2);align-content:start}
+.rush-mode-rating{display:flex;align-items:baseline;gap:var(--s2)}
+.rush-mode-rating b{font-size:1.8rem;font-variant-numeric:tabular-nums}
+.rush-mode .btn-p{margin-top:var(--s2);justify-self:start}
+.rush-hud{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:var(--s4);flex-wrap:wrap;
+  padding:var(--s3) var(--s4);margin:0 0 var(--s4);background:var(--surface-2);border-radius:var(--r2)}
+.rush-clock{font:700 1.5rem var(--mono);font-variant-numeric:tabular-nums}
+.rush-clock.is-low{color:var(--accent)}
+.rush-hud-stat{font-size:var(--fs-small);color:var(--ink-2)}
+.rush-hud-stat b{font-size:1rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.rush-hud .btn{margin-left:auto}
+.rush-board{transition:background .15s}
+.rush-board.is-right{background:var(--good-wash)}
+.rush-board.is-wrong{background:var(--accent-wash)}
+.rush-hand{margin:var(--s3) 0}
+.rush-cards{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.25rem}
+.rush-card{min-width:2.6rem;padding:.45rem .5rem;border:1px solid var(--rule-strong);border-radius:8px;
+  background:var(--surface);font:700 .95rem var(--mono);cursor:pointer}
+.rush-card:hover:not(:disabled){border-color:var(--ink);transform:translateY(-1px)}
+.rush-card:disabled{opacity:.3;cursor:not-allowed}
+.rush-card.is-static{cursor:default;background:var(--surface-2)}
+.rush-flash{font:700 1.1rem var(--mono);margin:.4rem 0 0}
+.rush-flash.ok{color:var(--good)}
+.rush-flash.bad{color:var(--accent)}
+.rush-result{text-align:center;display:grid;gap:var(--s3);justify-items:center}
+.rush-result-score{font:800 3rem var(--mono);font-variant-numeric:tabular-nums}
