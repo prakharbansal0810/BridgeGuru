@@ -153,16 +153,17 @@ the start.
 
 ## 4. Open TODOs
 
-- **Anonymous "try it" path / guest mode.** Both hero CTAs currently require
-  sign-in; `/foundations` is the only public interactive surface. When the daily
-  deal ships, add a guest mode so a logged-out visitor can play a hand, and point
-  the secondary CTA at it. Until then, if a low-friction first click is wanted,
-  the secondary CTA should be "Explore the foundations" → `/foundations`.
-- **"Play Today's Deal" CTA target.** Currently points at `/defence` (the closest
-  live "play a hand, get scored" experience). Swap to `/daily` when the
-  deal-of-the-day feature exists (`app/(shell)/page.tsx` has the TODO comment).
-- **Mistake taxonomy + defence corpus + auction drills** need instructor review
-  before pilot (standing content-review gate, see `docs/product/release-audit.md`).
+- **Anonymous "try it" path / guest mode.** Both hero CTAs still require
+  sign-in; `/foundations` is the only public interactive surface. The daily deal
+  (`/daily`) now exists — add a guest mode so a logged-out visitor can play that
+  hand, prompted to sign in to keep a streak / see their percentile. Until then,
+  the "Play Today's Deal" CTA sends a logged-out visitor to `/auth`.
+- ~~**"Play Today's Deal" CTA target.**~~ Done — the home CTA points at `/daily`.
+- **Content-review sign-off** is now a live checklist at
+  `/admin/content-review` (item 6): 19 foundations + 25 mistake themes + deal
+  skeletons + defence corpus + 20 bidding items, with the card-play kinds as the
+  launch gate. Two trusted players still need to walk it before pilot (see
+  `docs/product/release-audit.md`).
 - **Second deal source — the "volume-fast" archive importer (founder wants this).**
   The NOW deal-generation engine is a native constrained reject-sampler
   (`lib/server/bridge/dealGen.ts`), best for *targeted* drills. As a later

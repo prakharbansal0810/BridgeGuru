@@ -279,6 +279,41 @@ themes` + an aggregate weakness-tag list. Par-only when no play is supplied.
 instructor. 513 tests. Not yet an ADR. Follow-on: RealBridge JSON, and surfacing
 the optional LLM commentary here too.
 
+### NOW roadmap item 5 — deal of the day (2026-08-30)
+
+`/daily` + `lib/server/daily/dailyDeal.ts`; migration
+`20260830230000_daily_and_review`. One deterministic deal per calendar day
+(date-seeded), South declares (strain/level vary), E/W by the bot. On
+completion: tricks vs. double-dummy par, a **percentile** among everyone who has
+finished today, a consecutive-day **streak**, and a Wordle-style **shareable
+result card** (🟩 par-and-made · 🟦 over par, copy button). Model
+`DailyDealAttempt`, one attempt per user per day; `GET/POST /api/daily`,
+`/api/daily/play`, `/api/daily/result`; `dailyDealLimiter`. The home
+"Play Today's Deal" CTA now points at `/daily`; nav link added. Browser-verified
+end to end. Follow-on: guest mode (roadmap §4 — a logged-out visitor plays the
+hand, prompted to sign in to save a streak/percentile).
+
+### NOW roadmap item 6 — visible rating + content-review gate (2026-08-30)
+
+**Rating.** `lib/server/improve/skillRating.ts` + `GET /api/rating`, shown at the
+top of `/improve`: one honest number on a chess-like scale (not Elo — there is
+no opponent) built only from what the learner has done — declarer play (tricks
+bled per deal), defence (par-reach rate), counting (score fraction), bidding
+(preferred-call rate). Each pillar carries its own value, a one-line "why", and
+a trend; the overall is their weighted blend, banded ("Finding your feet" …
+"Tournament-ready").
+
+**Content-review gate.** Model `ContentReview`; `/admin/content-review` (admin
+only) lists every reviewable launch item — 19 foundations, the 25 mistake
+themes, the deal skeletons, the defence corpus, the 20 bidding items — with a
+pending/reviewed/flagged toggle, a note and the reviewer. The card-play kinds
+(mistake taxonomy, skeletons, defence corpus) are the launch gate; the summary
+reports when it is clear. This operationalises the standing content-review risk
+in `release-audit.md`. Nav link added.
+
+520 tests. All six NOW roadmap items are built (branch `feat/p0-differentiation`,
+not yet an ADR).
+
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
 where you're losing. Know how to improve.") instead of "guided learning
