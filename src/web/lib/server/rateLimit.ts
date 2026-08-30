@@ -75,6 +75,8 @@ export const dailyDealLimiter = new RateLimiter(60 * 60 * 1000, 200); // 1 hour,
 export const dailyGuestLimiter = new RateLimiter(60 * 60 * 1000, 120); // 1 hour, 120 guest daily-deal actions per IP
 // Keyed by userId. Partnership invites/responses and system-card edits.
 export const partnershipLimiter = new RateLimiter(60 * 60 * 1000, 100); // 1 hour, 100 partnership actions per user
+// Keyed by userId. The curriculum spine + spaced-repetition review queue.
+export const curriculumLimiter = new RateLimiter(60 * 60 * 1000, 300); // 1 hour, 300 review actions per user
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike

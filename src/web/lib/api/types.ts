@@ -349,7 +349,7 @@ export interface LearnerProgress {
 }
 
 // --- Content review: the launch sign-off checklist (admin) ---
-export type ContentItemKind = "foundation" | "mistake_theme" | "skeleton" | "defence_deal" | "bidding_item";
+export type ContentItemKind = "foundation" | "mistake_theme" | "skeleton" | "defence_deal" | "bidding_item" | "principle";
 export type ContentReviewStatus = "pending" | "reviewed" | "flagged";
 export interface ContentReviewItem {
   kind: ContentItemKind;
@@ -946,6 +946,56 @@ export interface AnalyticsSummary {
     open: number;
     resolved: number;
   };
+}
+
+// --- Curriculum spine + spaced repetition (feat/p0-differentiation item 8) ---
+
+export type PrincipleGrade = "again" | "hard" | "good" | "easy";
+
+export interface PrincipleCardView {
+  key: string;
+  stage: string;
+  statement: string;
+  why: string;
+  status: "new" | "learning" | "review" | "known";
+  due: boolean;
+  intervalDays: number;
+  reps: number;
+  lastGrade: PrincipleGrade | null;
+  nextDueAt: string | null;
+}
+
+export interface CurriculumOverview {
+  stages: Array<{
+    key: string;
+    title: string;
+    blurb: string;
+    principles: PrincipleCardView[];
+    started: number;
+    known: number;
+    total: number;
+  }>;
+  summary: {
+    total: number;
+    started: number;
+    known: number;
+    dueNow: number;
+    newAvailableToday: number;
+    reviewStreak: number;
+  };
+}
+
+export interface ReviewCard {
+  key: string;
+  stage: string;
+  statement: string;
+  why: string;
+  check: { question: string; options: string[]; correctIndex: number; explanation: string };
+  kind: "new" | "due";
+}
+export interface ReviewQueue {
+  cards: ReviewCard[];
+  newRemaining: number;
 }
 
 // --- Partnerships (feat/p0-differentiation item 7) ---

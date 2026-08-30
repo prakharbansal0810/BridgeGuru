@@ -1020,3 +1020,27 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .pcard-pick select{width:100%}
 .pcard-theirs{font-weight:600;padding-top:.15rem}
 .pcard-endrow{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}
+
+/* --- Curriculum spine + spaced repetition: /curriculum --- */
+.curriculum-summary{display:flex;gap:var(--s5);align-items:center;flex-wrap:wrap}
+.curriculum-stat{display:flex;flex-direction:column;line-height:1.15}
+.curriculum-stat b{font-size:1.4rem;font-variant-numeric:tabular-nums}
+.curriculum-stat span{font-size:var(--fs-small);color:var(--ink-3)}
+.curriculum-summary .btn-p{margin-left:auto}
+.curriculum-stages{display:grid;gap:var(--s6);margin-top:var(--s5)}
+.curriculum-stage-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);flex-wrap:wrap}
+.curriculum-stage-head h2{margin:0}
+.curriculum-stage-head p{margin:.1rem 0 0}
+.curriculum-list{list-style:none;margin:var(--s3) 0 0;padding:0;display:grid;gap:2px}
+.curriculum-item{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border:1px solid var(--rule);border-radius:var(--r2);background:var(--surface)}
+.curriculum-item p{margin:0;line-height:1.4}
+.curriculum-dot{flex:none;width:.6rem;height:.6rem;border-radius:50%;margin-top:.35rem;background:var(--rule-strong)}
+.curriculum-item.is-learning .curriculum-dot{background:var(--warn)}
+.curriculum-item.is-review .curriculum-dot{background:var(--accent)}
+.curriculum-item.is-known .curriculum-dot{background:var(--good)}
+.curriculum-review{display:grid;gap:var(--s3)}
+.curriculum-statement{margin:.2rem 0;font-size:1.15rem;line-height:1.4}
+.curriculum-options,.curriculum-grades{display:flex;flex-wrap:wrap;gap:.5rem}
+.curriculum-options .btn.is-on{border-color:var(--accent);background:var(--accent-wash)}
+.curriculum-options .btn.is-right{border-color:var(--good);background:var(--good-wash);color:var(--good)}
+.curriculum-options .btn.is-wrong{border-color:var(--accent);background:var(--accent-wash);color:var(--accent)}

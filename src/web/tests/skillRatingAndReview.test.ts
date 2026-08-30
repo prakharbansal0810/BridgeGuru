@@ -59,7 +59,7 @@ describe("content review checklist (admin)", () => {
     const board = await request().get("/admin/content-review").set("Cookie", admin.cookie);
     expect(board.status).toBe(200);
     const kinds = board.body.groups.map((g: { kind: string }) => g.kind);
-    expect(kinds).toEqual(["foundation", "mistake_theme", "skeleton", "defence_deal", "bidding_item"]);
+    expect(kinds).toEqual(["foundation", "mistake_theme", "skeleton", "defence_deal", "bidding_item", "principle"]);
     expect(board.body.summary.launchReady).toBe(false);
     expect(board.body.summary.total).toBeGreaterThan(20);
 

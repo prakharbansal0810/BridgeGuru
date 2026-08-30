@@ -6,11 +6,12 @@ import { SKELETONS } from "../bridge/dealGen";
 import { DEFENCE_DEALS } from "../content/defenceDeals";
 import { REVIEWED_CONCEPTS } from "../content/foundations";
 import { REVIEWED_BIDDING_ITEMS } from "../bidding/items";
+import { PRINCIPLES } from "../curriculum/principles";
 
 // The launch content-review gate (release-audit.md): two trusted players sign
 // off every reviewable item before the pilot. This is the checklist.
 
-export type ItemKind = "foundation" | "mistake_theme" | "skeleton" | "defence_deal" | "bidding_item";
+export type ItemKind = "foundation" | "mistake_theme" | "skeleton" | "defence_deal" | "bidding_item" | "principle";
 export type ReviewStatus = "pending" | "reviewed" | "flagged";
 
 const KIND_LABEL: Record<ItemKind, string> = {
@@ -19,6 +20,7 @@ const KIND_LABEL: Record<ItemKind, string> = {
   skeleton: "Deal skeletons",
   defence_deal: "Defence corpus",
   bidding_item: "Bidding items",
+  principle: "Curriculum principles",
 };
 /** Kinds that gate the pilot per the release audit (card-play correctness). */
 const LAUNCH_CRITICAL: ItemKind[] = ["mistake_theme", "skeleton", "defence_deal"];
@@ -30,6 +32,7 @@ function catalogue(): Array<{ kind: ItemKind; id: string; title: string }> {
     ...SKELETONS.map((s) => ({ kind: "skeleton" as const, id: s.versionId, title: s.title })),
     ...DEFENCE_DEALS.map((d) => ({ kind: "defence_deal" as const, id: d.versionId, title: d.title })),
     ...REVIEWED_BIDDING_ITEMS.map((b) => ({ kind: "bidding_item" as const, id: b.versionId, title: b.title })),
+    ...PRINCIPLES.map((p) => ({ kind: "principle" as const, id: p.key, title: p.statement })),
   ];
 }
 

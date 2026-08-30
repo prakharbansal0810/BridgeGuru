@@ -126,6 +126,7 @@ model User {
   contentReviews                 ContentReview[]
   partnershipsInvited            Partnership[]      @relation("PartnershipInviter")
   partnershipsReceived           Partnership[]      @relation("PartnershipPartner")
+  principleReviews               PrincipleReview[]
 
   @@map("users")
 }
@@ -455,6 +456,28 @@ model CountingSession {
 
   @@index([learnerId, createdAt])
   @@map("counting_sessions")
+}
+
+// One learner's spaced-repetition state for one curriculum principle
+// (lib/server/curriculum/principles.ts). SM-2-lite: `ease`, `intervalDays`
+// and `dueAt` drive the schedule; `reps` / `lapses` track history.
+model PrincipleReview {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  principleKey   String
+  ease           Float     @default(2.3)
+  intervalDays   Int       @default(0)
+  reps           Int       @default(0)
+  lapses         Int       @default(0)
+  lastGrade      String?   // again | hard | good | easy
+  dueAt          DateTime  @default(now())
+  lastReviewedAt DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+
+  @@unique([userId, principleKey])
+  @@index([userId, dueAt])
+  @@map("principle_reviews")
 }
 
 // A regular partnership as a first-class object: a shared, versioned system

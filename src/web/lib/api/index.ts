@@ -23,6 +23,7 @@ import { analyseApi } from "./analyse";
 import { dailyApi } from "./daily";
 import { contentReviewApi } from "./contentReview";
 import { partnershipApi } from "./partnership";
+import { curriculumApi } from "./curriculum";
 
 export const api = {
   ...identityApi,
@@ -47,6 +48,7 @@ export const api = {
   ...dailyApi,
   ...contentReviewApi,
   ...partnershipApi,
+  ...curriculumApi,
 };
 
 export { ApiError, BASE_URL } from "./client";
