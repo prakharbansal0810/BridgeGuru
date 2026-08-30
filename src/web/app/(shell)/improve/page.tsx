@@ -48,8 +48,8 @@ export default function ImprovePage() {
         <span className="lab">My game</span>
         <h1>Where you bleed tricks</h1>
         <p className="sub">
-          Every card you have played in a placement deal, scored against the double-dummy best. This is your own
-          error pattern — not a score — built to tell you exactly what to work on next.
+          Every card you have played — placement, the defence trainer, assigned practice — scored against the
+          double-dummy best. This is your own error pattern, not a score, built to tell you what to work on next.
         </p>
       </div>
 
