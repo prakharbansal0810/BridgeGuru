@@ -140,6 +140,29 @@ describe("solo defence trainer", () => {
     }
   });
 
+  it("turns a partner spot-card signal into a self-check", async () => {
+    const { cookie, userId } = await signup("defence-signal@example.in");
+    defenceTrainerLimiter.resetKey(userId);
+    let state = (await request().post("/defence").set("Cookie", cookie).send({ dealVersionId: DEFENCE_DEALS[0].versionId })).body;
+    const attemptId = state.attemptId as string;
+    let sawCheckpoint = false;
+    for (let i = 0; i < 40 && state.status === "in_progress"; i++) {
+      const cp = state.partnerSignal?.checkpoint;
+      if (cp) {
+        sawCheckpoint = true;
+        expect(Array.isArray(cp.options)).toBe(true);
+        expect(cp.options.length).toBeGreaterThanOrEqual(2);
+        expect(cp.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(cp.correctIndex).toBeLessThan(cp.options.length);
+        expect(typeof cp.explanation).toBe("string");
+      }
+      const key = state.legalCardKeys[0] as string;
+      const card = state.yourHand.find((c: { suit: string; rank: number }) => `${c.suit}${c.rank}` === key);
+      state = (await request().post(`/defence/${attemptId}/play`).set("Cookie", cookie).send({ card })).body;
+    }
+    expect(sawCheckpoint).toBe(true);
+  });
+
   it("rejects playing on a finished attempt", async () => {
     const { cookie, userId } = await signup("defence-finished@example.in");
     defenceTrainerLimiter.resetKey(userId);

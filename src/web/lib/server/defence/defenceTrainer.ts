@@ -19,8 +19,55 @@ import { DEFENCE_DEALS, defenceDealByVersion, buildDefenceDeal } from "../conten
 // double-dummy optimum (analysis.ts).
 
 const SEAT_NAME: Record<Seat, string> = { N: "North", E: "East", S: "South", W: "West" };
+const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
+const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "T" };
+const cardLabel = (c: Card): string => `${SUIT_SYMBOL[c.suit]}${RANK_LABEL[c.rank] ?? c.rank}`;
 const strainLabel = (deal: Deal): string =>
   `${deal.contract.level}${deal.contract.strain} by ${SEAT_NAME[deal.contract.declarer]}`;
+
+export interface SignalCheckpoint {
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+/**
+ * If East's spot card carries an attitude signal — a discard, or a low/high
+ * card played under partner's own lead — turn it into a self-check the
+ * learner answers before playing on. Count and suit-preference signals are
+ * left for a later rung. The answer travels with the prompt: this is a
+ * learning nudge, not a scored assessment, and the learner sees the card
+ * anyway.
+ */
+function signalCheckpoint(handBefore: Card[], currentTrick: PlayState["currentTrick"], card: Card): SignalCheckpoint | null {
+  if (card.rank > 9) return null; // an honour is not a spot-card signal
+  const ledSuit = currentTrick[0]?.card.suit ?? null;
+  const leaderIsWest = currentTrick[0]?.seat === "W";
+  const held = handBefore.filter((c) => c.suit === card.suit).length;
+  const isDiscard = ledSuit !== null && !handBefore.some((c) => c.suit === ledSuit);
+  const isFollowToPartner = leaderIsWest && ledSuit === card.suit;
+  if (!isDiscard && !isFollowToPartner) return null;
+
+  const where = isDiscard ? `discarding on ${SUIT_SYMBOL[ledSuit as string]}` : `following your ${SUIT_SYMBOL[card.suit]}`;
+  if (held <= 1) {
+    return {
+      prompt: `Partner played the ${cardLabel(card)}, ${where}. What does it tell you?`,
+      options: ["Encouraging — they want this suit", "Discouraging — nothing here", "Nothing — it was a forced card"],
+      correctIndex: 2,
+      explanation: "Partner had no choice, so that card carries no message.",
+    };
+  }
+  const encouraging = card.rank >= 7;
+  return {
+    prompt: `Partner played the ${cardLabel(card)}, ${where}. What does it tell you?`,
+    options: ["Encouraging — they want this suit", "Discouraging — look for tricks elsewhere", "Nothing — it was a forced card"],
+    correctIndex: encouraging ? 0 : 1,
+    explanation: encouraging
+      ? `A high spot card is encouraging — partner likes ${SUIT_SYMBOL[card.suit]} and wants you to keep going.`
+      : `A low spot card is discouraging — partner has little in ${SUIT_SYMBOL[card.suit]}; switch your attack.`,
+  };
+}
 
 function restoreState(deal: Deal, playLog: TrickCard[]): PlayState {
   const state = initPlayState(deal);
@@ -40,7 +87,7 @@ async function bestCardFor(deal: Deal, state: PlayState): Promise<Card> {
 }
 
 interface DriveResult {
-  partnerSignal: { card: Card; note: string } | null;
+  partnerSignal: { card: Card; note: string; checkpoint: SignalCheckpoint | null } | null;
 }
 
 /** Advance every non-West turn until it is West's turn again or the hand ends. */
@@ -48,8 +95,9 @@ async function drive(deal: Deal, state: PlayState): Promise<DriveResult> {
   let partnerSignal: DriveResult["partnerSignal"] = null;
   while (!isHandComplete(state) && state.turn !== "W") {
     if (state.turn === "E") {
+      const handBefore = [...state.remainingHands.E];
       const play = chooseDefensivePlay("E", deal, state);
-      partnerSignal = { card: play.card, note: play.rationale };
+      partnerSignal = { card: play.card, note: play.rationale, checkpoint: signalCheckpoint(handBefore, state.currentTrick, play.card) };
       applyPlay(state, deal, "E", play.card);
     } else {
       applyPlay(state, deal, state.turn, await bestCardFor(deal, state));
@@ -97,7 +145,7 @@ type Row = {
   result: string | null; beatContract: boolean | null;
 };
 
-function publicState(row: Row, partnerSignal: { card: Card; note: string } | null) {
+function publicState(row: Row, partnerSignal: DriveResult["partnerSignal"]) {
   const authored = defenceDealByVersion(row.dealVersionId);
   if (!authored) throw new Error(`Defence attempt ${row.id} points at unknown deal ${row.dealVersionId}`);
   const deal = buildDefenceDeal(row.dealVersionId);

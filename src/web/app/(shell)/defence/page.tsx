@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type BridgeCard, type BridgeSeat, type DefenceDealSummary, type DefenceRunState } from "@/lib/api";
+import { api, type BridgeCard, type BridgeSeat, type DefenceDealSummary, type DefenceRunState, type SignalCheckpoint } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
@@ -12,6 +12,34 @@ const key = (c: BridgeCard) => `${c.suit}${c.rank}`;
 const label = (c: BridgeCard) => `${SUIT_SYMBOL[c.suit]}${RANK_LABEL[c.rank] ?? c.rank}`;
 const SEAT_NAME: Record<BridgeSeat, string> = { N: "North", E: "East", S: "South", W: "West" };
 const red = (c: BridgeCard) => c.suit === "H" || c.suit === "D";
+
+function SignalCheck({ card, note, checkpoint }: { card: BridgeCard; note: string; checkpoint: SignalCheckpoint }) {
+  const [guess, setGuess] = useState<number | null>(null);
+  return (
+    <div className="note note-k defence-signal">
+      <span className="lab">Partner played {label(card)}</span>
+      <p className="small"><strong>{checkpoint.prompt}</strong></p>
+      <div className="defence-signal-options">
+        {checkpoint.options.map((option, index) => (
+          <button
+            key={index}
+            className={`btn btn-q btn-sm${guess === null ? "" : index === checkpoint.correctIndex ? " is-right" : guess === index ? " is-wrong" : ""}`}
+            disabled={guess !== null}
+            onClick={() => setGuess(index)}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+      {guess !== null && (
+        <p className="small">
+          {guess === checkpoint.correctIndex ? "Right. " : "Not quite. "}{checkpoint.explanation}
+          <br /><span className="dim">{note}</span>
+        </p>
+      )}
+    </div>
+  );
+}
 
 function bySuit(cards: BridgeCard[]): BridgeCard[] {
   const order = { S: 0, H: 1, D: 2, C: 3 } as const;
@@ -151,9 +179,18 @@ export default function DefencePage() {
             )}
 
             {state.partnerSignal && !complete && (
-              <p className="note note-k defence-signal">
-                <b>Partner played {label(state.partnerSignal.card)}.</b> {state.partnerSignal.note}
-              </p>
+              state.partnerSignal.checkpoint ? (
+                <SignalCheck
+                  key={`${state.tricks.length}-${key(state.partnerSignal.card)}`}
+                  card={state.partnerSignal.card}
+                  note={state.partnerSignal.note}
+                  checkpoint={state.partnerSignal.checkpoint}
+                />
+              ) : (
+                <p className="note note-k defence-signal">
+                  <b>Partner played {label(state.partnerSignal.card)}.</b> {state.partnerSignal.note}
+                </p>
+              )
             )}
             {error ? <ErrorPanel error={error} /> : null}
 

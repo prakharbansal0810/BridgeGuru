@@ -145,6 +145,7 @@ export interface WeaknessProfile {
 }
 
 // --- Solo defence trainer: you sit West, a bot partners and declares ---
+export interface SignalCheckpoint { prompt: string; options: string[]; correctIndex: number; explanation: string }
 export interface DefenceDealSummary {
   versionId: string;
   rung: number;
@@ -172,7 +173,7 @@ export interface DefenceRunState {
   tricks: Array<{ leader: BridgeSeat; cards: Array<{ seat: BridgeSeat; card: BridgeCard }>; winner?: BridgeSeat }>;
   currentTrick: Array<{ seat: BridgeSeat; card: BridgeCard }>;
   legalCardKeys: string[];
-  partnerSignal: { card: BridgeCard; note: string } | null;
+  partnerSignal: { card: BridgeCard; note: string; checkpoint: SignalCheckpoint | null } | null;
   cardsPlayed: number;
   // present only when status === "complete"
   postMortem?: TrickPlayAnalysis[];
