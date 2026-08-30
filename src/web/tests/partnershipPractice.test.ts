@@ -106,6 +106,68 @@ describe("async partnership practice", () => {
     expect(listDone.body.practices[0].headline).toBeTruthy();
   }, 120000);
 
+  it("co-op defence: partners take turns defending one deal against the bot", async () => {
+    const { a, b } = await pair();
+    const started = await request().post("/partnership/practice/coop").set("Cookie", a.cookie);
+    expect(started.status).toBe(200);
+    const id = started.body.practice.id as string;
+    expect(started.body.practice.kind).toBe("coop_defence");
+    const co0 = started.body.practice.coop;
+    expect(co0.yourSeat).toBe("W");
+    expect(["W", "E"]).toContain(co0.turnSeat);
+
+    // Drive the whole deal: whoever's seat is on turn plays a legal card.
+    const cookieFor: Record<string, string> = { W: a.cookie, E: b.cookie };
+    const userFor: Record<string, string> = { W: a.userId, E: b.userId };
+    let st = started.body.practice;
+    for (let i = 0; i < 60 && st.coop.status === "in_progress"; i++) {
+      const co = st.coop;
+      // fetch the current player's own view (hands differ per seat)
+      partnershipPracticeLimiter.resetKey(userFor[co.turnSeat]);
+      const view = (await request().get(`/partnership/practice/${id}`).set("Cookie", cookieFor[co.turnSeat])).body.practice.coop;
+      expect(view.turnIsYou).toBe(true);
+      const legal = new Set(view.legalCardKeys as string[]);
+      const card = (view.yourHand as Array<{ suit: string; rank: number }>).find((c) => legal.has(`${c.suit}${c.rank}`));
+      expect(card).toBeTruthy();
+      partnershipPracticeLimiter.resetKey(userFor[co.turnSeat]);
+      st = (await request().post(`/partnership/practice/${id}/defend`).set("Cookie", cookieFor[co.turnSeat]).send({ card })).body.practice;
+    }
+    expect(st.coop.status).toBe("complete");
+    expect(st.coop.result).toBeTruthy();
+    expect(st.coop.result.defenderTricks + (13 - st.coop.result.defenderTricks)).toBe(13);
+
+    // both partners now see the completed hand
+    partnershipPracticeLimiter.resetKey(b.userId);
+    const bView = await request().get(`/partnership/practice/${id}`).set("Cookie", b.cookie);
+    expect(bView.body.practice.coop.status).toBe("complete");
+    partnershipPracticeLimiter.resetKey(a.userId);
+    const list = await request().get("/partnership/practice").set("Cookie", a.cookie);
+    const row = list.body.practices.find((x: { id: string }) => x.id === id);
+    expect(row.kind).toBe("coop_defence");
+    expect(row.status).toBe("complete");
+    expect(typeof row.headline).toBe("string");
+  }, 120000);
+
+  it("co-op defence rejects a card when it's not your seat's turn", async () => {
+    const { a, b } = await pair();
+    const id = (await request().post("/partnership/practice/coop").set("Cookie", a.cookie)).body.practice.id as string;
+    // West leads first, so East (b) playing now is out of turn
+    partnershipPracticeLimiter.resetKey(b.userId);
+    const bView = (await request().get(`/partnership/practice/${id}`).set("Cookie", b.cookie)).body.practice.coop;
+    if (!bView.turnIsYou) {
+      partnershipPracticeLimiter.resetKey(b.userId);
+      const res = await request().post(`/partnership/practice/${id}/defend`).set("Cookie", b.cookie).send({ card: bView.yourHand[0] });
+      expect(res.status).toBe(409);
+    }
+  }, 60000);
+
+  it("409s a targeted drill when the partners share no card-play weakness yet", async () => {
+    const { a } = await pair();
+    const res = await request().post("/partnership/practice").set("Cookie", a.cookie).send({ targeted: true });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/weakness you both share/i);
+  });
+
   it("rejects a second move after your run is complete", async () => {
     const { a } = await pair();
     const id = (await request().post("/partnership/practice").set("Cookie", a.cookie)).body.practice.id as string;

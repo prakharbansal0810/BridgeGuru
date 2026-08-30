@@ -18,21 +18,26 @@ function PracticeSection({ partnerName }: { partnerName: string }) {
   const load = useCallback(() => api.partnershipPractices().then((r) => setList(r.practices), setError), []);
   useEffect(() => { void load(); }, [load]);
 
-  const start = () => {
+  const go = (p: Promise<{ practice: { id: string } }>) => {
     setBusy(true);
     setError(null);
-    api.startPartnershipPractice().then((r) => router.push(`/partnership/practice/${r.practice.id}`), setError).finally(() => setBusy(false));
+    p.then((r) => router.push(`/partnership/practice/${r.practice.id}`), setError).finally(() => setBusy(false));
   };
 
   return (
     <section className="panel panel-b">
       <div className="spread">
         <span className="lab">Practice a deal together</span>
-        <button className="btn btn-p btn-sm" disabled={busy} onClick={start}>{busy ? "Dealing…" : "Deal a new hand"}</button>
+        <div className="btn-row">
+          <button className="btn btn-q btn-sm" disabled={busy} onClick={() => go(api.startCoopDefence())}>Defend a hand together</button>
+          <button className="btn btn-q btn-sm" disabled={busy} onClick={() => go(api.startPartnershipPractice(true))}>Drill a shared weakness</button>
+          <button className="btn btn-p btn-sm" disabled={busy} onClick={() => go(api.startPartnershipPractice(false))}>{busy ? "Dealing…" : "Deal a new hand"}</button>
+        </div>
       </div>
       <p className="sub">
-        One hand, played by each of you on your own as declarer — the bot takes the opponents. When you&rsquo;ve
-        both finished, see where your lines matched the best play and where they didn&rsquo;t.
+        <b>Deal a new hand</b> — each of you plays it alone as declarer, then compare your lines.
+        <b> Drill a shared weakness</b> — same, but the hand is built around a card-play mistake you both make.
+        <b> Defend a hand together</b> — you sit West, your partner East, and you take turns defending against the bot.
       </p>
       {error != null && <ErrorPanel error={error} />}
       {!list ? (
@@ -46,10 +51,14 @@ function PracticeSection({ partnerName }: { partnerName: string }) {
               <Link href={`/partnership/practice/${pr.id}`}>
                 <div>
                   <strong>{pr.contract}</strong>
+                  <span className="badge defence-bs-tag">{pr.kind === "coop_defence" ? "Defend together" : "Declare"}</span>
+                  {pr.themeLabel && <span className="badge defence-bs-tag">{pr.themeLabel}</span>}
                   {pr.headline && <span className="small dim"> · {pr.headline}</span>}
                 </div>
                 <span className="small dim">
-                  you: {PRACTICE_STATUS[pr.yourStatus]} · {partnerName}: {PRACTICE_STATUS[pr.partnerStatus]}
+                  {pr.kind === "coop_defence"
+                    ? pr.status === "complete" ? "complete" : "in progress"
+                    : `you: ${PRACTICE_STATUS[pr.yourStatus]} · ${partnerName}: ${PRACTICE_STATUS[pr.partnerStatus]}`}
                 </span>
               </Link>
             </li>

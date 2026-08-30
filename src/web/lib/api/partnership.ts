@@ -11,8 +11,11 @@ export const partnershipApi = {
     post<{ partnership: PartnershipView }>("/partnership/agreements", { key, ...input }),
   // async full-deal practice
   partnershipPractices: () => get<{ partnerName: string; practices: PartnershipPracticeSummary[] }>("/partnership/practice"),
-  startPartnershipPractice: () => post<{ practice: PartnershipPracticeState }>("/partnership/practice", {}),
+  startPartnershipPractice: (targeted = false) => post<{ practice: PartnershipPracticeState }>("/partnership/practice", { targeted }),
+  startCoopDefence: () => post<{ practice: PartnershipPracticeState }>("/partnership/practice/coop", {}),
   partnershipPractice: (id: string) => get<{ practice: PartnershipPracticeState }>(`/partnership/practice/${id}`),
   playPartnershipPractice: (id: string, hand: "declarer" | "dummy", card: BridgeCard) =>
     post<{ practice: PartnershipPracticeState }>(`/partnership/practice/${id}/play`, { hand, card }),
+  defendPartnershipPractice: (id: string, card: BridgeCard) =>
+    post<{ practice: PartnershipPracticeState }>(`/partnership/practice/${id}/defend`, { card }),
 };

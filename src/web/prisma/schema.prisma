@@ -601,11 +601,14 @@ model PartnershipPractice {
   partnershipId String
   partnership   Partnership @relation(fields: [partnershipId], references: [id], onDelete: Cascade)
   createdById   String
+  kind          String      @default("solo_declarer") // solo_declarer | coop_defence
   dealData      Json
   contract      String
   parTricks     Int
   // { [userId]: { playLog, tricksMade, tricksLost, plays, completedAt } }
   results       Json        @default("{}")
+  // { theme?, themeLabel?, seats? } — targeting + coop seat assignment
+  meta          Json        @default("{}")
   status        String      @default("in_progress") // in_progress | complete
   createdAt     DateTime    @default(now())
   completedAt   DateTime?
