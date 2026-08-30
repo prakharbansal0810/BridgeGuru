@@ -62,6 +62,8 @@ export const weaknessProfileLimiter = new RateLimiter(60 * 60 * 1000, 30); // 1 
 // Keyed by userId. Each completed defence deal runs one double-dummy
 // post-mortem over the two defenders' seats.
 export const defenceTrainerLimiter = new RateLimiter(60 * 60 * 1000, 60); // 1 hour, 60 defence submissions per learner
+// Keyed by userId. Starting a session double-dummy-plays a whole deal; answers are cheap.
+export const countingTrainerLimiter = new RateLimiter(60 * 60 * 1000, 120); // 1 hour, 120 counting actions per learner
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike

@@ -574,6 +574,49 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .defence-mistakes li{padding-bottom:var(--s2);border-bottom:1px solid var(--rule)}
 .defence-mistakes li:last-child{border-bottom:0}
 
+/* --- Counting trainer: /counting --- */
+.count-landing{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4)}
+.count-stat{display:flex;flex-direction:column;gap:2px}
+.count-stat b{font:700 1.5rem var(--mono);line-height:1}
+.count-stat span{font-size:var(--fs-small);color:var(--ink-3)}
+.count-landing .btn{margin-left:auto}
+.count-recent{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;gap:.4rem}
+.count-recent li{display:flex;justify-content:space-between;gap:var(--s2);border-bottom:1px solid var(--rule);padding-bottom:.4rem}
+.count-recent li:last-child{border-bottom:0}
+
+.count-board{border:1px solid var(--rule);border-radius:var(--r2);padding:var(--s3);margin:var(--s3) 0;background:var(--surface-2)}
+.count-board-hands{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+@media(max-width:640px){.count-board-hands{grid-template-columns:1fr}}
+.count-hand{display:grid;gap:3px;margin-top:.35rem}
+.count-hand-suit{display:flex;gap:.5rem;font:600 15px var(--mono);align-items:baseline}
+.count-hand-suit b{width:1.1rem;color:var(--ink-2)}
+.count-hand-suit.red b{color:var(--accent)}
+.count-tricks{margin-top:var(--s3)}
+.count-tricks ol{list-style:none;margin:.35rem 0 0;padding:0;display:grid;gap:3px}
+.count-tricks li{display:flex;align-items:center;gap:.4rem;font:600 13px var(--mono)}
+.count-trick-no{width:1.3rem;color:var(--ink-3);text-align:right}
+.count-trick-card{min-width:2.1rem;padding:1px 4px;border:1px solid var(--rule);border-radius:3px;background:var(--surface);text-align:center}
+.count-trick-card.red{color:var(--accent)}
+.count-trick-card.won{border-color:var(--good);background:var(--good-wash)}
+.count-trick-won{color:var(--ink-3);font-weight:500;margin-left:.2rem}
+
+.count-question h2{margin:0 0 var(--s3)}
+.count-question .note{margin-bottom:var(--s3)}
+.count-pad{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem}
+@media(max-width:520px){.count-pad{grid-template-columns:repeat(5,1fr)}}
+.count-pad .btn{padding:.55rem 0;font:700 1rem var(--mono)}
+
+.count-bytype,.count-review{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;gap:.5rem}
+.count-bytype li{display:flex;justify-content:space-between;gap:var(--s2);border-bottom:1px solid var(--rule);padding-bottom:.4rem}
+.count-bytype li:last-child{border-bottom:0}
+.count-bytype .ok,.count-review li.ok .small:first-of-type{color:var(--good)}
+.count-bytype .miss{color:var(--accent)}
+.count-review li{padding:var(--s2) 0 var(--s3);border-bottom:1px solid var(--rule)}
+.count-review li:last-child{border-bottom:0}
+.count-review li>p:first-child{margin:0 0 .25rem;font-weight:600}
+.count-review li.ok{border-left:3px solid var(--good);padding-left:var(--s3)}
+.count-review li.miss{border-left:3px solid var(--accent);padding-left:var(--s3)}
+
 /* ---------- explainable learner progress ---------- */
 .learning-next{display:flex;justify-content:space-between;align-items:center;gap:var(--s5);padding:var(--s4);border:1px solid var(--accent);border-left:5px solid var(--accent);background:var(--accent-wash)}.learning-next h2{margin:var(--s1) 0}.learning-next p{max-width:70ch;color:var(--ink-2)}.learning-next small{display:block;margin-top:var(--s2);font:10px var(--mono);color:var(--ink-3)}
 .learning-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin:var(--s4) 0}.learning-metrics article{padding:var(--s3);border:1px solid var(--rule);background:var(--surface)}.learning-metrics strong,.learning-metrics span{display:block}.learning-metrics strong{font:700 30px var(--sans);letter-spacing:-.03em}.learning-metrics span{margin-top:4px;font-size:11px;color:var(--ink-3)}

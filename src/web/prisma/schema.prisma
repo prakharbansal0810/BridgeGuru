@@ -121,6 +121,7 @@ model User {
   practiceAssignmentsAsLearner    CardPlayPracticeAssignment[] @relation("PracticeAssignmentLearner")
   animationDrafts                AnimationDraft[]
   defenceAttempts                DefenceAttempt[]
+  countingSessions               CountingSession[]
 
   @@map("users")
 }
@@ -426,6 +427,28 @@ model PlacementAssessment {
 // defender, North/South played double-dummy. Stateful (unlike the
 // stateless Decision Lab) only so each bot card is solved once rather than
 // re-solved on every re-post.
+// A "count the hand" drill session: one double-dummy-played deal, several
+// questions frozen at different points in the play ("how many spades does West
+// hold now?", "how many tricks will your side take?"). Answers + explanations
+// live in `questions`; the public projection never leaks an unanswered one.
+model CountingSession {
+  id          String    @id @default(uuid())
+  learnerId   String
+  learner     User      @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  deal        Json
+  playLog     Json
+  questions   Json
+  responses   Json      @default("[]")
+  score       Int       @default(0)
+  total       Int
+  status      String    @default("in_progress")
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([learnerId, createdAt])
+  @@map("counting_sessions")
+}
+
 model DefenceAttempt {
   id             String    @id @default(uuid())
   learnerId      String

@@ -309,6 +309,33 @@ export interface LearnerProgress {
   concepts:LearnerConceptProgress[];
 }
 
+// --- Counting trainer: a 3-minute "count the hand" drill ---
+export type CountingQuestionType = "suit_count" | "suit_unseen" | "tricks_won" | "total_tricks";
+export interface CountingBoard {
+  contract: string;
+  trickNumber: number;
+  yourHand: BridgeCard[];
+  dummy: BridgeCard[];
+  tricks: { leader: BridgeSeat; cards: { seat: BridgeSeat; card: BridgeCard }[]; winner?: BridgeSeat }[];
+}
+export interface CountingSessionState {
+  id: string;
+  status: "in_progress" | "complete";
+  score: number;
+  total: number;
+  answered: number;
+  current: null | { index: number; type: CountingQuestionType; prompt: string; board: CountingBoard };
+  history: Array<{ index: number; type: CountingQuestionType; prompt: string; yourValue: number; correct: boolean; correctAnswer: number; explanation: string }>;
+  byType: Array<{ type: CountingQuestionType; label: string; correct: number; asked: number }>;
+}
+export interface CountingLanding {
+  streak: number;
+  todayCount: number;
+  bestScore: number | null;
+  active: string | null;
+  recent: Array<{ id: string; score: number; total: number; completedAt: string }>;
+}
+
 export type FoundationInteraction =
   | { mode: "pick_card"; prompt: string; cards: { suit: "S" | "H" | "D" | "C"; rank: number }[] }
   | { mode: "pick_seat"; prompt: string; you: "N" | "E" | "S" | "W"; options: readonly ("North" | "East" | "South" | "West")[] }
