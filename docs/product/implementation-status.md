@@ -119,11 +119,18 @@ so early pilot users feel a differentiator.
 - **Solo defence trainer.** `/defence` — the learner sits West and defends a
   full deal; East is the signalling bot, North/South play double-dummy, and the
   finished defence is scored against the solver with a per-trick post-mortem.
-  Stateful (`DefenceAttempt` + migration) so each solver call runs once. Two
-  authored deals for v1; a defence curriculum and corpus are deferred to
-  instructor-authored content.
+  Stateful (`DefenceAttempt` + migration) so each solver call runs once.
 
-472 tests pass; typecheck / typecheck:test / lint / production build green.
+**Gap-closure follow-up (same day, ADR-008 "Follow-up" section).** The engine
+now feeds on **placement + defence + practice** deals, not just placement
+(shared aggregation; `dealAnalysis` cached on practice rows via migration
+`20260830100000`). **Generative drills** deep-link to replay the exact hand a
+mistake came from. Defence corpus **2 → 4 deals** with `par` solver-asserted,
+a **1–4 rung progression**, an **interactive partner-signal self-check**, a
+one-line **auction note** per deal, **mid-deal resume** (`GET /api/defence/:id`),
+and a tricks-bled **trend** on `/improve`.
+
+477 tests pass; typecheck / typecheck:test / lint / production build green.
 
 ## P1 operating status
 

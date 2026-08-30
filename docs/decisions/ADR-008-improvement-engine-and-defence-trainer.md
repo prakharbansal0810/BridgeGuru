@@ -109,3 +109,34 @@ typecheck / typecheck:test / lint / production build clean.
 - **The other two Tier-1 features** — async partnership practice + living
   convention card, and the youth-first product + open rating ladder — remain as
   `docs/strategy/bridge-moat.md` describes them.
+
+## Follow-up — 2026-08-30, gaps closed on the same branch
+
+A gap review of the two features found they were not compounding and were
+thin. Closed, additively:
+
+1. **Cross-feed.** The improvement engine now aggregates the learner's own
+   suboptimal plays from **placement + the defence trainer + assigned practice
+   deals** through one shared fold. New `CardPlayPracticeAssignment.dealAnalysis`
+   column (migration `20260830100000`) + `getPracticeDealAnalysis`, lazily
+   solved and cached like placement. `cardPlay.bySource` reports the mix.
+2. **Generative drills.** The profile tracks each theme's single worst instance
+   and emits a `drills` list that deep-links to replay that exact position (the
+   history Rewind & Retry, the practice replay, or the trainer). Not a
+   synthesised deal — "replay your own hand" is the v1.
+3. **Defence corpus 2 → 4**, each `parDefenderTricks` now asserted by a test to
+   equal the tricks best West defence takes against the bots. New deals:
+   hold-up-the-ace, choose-the-opening-lead. (Single-dummy techniques — second
+   hand low, cover-an-honour — stay out of scope: the DD declarer never guesses.)
+4. **Defence progression.** Each deal has a `rung` (1–4) and skill family; the
+   ladder is ordered and shows the learner's best result per rung.
+5. **Interactive signals.** A partner spot-card signal becomes a
+   `SignalCheckpoint` self-check (encouraging / discouraging / forced) instead
+   of a caption.
+6. **Smaller.** One-line `auctionNote` per defence deal; `GET /api/defence/:id`
+   resumes an in-progress attempt after a reload; the profile returns a
+   tricks-bled `trend` (improving / holding / slipping).
+
+Still deferred: count and suit-preference signals, a genuinely synthesised
+drill deal, the deep defence curriculum, and the other two Tier-1 features.
+477 Vitest tests; typecheck / typecheck:test / lint / build clean.
