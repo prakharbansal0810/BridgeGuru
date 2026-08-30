@@ -95,6 +95,41 @@ export interface TrickPlayAnalysis {
 }
 export interface DealAnalysis { plays: TrickPlayAnalysis[]; totalTricksLost: number }
 
+// --- Improvement engine: the weakness profile aggregated across a learner's completed deals ---
+export interface WeaknessTheme {
+  slug: string;
+  label: string;
+  coaching: string;
+  pillar: "declarer" | "defence";
+  occurrences: number;
+  tricksBled: number;
+  dealsAffected: number;
+  lastSeen: string;
+}
+export interface WeaknessProfile {
+  generatedAt: string;
+  cardPlay: {
+    dealsAnalysed: number;
+    dealsPending: number;
+    totalMistakes: number;
+    totalTricksBled: number;
+    untaggedMistakes: number;
+    themes: WeaknessTheme[];
+  };
+  bidding: {
+    attempts: number;
+    reviews: number;
+    byConcept: Array<{ conceptVersionId: string; title: string; attempts: number; reviews: number }>;
+  };
+  focus: Array<{
+    kind: "card_play_theme" | "bidding_concept";
+    title: string;
+    detail: string;
+    href: string;
+    conceptVersionId?: string;
+  }>;
+}
+
 /** Decision Lab "Rewind & Retry" branch state. Not persisted — the client
  *  accumulates `moves` and re-posts the growing list each turn. */
 export interface RetryMove { hand: "declarer" | "dummy"; card: BridgeCard }

@@ -507,6 +507,26 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 @keyframes animation-scene-in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}@keyframes animation-card-in{from{opacity:0;transform:translateY(18px) rotate(-2deg)}to{opacity:1;transform:none}}@keyframes animation-focus{50%{box-shadow:0 0 0 7px var(--accent-wash)}}
 @media(max-width:950px){.animation-studio{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.animation-stage,.animation-cards span,.auction-calls span,.animation-table span.focus{animation:none}}
 
+/* --- Improvement engine: /improve --- */
+.improve-layout{display:grid;gap:var(--s4)}
+.improve-headline{display:flex;flex-wrap:wrap;gap:var(--s4);align-items:flex-end}
+.improve-stat{display:flex;flex-direction:column}
+.improve-stat b{font:700 1.8rem var(--sans);line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.improve-stat span{font-size:var(--fs-small);color:var(--ink-3);margin-top:.2rem}
+.improve-pending{flex-basis:100%;margin:0}
+.improve-focus{display:grid;gap:var(--s2)}
+.improve-focus-card{display:block;text-decoration:none;color:inherit;border-left:3px solid var(--accent)}
+.improve-focus-card:hover{border-color:var(--ink);transform:translateY(-1px)}
+.improve-focus-card h3{margin:0 0 .3rem}
+.improve-themes{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;gap:var(--s3)}
+.improve-themes li{padding-bottom:var(--s3);border-bottom:1px solid var(--rule)}
+.improve-themes li:last-child{border-bottom:0;padding-bottom:0}
+.improve-theme-head{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
+.improve-theme-stats{margin-top:.25rem;font-variant-numeric:tabular-nums}
+.improve-bidding{list-style:none;margin:var(--s2) 0;padding:0;display:grid;gap:.4rem}
+.improve-bidding li{display:flex;justify-content:space-between;gap:var(--s2);border-bottom:1px solid var(--rule);padding-bottom:.4rem}
+.improve-bidding li:last-child{border-bottom:0}
+
 /* ---------- explainable learner progress ---------- */
 .learning-next{display:flex;justify-content:space-between;align-items:center;gap:var(--s5);padding:var(--s4);border:1px solid var(--accent);border-left:5px solid var(--accent);background:var(--accent-wash)}.learning-next h2{margin:var(--s1) 0}.learning-next p{max-width:70ch;color:var(--ink-2)}.learning-next small{display:block;margin-top:var(--s2);font:10px var(--mono);color:var(--ink-3)}
 .learning-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin:var(--s4) 0}.learning-metrics article{padding:var(--s3);border:1px solid var(--rule);background:var(--surface)}.learning-metrics strong,.learning-metrics span{display:block}.learning-metrics strong{font:700 30px var(--sans);letter-spacing:-.03em}.learning-metrics span{margin-top:4px;font-size:11px;color:var(--ink-3)}

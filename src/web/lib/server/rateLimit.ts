@@ -54,6 +54,14 @@ export const placementDealLimiter = new RateLimiter(60 * 60 * 1000, 10); // 1 ho
 // (seconds of CPU — see analysis.ts), so this is bounded, but generous
 // enough to iterate on one hand several times in the Decision Lab.
 export const placementRetryLimiter = new RateLimiter(60 * 60 * 1000, 40); // 1 hour, 40 retry submissions per learner
+// Keyed by userId. Building the improvement profile analyses a bounded
+// number of not-yet-cached completed placement deals (each a full
+// double-dummy solve — see analysis.ts), so it is throttled but generous
+// enough to refresh the page a few times.
+export const weaknessProfileLimiter = new RateLimiter(60 * 60 * 1000, 30); // 1 hour, 30 profile builds per learner
+// Keyed by userId. Each completed defence deal runs one double-dummy
+// post-mortem over the two defenders' seats.
+export const defenceTrainerLimiter = new RateLimiter(60 * 60 * 1000, 60); // 1 hour, 60 defence submissions per learner
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike
