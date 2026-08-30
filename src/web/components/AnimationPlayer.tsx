@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { AnimationDocument, AnimationScene } from "@/lib/api";
+import { useEffect, useMemo, useState } from "react";
+import type { AnimationDeal, AnimationDocument, AnimationScene, BridgeSeat } from "@/lib/api";
+import { SUIT_GLYPH, parseCardLoose, tokenSortKey, type CardSuit } from "@/lib/cardText";
 
 const SUIT_LETTER: Record<string, string> = { "♠": "S", "♥": "H", "♦": "D", "♣": "C" };
 const RANK_FILE: Record<string, string> = { A: "A", K: "K", Q: "Q", J: "J", T: "10", "10": "10", "9": "9", "8": "8", "7": "7", "6": "6", "5": "5", "4": "4", "3": "3", "2": "2" };
@@ -18,11 +19,143 @@ function parseCardString(raw: string): { file: string; label: string } | null {
   return { file: `${rankFile}${SUIT_LETTER[suitMatch[0]]}`, label: `${suitMatch[0]}${rankFile}` };
 }
 
+function CardFace({ token, faded }: { token: string; faded?: boolean }) {
+  const card = parseCardString(token);
+  if (!card) return <span className={`deal-chip${faded ? " faded" : ""}`}>{token}</span>;
+  return <img className={`deal-card${faded ? " faded" : ""}`} src={`/cards/${card.file}.svg`} alt={card.label} draggable={false} />;
+}
+
 /** Renders a call, colouring the ♥ / ♦ glyph red. */
 function AuctionCall({ call }: { call: string }) {
   return <>{call.split(/([♥♦])/).map((part, index) => (part === "♥" || part === "♦")
     ? <span key={index} className="red-suit">{part}</span>
     : <span key={index}>{part}</span>)}</>;
+}
+
+const SEAT_NAME: Record<BridgeSeat, string> = { N: "North", E: "East", S: "South", W: "West" };
+
+function strainLabel(strain: AnimationDeal["strain"]): string {
+  return strain === "NT" ? "NT" : SUIT_GLYPH[strain as CardSuit];
+}
+
+/** Local (client-safe) trick winner — highest trump, else highest of the suit led. */
+function trickWinner(cards: { seat: BridgeSeat; token: string }[], strain: AnimationDeal["strain"]): BridgeSeat {
+  const parsed = cards.map((c) => ({ seat: c.seat, ...parseCardLoose(c.token)! }));
+  const trump = strain === "NT" ? null : (strain as CardSuit);
+  const led = parsed[0].suit;
+  const pool = trump && parsed.some((p) => p.suit === trump)
+    ? parsed.filter((p) => p.suit === trump)
+    : parsed.filter((p) => p.suit === led);
+  return pool.reduce((best, p) => (p.value > best.value ? p : best)).seat;
+}
+
+function DealHand({ label, tokens, played, isDummy, isDeclarer }: { label: string; tokens: string[]; played: Set<string>; isDummy: boolean; isDeclarer: boolean }) {
+  const bySuit = (["S", "H", "D", "C"] as CardSuit[]).map((suit) => ({
+    suit,
+    cards: tokens
+      .filter((t) => parseCardLoose(t)?.suit === suit)
+      .sort((a, b) => tokenSortKey(a) - tokenSortKey(b)),
+  }));
+  return (
+    <div className={`deal-hand${isDummy ? " is-dummy" : ""}`}>
+      <span className="deal-hand-label">{label}{isDeclarer ? " · declarer" : isDummy ? " · dummy" : ""}</span>
+      {bySuit.map(({ suit, cards }) => (
+        <div className="deal-hand-suit" key={suit}>
+          {cards.length === 0
+            ? <span className="deal-void">{SUIT_GLYPH[suit]} —</span>
+            : cards.map((token) => <CardFace key={token} token={token} faded={played.has(token)} />)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DealPlayback({ deal }: { deal: AnimationDeal }) {
+  const tricks = useMemo(() => {
+    const grouped: { seat: BridgeSeat; token: string }[][] = Array.from({ length: 13 }, () => []);
+    for (const entry of deal.play) grouped[entry.trick - 1]?.push({ seat: entry.seat, token: entry.card });
+    return grouped.filter((t) => t.length > 0);
+  }, [deal.play]);
+
+  const [index, setIndex] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const safeIndex = Math.min(index, Math.max(tricks.length - 1, 0));
+  const currentTrick = tricks[safeIndex] ?? [];
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setTimeout(() => {
+      if (safeIndex >= tricks.length - 1) setPlaying(false);
+      else { setRevealed(false); setIndex(safeIndex + 1); }
+    }, 2800);
+    return () => window.clearTimeout(timer);
+  }, [playing, safeIndex, tricks.length]);
+
+  if (tricks.length === 0) {
+    return <div className="deal-playback"><p className="small dim">This deal has no play-through yet.</p></div>;
+  }
+
+  const playedByTrick = tricks.map((t) => t.map((c) => c.token));
+  const playedThrough = new Set(playedByTrick.slice(0, safeIndex + 1).flat());
+  const winners = tricks.slice(0, safeIndex + 1).map((t) => trickWinner(t, deal.strain));
+  const declaringSide: BridgeSeat[] = deal.declarer === "N" || deal.declarer === "S" ? ["N", "S"] : ["E", "W"];
+  const declarerTricks = winners.filter((w) => declaringSide.includes(w)).length;
+  const trumpWinner = trickWinner(currentTrick, deal.strain);
+
+  const move = (next: number) => { setIndex(Math.max(0, Math.min(tricks.length - 1, next))); setPlaying(false); setRevealed(false); };
+  const trickNumber = safeIndex + 1;
+  const checkpoint = deal.checkpoints.find((c) => c.afterTrick === trickNumber);
+  const target = 6 + deal.level;
+  const diff = deal.ddDeclarerTricks - target;
+  const verdict = diff === 0 ? "makes exactly" : diff > 0 ? `makes +${diff}` : `${-diff} down`;
+
+  return (
+    <section className="animation-player deal-playback" aria-label="Deal walkthrough">
+      <div className="animation-progress">
+        {tricks.map((_, i) => (
+          <button type="button" key={i} aria-label={`Trick ${i + 1}`} className={i === safeIndex ? "active" : i < safeIndex ? "seen" : ""} onClick={() => move(i)} />
+        ))}
+      </div>
+      <div className="deal-playback-body">
+        <p className="deal-contract">
+          {deal.level}{strainLabel(deal.strain)} by {SEAT_NAME[deal.declarer]} · opening lead {SEAT_NAME[deal.openingLeader]} ·{" "}
+          <b>trick {trickNumber} of {tricks.length}</b> · declarer has won {declarerTricks}
+        </p>
+        <div className="deal-table">
+          <div className="deal-slot deal-slot-n"><DealHand label="North" tokens={deal.hands.N} played={playedThrough} isDummy={deal.declarer === "S"} isDeclarer={deal.declarer === "N"} /></div>
+          <div className="deal-slot deal-slot-w"><DealHand label="West" tokens={deal.hands.W} played={playedThrough} isDummy={deal.declarer === "E"} isDeclarer={deal.declarer === "W"} /></div>
+          <div className="deal-slot deal-trick" aria-label={`Trick ${trickNumber}`}>
+            {currentTrick.map(({ seat, token }) => (
+              <div className={`deal-trick-card deal-trick-${seat.toLowerCase()}${seat === trumpWinner ? " wins" : ""}`} key={seat}>
+                <span className="deal-trick-seat">{seat}</span>
+                <CardFace token={token} />
+              </div>
+            ))}
+          </div>
+          <div className="deal-slot deal-slot-e"><DealHand label="East" tokens={deal.hands.E} played={playedThrough} isDummy={deal.declarer === "W"} isDeclarer={deal.declarer === "E"} /></div>
+          <div className="deal-slot deal-slot-s"><DealHand label="South" tokens={deal.hands.S} played={playedThrough} isDummy={deal.declarer === "N"} isDeclarer={deal.declarer === "S"} /></div>
+        </div>
+        {checkpoint && (
+          <div className="animation-prompt">
+            <p className="deal-checkpoint-q"><span className="lab">Checkpoint · after trick {checkpoint.afterTrick}</span>{checkpoint.question}</p>
+            <button className="btn btn-q btn-sm" type="button" onClick={() => setRevealed((v) => !v)}>{revealed ? "Hide answer" : "Reveal answer"}</button>
+            {revealed && <div className="animation-reveal"><p>{checkpoint.answer}</p></div>}
+          </div>
+        )}
+        {safeIndex === tricks.length - 1 && (
+          <p className="deal-outcome">Declarer made <b>{deal.ddDeclarerTricks}</b> — {deal.level}{strainLabel(deal.strain)} {verdict} (double-dummy).</p>
+        )}
+      </div>
+      <div className="animation-controls">
+        <button className="btn btn-q btn-sm" type="button" disabled={safeIndex === 0} onClick={() => move(safeIndex - 1)}>← Previous</button>
+        <button className="btn btn-p btn-sm" type="button" onClick={() => { if (!playing && safeIndex === tricks.length - 1) { setIndex(0); setRevealed(false); } setPlaying((v) => !v); }}>
+          {playing ? "Pause" : safeIndex === tricks.length - 1 ? "Replay" : "Play"}
+        </button>
+        <button className="btn btn-q btn-sm" type="button" disabled={safeIndex === tricks.length - 1} onClick={() => move(safeIndex + 1)}>Next →</button>
+      </div>
+    </section>
+  );
 }
 
 function SceneVisual({ scene, revealed, onReveal }: { scene: AnimationScene; revealed: boolean; onReveal: () => void }) {
@@ -61,7 +194,7 @@ export function AnimationPlayer({ document }: { document: AnimationDocument }) {
   const scene = document.scenes[safeIndex] ?? document.scenes[0];
 
   useEffect(() => {
-    if (!playing || !scene) return;
+    if (!playing || !scene || scene.type === "deal") return;
     const timer = window.setTimeout(() => {
       if (safeIndex >= document.scenes.length - 1) setPlaying(false);
       else { setRevealed(false); setIndex(safeIndex + 1); }
@@ -74,10 +207,12 @@ export function AnimationPlayer({ document }: { document: AnimationDocument }) {
   return <section className="animation-player" aria-label={`${document.title} animated teaching snippet`}>
     <div className="animation-progress">{document.scenes.map((item, itemIndex) => <button type="button" aria-label={`Scene ${itemIndex + 1}: ${item.heading}`} className={itemIndex === safeIndex ? "active" : itemIndex < safeIndex ? "seen" : ""} key={item.id} onClick={() => move(itemIndex)} />)}</div>
     <div className="animation-stage" key={`${scene.id}-${safeIndex}`}>
-      <span className="lab">Scene {safeIndex + 1} of {document.scenes.length} · {scene.durationSeconds}s</span>
+      <span className="lab">Scene {safeIndex + 1} of {document.scenes.length}{scene.type === "deal" ? " · deal walkthrough" : ` · ${scene.durationSeconds}s`}</span>
       <h3>{scene.heading}</h3>
       <p>{scene.body}</p>
-      <SceneVisual scene={scene} revealed={revealed} onReveal={() => setRevealed(true)} />
+      {scene.type === "deal" && scene.deal
+        ? <DealPlayback deal={scene.deal} />
+        : <SceneVisual scene={scene} revealed={revealed} onReveal={() => setRevealed(true)} />}
       {scene.annotation && <aside><span className="lab">Instructor callout</span><p>{scene.annotation}</p></aside>}
     </div>
     <div className="animation-controls"><button className="btn btn-q btn-sm" type="button" disabled={safeIndex === 0} onClick={() => move(safeIndex - 1)}>← Previous</button><button className="btn btn-p btn-sm" type="button" onClick={() => { if (!playing && safeIndex === document.scenes.length - 1) { setIndex(0); setRevealed(false); } setPlaying((value) => !value); }}>{playing ? "Pause" : safeIndex === document.scenes.length - 1 ? "Replay" : "Play"}</button><button className="btn btn-q btn-sm" type="button" disabled={safeIndex === document.scenes.length - 1} onClick={() => move(safeIndex + 1)}>Next →</button></div>

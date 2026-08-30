@@ -5,8 +5,11 @@ import { isDeepStrictEqual } from "node:util";
 import { prisma } from "../db";
 import { HttpError } from "../http";
 import { REVIEWED_CONCEPTS, type ReviewedConcept } from "./foundations";
+import { validateAnimationDeal, type AnimationDeal } from "./dealStudio";
 
-export type AnimationSceneType = "title" | "table" | "cards" | "auction" | "explain" | "prompt";
+export type { AnimationDeal } from "./dealStudio";
+
+export type AnimationSceneType = "title" | "table" | "cards" | "auction" | "explain" | "prompt" | "deal";
 
 export interface AnimationScene {
   id: string;
@@ -17,6 +20,8 @@ export interface AnimationScene {
   annotation: string;
   items: string[];
   focusSeat?: "N" | "E" | "S" | "W";
+  /** Present only on `deal` scenes — a full synthetic deal + its double-dummy play-through. */
+  deal?: AnimationDeal;
 }
 
 export interface AnimationDocument {
@@ -84,13 +89,20 @@ export function validateAnimationDocument(document: AnimationDocument, expectedC
   for (const scene of document.scenes) {
     if (!scene.id.trim() || ids.has(scene.id)) throw new HttpError(400, "Animation scene IDs must be unique");
     ids.add(scene.id);
-    if (!["title", "table", "cards", "auction", "explain", "prompt"].includes(scene.type)) throw new HttpError(400, "Unsupported animation scene type");
+    if (!["title", "table", "cards", "auction", "explain", "prompt", "deal"].includes(scene.type)) throw new HttpError(400, "Unsupported animation scene type");
     if (!Number.isInteger(scene.durationSeconds) || scene.durationSeconds < 2 || scene.durationSeconds > 20) throw new HttpError(400, "Each animation scene must last between 2 and 20 seconds");
     if (!scene.heading.trim() || !scene.body.trim()) throw new HttpError(400, "Every animation scene needs a heading and explanation");
     if (!Array.isArray(scene.items) || scene.items.length > 13) throw new HttpError(400, "Animation scenes can contain at most 13 visual items");
-    duration += scene.durationSeconds;
+    if (scene.type === "deal") {
+      validateAnimationDeal(scene.deal);
+    } else {
+      // A `deal` scene steps interactively and has no timed run, so it
+      // does not count toward the 15–120s total.
+      duration += scene.durationSeconds;
+    }
   }
-  if (duration < 15 || duration > 120) throw new HttpError(400, "Animation must be between 15 and 120 seconds");
+  const timedScenes = document.scenes.some((scene) => scene.type !== "deal");
+  if (timedScenes && (duration < 15 || duration > 120)) throw new HttpError(400, "Animation must be between 15 and 120 seconds");
 }
 
 function publicDraft(draft: {

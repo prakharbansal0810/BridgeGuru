@@ -89,6 +89,9 @@ export const dailyLoopLimiter = new RateLimiter(60 * 60 * 1000, 240); // 1 hour,
 export const partnershipPracticeLimiter = new RateLimiter(60 * 60 * 1000, 200); // 1 hour, 200 actions per user
 // Keyed by userId. Reading + (instructor) writing class notes for an occurrence.
 export const classNotesLimiter = new RateLimiter(60 * 60 * 1000, 240); // 1 hour, 240 actions per user
+// Keyed by userId. Building an instructor synthetic-deal play-through (a full
+// double-dummy solve plus a 52-card optimal play-out — genuinely CPU-heavy).
+export const dealPlayLimiter = new RateLimiter(60 * 60 * 1000, 40); // 1 hour, 40 builds per instructor
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike

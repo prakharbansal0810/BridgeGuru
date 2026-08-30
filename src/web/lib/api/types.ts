@@ -290,8 +290,22 @@ export interface PastAssessmentSummary {
   completedAt: string;
 }
 
-export type AnimationSceneType = "title"|"table"|"cards"|"auction"|"explain"|"prompt";
-export interface AnimationScene { id:string;type:AnimationSceneType;durationSeconds:number;heading:string;body:string;annotation:string;items:string[];focusSeat?:BridgeSeat }
+export type AnimationSceneType = "title"|"table"|"cards"|"auction"|"explain"|"prompt"|"deal";
+export type DealStrain = "S"|"H"|"D"|"C"|"NT";
+export interface DealPlayEntry { trick:number; seat:BridgeSeat; card:string }
+export interface DealCheckpoint { afterTrick:number; question:string; answer:string }
+export interface AnimationDeal {
+  hands:Record<BridgeSeat,string[]>;
+  level:number;
+  strain:DealStrain;
+  declarer:BridgeSeat;
+  openingLeader:BridgeSeat;
+  play:DealPlayEntry[];
+  ddDeclarerTricks:number;
+  checkpoints:DealCheckpoint[];
+}
+export interface BuildDealPlayResult { play:DealPlayEntry[]; ddDeclarerTricks:number; target:number; verdict:string; openingLeader:BridgeSeat }
+export interface AnimationScene { id:string;type:AnimationSceneType;durationSeconds:number;heading:string;body:string;annotation:string;items:string[];focusSeat?:BridgeSeat;deal?:AnimationDeal }
 export interface AnimationDocument { schemaVersion:1;conceptVersionId:string;title:string;teachingAngle:string;scenes:AnimationScene[] }
 export interface AnimationDraft {
   id:string;conceptVersionId:string;title:string;teachingAngle:string;status:"draft"|"ready";createdAt:string;updatedAt:string;
