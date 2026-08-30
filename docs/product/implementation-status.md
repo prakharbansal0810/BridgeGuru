@@ -186,9 +186,32 @@ NOW item 1).** Not yet an ADR.
   `@@unique([lessonAssignmentId, dealVersionId])` still guards instructor rows
   and does not block repeated self-drills.
 
-Item 1 (NOW roadmap "your game engine") is now complete end-to-end. Remaining
-skeleton-library breadth (more themes with skeletons) and the archive importer
-(§4) are follow-on content, not engine work.
+**Item 1 plumbing is complete and browser-verified end-to-end** — self-drill
+create → `/practice/[id]` → play → completion → feeds the weakness profile;
+defence generated drill create → `/defence` "Generated drills" → resume inline →
+play → scored vs par. A manual click-through fixed one bug (the `/improve` →
+defence path used a non-existent `/defence/<id>` page route; now
+`/defence?resume=<id>`, handled on mount) and tightened
+`skel-finesse-direction-3nt-v1` + added a `decisionSuitSwings` gate to
+`generateRatedDeal`.
+
+**Two content-depth gaps remain before this is learner-ready** (tracked; not
+plumbing bugs):
+
+1. **`/improve`'s generated-drill card is rarely shown.** It only appears when
+   the learner's costliest weakness maps to a skeleton, and only
+   `finesse-wrong-card` does (1 of ~14 auto-detected themes). Needs skeletons
+   for the common themes — `opened-a-new-suit`, `didnt-establish-long-suit`,
+   `second-hand-too-high`, `third-hand-too-low`, `didnt-cover-an-honour`, …
+2. **Generated declarer drills are free-play — they do not steer the learner to
+   the trained decision.** Authored deals are shaped so the decision is the
+   natural next play; a generated deal drops the learner in cold and they can
+   play the whole hand without facing the finesse, so the drill often does not
+   tag its own theme. Needs either much tighter skeletons that make the decision
+   the *only* path to the contract **and** pre-playing the deal to the decision
+   point, or a guided decision-point mechanic like the authored practice deals.
+
+The archive importer (§4) is the other follow-on.
 
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
