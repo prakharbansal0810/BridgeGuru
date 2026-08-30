@@ -201,9 +201,11 @@ the start. **First slice shipped** — see item 7.
 - ~~**"Play Today's Deal" CTA target.**~~ Done — the home CTA points at `/daily`.
 - **Content-review sign-off** is now a live checklist at
   `/admin/content-review` (item 6): 19 foundations + 25 mistake themes + deal
-  skeletons + defence corpus + 20 bidding items, with the card-play kinds as the
-  launch gate. Two trusted players still need to walk it before pilot (see
-  `docs/product/release-audit.md`).
+  skeletons + defence corpus + 20 bidding items + 24 curriculum principles +
+  **19 foundation depth sets (snippets + quizzes, new & unreviewed —
+  [ADR-014](../decisions/ADR-014-foundations-depth-and-a-platform-audit.md))**,
+  with the card-play kinds as the launch gate. Two trusted players still need
+  to walk it before pilot (see `docs/product/release-audit.md`).
 - **Second deal source — the "volume-fast" archive importer (founder wants this).**
   The NOW deal-generation engine is a native constrained reject-sampler
   (`lib/server/bridge/dealGen.ts`), best for *targeted* drills. As a later

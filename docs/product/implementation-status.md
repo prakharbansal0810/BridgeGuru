@@ -448,7 +448,25 @@ rush, deal→lesson / deal→clip, named classes.
   over 2+ `Partnership`s, shared surfaces as read-models; no engine/transport
   work.
 
-570 tests. Branch `feat/p0-differentiation`, unmerged.
+### Foundation depth + a core-platform audit (2026-08-30) — [`../decisions/ADR-014-foundations-depth-and-a-platform-audit.md`](../decisions/ADR-014-foundations-depth-and-a-platform-audit.md)
+
+- **Foundation concepts got depth.** `ReviewedConcept` gains `snippets`
+  (ordered teaching passages, read first) + `quiz` (multi-question, completes
+  the concept at ≥70%). Content for all 19 concepts in `foundationDepth.ts`
+  (kept separate — not expert-reviewed; new `foundation_depth` kind, 19
+  items, in `/admin/content-review`). `answerFoundationQuiz` +
+  `POST /api/foundations/quiz`; `/foundations` renders snippets then the quiz.
+- **Core platform audit — no regressions.** 16 platform test files (151
+  tests) green; live checks confirm the instructor/host directory, region
+  fees, computed class occurrences on the dashboard, the payment-reaper
+  sweep, and video-join guarding. None of the ADR-008..013 work touched the
+  booking / marketplace / scheduling / payments tables.
+- **Discoverability audit — everything reachable.** Every `(shell)` feature
+  page is in `lib/nav.ts` for the right role or the avatar menu; the rest
+  are dynamic detail routes reached from a parent. Note (not a gap): the
+  learner rail is ~20 items and would benefit from grouping later.
+
+574 tests. Branch `feat/p0-differentiation`, unmerged.
 
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
