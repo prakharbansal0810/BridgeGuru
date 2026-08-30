@@ -130,6 +130,35 @@ export interface WeaknessProfile {
   }>;
 }
 
+// --- Solo defence trainer: you sit West, a bot partners and declares ---
+export interface DefenceDealSummary { versionId: string; theme: string; title: string; brief: string }
+export interface DefenceRunState {
+  attemptId: string;
+  dealVersionId: string;
+  theme: string;
+  title: string;
+  brief: string;
+  keyIdea: string;
+  status: "in_progress" | "complete";
+  contract: string;
+  turn: BridgeSeat | null;
+  yourHand: BridgeCard[];
+  dummy: { seat: BridgeSeat; cards: BridgeCard[] };
+  tricks: Array<{ leader: BridgeSeat; cards: Array<{ seat: BridgeSeat; card: BridgeCard }>; winner?: BridgeSeat }>;
+  currentTrick: Array<{ seat: BridgeSeat; card: BridgeCard }>;
+  legalCardKeys: string[];
+  partnerSignal: { card: BridgeCard; note: string } | null;
+  cardsPlayed: number;
+  // present only when status === "complete"
+  postMortem?: TrickPlayAnalysis[];
+  yourTricksLost?: number;
+  yourMistakes?: number;
+  defenderTricks?: number;
+  parDefenderTricks?: number;
+  beatContract?: boolean;
+  result?: "par" | "below_par";
+}
+
 /** Decision Lab "Rewind & Retry" branch state. Not persisted — the client
  *  accumulates `moves` and re-posts the growing list each turn. */
 export interface RetryMove { hand: "declarer" | "dummy"; card: BridgeCard }

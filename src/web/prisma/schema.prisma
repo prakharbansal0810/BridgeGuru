@@ -120,6 +120,7 @@ model User {
   practiceAssignmentsAsInstructor CardPlayPracticeAssignment[] @relation("PracticeAssignmentInstructor")
   practiceAssignmentsAsLearner    CardPlayPracticeAssignment[] @relation("PracticeAssignmentLearner")
   animationDrafts                AnimationDraft[]
+  defenceAttempts                DefenceAttempt[]
 
   @@map("users")
 }
@@ -409,6 +410,31 @@ model PlacementAssessment {
 
   @@index([userId, status])
   @@map("placement_assessments")
+}
+
+// Solo defence trainer (lib/server/defence/): the learner sits West and
+// defends while bots fill the other three seats — East a signalling
+// defender, North/South played double-dummy. Stateful (unlike the
+// stateless Decision Lab) only so each bot card is solved once rather than
+// re-solved on every re-post.
+model DefenceAttempt {
+  id             String    @id @default(uuid())
+  learnerId      String
+  learner        User      @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  dealVersionId  String
+  status         String    @default("in_progress")
+  playLog        Json      @default("[]")
+  // analyzeDeal() over the two defenders' seats, cached on completion.
+  postMortem     Json?
+  defenderTricks Int?
+  result         String?
+  beatContract   Boolean?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  completedAt    DateTime?
+
+  @@index([learnerId, dealVersionId])
+  @@map("defence_attempts")
 }
 
 enum VerificationChannel {

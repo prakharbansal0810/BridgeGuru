@@ -1,0 +1,203 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ErrorPanel } from "@/components/ErrorPanel";
+import { api, type BridgeCard, type BridgeSeat, type DefenceDealSummary, type DefenceRunState } from "@/lib/api";
+import { useSession } from "@/lib/session";
+
+const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
+const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "T" };
+const key = (c: BridgeCard) => `${c.suit}${c.rank}`;
+const label = (c: BridgeCard) => `${SUIT_SYMBOL[c.suit]}${RANK_LABEL[c.rank] ?? c.rank}`;
+const SEAT_NAME: Record<BridgeSeat, string> = { N: "North", E: "East", S: "South", W: "West" };
+const red = (c: BridgeCard) => c.suit === "H" || c.suit === "D";
+
+function bySuit(cards: BridgeCard[]): BridgeCard[] {
+  const order = { S: 0, H: 1, D: 2, C: 3 } as const;
+  return [...cards].sort((a, b) => order[a.suit] - order[b.suit] || b.rank - a.rank);
+}
+
+function CardRow({ cards, legal, busy, onPlay }: {
+  cards: BridgeCard[]; legal?: Set<string>; busy?: boolean; onPlay?: (c: BridgeCard) => void;
+}) {
+  return (
+    <div className="defence-cards">
+      {bySuit(cards).map((c) => {
+        const playable = legal?.has(key(c)) ?? false;
+        return onPlay ? (
+          <button
+            key={key(c)}
+            className={`defence-card${red(c) ? " red-suit" : ""}`}
+            disabled={busy || !playable}
+            onClick={() => onPlay(c)}
+          >
+            {label(c)}
+          </button>
+        ) : (
+          <span key={key(c)} className={`defence-card is-static${red(c) ? " red-suit" : ""}`}>{label(c)}</span>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function DefencePage() {
+  const router = useRouter();
+  const { hasRole, loading } = useSession();
+  const [deals, setDeals] = useState<DefenceDealSummary[] | null>(null);
+  const [state, setState] = useState<DefenceRunState | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+
+  const loadDeals = useCallback(() => api.defenceDeals().then((r) => setDeals(r.deals), setError), []);
+  useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
+  useEffect(() => { if (hasRole("learner")) void loadDeals(); }, [hasRole, loadDeals]);
+
+  const start = useCallback((versionId: string) => {
+    setBusy(true);
+    setError(null);
+    api.startDefenceDeal(versionId).then(setState, setError).finally(() => setBusy(false));
+  }, []);
+  const play = useCallback((card: BridgeCard) => {
+    if (!state || busy) return;
+    setBusy(true);
+    api.playDefenceCard(state.attemptId, card).then(setState, setError).finally(() => setBusy(false));
+  }, [state, busy]);
+
+  const legal = useMemo(() => new Set(state?.legalCardKeys ?? []), [state?.legalCardKeys]);
+
+  if (!hasRole("learner")) return null;
+  if (error && !state && !deals) return <ErrorPanel error={error} />;
+
+  // --- deal picker ---
+  if (!state) {
+    return (
+      <>
+        <div className="phead">
+          <span className="lab">Defence trainer</span>
+          <h1>Practise the hardest skill, on your own</h1>
+          <p className="sub">
+            You sit West and defend. Your partner signals, declarer plays double-dummy, and when the hand is over
+            every card you played is scored against the best defence.
+          </p>
+        </div>
+        {error ? <ErrorPanel error={error} /> : null}
+        {!deals ? <p className="small dim">Loading deals…</p> : (
+          <div className="defence-picker">
+            {deals.map((deal) => (
+              <button key={deal.versionId} className="panel panel-b" disabled={busy} onClick={() => start(deal.versionId)}>
+                <span className="badge">{deal.theme}</span>
+                <h3>{deal.title}</h3>
+                <p className="small">{deal.brief}</p>
+              </button>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  const complete = state.status === "complete";
+  const yourMistakes = state.postMortem?.filter((p) => p.seat === "W" && !p.wasOptimal) ?? [];
+  const partnerMistakes = state.postMortem?.filter((p) => p.seat === "E" && !p.wasOptimal).length ?? 0;
+
+  return (
+    <>
+      <div className="phead">
+        <span className="lab">Defence trainer · {state.theme}</span>
+        <h1>{state.title}</h1>
+        <p className="sub">{state.brief}</p>
+      </div>
+
+      <div className="bidding-layout">
+        <main className="panel">
+          <div className="panel-b">
+            <div className="spread">
+              <span className="badge">{state.contract}</span>
+              <button className="btn btn-s" onClick={() => { setState(null); setError(null); }}>← All deals</button>
+            </div>
+
+            <div className="defence-table">
+              <span className="lab">Dummy · North</span>
+              <CardRow cards={state.dummy.cards} />
+            </div>
+
+            {state.currentTrick.length > 0 && (
+              <div className="defence-table">
+                <span className="lab">This trick</span>
+                <div className="defence-cards">
+                  {state.currentTrick.map((p, i) => (
+                    <span key={i} className={`defence-card is-static${red(p.card) ? " red-suit" : ""}`}>
+                      {SEAT_NAME[p.seat][0]} {label(p.card)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {state.partnerSignal && !complete && (
+              <p className="note note-k defence-signal">
+                <b>Partner played {label(state.partnerSignal.card)}.</b> {state.partnerSignal.note}
+              </p>
+            )}
+            {error ? <ErrorPanel error={error} /> : null}
+
+            <div className="defence-table">
+              <span className="lab">Your hand · West{complete ? "" : state.turn === "W" ? " · your turn" : ` · waiting on ${state.turn ? SEAT_NAME[state.turn] : "…"}`}</span>
+              <CardRow
+                cards={state.yourHand}
+                legal={legal}
+                busy={busy}
+                onPlay={complete || state.turn !== "W" ? undefined : play}
+              />
+            </div>
+
+            {complete && (
+              <div className={state.beatContract ? "note note-k" : "note"}>
+                <span className="lab">Result</span>
+                <h3>
+                  Your side took {state.defenderTricks} trick{state.defenderTricks === 1 ? "" : "s"}
+                  {state.beatContract ? " — contract defeated." : " — contract made."}
+                </h3>
+                <p>
+                  Best defence takes {state.parDefenderTricks}. You played{" "}
+                  {state.result === "par" ? "to par." : `${(state.parDefenderTricks ?? 0) - (state.defenderTricks ?? 0)} short of par.`}
+                  {" "}Your card play cost {state.yourTricksLost} trick{state.yourTricksLost === 1 ? "" : "s"} against double-dummy
+                  {partnerMistakes > 0 ? ` (your partner-bot also slipped ${partnerMistakes} time${partnerMistakes === 1 ? "" : "s"})` : ""}.
+                </p>
+                <div className="spread">
+                  <button className="btn btn-p" onClick={() => start(state.dealVersionId)}>Defend it again</button>
+                  <button className="btn btn-s" onClick={() => { setState(null); setError(null); }}>Try another deal</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </main>
+
+        <aside className="note">
+          <h4>The idea</h4>
+          <p className="small">{state.keyIdea}</p>
+
+          {complete && yourMistakes.length > 0 && (
+            <>
+              <span className="lab">Where you lost tricks</span>
+              <ul className="small defence-mistakes">
+                {yourMistakes.map((play, i) => (
+                  <li key={i}>
+                    <strong>Trick {play.trickNumber}:</strong> you played {label(play.cardPlayed)};
+                    {" "}{play.betterCards.map(label).join(" / ")} was the play ({play.tricksLost} trick{play.tricksLost === 1 ? "" : "s"}).
+                    {play.commentary ? <><br /><span className="dim">{play.commentary}</span></> : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {complete && yourMistakes.length === 0 && (
+            <p className="small">Clean defence — every West card matched the double-dummy best.</p>
+          )}
+        </aside>
+      </div>
+    </>
+  );
+}

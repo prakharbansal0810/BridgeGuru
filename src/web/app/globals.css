@@ -527,6 +527,22 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .improve-bidding li{display:flex;justify-content:space-between;gap:var(--s2);border-bottom:1px solid var(--rule);padding-bottom:.4rem}
 .improve-bidding li:last-child{border-bottom:0}
 
+/* --- Solo defence trainer: /defence --- */
+.defence-picker{display:grid;gap:var(--s3)}
+.defence-picker button{display:block;width:100%;text-align:left;cursor:pointer;border:1px solid var(--rule-strong);border-radius:var(--r2)}
+.defence-picker button:hover:not(:disabled){border-color:var(--ink);transform:translateY(-1px)}
+.defence-picker h3{margin:.35rem 0}
+.defence-table{margin:var(--s3) 0}
+.defence-cards{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}
+.defence-card{min-width:2.6rem;min-height:2.4rem;padding:.3rem .5rem;border:1px solid var(--rule-strong);border-radius:.4rem;background:var(--surface);font:700 15px var(--mono);cursor:pointer}
+.defence-card.is-static{cursor:default;background:var(--surface-2)}
+.defence-card:hover:not(:disabled):not(.is-static){border-color:var(--ink);transform:translateY(-1px)}
+.defence-card:disabled{opacity:.32;cursor:not-allowed}
+.defence-signal{margin:var(--s3) 0}
+.defence-mistakes{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;gap:var(--s2)}
+.defence-mistakes li{padding-bottom:var(--s2);border-bottom:1px solid var(--rule)}
+.defence-mistakes li:last-child{border-bottom:0}
+
 /* ---------- explainable learner progress ---------- */
 .learning-next{display:flex;justify-content:space-between;align-items:center;gap:var(--s5);padding:var(--s4);border:1px solid var(--accent);border-left:5px solid var(--accent);background:var(--accent-wash)}.learning-next h2{margin:var(--s1) 0}.learning-next p{max-width:70ch;color:var(--ink-2)}.learning-next small{display:block;margin-top:var(--s2);font:10px var(--mono);color:var(--ink-3)}
 .learning-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin:var(--s4) 0}.learning-metrics article{padding:var(--s3);border:1px solid var(--rule);background:var(--surface)}.learning-metrics strong,.learning-metrics span{display:block}.learning-metrics strong{font:700 30px var(--sans);letter-spacing:-.03em}.learning-metrics span{margin-top:4px;font-size:11px;color:var(--ink-3)}

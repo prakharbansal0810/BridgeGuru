@@ -1,0 +1,99 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { request } from "./helpers/testRequest";
+import { defenceTrainerLimiter, signupIpLimiter } from "@/lib/server/rateLimit";
+import { getSessionCookie } from "./helpers/cookie";
+import { resetDb } from "./helpers/resetDb";
+import { DEFENCE_DEALS, buildDefenceDeal } from "@/lib/server/content/defenceDeals";
+import { SEATS } from "@/lib/server/bridge/types";
+
+async function signup(email: string, role: "learner" | "instructor" = "learner") {
+  const res = await request().post("/auth/signup").send({ email, password: "password1", displayName: "Defence Test", role });
+  return { cookie: getSessionCookie(res), userId: res.body.user.id as string };
+}
+
+async function playToCompletion(cookie: string, dealVersionId: string) {
+  let state = (await request().post("/defence").set("Cookie", cookie).send({ dealVersionId })).body;
+  const attemptId = state.attemptId as string;
+  for (let i = 0; i < 40 && state.status === "in_progress"; i++) {
+    const key = state.legalCardKeys[0] as string;
+    const card = state.yourHand.find((c: { suit: string; rank: number }) => `${c.suit}${c.rank}` === key);
+    expect(card, `legal card ${key} present in West's hand`).toBeTruthy();
+    state = (await request().post(`/defence/${attemptId}/play`).set("Cookie", cookie).send({ card })).body;
+  }
+  return state;
+}
+
+beforeEach(async () => {
+  await resetDb();
+  signupIpLimiter.resetKey("direct");
+});
+
+describe("solo defence trainer", () => {
+  it("every authored deal is a legal 52-card layout led by West", () => {
+    for (const authored of DEFENCE_DEALS) {
+      const deal = buildDefenceDeal(authored.versionId);
+      const all = SEATS.flatMap((seat) => deal.hands[seat]);
+      expect(all.length).toBe(52);
+      expect(new Set(all.map((card) => `${card.suit}${card.rank}`)).size).toBe(52);
+      for (const seat of SEATS) expect(deal.hands[seat].length).toBe(13);
+      expect(deal.openingLeader).toBe("W");
+      expect(authored.parDefenderTricks).toBeGreaterThanOrEqual(1);
+      expect(authored.parDefenderTricks).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it("requires a learner and lists the deals without hidden hands", async () => {
+    const instructor = await signup("defence-instructor@example.in", "instructor");
+    expect((await request().get("/defence").set("Cookie", instructor.cookie)).status).toBe(403);
+    signupIpLimiter.resetKey("direct");
+
+    const learner = await signup("defence-list@example.in");
+    const res = await request().get("/defence").set("Cookie", learner.cookie);
+    expect(res.status).toBe(200);
+    expect(res.body.deals.length).toBe(DEFENCE_DEALS.length);
+    expect(res.body.deals[0]).not.toHaveProperty("spec");
+    expect(res.body.deals[0]).not.toHaveProperty("parDefenderTricks");
+  });
+
+  it("starts an attempt with the opening lead on West", async () => {
+    const { cookie, userId } = await signup("defence-open@example.in");
+    defenceTrainerLimiter.resetKey(userId);
+    const res = await request().post("/defence").set("Cookie", cookie).send({ dealVersionId: DEFENCE_DEALS[0].versionId });
+    expect(res.status).toBe(200);
+    expect(res.body.attemptId).toBeTruthy();
+    expect(res.body.status).toBe("in_progress");
+    expect(res.body.turn).toBe("W");
+    expect(res.body.yourHand.length).toBe(13);
+    expect(res.body.legalCardKeys.length).toBeGreaterThan(0);
+    expect(res.body.contract).toContain("by South");
+  });
+
+  it("plays a whole deal and scores the defence against double-dummy", async () => {
+    const { cookie, userId } = await signup("defence-full@example.in");
+    defenceTrainerLimiter.resetKey(userId);
+    const done = await playToCompletion(cookie, DEFENCE_DEALS[0].versionId);
+    expect(done.status).toBe("complete");
+    expect(Array.isArray(done.postMortem)).toBe(true);
+    expect(done.postMortem.length).toBeGreaterThan(0);
+    for (const play of done.postMortem) expect(["W", "E"]).toContain(play.seat);
+    expect(done.defenderTricks + (13 - done.defenderTricks)).toBe(13);
+    expect(["par", "below_par"]).toContain(done.result);
+    expect(typeof done.beatContract).toBe("boolean");
+    expect(typeof done.yourTricksLost).toBe("number");
+    // West's post-mortem never claims West could have done better than the
+    // solver from a position the solver itself produced.
+    for (const play of done.postMortem.filter((p: { seat: string }) => p.seat === "W")) {
+      expect(play.tricksLost).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("rejects playing on a finished attempt", async () => {
+    const { cookie, userId } = await signup("defence-finished@example.in");
+    defenceTrainerLimiter.resetKey(userId);
+    const done = await playToCompletion(cookie, DEFENCE_DEALS[1].versionId);
+    expect(done.status).toBe("complete");
+    defenceTrainerLimiter.resetKey(userId);
+    const res = await request().post(`/defence/${done.attemptId}/play`).set("Cookie", cookie).send({ card: { suit: "S", rank: 2 } });
+    expect(res.status).toBe(409);
+  });
+});

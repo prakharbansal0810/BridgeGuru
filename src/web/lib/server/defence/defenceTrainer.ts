@@ -1,0 +1,184 @@
+import "server-only";
+import type { Prisma } from "@prisma/client";
+import { prisma } from "../db";
+import { HttpError } from "../http";
+import { defenceTrainerLimiter } from "../rateLimit";
+import { applyPlay, IllegalPlayError, initPlayState, isHandComplete, legalMoves, type PlayState } from "../bridge/playEngine";
+import { chooseDefensivePlay } from "../bridge/defenseBot";
+import { solveBoard } from "../bridge/doubleDummy";
+import { analyzeDeal, type DealAnalysis, type TrickPlayAnalysis } from "../bridge/analysis";
+import { cardKey, type Card, type Deal, type Seat, type TrickCard } from "../bridge/types";
+import { DEFENCE_DEALS, defenceDealByVersion, buildDefenceDeal } from "../content/defenceDeals";
+
+// The solo defence trainer. The learner sits West and defends; East is the
+// signalling defence bot (defenseBot.ts); North (dummy) and South
+// (declarer) are played double-dummy so the learner's defence is measured
+// against best declarer play. Stateful — one row per attempt — so each
+// bot card is solved exactly once instead of being re-solved on every
+// re-post. On completion the two defenders' seats are scored against the
+// double-dummy optimum (analysis.ts).
+
+const SEAT_NAME: Record<Seat, string> = { N: "North", E: "East", S: "South", W: "West" };
+const strainLabel = (deal: Deal): string =>
+  `${deal.contract.level}${deal.contract.strain} by ${SEAT_NAME[deal.contract.declarer]}`;
+
+function restoreState(deal: Deal, playLog: TrickCard[]): PlayState {
+  const state = initPlayState(deal);
+  for (const play of playLog) applyPlay(state, deal, play.seat, play.card);
+  return state;
+}
+function flatten(state: PlayState): TrickCard[] {
+  return [...state.tricks.flatMap((trick) => trick.cards), ...state.currentTrick];
+}
+
+/** The double-dummy best card for whoever is on play (used for North/South). */
+async function bestCardFor(deal: Deal, state: PlayState): Promise<Card> {
+  const leader = state.currentTrick.length ? state.currentTrick[0].seat : state.turn;
+  const candidates = await solveBoard(state.remainingHands, deal.contract.strain, leader, state.currentTrick);
+  const best = Math.max(...candidates.map((c) => c.tricksRemaining));
+  return (candidates.find((c) => c.tricksRemaining === best) ?? candidates[0]).card;
+}
+
+interface DriveResult {
+  partnerSignal: { card: Card; note: string } | null;
+}
+
+/** Advance every non-West turn until it is West's turn again or the hand ends. */
+async function drive(deal: Deal, state: PlayState): Promise<DriveResult> {
+  let partnerSignal: DriveResult["partnerSignal"] = null;
+  while (!isHandComplete(state) && state.turn !== "W") {
+    if (state.turn === "E") {
+      const play = chooseDefensivePlay("E", deal, state);
+      partnerSignal = { card: play.card, note: play.rationale };
+      applyPlay(state, deal, "E", play.card);
+    } else {
+      applyPlay(state, deal, state.turn, await bestCardFor(deal, state));
+    }
+  }
+  return { partnerSignal };
+}
+
+export function listDefenceDeals() {
+  return {
+    deals: DEFENCE_DEALS.map((deal) => ({
+      versionId: deal.versionId,
+      theme: deal.theme,
+      title: deal.title,
+      brief: deal.brief,
+    })),
+  };
+}
+
+type Row = {
+  id: string; learnerId: string; dealVersionId: string; status: string;
+  playLog: unknown; postMortem: unknown; defenderTricks: number | null;
+  result: string | null; beatContract: boolean | null;
+};
+
+function publicState(row: Row, partnerSignal: { card: Card; note: string } | null) {
+  const authored = defenceDealByVersion(row.dealVersionId);
+  if (!authored) throw new Error(`Defence attempt ${row.id} points at unknown deal ${row.dealVersionId}`);
+  const deal = buildDefenceDeal(row.dealVersionId);
+  const state = restoreState(deal, row.playLog as TrickCard[]);
+  const complete = row.status === "complete";
+  const base = {
+    attemptId: row.id,
+    dealVersionId: row.dealVersionId,
+    theme: authored.theme,
+    title: authored.title,
+    brief: authored.brief,
+    keyIdea: authored.keyIdea,
+    status: complete ? ("complete" as const) : ("in_progress" as const),
+    contract: strainLabel(deal),
+    turn: complete ? null : state.turn,
+    yourHand: complete ? deal.hands.W : state.remainingHands.W,
+    dummy: { seat: "N" as const, cards: complete ? deal.hands.N : state.remainingHands.N },
+    tricks: state.tricks,
+    currentTrick: state.currentTrick,
+    legalCardKeys: state.turn === "W" ? legalMoves(state.remainingHands.W, state.currentTrick).map(cardKey) : [],
+    partnerSignal,
+    cardsPlayed: state.tricks.flatMap((t) => t.cards).concat(state.currentTrick).filter((p) => p.seat === "W").length,
+  };
+  if (!complete) return base;
+  const analysis = row.postMortem as unknown as DealAnalysis;
+  const yourPlays = analysis.plays.filter((p: TrickPlayAnalysis) => p.seat === "W");
+  return {
+    ...base,
+    postMortem: analysis.plays,
+    yourTricksLost: yourPlays.reduce((sum, p) => sum + p.tricksLost, 0),
+    yourMistakes: yourPlays.filter((p) => !p.wasOptimal).length,
+    defenderTricks: row.defenderTricks,
+    parDefenderTricks: authored.parDefenderTricks,
+    beatContract: row.beatContract,
+    result: row.result as "par" | "below_par",
+  };
+}
+
+export async function startDefenceDeal(userId: string, dealVersionId: string) {
+  const limit = defenceTrainerLimiter.check(userId);
+  if (!limit.allowed) throw new HttpError(429, `Too many defence attempts. Try again in ${limit.retryAfterSeconds} seconds.`);
+  if (!defenceDealByVersion(dealVersionId)) throw new HttpError(404, "Defence deal not found");
+
+  const deal = buildDefenceDeal(dealVersionId);
+  const state = initPlayState(deal);
+  const { partnerSignal } = await drive(deal, state); // West leads, so normally a no-op
+
+  await prisma.defenceAttempt.deleteMany({ where: { learnerId: userId, dealVersionId, status: "in_progress" } });
+  const row = await prisma.defenceAttempt.create({
+    data: { learnerId: userId, dealVersionId, status: "in_progress", playLog: flatten(state) as unknown as Prisma.InputJsonValue },
+  });
+  return publicState(row, partnerSignal);
+}
+
+export async function getDefenceAttempt(userId: string, attemptId: string) {
+  const row = await prisma.defenceAttempt.findFirst({ where: { id: attemptId, learnerId: userId } });
+  if (!row) throw new HttpError(404, "Defence attempt not found");
+  return publicState(row, null);
+}
+
+export async function playDefenceCard(userId: string, attemptId: string, card: Card) {
+  const limit = defenceTrainerLimiter.check(userId);
+  if (!limit.allowed) throw new HttpError(429, `Too many defence submissions. Try again in ${limit.retryAfterSeconds} seconds.`);
+
+  const row = await prisma.defenceAttempt.findFirst({ where: { id: attemptId, learnerId: userId } });
+  if (!row) throw new HttpError(404, "Defence attempt not found");
+  if (row.status !== "in_progress") throw new HttpError(409, "This defence deal is already complete");
+
+  const deal = buildDefenceDeal(row.dealVersionId);
+  const state = restoreState(deal, row.playLog as unknown as TrickCard[]);
+  if (state.turn !== "W") throw new HttpError(409, `It is ${SEAT_NAME[state.turn]}'s turn, not yours`);
+  try {
+    applyPlay(state, deal, "W", card);
+  } catch (error) {
+    if (error instanceof IllegalPlayError) throw new HttpError(400, error.message);
+    throw error;
+  }
+  const { partnerSignal } = await drive(deal, state);
+  const complete = isHandComplete(state);
+
+  let postMortem: DealAnalysis | null = null;
+  let defenderTricks: number | null = null;
+  let result: "par" | "below_par" | null = null;
+  let beatContract: boolean | null = null;
+  if (complete) {
+    postMortem = await analyzeDeal(deal, state.tricks, { seats: ["W", "E"] });
+    defenderTricks = state.tricks.filter((t) => t.winner === "E" || t.winner === "W").length;
+    const authored = defenceDealByVersion(row.dealVersionId)!;
+    result = defenderTricks >= authored.parDefenderTricks ? "par" : "below_par";
+    beatContract = defenderTricks > 13 - (6 + deal.contract.level);
+  }
+
+  const updated = await prisma.defenceAttempt.update({
+    where: { id: row.id },
+    data: {
+      playLog: flatten(state) as unknown as Prisma.InputJsonValue,
+      status: complete ? "complete" : "in_progress",
+      postMortem: postMortem ? (postMortem as unknown as Prisma.InputJsonValue) : undefined,
+      defenderTricks,
+      result,
+      beatContract,
+      completedAt: complete ? new Date() : null,
+    },
+  });
+  return publicState(updated, partnerSignal);
+}
