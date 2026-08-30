@@ -15,6 +15,30 @@ import { defineDeal, type DealSpec } from "../bridge/dealBuilder";
 // the learner's partner (the E defender bot) should not volunteer, which is
 // exactly the "never open this suit" behaviour that field already drives.
 
+/**
+ * The defence ladder: nine rungs, each a skill family in the classic
+ * teaching order. A rung can have zero authored deals yet — the trainer
+ * shows it as "coming soon" — so instructors can fill the curriculum in
+ * without a code change to the ladder itself.
+ */
+export interface DefenceRung {
+  rung: number;
+  skill: string;
+  blurb: string;
+}
+export const DEFENCE_RUNGS: readonly DefenceRung[] = [
+  { rung: 1, skill: "Choose the opening lead", blurb: "Length before strength against notrump; the killing lead against a suit." },
+  { rung: 2, skill: "Take your tricks in time", blurb: "Cash your winners before declarer can pitch losers or draw trumps." },
+  { rung: 3, skill: "Defend as a partnership", blurb: "Third hand high, return partner's suit, don't block it." },
+  { rung: 4, skill: "Attack declarer's entries", blurb: "Hold up, duck, and cut the link to a long suit." },
+  { rung: 5, skill: "Count signals", blurb: "High–low shows an even number; read it to know when a suit runs." },
+  { rung: 6, skill: "Suit-preference signals", blurb: "The size of a forced card points partner to the right switch." },
+  { rung: 7, skill: "Signalling under competition", blurb: "Attitude and count when the opponents have bid your suit." },
+  { rung: 8, skill: "Count declarer's hand", blurb: "Add the bidding and the early tricks; place every missing card." },
+  { rung: 9, skill: "The killing switch", blurb: "See the whole deal, then find the one shift that beats it." },
+];
+export const defenceRung = (rung: number): DefenceRung | undefined => DEFENCE_RUNGS.find((r) => r.rung === rung);
+
 export interface DefenceDeal {
   versionId: string;
   /** Position on the defence ladder, 1 = most fundamental. */
@@ -29,12 +53,46 @@ export interface DefenceDeal {
   keyIdea: string;
   /** Tricks the defence should take with best play on both sides. */
   parDefenderTricks: number;
+  /**
+   * If set, the learner can replay the exact same deal from declarer's
+   * chair once they've defended it — "now you try to make it". South's
+   * hand becomes theirs and East/West are the bot.
+   */
+  bothSides?: { keyIdea: string };
   spec: DealSpec;
 }
 
 const placeholder = (suit: Suit): DecisionPoint => ({ type: "finesse", suit });
 
 export const DEFENCE_DEALS: readonly DefenceDeal[] = [
+  {
+    versionId: "defence-lead-your-long-suit-v1",
+    rung: 1,
+    skill: "Choose the opening lead",
+    theme: "Choose the opening lead",
+    title: "Lead your suit, not your ace",
+    auctionNote: "Uncontested bidding to 3NT by South. No opponent suit to lead — it is your choice.",
+    brief:
+      "You are on lead against 3NT with a five-card major and a scattering of high cards. Cashing the ace looks safe, but it wastes the tempo you need to set your long suit going.",
+    keyIdea:
+      "Against notrump, length wins the race. Lead the fourth-best of your longest, strongest suit and keep your side entry (the ace) to get back in and cash it.",
+    parDefenderTricks: 5,
+    bothSides: {
+      keyIdea: "From declarer's side: you must knock out West's outside entry and hold up in their long suit until the count is right.",
+    },
+    spec: {
+      hands: {
+        S: "QT5 A42 T732 T54",
+        N: "K96 T83 AK4 AKJ9",
+        E: "J872 Q6 QJ95 763",
+        W: "A43 KJ975 86 Q82",
+      },
+      contract: { level: 3, strain: "NT", declarer: "S" },
+      dummy: "N",
+      openingLeader: "W",
+      decisionPoint: placeholder("C"),
+    },
+  },
   {
     versionId: "defence-cash-your-suit-v1",
     rung: 2,
@@ -97,6 +155,9 @@ export const DEFENCE_DEALS: readonly DefenceDeal[] = [
     keyIdea:
       "When declarer attacks a suit you guard with the ace and dummy has no outside entry, hold up until declarer's own hand is void. Dummy's established winners are then stranded.",
     parDefenderTricks: 5,
+    bothSides: {
+      keyIdea: "From declarer's side: rely on the long diamonds only if you can reach them — count West's guard and hope the hold-up is one trick short.",
+    },
     spec: {
       hands: {
         S: "AKQ6 A43 52 AK42",
@@ -108,31 +169,6 @@ export const DEFENCE_DEALS: readonly DefenceDeal[] = [
       dummy: "N",
       openingLeader: "W",
       decisionPoint: placeholder("S"),
-    },
-  },
-  {
-    versionId: "defence-lead-your-long-suit-v1",
-    rung: 1,
-    skill: "Choose the opening lead",
-    theme: "Choose the opening lead",
-    title: "Lead your suit, not your ace",
-    auctionNote: "Uncontested bidding to 3NT by South. No opponent suit to lead — it is your choice.",
-    brief:
-      "You are on lead against 3NT with a five-card major and a scattering of high cards. Cashing the ace looks safe, but it wastes the tempo you need to set your long suit going.",
-    keyIdea:
-      "Against notrump, length wins the race. Lead the fourth-best of your longest, strongest suit and keep your side entry (the ace) to get back in and cash it.",
-    parDefenderTricks: 5,
-    spec: {
-      hands: {
-        S: "QT5 A42 T732 T54",
-        N: "K96 T83 AK4 AKJ9",
-        E: "J872 Q6 QJ95 763",
-        W: "A43 KJ975 86 Q82",
-      },
-      contract: { level: 3, strain: "NT", declarer: "S" },
-      dummy: "N",
-      openingLeader: "W",
-      decisionPoint: placeholder("C"),
     },
   },
 ];

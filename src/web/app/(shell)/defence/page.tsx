@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type BridgeCard, type BridgeSeat, type DefenceDealSummary, type DefenceRunState, type GeneratedDefenceDrillSummary, type SignalCheckpoint } from "@/lib/api";
+import { api, type BothSidesState, type BridgeCard, type BridgeSeat, type DefenceDealSummary, type DefenceRunState, type DefenceRungSummary, type GeneratedDefenceDrillSummary, type SignalCheckpoint } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
@@ -74,13 +74,15 @@ export default function DefencePage() {
   const router = useRouter();
   const { hasRole, loading } = useSession();
   const [deals, setDeals] = useState<DefenceDealSummary[] | null>(null);
+  const [rungs, setRungs] = useState<DefenceRungSummary[]>([]);
   const [generated, setGenerated] = useState<GeneratedDefenceDrillSummary[]>([]);
   const [state, setState] = useState<DefenceRunState | null>(null);
+  const [bothSides, setBothSides] = useState<BothSidesState | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
   const loadDeals = useCallback(
-    () => api.defenceDeals().then((r) => { setDeals(r.deals); setGenerated(r.generated); }, setError),
+    () => api.defenceDeals().then((r) => { setDeals(r.deals); setRungs(r.rungs); setGenerated(r.generated); }, setError),
     [],
   );
   useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
@@ -117,10 +119,78 @@ export default function DefencePage() {
     api.playDefenceCard(state.attemptId, card).then(setState, setError).finally(() => setBusy(false));
   }, [state, busy]);
 
+  const openBothSides = useCallback((versionId: string) => {
+    setBusy(true);
+    setError(null);
+    api.startBothSides(versionId).then((s) => { setBothSides(s); setState(null); }, setError).finally(() => setBusy(false));
+  }, []);
+  const playBothSides = useCallback((hand: "declarer" | "dummy", card: BridgeCard) => {
+    if (!bothSides || busy) return;
+    setBusy(true);
+    api.playBothSides(bothSides.dealVersionId, bothSides.playLog, hand, card).then(setBothSides, setError).finally(() => setBusy(false));
+  }, [bothSides, busy]);
+
   const legal = useMemo(() => new Set(state?.legalCardKeys ?? []), [state?.legalCardKeys]);
 
   if (!hasRole("learner")) return null;
-  if (error && !state && !deals) return <ErrorPanel error={error} />;
+  if (error && !state && !bothSides && !deals) return <ErrorPanel error={error} />;
+
+  // --- Both-Sides: declare the deal you just defended ---
+  if (bothSides) {
+    const bsComplete = bothSides.status === "complete";
+    const bsLegal = new Set(bothSides.legalCardKeys);
+    const bsTurnIsYours = bothSides.turn === bothSides.declarer || bothSides.turn === bothSides.dummy;
+    const onPlay = (seat: "declarer" | "dummy") =>
+      bsComplete || !bsTurnIsYours ? undefined : (c: BridgeCard) => playBothSides(seat, c);
+    return (
+      <>
+        <div className="phead">
+          <span className="lab">Defence trainer · Both-Sides</span>
+          <h1>{bothSides.title} — now make it</h1>
+          <p className="sub">Same deal, declarer&rsquo;s chair. You play South and dummy; East and West are the bot.</p>
+        </div>
+        <div className="panel">
+          <div className="panel-b">
+            <div className="spread">
+              <span className="badge">{bothSides.contract}</span>
+              <button className="btn btn-s" onClick={() => { setBothSides(null); setError(null); void loadDeals(); }}>← All deals</button>
+            </div>
+            <div className="defence-table">
+              <span className="lab">Dummy · {SEAT_NAME[bothSides.dummy]}{!bsComplete && bothSides.turn === bothSides.dummy ? " · play from here" : ""}</span>
+              <CardRow cards={bothSides.dummyHand} legal={bothSides.turn === bothSides.dummy ? bsLegal : undefined} busy={busy} onPlay={onPlay("dummy")} />
+            </div>
+            {bothSides.currentTrick.length > 0 && (
+              <div className="defence-table">
+                <span className="lab">This trick</span>
+                <div className="defence-cards">
+                  {bothSides.currentTrick.map((p, i) => (
+                    <span key={i} className={`defence-card is-static${red(p.card) ? " red-suit" : ""}`}>{SEAT_NAME[p.seat][0]} {label(p.card)}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {error ? <ErrorPanel error={error} /> : null}
+            <div className="defence-table">
+              <span className="lab">Your hand · {SEAT_NAME[bothSides.declarer]}{bsComplete ? "" : bothSides.turn === bothSides.declarer ? " · your turn" : ` · ${bothSides.turn ? SEAT_NAME[bothSides.turn] : "…"}`}</span>
+              <CardRow cards={bothSides.yourHand} legal={bothSides.turn === bothSides.declarer ? bsLegal : undefined} busy={busy} onPlay={onPlay("declarer")} />
+            </div>
+            <p className="small dim">Won {bothSides.declarerWon} · lost {bothSides.defenceWon} · {bothSides.tricksPlayed}/13 tricks.</p>
+            {bsComplete && (
+              <div className={bothSides.beatContract ? "note note-k" : "note"}>
+                <span className="lab">Result</span>
+                <h3>You made {bothSides.tricksMade} trick{bothSides.tricksMade === 1 ? "" : "s"} — {bothSides.beatContract ? "contract made." : "one short."}</h3>
+                <p>Double-dummy par is {bothSides.parTricks}. {bothSides.keyIdea}</p>
+                <div className="spread">
+                  <button className="btn btn-p" onClick={() => openBothSides(bothSides.dealVersionId)}>Play it again</button>
+                  <button className="btn btn-s" onClick={() => { setBothSides(null); setError(null); void loadDeals(); }}>Back to the ladder</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </>
+    );
+  }
 
   // --- deal picker ---
   if (!state) {
@@ -136,36 +206,51 @@ export default function DefencePage() {
         </div>
         {error ? <ErrorPanel error={error} /> : null}
         {!deals ? <p className="small dim">Loading deals…</p> : (
-          <ol className="defence-ladder">
-            {deals.map((deal) => (
-              <li key={deal.versionId}>
-                <button
-                  className="panel panel-b"
-                  disabled={busy}
-                  onClick={() => (deal.resumeAttemptId ? resume(deal.resumeAttemptId) : start(deal.versionId))}
-                >
-                  <div className="defence-ladder-head">
-                    <span className="defence-rung">{deal.rung}</span>
-                    <div>
-                      <span className="lab">{deal.skill}</span>
-                      <h3>{deal.title}</h3>
-                    </div>
-                    <span className={`badge${deal.reachedPar ? " badge-a" : ""}`}>
-                      {deal.resumeAttemptId
-                        ? "resume"
-                        : deal.reachedPar
-                          ? "✓ par"
-                          : deal.attempted
-                            ? `best ${deal.bestDefenderTricks}/${deal.parDefenderTricks}`
-                            : "new"}
-                    </span>
+          <div className="defence-rungs">
+            {rungs.map((r) => (
+              <section key={r.rung} className="defence-rung-block">
+                <div className="defence-rung-head">
+                  <span className={`defence-rung${r.mastered ? " is-mastered" : ""}`}>{r.rung}</span>
+                  <div>
+                    <span className="lab">{r.skill}{r.mastered ? " · mastered" : r.dealCount > 0 ? ` · ${r.atPar}/${r.dealCount} at par` : ""}</span>
+                    <p className="small dim">{r.blurb}</p>
                   </div>
-                  <p className="small">{deal.brief}</p>
-                  <p className="small dim">{deal.auctionNote}</p>
-                </button>
-              </li>
+                </div>
+                {r.comingSoon ? (
+                  <p className="small dim defence-rung-soon">Authored deals for this rung are on the way.</p>
+                ) : (
+                  <ol className="defence-ladder">
+                    {deals.filter((d) => d.rung === r.rung).map((deal) => (
+                      <li key={deal.versionId}>
+                        <button
+                          className="panel panel-b"
+                          disabled={busy}
+                          onClick={() => (deal.resumeAttemptId ? resume(deal.resumeAttemptId) : start(deal.versionId))}
+                        >
+                          <div className="defence-ladder-head">
+                            <div>
+                              <h3>{deal.title}{deal.bothSides ? <span className="badge defence-bs-tag">Both-Sides</span> : null}</h3>
+                            </div>
+                            <span className={`badge${deal.reachedPar ? " badge-a" : ""}`}>
+                              {deal.resumeAttemptId
+                                ? "resume"
+                                : deal.reachedPar
+                                  ? "✓ par"
+                                  : deal.attempted
+                                    ? `best ${deal.bestDefenderTricks}/${deal.parDefenderTricks}`
+                                    : "new"}
+                            </span>
+                          </div>
+                          <p className="small">{deal.brief}</p>
+                          <p className="small dim">{deal.auctionNote}</p>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
             ))}
-          </ol>
+          </div>
         )}
 
         {generated.length > 0 && (
@@ -287,6 +372,9 @@ export default function DefencePage() {
                 </p>
                 <div className="spread">
                   <button className="btn btn-p" onClick={() => start(state.dealVersionId)}>Defend it again</button>
+                  {deals?.find((d) => d.versionId === state.dealVersionId)?.bothSides && (
+                    <button className="btn btn-q" disabled={busy} onClick={() => openBothSides(state.dealVersionId)}>Now make it →</button>
+                  )}
                   <button className="btn btn-s" onClick={() => { setState(null); setError(null); }}>Try another deal</button>
                 </div>
               </div>

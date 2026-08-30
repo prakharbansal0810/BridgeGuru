@@ -8,8 +8,17 @@ import { chooseDefensivePlay } from "../bridge/defenseBot";
 import { solveBoard } from "../bridge/doubleDummy";
 import { analyzeDeal, type DealAnalysis, type TrickPlayAnalysis } from "../bridge/analysis";
 import { cardKey, type Card, type Deal, type Seat, type TrickCard } from "../bridge/types";
-import { DEFENCE_DEALS, defenceDealByVersion, buildDefenceDeal } from "../content/defenceDeals";
+import { DEFENCE_DEALS, DEFENCE_RUNGS, defenceDealByVersion, buildDefenceDeal } from "../content/defenceDeals";
 import { skeletonsForTheme, decisionPhrase, generateRatedDeal, type Skeleton } from "../bridge/dealGen";
+import {
+  applySoloCard,
+  openingSoloState,
+  parTricksFor,
+  SoloPlayError,
+  validateSoloLog,
+  type SoloDeclarerState,
+} from "../bridge/soloDeclarerPlay";
+import type { Card as BridgeCard } from "../bridge/types";
 
 // A generated deal's dealVersionId is "gen:<skeletonVersionId>:<seed>"; there
 // is no authored spec, so the deal + its rating ride on the attempt row.
@@ -204,26 +213,96 @@ export async function listDefenceDeals(userId: string) {
       };
     });
 
-  return {
-    deals: ordered.map((deal) => {
-      const best = bestByDeal.get(deal.versionId);
-      return {
-        versionId: deal.versionId,
-        rung: deal.rung,
-        skill: deal.skill,
-        theme: deal.theme,
-        title: deal.title,
-        brief: deal.brief,
-        auctionNote: deal.auctionNote,
-        parDefenderTricks: deal.parDefenderTricks,
-        attempted: best !== undefined,
-        bestDefenderTricks: best?.bestTricks ?? null,
-        reachedPar: best?.par ?? false,
-        resumeAttemptId: inProgressByDeal.get(deal.versionId) ?? null,
-      };
-    }),
-    generated,
-  };
+  const deals = ordered.map((deal) => {
+    const best = bestByDeal.get(deal.versionId);
+    return {
+      versionId: deal.versionId,
+      rung: deal.rung,
+      skill: deal.skill,
+      theme: deal.theme,
+      title: deal.title,
+      brief: deal.brief,
+      auctionNote: deal.auctionNote,
+      parDefenderTricks: deal.parDefenderTricks,
+      bothSides: deal.bothSides ? true : false,
+      attempted: best !== undefined,
+      bestDefenderTricks: best?.bestTricks ?? null,
+      reachedPar: best?.par ?? false,
+      resumeAttemptId: inProgressByDeal.get(deal.versionId) ?? null,
+    };
+  });
+
+  // The nine-rung ladder. A rung with no authored deals yet is shown as
+  // "coming" so the curriculum shape is visible before it's filled in. A
+  // rung is "mastered" once the learner has reached par on every deal in it.
+  const rungs = DEFENCE_RUNGS.map((r) => {
+    const rungDeals = deals.filter((d) => d.rung === r.rung);
+    const attempted = rungDeals.filter((d) => d.attempted).length;
+    const atPar = rungDeals.filter((d) => d.reachedPar).length;
+    return {
+      rung: r.rung,
+      skill: r.skill,
+      blurb: r.blurb,
+      dealCount: rungDeals.length,
+      attempted,
+      atPar,
+      mastered: rungDeals.length > 0 && atPar === rungDeals.length,
+      comingSoon: rungDeals.length === 0,
+      versionIds: rungDeals.map((d) => d.versionId),
+    };
+  });
+
+  return { deals, rungs, generated };
+}
+
+// ---- Both-Sides: replay a defended deal from declarer's chair --------------
+// Stateless, like the guest daily deal: the client holds the play log, the
+// server replays + validates + drives East/West. Only offered for deals the
+// author flagged `bothSides`.
+
+export interface BothSidesState extends SoloDeclarerState {
+  dealVersionId: string;
+  title: string;
+  keyIdea: string;
+}
+
+function bothSidesDeal(dealVersionId: string) {
+  const authored = defenceDealByVersion(dealVersionId);
+  if (!authored) throw new HttpError(404, "Defence deal not found");
+  if (!authored.bothSides) throw new HttpError(400, "This deal has no declarer-side version");
+  return authored;
+}
+
+export async function startBothSides(userId: string, dealVersionId: string): Promise<BothSidesState> {
+  const limit = defenceTrainerLimiter.check(userId);
+  if (!limit.allowed) throw new HttpError(429, `Too many attempts. Try again in ${limit.retryAfterSeconds} seconds.`);
+  const authored = bothSidesDeal(dealVersionId);
+  const deal = buildDefenceDeal(dealVersionId);
+  const par = await parTricksFor(deal);
+  return { ...openingSoloState(deal, par), dealVersionId, title: authored.title, keyIdea: authored.bothSides!.keyIdea };
+}
+
+export async function playBothSides(
+  userId: string,
+  dealVersionId: string,
+  playLog: unknown,
+  hand: "declarer" | "dummy",
+  card: BridgeCard,
+): Promise<BothSidesState> {
+  const limit = defenceTrainerLimiter.check(userId);
+  if (!limit.allowed) throw new HttpError(429, `Too many submissions. Try again in ${limit.retryAfterSeconds} seconds.`);
+  const authored = bothSidesDeal(dealVersionId);
+  const deal = buildDefenceDeal(dealVersionId);
+  const par = await parTricksFor(deal);
+  const seat = hand === "declarer" ? deal.contract.declarer : deal.dummy;
+  try {
+    const prior = validateSoloLog(deal, playLog);
+    const next = applySoloCard(deal, prior, seat, card as BridgeCard, par);
+    return { ...next, dealVersionId, title: authored.title, keyIdea: authored.bothSides!.keyIdea };
+  } catch (error) {
+    if (error instanceof SoloPlayError) throw new HttpError(400, error.message);
+    throw error;
+  }
 }
 
 type Row = {

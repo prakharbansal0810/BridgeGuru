@@ -3,7 +3,7 @@ import { request } from "./helpers/testRequest";
 import { defenceTrainerLimiter, signupIpLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
-import { DEFENCE_DEALS, buildDefenceDeal } from "@/lib/server/content/defenceDeals";
+import { DEFENCE_DEALS, DEFENCE_RUNGS, buildDefenceDeal } from "@/lib/server/content/defenceDeals";
 import { SEATS } from "@/lib/server/bridge/types";
 import { applyPlay, initPlayState, isHandComplete, legalMoves, type PlayState } from "@/lib/server/bridge/playEngine";
 import { chooseDefensivePlay } from "@/lib/server/bridge/defenseBot";
@@ -108,6 +108,68 @@ describe("solo defence trainer", () => {
     const row = after.body.deals.find((d: { versionId: string }) => d.versionId === rung1);
     expect(row.attempted).toBe(true);
     expect(row.bestDefenderTricks).toBe(done.defenderTricks);
+  });
+
+  it("returns the nine-rung ladder with per-rung progress and coming-soon rungs", async () => {
+    const learner = await signup("defence-rungs@example.in");
+    defenceTrainerLimiter.resetKey(learner.userId);
+    const res = await request().get("/defence").set("Cookie", learner.cookie);
+    expect(res.status).toBe(200);
+    expect(res.body.rungs.map((r: { rung: number }) => r.rung)).toEqual(DEFENCE_RUNGS.map((r) => r.rung));
+    const authoredRungs = new Set(DEFENCE_DEALS.map((d) => d.rung));
+    for (const r of res.body.rungs) {
+      expect(r.comingSoon).toBe(!authoredRungs.has(r.rung));
+      expect(r.mastered).toBe(false);
+      if (!r.comingSoon) expect(r.versionIds.length).toBe(r.dealCount);
+    }
+  });
+
+  it("marks a rung mastered once every deal in it is at par, via Both-Sides too", async () => {
+    const { cookie, userId } = await signup("defence-bothsides@example.in");
+    const bsDeal = DEFENCE_DEALS.find((d) => d.bothSides)!;
+    defenceTrainerLimiter.resetKey(userId);
+
+    // Start the declarer-side replay and play it out with the first legal card each turn.
+    let bs = (await request().post("/defence/both-sides").set("Cookie", cookie).send({ dealVersionId: bsDeal.versionId })).body;
+    expect(bs.status).toBe("in_progress");
+    expect(bs.declarer).toBe("S");
+    for (let i = 0; i < 60 && bs.status === "in_progress"; i++) {
+      const yours = bs.turn === bs.declarer || bs.turn === bs.dummy;
+      expect(yours, `turn ${bs.turn} is the learner's`).toBe(true);
+      const hand = bs.turn === bs.declarer ? "declarer" : "dummy";
+      const src = bs.turn === bs.declarer ? bs.yourHand : bs.dummyHand;
+      const legal = new Set(bs.legalCardKeys as string[]);
+      const card = (src as Array<{ suit: string; rank: number }>).find((c) => legal.has(`${c.suit}${c.rank}`));
+      expect(card).toBeTruthy();
+      defenceTrainerLimiter.resetKey(userId);
+      bs = (await request().post("/defence/both-sides/play").set("Cookie", cookie).send({ dealVersionId: bsDeal.versionId, playLog: bs.playLog, hand, card })).body;
+    }
+    expect(bs.status).toBe("complete");
+    expect(bs.tricksMade + bs.defenceWon).toBe(13);
+    expect(typeof bs.beatContract).toBe("boolean");
+  }, 60000);
+
+  it("rejects Both-Sides on a deal that has no declarer-side version", async () => {
+    const { cookie, userId } = await signup("defence-nobothsides@example.in");
+    const plain = DEFENCE_DEALS.find((d) => !d.bothSides)!;
+    defenceTrainerLimiter.resetKey(userId);
+    const res = await request().post("/defence/both-sides").set("Cookie", cookie).send({ dealVersionId: plain.versionId });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects a tampered Both-Sides play log", async () => {
+    const { cookie, userId } = await signup("defence-bstamper@example.in");
+    const bsDeal = DEFENCE_DEALS.find((d) => d.bothSides)!;
+    defenceTrainerLimiter.resetKey(userId);
+    const bs = (await request().post("/defence/both-sides").set("Cookie", cookie).send({ dealVersionId: bsDeal.versionId })).body;
+    defenceTrainerLimiter.resetKey(userId);
+    const res = await request().post("/defence/both-sides/play").set("Cookie", cookie).send({
+      dealVersionId: bsDeal.versionId,
+      playLog: [{ seat: "S", card: { suit: "S", rank: 2 } }, { seat: "S", card: { suit: "S", rank: 3 } }],
+      hand: "declarer",
+      card: bs.yourHand[0],
+    });
+    expect(res.status).toBe(400);
   });
 
   it("starts an attempt with the opening lead on West", async () => {

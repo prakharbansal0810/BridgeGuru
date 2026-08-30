@@ -179,10 +179,48 @@ export interface DefenceDealSummary {
   brief: string;
   auctionNote: string;
   parDefenderTricks: number;
+  bothSides: boolean;
   attempted: boolean;
   bestDefenderTricks: number | null;
   reachedPar: boolean;
   resumeAttemptId: string | null;
+}
+/** One rung of the nine-rung defence ladder. */
+export interface DefenceRungSummary {
+  rung: number;
+  skill: string;
+  blurb: string;
+  dealCount: number;
+  attempted: number;
+  atPar: number;
+  mastered: boolean;
+  comingSoon: boolean;
+  versionIds: string[];
+}
+/** Declarer-side replay of a defended deal ("Both-Sides"). Stateless — the
+ *  client re-posts the growing play log each turn. */
+export interface BothSidesState {
+  status: "in_progress" | "complete";
+  dealVersionId: string;
+  title: string;
+  keyIdea: string;
+  contract: string;
+  parTricks: number;
+  declarer: BridgeSeat;
+  dummy: BridgeSeat;
+  youPlay: BridgeSeat[];
+  yourHand: BridgeCard[];
+  dummyHand: BridgeCard[];
+  tricks: Array<{ leader: BridgeSeat; cards: Array<{ seat: BridgeSeat; card: BridgeCard }>; winner?: BridgeSeat }>;
+  currentTrick: Array<{ seat: BridgeSeat; card: BridgeCard }>;
+  legalCardKeys: string[];
+  turn: BridgeSeat | null;
+  declarerWon: number;
+  defenceWon: number;
+  tricksPlayed: number;
+  tricksMade: number | null;
+  beatContract: boolean | null;
+  playLog: Array<{ seat: BridgeSeat; card: BridgeCard }>;
 }
 export interface GeneratedDefenceDrillSummary {
   versionId: string;

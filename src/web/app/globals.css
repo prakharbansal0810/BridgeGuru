@@ -559,6 +559,15 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .defence-ladder-head>div{flex:1;min-width:0}
 .defence-ladder-head .lab{display:block}
 .defence-rung{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;border:1px solid var(--rule-strong);font:700 .95rem var(--mono);color:var(--ink-2)}
+.defence-rung.is-mastered{background:var(--good);border-color:var(--good);color:#fff}
+.defence-rungs{display:grid;gap:var(--s6)}
+.defence-rung-block{display:grid;gap:var(--s3)}
+.defence-rung-head{display:flex;align-items:flex-start;gap:var(--s3)}
+.defence-rung-head>div{flex:1;min-width:0}
+.defence-rung-head .lab{display:block}
+.defence-rung-head p{margin:.15rem 0 0}
+.defence-rung-soon{margin:0;padding:var(--s3) var(--s4);border:1px dashed var(--rule-strong);border-radius:var(--r2)}
+.defence-bs-tag{margin-left:var(--s2);vertical-align:2px}
 .defence-generated-block{margin-top:var(--s6)}
 .defence-generated-block h2{margin:0 0 var(--s2)}
 .defence-generated-block>p{margin:0 0 var(--s3)}

@@ -66,7 +66,9 @@ describe("GET /improve — weakness profile", () => {
     const { cookie, userId } = await signup("improve-defence@example.in");
     defenceTrainerLimiter.resetKey(userId);
     weaknessProfileLimiter.resetKey(userId);
-    const done = await playDefenceToCompletion(cookie, DEFENCE_DEALS[1].versionId);
+    // A deal where cashing the ace first (the naive first-legal line) bleeds tricks.
+    const bleeder = DEFENCE_DEALS.find((d) => d.versionId === "defence-third-hand-high-return-v1")!;
+    const done = await playDefenceToCompletion(cookie, bleeder.versionId);
     expect(done.status).toBe("complete");
 
     const res = await request().get("/improve").set("Cookie", cookie);
