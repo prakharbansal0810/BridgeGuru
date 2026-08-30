@@ -310,6 +310,76 @@ export interface LearnerProgress {
   concepts:LearnerConceptProgress[];
 }
 
+// --- Content review: the launch sign-off checklist (admin) ---
+export type ContentItemKind = "foundation" | "mistake_theme" | "skeleton" | "defence_deal" | "bidding_item";
+export type ContentReviewStatus = "pending" | "reviewed" | "flagged";
+export interface ContentReviewItem {
+  kind: ContentItemKind;
+  id: string;
+  title: string;
+  status: ContentReviewStatus;
+  note: string | null;
+  reviewerName: string | null;
+  updatedAt: string | null;
+}
+export interface ContentReviewBoard {
+  groups: Array<{ kind: ContentItemKind; label: string; launchCritical: boolean; reviewed: number; flagged: number; total: number; items: ContentReviewItem[] }>;
+  summary: { reviewed: number; total: number; flagged: number; launchReady: boolean; launchCriticalRemaining: number };
+}
+
+// --- Skill rating: one honest number + transparent pillars ---
+export type RatingPillarKey = "card_play" | "defence" | "counting" | "bidding";
+export interface RatingPillar {
+  key: RatingPillarKey;
+  label: string;
+  value: number;
+  sampleSize: number;
+  trend: "improving" | "holding" | "slipping" | "new";
+  note: string;
+}
+export interface SkillRating {
+  overall: number | null;
+  band: string;
+  pillars: RatingPillar[];
+  basis: string;
+}
+
+// --- Deal of the day ---
+export interface DailyPlayState {
+  status: "in_progress" | "complete";
+  contract: string;
+  parTricks: number;
+  yourHand: BridgeCard[];
+  dummy: BridgeCard[];
+  tricks: { leader: BridgeSeat; cards: { seat: BridgeSeat; card: BridgeCard }[]; winner?: BridgeSeat }[];
+  currentTrick: { seat: BridgeSeat; card: BridgeCard }[];
+  legalCardKeys: string[];
+  turn: BridgeSeat | null;
+  nsWon: number;
+  ewWon: number;
+  tricksPlayed: number;
+  tricksMade: number | null;
+}
+export interface DailyLanding {
+  date: string;
+  contract: string;
+  streak: number;
+  playersToday: number;
+  attempt: DailyPlayState | null;
+}
+export interface DailyResult {
+  date: string;
+  contract: string;
+  tricksMade: number;
+  parTricks: number;
+  target: number;
+  outcome: string;
+  beatPct: number | null;
+  playersToday: number;
+  streak: number;
+  shareText: string;
+}
+
 // --- Analyse any hand: paste LIN / PBN / typed hands → vs-perfect breakdown ---
 export interface AnalysedPlay {
   trickNumber: number;

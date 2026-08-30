@@ -122,6 +122,8 @@ model User {
   animationDrafts                AnimationDraft[]
   defenceAttempts                DefenceAttempt[]
   countingSessions               CountingSession[]
+  dailyDealAttempts              DailyDealAttempt[]
+  contentReviews                 ContentReview[]
 
   @@map("users")
 }
@@ -451,6 +453,42 @@ model CountingSession {
 
   @@index([learnerId, createdAt])
   @@map("counting_sessions")
+}
+
+// One shared hand per calendar day: play it as declarer, see your tricks
+// against double-dummy par and against everyone else who held the same cards.
+model DailyDealAttempt {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dealDate    String    // YYYY-MM-DD, UTC
+  contract    String
+  parTricks   Int
+  playLog     Json      @default("[]")
+  tricksMade  Int?
+  status      String    @default("in_progress")
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@unique([userId, dealDate])
+  @@index([dealDate, status])
+  @@map("daily_deal_attempts")
+}
+
+// Two trusted reviewers sign off every launch content item before pilot.
+model ContentReview {
+  id         String    @id @default(uuid())
+  itemKind   String    // "foundation" | "mistake_theme" | "skeleton" | "defence_deal" | "bidding_item"
+  itemId     String
+  status     String    @default("pending") // pending | reviewed | flagged
+  note       String?
+  reviewerId String?
+  reviewer   User?     @relation(fields: [reviewerId], references: [id], onDelete: SetNull)
+  updatedAt  DateTime  @updatedAt
+  createdAt  DateTime  @default(now())
+
+  @@unique([itemKind, itemId])
+  @@map("content_reviews")
 }
 
 model DefenceAttempt {

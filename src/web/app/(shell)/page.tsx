@@ -18,9 +18,8 @@ export default function Home() {
           <h1>Know where you&apos;re losing.<br />Know how to improve.</h1>
           <p className="sub">See where you lose tricks, uncover the skills holding you back, and practise exactly what will make you better. Expert coaching when you need it.</p>
           <div className="btn-row home-actions">
-            {/* Secondary CTA becomes "Play Today's Deal" → /daily once the daily-deal feature ships. */}
             <Link className="btn btn-p" href="/learner-quiz">Find My Level</Link>
-            <Link className="btn btn-q" href="/defence">Play Today&apos;s Deal</Link>
+            <Link className="btn btn-q" href="/daily">Play Today&apos;s Deal</Link>
           </div>
           <p className="home-ambition">From your first hand to your best Bridge.</p>
         </div>

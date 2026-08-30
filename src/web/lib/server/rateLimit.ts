@@ -69,6 +69,8 @@ export const countingTrainerLimiter = new RateLimiter(60 * 60 * 1000, 120); // 1
 export const instructorCockpitLimiter = new RateLimiter(60 * 60 * 1000, 120); // 1 hour, 120 cockpit actions per instructor
 // Keyed by userId. Analysing a pasted hand double-dummy-solves the play.
 export const analyseHandLimiter = new RateLimiter(60 * 60 * 1000, 40); // 1 hour, 40 analyses per user
+// Keyed by userId. The deal-of-the-day player.
+export const dailyDealLimiter = new RateLimiter(60 * 60 * 1000, 200); // 1 hour, 200 daily-deal actions per user
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike

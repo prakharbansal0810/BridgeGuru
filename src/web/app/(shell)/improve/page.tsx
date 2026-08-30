@@ -4,10 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type WeaknessProfile } from "@/lib/api";
+import { api, type SkillRating, type WeaknessProfile } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
 const PILLAR_LABEL: Record<"declarer" | "defence", string> = { declarer: "Declarer play", defence: "Defence" };
+
+const RATING_TREND: Record<"improving" | "holding" | "slipping" | "new", string> = {
+  improving: "↑ improving", holding: "→ steady", slipping: "↓ slipping", new: "· new",
+};
 
 const THEME_TREND_LABEL: Record<"improving" | "holding" | "slipping" | "too_new", string> = {
   improving: "Improving — fewer tricks lost to this lately",
@@ -20,6 +24,7 @@ export default function ImprovePage() {
   const router = useRouter();
   const { hasRole, loading } = useSession();
   const [profile, setProfile] = useState<WeaknessProfile | null>(null);
+  const [rating, setRating] = useState<SkillRating | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [drillBusy, setDrillBusy] = useState(false);
@@ -55,6 +60,7 @@ export default function ImprovePage() {
 
   useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
   useEffect(() => { if (hasRole("learner")) void fetchProfile(); }, [hasRole, fetchProfile]);
+  useEffect(() => { if (hasRole("learner")) api.skillRating().then(setRating, () => {}); }, [hasRole]);
 
   if (!hasRole("learner")) return null;
   if (error && !profile) return <ErrorPanel error={error} />;
@@ -81,6 +87,30 @@ export default function ImprovePage() {
           double-dummy best. This is your own error pattern, not a score, built to tell you what to work on next.
         </p>
       </div>
+
+      {rating && rating.overall !== null && (
+        <section className="panel panel-b rating-card">
+          <div className="rating-headline">
+            <div>
+              <span className="rating-value">{rating.overall}</span>
+              <span className="rating-band">{rating.band}</span>
+            </div>
+            <p className="small dim">{rating.basis}</p>
+          </div>
+          <ul className="rating-pillars">
+            {rating.pillars.map((p) => (
+              <li key={p.key}>
+                <div className="rating-pillar-head">
+                  <strong>{p.label}</strong>
+                  <span className="rating-pillar-value">{p.value}</span>
+                  <span className={`small rating-trend t-${p.trend}`}>{RATING_TREND[p.trend]}</span>
+                </div>
+                <p className="small dim">{p.note}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {nothingYet ? (
         <div className="panel panel-b">

@@ -20,6 +20,8 @@ import { defenceApi } from "./defence";
 import { countingApi } from "./counting";
 import { instructorCockpitApi } from "./instructorCockpit";
 import { analyseApi } from "./analyse";
+import { dailyApi } from "./daily";
+import { contentReviewApi } from "./contentReview";
 
 export const api = {
   ...identityApi,
@@ -41,6 +43,8 @@ export const api = {
   ...countingApi,
   ...instructorCockpitApi,
   ...analyseApi,
+  ...dailyApi,
+  ...contentReviewApi,
 };
 
 export { ApiError, BASE_URL } from "./client";

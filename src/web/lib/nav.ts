@@ -26,6 +26,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     label: "Learner · registered",
     items: [
       ["/learner-dashboard", "Home"],
+      ["/daily", "Deal of the day"],
       ["/foundations", "Bridge foundations"],
       ["/my-lessons", "My lessons"],
       ["/progress", "My progress"],
@@ -45,6 +46,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     label: "Child account",
     items: [
       ["/learner-dashboard", "Home"],
+      ["/daily", "Deal of the day"],
       ["/foundations", "Bridge foundations"],
       ["/my-lessons", "My lessons"],
       ["/progress", "My progress"],
@@ -94,6 +96,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     label: "Admin",
     items: [
       ["/admin", "Verification queue"],
+      ["/admin/content-review", "Content review"],
       ["/admin/analytics", "Analytics"],
       ["/admin/reports", "Reports"],
       ["/admin/regions", "Countries & regions"],

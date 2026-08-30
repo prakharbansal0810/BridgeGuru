@@ -605,6 +605,59 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .cockpit-themes li>div{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
 .cockpit-themes li p{margin:.2rem 0 0}
 
+/* --- Content review checklist: /admin/content-review --- */
+.cr-summary{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s5)}
+.cr-summary.is-ready{border-left:3px solid var(--good)}
+.cr-summary-num{display:flex;flex-direction:column}
+.cr-summary-num b{font:700 1.6rem var(--mono);line-height:1}
+.cr-summary-num span{font-size:var(--fs-small);color:var(--ink-3)}
+.cr-summary-num.cr-flagged b{color:var(--accent)}
+.cr-summary p{flex-basis:100%;margin:0}
+.cr-group-head{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.cr-group-head .lab{display:flex;gap:.5rem;align-items:center}
+.cr-items{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;gap:.4rem}
+.cr-item{border:1px solid var(--rule);border-radius:var(--r2);padding:.5rem .7rem}
+.cr-item.cr-reviewed{border-color:var(--good);background:var(--good-wash)}
+.cr-item.cr-flagged{border-color:var(--accent);background:var(--accent-wash)}
+.cr-item-main{display:flex;justify-content:space-between;align-items:center;gap:var(--s2)}
+.cr-note-toggle{background:none;border:0;cursor:pointer;text-align:left;padding:.25rem 0 0}
+.cr-note-edit{margin-top:.4rem;display:grid;gap:.4rem}
+
+/* --- Skill rating card on /improve --- */
+.rating-card{margin-bottom:var(--s4)}
+.rating-headline{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s2) var(--s4);margin-bottom:var(--s3)}
+.rating-value{font:700 2.4rem var(--mono);line-height:1;color:var(--ink)}
+.rating-band{font:600 var(--fs-small) var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-left:.5rem}
+.rating-headline p{flex-basis:100%;margin:0}
+.rating-pillars{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+@media(max-width:640px){.rating-pillars{grid-template-columns:1fr}}
+.rating-pillars li{border-left:2px solid var(--rule);padding-left:var(--s3)}
+.rating-pillar-head{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+.rating-pillar-value{font:700 1.05rem var(--mono);margin-left:auto}
+.rating-trend.t-improving{color:var(--good)}
+.rating-trend.t-slipping{color:var(--accent)}
+.rating-pillars li p{margin:.15rem 0 0}
+
+/* --- Deal of the day: /daily --- */
+.daily-landing{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4)}
+.daily-stat{display:flex;flex-direction:column;gap:2px}
+.daily-stat b{font:700 1.5rem var(--mono);line-height:1}
+.daily-stat span{font-size:var(--fs-small);color:var(--ink-3)}
+.daily-stat.daily-contract b{font-size:1.1rem}
+.daily-landing .btn{margin-left:auto}
+.daily-scorebar .daily-bar{display:flex;gap:3px;margin:.4rem 0 .6rem}
+.daily-bar span{flex:1;height:1.4rem;border-radius:3px;background:var(--surface-2)}
+.daily-bar span.on{background:var(--good)}
+.daily-bar span.over{background:var(--good);opacity:.55}
+.daily-bar span.par{background:var(--accent-wash);border:1px solid var(--accent)}
+.daily-bar span.miss{background:var(--surface-2)}
+.daily-key{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;vertical-align:-1px;margin:0 .2rem}
+.daily-key.on{background:var(--good)}
+.daily-key.par{background:var(--accent-wash);border:1px solid var(--accent)}
+.daily-verdict{margin-top:var(--s2);font-weight:600}
+.daily-verdict.ok{color:var(--good)}
+.daily-share{white-space:pre-wrap;font:600 13px var(--mono);background:var(--surface-2);border-radius:var(--r2);padding:var(--s3);margin:.4rem 0 var(--s3);line-height:1.5}
+
 /* --- Analyse any hand: /analyse --- */
 .analyse-modes{display:flex;gap:.5rem;margin-bottom:var(--s3)}
 .analyse-modes .btn.is-on{border-color:var(--accent);background:var(--accent-wash);color:var(--accent)}
