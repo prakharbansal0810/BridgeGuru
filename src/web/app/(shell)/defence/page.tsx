@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type BridgeCard, type BridgeSeat, type DefenceDealSummary, type DefenceRunState, type SignalCheckpoint } from "@/lib/api";
+import { api, type BridgeCard, type BridgeSeat, type DefenceDealSummary, type DefenceRunState, type GeneratedDefenceDrillSummary, type SignalCheckpoint } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
@@ -74,11 +74,15 @@ export default function DefencePage() {
   const router = useRouter();
   const { hasRole, loading } = useSession();
   const [deals, setDeals] = useState<DefenceDealSummary[] | null>(null);
+  const [generated, setGenerated] = useState<GeneratedDefenceDrillSummary[]>([]);
   const [state, setState] = useState<DefenceRunState | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
-  const loadDeals = useCallback(() => api.defenceDeals().then((r) => setDeals(r.deals), setError), []);
+  const loadDeals = useCallback(
+    () => api.defenceDeals().then((r) => { setDeals(r.deals); setGenerated(r.generated); }, setError),
+    [],
+  );
   useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
   useEffect(() => { if (hasRole("learner")) void loadDeals(); }, [hasRole, loadDeals]);
 
@@ -91,6 +95,11 @@ export default function DefencePage() {
     setBusy(true);
     setError(null);
     api.defenceAttempt(attemptId).then(setState, setError).finally(() => setBusy(false));
+  }, []);
+  const startGenerated = useCallback((theme: string) => {
+    setBusy(true);
+    setError(null);
+    api.startGeneratedDefenceDeal(theme).then(setState, setError).finally(() => setBusy(false));
   }, []);
   const play = useCallback((card: BridgeCard) => {
     if (!state || busy) return;
@@ -147,6 +156,42 @@ export default function DefencePage() {
               </li>
             ))}
           </ol>
+        )}
+
+        {generated.length > 0 && (
+          <>
+            <h2 className="spread" style={{ marginTop: "var(--s5)" }}>Generated drills</h2>
+            <p className="small dim">Fresh hands the engine built for weaknesses in your game. Each retry is a new hand.</p>
+            <ol className="defence-ladder">
+              {generated.map((g) => (
+                <li key={g.versionId}>
+                  <button
+                    className="panel panel-b"
+                    disabled={busy}
+                    onClick={() => (g.resumeAttemptId ? resume(g.resumeAttemptId) : startGenerated(g.themeSlug))}
+                  >
+                    <div className="defence-ladder-head">
+                      <span className="defence-rung">{g.difficulty?.score ?? "•"}</span>
+                      <div>
+                        <span className="lab">{g.difficulty?.band ?? "generated"}</span>
+                        <h3>{g.title}</h3>
+                      </div>
+                      <span className={`badge${g.reachedPar ? " badge-a" : ""}`}>
+                        {g.resumeAttemptId
+                          ? "resume"
+                          : g.reachedPar
+                            ? "✓ par"
+                            : g.bestDefenderTricks !== null
+                              ? `best ${g.bestDefenderTricks}/${g.parDefenderTricks ?? "?"}`
+                              : "play"}
+                      </span>
+                    </div>
+                    <p className="small dim">Tap to {g.resumeAttemptId ? "resume" : "deal a fresh hand for this weakness"}.</p>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </>
         )}
       </>
     );

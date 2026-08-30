@@ -323,13 +323,17 @@ enum InstructorPracticeReviewStatus {
 // change what the learner actually played.
 model CardPlayPracticeAssignment {
   id                  String                 @id @default(uuid())
-  lessonAssignmentId  String
-  lessonAssignment    LessonAssignment       @relation(fields: [lessonAssignmentId], references: [id], onDelete: Cascade)
-  instructorId        String
-  instructor          User                   @relation("PracticeAssignmentInstructor", fields: [instructorId], references: [id], onDelete: Cascade)
+  // origin "instructor": assigned from a lesson (the fields below are set).
+  // origin "self_drill": a learner-generated drill from the deal-generation
+  // engine (lessonAssignmentId / instructorId / conceptVersionId are null).
+  origin              String                 @default("instructor")
+  lessonAssignmentId  String?
+  lessonAssignment    LessonAssignment?      @relation(fields: [lessonAssignmentId], references: [id], onDelete: Cascade)
+  instructorId        String?
+  instructor          User?                  @relation("PracticeAssignmentInstructor", fields: [instructorId], references: [id], onDelete: Cascade)
   learnerId           String
   learner              User                   @relation("PracticeAssignmentLearner", fields: [learnerId], references: [id], onDelete: Cascade)
-  conceptVersionId    String
+  conceptVersionId    String?
   dealVersionId       String
   journeyVersionId    String?
   biddingItemVersionId String?
@@ -427,6 +431,10 @@ model DefenceAttempt {
   learnerId      String
   learner        User      @relation(fields: [learnerId], references: [id], onDelete: Cascade)
   dealVersionId  String
+  // Authored deals rebuild from dealVersionId; a generated deal (dealVersionId
+  // "gen:<skeleton>:<seed>") is stored here with its rating metadata instead.
+  dealData       Json?
+  generatedMeta  Json?
   status         String    @default("in_progress")
   playLog        Json      @default("[]")
   // analyzeDeal() over the two defenders' seats, cached on completion.

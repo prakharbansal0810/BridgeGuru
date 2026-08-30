@@ -88,6 +88,7 @@ export interface WeaknessProfile {
     contract: string;
     practising: string;
     difficulty: { score: number; band: string; factors: string[] };
+    band: { min: number; max: number };
     parMargin: number;
     onTarget: boolean;
   } | null;
@@ -335,6 +336,7 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
         contract: `${level}${strain} by ${declarer}`,
         practising: decisionPhrase(skeleton),
         difficulty: rated.difficulty,
+        band,
         parMargin: rated.verification.parMargin,
         onTarget: rated.onTarget,
       };

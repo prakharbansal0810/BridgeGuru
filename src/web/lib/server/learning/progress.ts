@@ -147,10 +147,10 @@ export async function getLearnerProgress(learnerId: string) {
       title: `Review instructor feedback${concept ? ` on ${concept.title.toLowerCase()}` : ""}`,
       reason: "Your instructor reviewed this completed deal and requested a follow-up. Their published feedback is ready in the replay.",
       href: `/practice/${instructorFollowUp.id}`,
-      conceptVersionId: instructorFollowUp.conceptVersionId,
+      conceptVersionId: instructorFollowUp.conceptVersionId ?? undefined,
     };
   } else if (pendingPractice) {
-    nextAction = { kind:"assigned_practice",title:"Complete your assigned decision deal",reason:"Your instructor attached this practice to a lesson so the taught concept can be tried at the table.",href:`/practice/${pendingPractice.id}`,conceptVersionId:pendingPractice.conceptVersionId };
+    nextAction = { kind:"assigned_practice",title:"Complete your assigned decision deal",reason:"Your instructor attached this practice to a lesson so the taught concept can be tried at the table.",href:`/practice/${pendingPractice.id}`,conceptVersionId:pendingPractice.conceptVersionId ?? undefined };
   } else if (!latestPlacement && completedFoundations === 0) {
     nextAction = { kind: "foundation", title: "Start with Bridge foundations", reason: "A short rules foundation makes the placement decisions easier to understand.", href: "/foundations", conceptVersionId: REVIEWED_CONCEPTS[0]?.versionId };
   } else if (!latestPlacement) {

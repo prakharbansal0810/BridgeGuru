@@ -166,13 +166,29 @@ NOW item 1).** Not yet an ADR.
   learner+theme so it is stable until the weakness shifts). The replay-the-exact-
   mistake `drills[]` are unchanged and sit alongside it.
 
-Still open in item 1: a **player for the generated hand**. The generated deal is
-real and rated but has no self-serve interactive surface yet — the `/improve`
-card links to the closest live practice (`/defence` or `/learner-quiz`).
-Hosting generated deals as first-class playables needs a schema decision
-(extend `card_play_practice_assignments` with a self-drill origin — nullable
-instructor FKs — or persist the deal on `defence_attempts` and teach the
-trainer the `gen:` prefix). Flagged for founder input.
+- **Generated hands are now playable end-to-end** (migration
+  `20260830200000_generated_drills`). Both surfaces:
+  - **Defence** (`learnerSeat: W`): `defence_attempts` gained `dealData` +
+    `generatedMeta`; a `dealVersionId` of `gen:<skeleton>:<seed>` makes the
+    trainer read the deal off the row instead of an authored spec. New
+    `startGeneratedDefenceDeal` + `POST /api/defence/generate`; `/defence`
+    lists a learner's "Generated drills" alongside the authored ladder.
+  - **Declarer** (`learnerSeat: N/S`): `card_play_practice_assignments` gained
+    an `origin` column and nullable `lessonAssignmentId` / `instructorId` /
+    `conceptVersionId`, so a `self_drill` row reuses the `/practice/[id]`
+    player with no lesson, instructor or concept. New `startSelfDrill` +
+    `POST /api/practice-assignments/self-drill`. Completions feed the weakness
+    profile exactly like assigned practice.
+  - `/improve`'s "A fresh hand, built for this weakness" card now deals the
+    hand (deterministic per learner+theme) and drops the learner straight into
+    the right player.
+  Postgres treats the NULL `lessonAssignmentId` as distinct, so the existing
+  `@@unique([lessonAssignmentId, dealVersionId])` still guards instructor rows
+  and does not block repeated self-drills.
+
+Item 1 (NOW roadmap "your game engine") is now complete end-to-end. Remaining
+skeleton-library breadth (more themes with skeletons) and the archive importer
+(§4) are follow-on content, not engine work.
 
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know

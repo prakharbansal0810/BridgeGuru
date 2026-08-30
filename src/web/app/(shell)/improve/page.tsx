@@ -9,10 +9,6 @@ import { useSession } from "@/lib/session";
 
 const PILLAR_LABEL: Record<"declarer" | "defence", string> = { declarer: "Declarer play", defence: "Defence" };
 
-// Until generated deals have their own player, send the learner to the closest
-// live surface for that seat: West = defend, otherwise = declare in placement.
-const MISTAKE_PILLAR_HREF = (seat: "N" | "E" | "S" | "W"): string => (seat === "W" || seat === "E" ? "/defence" : "/learner-quiz");
-
 const THEME_TREND_LABEL: Record<"improving" | "holding" | "slipping" | "too_new", string> = {
   improving: "Improving — fewer tricks lost to this lately",
   holding: "Not shifting yet",
@@ -26,6 +22,27 @@ export default function ImprovePage() {
   const [profile, setProfile] = useState<WeaknessProfile | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const [drillBusy, setDrillBusy] = useState(false);
+
+  const startGeneratedDrill = useCallback(
+    async (d: NonNullable<WeaknessProfile["generatedDrill"]>) => {
+      setDrillBusy(true);
+      setError(null);
+      try {
+        if (d.learnerSeat === "W" || d.learnerSeat === "E") {
+          const run = await api.startGeneratedDefenceDeal(d.theme, d.band);
+          router.push(`/defence/${run.attemptId}`);
+        } else {
+          const { assignmentId } = await api.startSelfDrill(d.theme, d.band);
+          router.push(`/practice/${assignmentId}`);
+        }
+      } catch (reason) {
+        setError(reason);
+        setDrillBusy(false);
+      }
+    },
+    [router],
+  );
 
   const fetchProfile = useCallback(
     () => api.weaknessProfile().then((next) => { setProfile(next); setError(null); }, setError),
@@ -110,12 +127,13 @@ export default function ImprovePage() {
                 {generatedDrill.difficulty.factors.length > 0 && <> — {generatedDrill.difficulty.factors.slice(0, 3).join(", ")}</>}.
                 {" "}Generated just for you and it changes as this weakness does — never a replay of an old hand.
               </p>
-              <Link
+              <button
                 className="btn btn-p btn-sm"
-                href={MISTAKE_PILLAR_HREF(generatedDrill.learnerSeat)}
+                disabled={drillBusy}
+                onClick={() => void startGeneratedDrill(generatedDrill)}
               >
-                Play a hand like this →
-              </Link>
+                {drillBusy ? "Dealing…" : "Play this hand →"}
+              </button>
             </section>
           )}
 

@@ -9,6 +9,61 @@ import { solveBoard } from "../bridge/doubleDummy";
 import { analyzeDeal, type DealAnalysis, type TrickPlayAnalysis } from "../bridge/analysis";
 import { cardKey, type Card, type Deal, type Seat, type TrickCard } from "../bridge/types";
 import { DEFENCE_DEALS, defenceDealByVersion, buildDefenceDeal } from "../content/defenceDeals";
+import { skeletonsForTheme, decisionPhrase, generateRatedDeal, type Skeleton } from "../bridge/dealGen";
+
+// A generated deal's dealVersionId is "gen:<skeletonVersionId>:<seed>"; there
+// is no authored spec, so the deal + its rating ride on the attempt row.
+const GEN_PREFIX = "gen:";
+const isGeneratedVersion = (v: string): boolean => v.startsWith(GEN_PREFIX);
+
+interface GeneratedDefenceMeta {
+  skeletonVersionId: string;
+  seed: number;
+  themeSlug: string;
+  title: string;
+  brief: string;
+  auctionNote: string;
+  keyIdea: string;
+  parDefenderTricks: number;
+  difficulty: { score: number; band: string; factors: string[] };
+}
+
+/** The authored-or-generated view a defence attempt needs: the deal + its labels. */
+interface ResolvedDefenceDeal {
+  deal: Deal;
+  theme: string;
+  title: string;
+  brief: string;
+  auctionNote: string;
+  keyIdea: string;
+  parDefenderTricks: number;
+}
+function resolveDefenceDeal(row: { dealVersionId: string; dealData: unknown; generatedMeta: unknown }): ResolvedDefenceDeal {
+  if (isGeneratedVersion(row.dealVersionId)) {
+    if (!row.dealData || !row.generatedMeta) throw new Error(`Generated defence attempt ${row.dealVersionId} is missing its deal`);
+    const meta = row.generatedMeta as GeneratedDefenceMeta;
+    return {
+      deal: row.dealData as Deal,
+      theme: meta.themeSlug,
+      title: meta.title,
+      brief: meta.brief,
+      auctionNote: meta.auctionNote,
+      keyIdea: meta.keyIdea,
+      parDefenderTricks: meta.parDefenderTricks,
+    };
+  }
+  const authored = defenceDealByVersion(row.dealVersionId);
+  if (!authored) throw new Error(`Defence attempt points at unknown deal ${row.dealVersionId}`);
+  return {
+    deal: buildDefenceDeal(row.dealVersionId),
+    theme: authored.theme,
+    title: authored.title,
+    brief: authored.brief,
+    auctionNote: authored.auctionNote,
+    keyIdea: authored.keyIdea,
+    parDefenderTricks: authored.parDefenderTricks,
+  };
+}
 
 // The solo defence trainer. The learner sits West and defends; East is the
 // signalling defence bot (defenseBot.ts); North (dummy) and South
@@ -109,7 +164,7 @@ async function drive(deal: Deal, state: PlayState): Promise<DriveResult> {
 export async function listDefenceDeals(userId: string) {
   const attempts = await prisma.defenceAttempt.findMany({
     where: { learnerId: userId },
-    select: { id: true, dealVersionId: true, status: true, defenderTricks: true, result: true },
+    select: { id: true, dealVersionId: true, status: true, defenderTricks: true, result: true, generatedMeta: true, completedAt: true, createdAt: true },
   });
   const bestByDeal = new Map<string, { bestTricks: number; par: boolean }>();
   const inProgressByDeal = new Map<string, string>();
@@ -122,6 +177,33 @@ export async function listDefenceDeals(userId: string) {
   }
 
   const ordered = [...DEFENCE_DEALS].sort((a, b) => a.rung - b.rung);
+
+  // Generated defence drills the learner has started — newest attempt per deal.
+  const genByDeal = new Map<string, typeof attempts[number]>();
+  for (const a of attempts) {
+    if (!isGeneratedVersion(a.dealVersionId)) continue;
+    const prev = genByDeal.get(a.dealVersionId);
+    if (!prev || (a.createdAt > prev.createdAt)) genByDeal.set(a.dealVersionId, a);
+  }
+  const generated = [...genByDeal.values()]
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .map((a) => {
+      const meta = a.generatedMeta as GeneratedDefenceMeta | null;
+      const best = bestByDeal.get(a.dealVersionId);
+      return {
+        versionId: a.dealVersionId,
+        themeSlug: meta?.themeSlug ?? "",
+        title: meta?.title ?? "Generated defence deal",
+        difficulty: meta?.difficulty ?? null,
+        parDefenderTricks: meta?.parDefenderTricks ?? null,
+        status: a.status,
+        bestDefenderTricks: best?.bestTricks ?? null,
+        reachedPar: best?.par ?? false,
+        resumeAttemptId: inProgressByDeal.get(a.dealVersionId) ?? null,
+        lastAttemptId: a.id,
+      };
+    });
+
   return {
     deals: ordered.map((deal) => {
       const best = bestByDeal.get(deal.versionId);
@@ -140,6 +222,7 @@ export async function listDefenceDeals(userId: string) {
         resumeAttemptId: inProgressByDeal.get(deal.versionId) ?? null,
       };
     }),
+    generated,
   };
 }
 
@@ -147,22 +230,23 @@ type Row = {
   id: string; learnerId: string; dealVersionId: string; status: string;
   playLog: unknown; postMortem: unknown; defenderTricks: number | null;
   result: string | null; beatContract: boolean | null;
+  dealData: unknown; generatedMeta: unknown;
 };
 
 function publicState(row: Row, partnerSignal: DriveResult["partnerSignal"]) {
-  const authored = defenceDealByVersion(row.dealVersionId);
-  if (!authored) throw new Error(`Defence attempt ${row.id} points at unknown deal ${row.dealVersionId}`);
-  const deal = buildDefenceDeal(row.dealVersionId);
+  const resolved = resolveDefenceDeal(row);
+  const { deal } = resolved;
   const state = restoreState(deal, row.playLog as TrickCard[]);
   const complete = row.status === "complete";
   const base = {
     attemptId: row.id,
     dealVersionId: row.dealVersionId,
-    theme: authored.theme,
-    title: authored.title,
-    brief: authored.brief,
-    auctionNote: authored.auctionNote,
-    keyIdea: authored.keyIdea,
+    generated: isGeneratedVersion(row.dealVersionId),
+    theme: resolved.theme,
+    title: resolved.title,
+    brief: resolved.brief,
+    auctionNote: resolved.auctionNote,
+    keyIdea: resolved.keyIdea,
     status: complete ? ("complete" as const) : ("in_progress" as const),
     contract: strainLabel(deal),
     turn: complete ? null : state.turn,
@@ -183,7 +267,7 @@ function publicState(row: Row, partnerSignal: DriveResult["partnerSignal"]) {
     yourTricksLost: yourPlays.reduce((sum, p) => sum + p.tricksLost, 0),
     yourMistakes: yourPlays.filter((p) => !p.wasOptimal).length,
     defenderTricks: row.defenderTricks,
-    parDefenderTricks: authored.parDefenderTricks,
+    parDefenderTricks: resolved.parDefenderTricks,
     beatContract: row.beatContract,
     result: row.result as "par" | "below_par",
   };
@@ -205,6 +289,58 @@ export async function startDefenceDeal(userId: string, dealVersionId: string) {
   return publicState(row, partnerSignal);
 }
 
+/**
+ * Start a defence attempt on a freshly generated, difficulty-matched deal for
+ * `themeSlug` (must be a weakness a West-defends skeleton covers). Deterministic
+ * per learner + theme, so a retry gives the same hand until the weakness shifts.
+ */
+export async function startGeneratedDefenceDeal(
+  userId: string,
+  themeSlug: string,
+  band: { min: number; max: number } = { min: 2, max: 4 },
+) {
+  const limit = defenceTrainerLimiter.check(userId);
+  if (!limit.allowed) throw new HttpError(429, `Too many defence attempts. Try again in ${limit.retryAfterSeconds} seconds.`);
+
+  const skeleton: Skeleton | undefined = skeletonsForTheme(themeSlug).find((s) => s.learnerSeat === "W");
+  if (!skeleton) throw new HttpError(404, "No generated defence deal for that weakness yet");
+
+  let h = 2166136261;
+  for (const ch of `${userId}:${themeSlug}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const seed = (h >>> 0) % 100000;
+  const rated = await generateRatedDeal(skeleton, seed, { targetScore: band, maxSeeds: 12 });
+  const contract = strainLabel(rated.deal);
+  const meta: GeneratedDefenceMeta = {
+    skeletonVersionId: skeleton.versionId,
+    seed: rated.seed,
+    themeSlug,
+    title: skeleton.title,
+    brief: `A fresh hand built for this weakness. You sit West and defend against ${contract}. Practise ${decisionPhrase(skeleton)}.`,
+    auctionNote: `Uncontested bidding to ${contract}. A generated deal — read it from the cards, not the auction.`,
+    keyIdea: `The decision: ${decisionPhrase(skeleton)}.`,
+    parDefenderTricks: rated.verification.defenderParTricks,
+    difficulty: rated.difficulty,
+  };
+  const dealVersionId = `${GEN_PREFIX}${skeleton.versionId}:${rated.seed}`;
+
+  const deal = rated.deal;
+  const state = initPlayState(deal);
+  const { partnerSignal } = await drive(deal, state);
+
+  await prisma.defenceAttempt.deleteMany({ where: { learnerId: userId, dealVersionId, status: "in_progress" } });
+  const row = await prisma.defenceAttempt.create({
+    data: {
+      learnerId: userId,
+      dealVersionId,
+      status: "in_progress",
+      playLog: flatten(state) as unknown as Prisma.InputJsonValue,
+      dealData: deal as unknown as Prisma.InputJsonValue,
+      generatedMeta: meta as unknown as Prisma.InputJsonValue,
+    },
+  });
+  return publicState(row, partnerSignal);
+}
+
 export async function getDefenceAttempt(userId: string, attemptId: string) {
   const row = await prisma.defenceAttempt.findFirst({ where: { id: attemptId, learnerId: userId } });
   if (!row) throw new HttpError(404, "Defence attempt not found");
@@ -219,7 +355,7 @@ export async function playDefenceCard(userId: string, attemptId: string, card: C
   if (!row) throw new HttpError(404, "Defence attempt not found");
   if (row.status !== "in_progress") throw new HttpError(409, "This defence deal is already complete");
 
-  const deal = buildDefenceDeal(row.dealVersionId);
+  const { deal, parDefenderTricks } = resolveDefenceDeal(row);
   const state = restoreState(deal, row.playLog as unknown as TrickCard[]);
   if (state.turn !== "W") throw new HttpError(409, `It is ${SEAT_NAME[state.turn]}'s turn, not yours`);
   try {
@@ -238,8 +374,7 @@ export async function playDefenceCard(userId: string, attemptId: string, card: C
   if (complete) {
     postMortem = await analyzeDeal(deal, state.tricks, { seats: ["W", "E"] });
     defenderTricks = state.tricks.filter((t) => t.winner === "E" || t.winner === "W").length;
-    const authored = defenceDealByVersion(row.dealVersionId)!;
-    result = defenderTricks >= authored.parDefenderTricks ? "par" : "below_par";
+    result = defenderTricks >= parDefenderTricks ? "par" : "below_par";
     beatContract = defenderTricks > 13 - (6 + deal.contract.level);
   }
 

@@ -145,6 +145,7 @@ export interface WeaknessProfile {
     contract: string;
     practising: string;
     difficulty: { score: number; band: string; factors: string[] };
+    band: { min: number; max: number };
     parMargin: number;
     onTarget: boolean;
   } | null;
@@ -182,9 +183,22 @@ export interface DefenceDealSummary {
   reachedPar: boolean;
   resumeAttemptId: string | null;
 }
+export interface GeneratedDefenceDrillSummary {
+  versionId: string;
+  themeSlug: string;
+  title: string;
+  difficulty: { score: number; band: string; factors: string[] } | null;
+  parDefenderTricks: number | null;
+  status: string;
+  bestDefenderTricks: number | null;
+  reachedPar: boolean;
+  resumeAttemptId: string | null;
+  lastAttemptId: string;
+}
 export interface DefenceRunState {
   attemptId: string;
   dealVersionId: string;
+  generated?: boolean;
   theme: string;
   title: string;
   brief: string;
@@ -269,7 +283,7 @@ export interface InstructorLessonAssignment {
 }
 
 export interface CardPlayPracticeState {
-  assignmentId:string;status:"assigned"|"in_progress"|"completed";title:string;instruction:string;conceptVersionId:string;dealVersionId:string;contract:string;
+  assignmentId:string;status:"assigned"|"in_progress"|"completed";origin:string;title:string;instruction:string;conceptVersionId:string|null;dealVersionId:string;contract:string;
   perspective:"declarer"|"guided_defence";seatLabels:Record<BridgeSeat,string>;exposedDummy?:{seat:BridgeSeat;cards:BridgeCard[]};
   turn?:BridgeSeat|null;hands?:Partial<Record<BridgeSeat,BridgeCard[]>>;tricks?:Array<{leader:BridgeSeat;cards:Array<{seat:BridgeSeat;card:BridgeCard}>;winner?:BridgeSeat}>;currentTrick?:Array<{seat:BridgeSeat;card:BridgeCard}>;legalCardKeys?:string[];
   decisionPointStatus:string;declarerTricksWon?:number|null;outcomeFeedback:string|null;completedAt?:string|null;

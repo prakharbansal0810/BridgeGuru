@@ -13,6 +13,7 @@ import { PILOT_BIDDING_SYSTEM } from "../bidding/items";
 import { journeyContractComparison, practiceJourneyByVersion } from "../content/practiceJourneys";
 import { practiceDealByVersion } from "../content/practiceDeals";
 import type { AuctionCall } from "../bridge/auction";
+import { skeletonsForTheme, decisionPhrase, generateRatedDeal } from "../bridge/dealGen";
 
 type PracticeRow=Prisma.CardPlayPracticeAssignmentGetPayload<{include:{biddingAttempt:true;instructorReview:true}}>;
 
@@ -64,7 +65,7 @@ function toPublicState(row: PracticeRow) {
   const view=presentation(deal);
   const instructorReview=row.instructorReview?{status:row.instructorReview.status,learnerFeedback:row.instructorReview.learnerFeedback,updatedAt:row.instructorReview.updatedAt}:null;
   const bothSidesVersionId=practiceDealByVersion(row.dealVersionId)?.bothSidesOf??null;
-  const common={assignmentId:row.id,status:row.status,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,bothSidesVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,journey:journeyState(row),instructorReview,...view};
+  const common={assignmentId:row.id,status:row.status,origin:row.origin,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,bothSidesVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,journey:journeyState(row),instructorReview,...view};
   if (row.status === "assigned") return {
     ...common,outcomeFeedback:null,
   };
@@ -88,6 +89,7 @@ async function ownedAssignment(learnerId:string, assignmentId:string) {
 export async function getInstructorPracticeReview(instructorId:string,assignmentId:string){
   const row=await prisma.cardPlayPracticeAssignment.findFirst({where:{id:assignmentId,instructorId},include:{biddingAttempt:true,instructorReview:true,learner:{select:{displayName:true}},lessonAssignment:{select:{occurrenceDate:true,lessonRevision:{select:{revisionNumber:true,lessonDraft:{select:{title:true}}}}}}}});
   if(!row)throw new HttpError(404,"Practice assignment not found");
+  if(!row.lessonAssignment)throw new HttpError(404,"Practice assignment not found"); // self-drills have no instructor lesson
   return{learnerName:row.learner.displayName,occurrenceDate:row.lessonAssignment.occurrenceDate,lessonTitle:row.lessonAssignment.lessonRevision.lessonDraft.title,lessonRevisionNumber:row.lessonAssignment.lessonRevision.revisionNumber,practice:toPublicState(row),review:row.instructorReview?{id:row.instructorReview.id,status:row.instructorReview.status,privateNote:row.instructorReview.privateNote,learnerFeedback:row.instructorReview.learnerFeedback,createdAt:row.instructorReview.createdAt,updatedAt:row.instructorReview.updatedAt}:null};
 }
 
@@ -119,6 +121,46 @@ export async function getPracticeDealAnalysis(learnerId:string, assignmentId:str
   const analysis = await analyzeDeal(deal, state.tricks);
   await prisma.cardPlayPracticeAssignment.update({ where: { id: row.id }, data: { dealAnalysis: analysis as unknown as Prisma.InputJsonValue } });
   return analysis;
+}
+
+/**
+ * Create a self-serve declarer drill from the deal-generation engine for a
+ * named weakness (a skeleton whose learner sits N/S). Deterministic per
+ * learner + theme, so a retry gives the same hand until the weakness shifts.
+ * Returns the new assignment id; the /practice/[id] player takes it from there.
+ */
+export async function startSelfDrill(
+  learnerId: string,
+  themeSlug: string,
+  band: { min: number; max: number } = { min: 2, max: 4 },
+): Promise<{ assignmentId: string }> {
+  const skeleton = skeletonsForTheme(themeSlug).find(
+    (s) => (s.learnerSeat === "S" || s.learnerSeat === "N") && (s.contract.declarer === "N" || s.contract.declarer === "S"),
+  );
+  if (!skeleton) throw new HttpError(404, "No generated declarer drill for that weakness yet");
+
+  let h = 2166136261;
+  for (const ch of `${learnerId}:${themeSlug}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const seed = (h >>> 0) % 100000;
+  const rated = await generateRatedDeal(skeleton, seed, { targetScore: band, maxSeeds: 12 });
+  const dealVersionId = `gen:${skeleton.versionId}:${rated.seed}`;
+
+  // Replace any earlier unfinished self-drill of this exact hand; keep completed
+  // ones (they feed the improvement engine).
+  await prisma.cardPlayPracticeAssignment.deleteMany({
+    where: { learnerId, dealVersionId, origin: "self_drill", status: { in: ["assigned", "in_progress"] } },
+  });
+  const row = await prisma.cardPlayPracticeAssignment.create({
+    data: {
+      origin: "self_drill",
+      learnerId,
+      dealVersionId,
+      title: skeleton.title,
+      instruction: `A fresh hand built for this weakness (${rated.difficulty.band}). Sitting ${skeleton.learnerSeat === "N" ? "North" : "South"}, practise ${decisionPhrase(skeleton)}.`,
+      dealData: rated.deal as unknown as Prisma.InputJsonValue,
+    },
+  });
+  return { assignmentId: row.id };
 }
 
 export async function startCardPlayPractice(learnerId:string, assignmentId:string) {
