@@ -169,8 +169,8 @@ export default function DefencePage() {
         )}
 
         {generated.length > 0 && (
-          <>
-            <h2 className="spread" style={{ marginTop: "var(--s5)" }}>Generated drills</h2>
+          <div className="defence-generated-block">
+            <h2>Generated drills</h2>
             <p className="small dim">Fresh hands the engine built for weaknesses in your game. Each retry is a new hand.</p>
             <ol className="defence-ladder">
               {generated.map((g) => (
@@ -183,7 +183,7 @@ export default function DefencePage() {
                     <div className="defence-ladder-head">
                       <span className="defence-rung">{g.difficulty?.score ?? "•"}</span>
                       <div>
-                        <span className="lab">{g.difficulty?.band ?? "generated"}</span>
+                        <span className="lab">{g.difficulty?.band ?? "generated"} · level {g.difficulty?.score ?? "?"}</span>
                         <h3>{g.title}</h3>
                       </div>
                       <span className={`badge${g.reachedPar ? " badge-a" : ""}`}>
@@ -201,7 +201,7 @@ export default function DefencePage() {
                 </li>
               ))}
             </ol>
-          </>
+          </div>
         )}
       </>
     );

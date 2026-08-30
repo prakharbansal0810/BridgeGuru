@@ -547,14 +547,19 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .improve-bidding li:last-child{border-bottom:0}
 
 /* --- Solo defence trainer: /defence --- */
-.defence-ladder{list-style:none;margin:0;padding:0;display:grid;gap:var(--s3);counter-reset:none}
+.defence-ladder{list-style:none;margin:0;padding:0;display:grid;gap:var(--s4);counter-reset:none}
 .defence-ladder>li{margin:0}
-.defence-ladder button{display:block;width:100%;text-align:left;cursor:pointer;border:1px solid var(--rule-strong);border-radius:var(--r2)}
+.defence-ladder button{display:flex;flex-direction:column;gap:var(--s3);width:100%;text-align:left;cursor:pointer;border:1px solid var(--rule-strong);border-radius:var(--r2);padding:var(--s4) var(--s4) calc(var(--s4) + 2px)}
 .defence-ladder button:hover:not(:disabled){border-color:var(--ink);transform:translateY(-1px)}
-.defence-ladder h3{margin:.15rem 0 0}
-.defence-ladder-head{display:flex;align-items:center;gap:var(--s3)}
-.defence-ladder-head>div{flex:1}
+.defence-ladder h3{margin:.3rem 0 0;line-height:1.3}
+.defence-ladder button p{margin:0;line-height:1.5}
+.defence-ladder-head{display:flex;align-items:flex-start;gap:var(--s3)}
+.defence-ladder-head>div{flex:1;min-width:0}
+.defence-ladder-head .lab{display:block}
 .defence-rung{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;border:1px solid var(--rule-strong);font:700 .95rem var(--mono);color:var(--ink-2)}
+.defence-generated-block{margin-top:var(--s6)}
+.defence-generated-block h2{margin:0 0 var(--s2)}
+.defence-generated-block>p{margin:0 0 var(--s3)}
 .defence-table{margin:var(--s3) 0}
 .defence-cards{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}
 .defence-card{min-width:2.6rem;min-height:2.4rem;padding:.3rem .5rem;border:1px solid var(--rule-strong);border-radius:.4rem;background:var(--surface);font:700 15px var(--mono);cursor:pointer}
