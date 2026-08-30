@@ -80,7 +80,7 @@ results and shared review), and the **club / study group**. The switching cost
 compounds with each: you don't leave a platform where your partner, your team and
 three years of shared agreements and results live. The partnership/team primitive
 is item 7 (NEXT); the data model should be built pair-first but team-aware from
-the start.
+the start. **First slice shipped** — see item 7.
 
 ### NOW (~3 months) — make the loop undeniable, start the data, land the first instructors
 
@@ -116,6 +116,11 @@ the start.
    team weakness view — so a whole team can practise together. Bridge's
    structural edge over chess is that it's cooperative; the partnership *and the
    team* are the switching cost. — [Graph]
+   **v1 shipped (2026-08-30, [ADR-009](../decisions/ADR-009-partnerships-as-a-first-class-object.md)):**
+   the `Partnership` object (pair-first, team-aware), invite by email/username,
+   and the 16-row system card with `split` / `agreed` detection. Still to build:
+   async full-deal practice, teams and their shared surfaces, custom agreements,
+   a change feed, content review of the 16 questions.
 8. **Curriculum spine + spaced repetition.** A clear path to competence with the
    *principles* of the classic books as spaced-repetition drills. — [Corpus][Habit]
 9. **Defence trainer, properly.** 4 deals → 40+, instructor-authored, the full

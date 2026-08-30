@@ -290,8 +290,14 @@ result card** (🟩 par-and-made · 🟦 over par, copy button). Model
 `DailyDealAttempt`, one attempt per user per day; `GET/POST /api/daily`,
 `/api/daily/play`, `/api/daily/result`; `dailyDealLimiter`. The home
 "Play Today's Deal" CTA now points at `/daily`; nav link added. Browser-verified
-end to end. Follow-on: guest mode (roadmap §4 — a logged-out visitor plays the
-hand, prompted to sign in to save a streak/percentile).
+end to end.
+
+**Guest mode (2026-08-30, roadmap §4).** A logged-out visitor plays the day's
+deal statelessly — the client holds the play log, the server replays and
+validates every move (`dailyGuestLimiter` by IP), and the result screen prompts
+sign-in to save a streak and a percentile. `GET /api/daily/public`,
+`POST /api/daily/public/play`; no DB rows for a guest. Both hero CTAs and the
+visitor nav now reach it.
 
 ### NOW roadmap item 6 — visible rating + content-review gate (2026-08-30)
 
@@ -311,8 +317,33 @@ pending/reviewed/flagged toggle, a note and the reviewer. The card-play kinds
 reports when it is clear. This operationalises the standing content-review risk
 in `release-audit.md`. Nav link added.
 
-520 tests. All six NOW roadmap items are built (branch `feat/p0-differentiation`,
-not yet an ADR).
+All six NOW roadmap items are built (branch `feat/p0-differentiation`); NOW
+items 1–2 are recorded in [`../decisions/ADR-008-improvement-engine-and-defence-trainer.md`](../decisions/ADR-008-improvement-engine-and-defence-trainer.md),
+items 3–6 here.
+
+### NEXT roadmap item 7 — partnerships as a first-class object, v1 (2026-08-30) — [`../decisions/ADR-009-partnerships-as-a-first-class-object.md`](../decisions/ADR-009-partnerships-as-a-first-class-object.md)
+
+`/partnership` + `lib/server/partnership/{systemCard,partnershipService}.ts`;
+model `Partnership`, migration `20260830240000_partnerships`. A learner invites
+one partner by **email or username** → on accept, both share a **system card**:
+16 authored agreements (1NT range, major/minor length, 2♣, weak twos, Stayman /
+transfers, 1NT-forcing, jump shifts, Drury, negative doubles, Blackwood,
+carding, leads). Each partner answers on their own; the app marks every row
+`incomplete` / `split` (both answered, differ — shown amber) / `agreed`, and
+either partner pins the settled answer in an **Agreed** column. One
+pending-or-active partnership per learner (service-enforced); ending it archives
+the card. `cardRevision` / `cardUpdatedById` recorded for a later change feed.
+`GET /api/partnership`, `/invite`, `/:id/respond`, `/:id/end`, `/agreements`;
+`partnershipLimiter`. Nav link for learner + child. Browser-verified end to end
+with two demo learners.
+
+**Pair-first, team-aware.** The card lives on the partnership row, so a later
+`Team` model grouping `Partnership`s is an aggregate view, not a reshape.
+Deferred (ADR-009): async full-deal partnership practice, teams and their
+shared surfaces, custom agreements, the change feed, and content review of the
+16 agreement questions.
+
+529 tests. Branch `feat/p0-differentiation`, unmerged.
 
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
