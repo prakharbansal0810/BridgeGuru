@@ -87,6 +87,11 @@ export default function DefencePage() {
     setError(null);
     api.startDefenceDeal(versionId).then(setState, setError).finally(() => setBusy(false));
   }, []);
+  const resume = useCallback((attemptId: string) => {
+    setBusy(true);
+    setError(null);
+    api.defenceAttempt(attemptId).then(setState, setError).finally(() => setBusy(false));
+  }, []);
   const play = useCallback((card: BridgeCard) => {
     if (!state || busy) return;
     setBusy(true);
@@ -115,7 +120,11 @@ export default function DefencePage() {
           <ol className="defence-ladder">
             {deals.map((deal) => (
               <li key={deal.versionId}>
-                <button className="panel panel-b" disabled={busy} onClick={() => start(deal.versionId)}>
+                <button
+                  className="panel panel-b"
+                  disabled={busy}
+                  onClick={() => (deal.resumeAttemptId ? resume(deal.resumeAttemptId) : start(deal.versionId))}
+                >
                   <div className="defence-ladder-head">
                     <span className="defence-rung">{deal.rung}</span>
                     <div>
@@ -123,14 +132,17 @@ export default function DefencePage() {
                       <h3>{deal.title}</h3>
                     </div>
                     <span className={`badge${deal.reachedPar ? " badge-a" : ""}`}>
-                      {deal.reachedPar
-                        ? "✓ par"
-                        : deal.attempted
-                          ? `best ${deal.bestDefenderTricks}/${deal.parDefenderTricks}`
-                          : "new"}
+                      {deal.resumeAttemptId
+                        ? "resume"
+                        : deal.reachedPar
+                          ? "✓ par"
+                          : deal.attempted
+                            ? `best ${deal.bestDefenderTricks}/${deal.parDefenderTricks}`
+                            : "new"}
                     </span>
                   </div>
                   <p className="small">{deal.brief}</p>
+                  <p className="small dim">{deal.auctionNote}</p>
                 </button>
               </li>
             ))}
@@ -150,6 +162,7 @@ export default function DefencePage() {
         <span className="lab">Defence trainer · {state.theme}</span>
         <h1>{state.title}</h1>
         <p className="sub">{state.brief}</p>
+        <p className="small dim">{state.auctionNote}</p>
       </div>
 
       <div className="bidding-layout">

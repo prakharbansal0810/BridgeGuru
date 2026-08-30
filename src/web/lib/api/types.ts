@@ -130,6 +130,10 @@ export interface WeaknessProfile {
     themes: WeaknessTheme[];
   };
   drills: WeaknessDrill[];
+  trend: {
+    recent: Array<{ tricksBled: number; mistakes: number; source: "placement" | "defence" | "practice" }>;
+    direction: "improving" | "holding" | "slipping" | "not_enough_data";
+  };
   bidding: {
     attempts: number;
     reviews: number;
@@ -153,10 +157,12 @@ export interface DefenceDealSummary {
   theme: string;
   title: string;
   brief: string;
+  auctionNote: string;
   parDefenderTricks: number;
   attempted: boolean;
   bestDefenderTricks: number | null;
   reachedPar: boolean;
+  resumeAttemptId: string | null;
 }
 export interface DefenceRunState {
   attemptId: string;
@@ -165,6 +171,7 @@ export interface DefenceRunState {
   title: string;
   brief: string;
   keyIdea: string;
+  auctionNote: string;
   status: "in_progress" | "complete";
   contract: string;
   turn: BridgeSeat | null;

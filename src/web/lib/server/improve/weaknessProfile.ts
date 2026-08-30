@@ -64,6 +64,11 @@ export interface WeaknessProfile {
     themes: WeaknessTheme[];
   };
   drills: WeaknessDrill[];
+  trend: {
+    /** Oldest → newest, up to the last 10 analysed deals. */
+    recent: Array<{ tricksBled: number; mistakes: number; source: "placement" | "defence" | "practice" }>;
+    direction: "improving" | "holding" | "slipping" | "not_enough_data";
+  };
   bidding: {
     attempts: number;
     reviews: number;
@@ -207,6 +212,22 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
   const counters = { totalMistakes: 0, totalTricksBled: 0, untaggedMistakes: 0 };
   for (const deal of deals) fold(deal, agg, counters);
 
+  // --- trend: tricks bled per deal over time ---
+  const chronological = [...deals].sort((a, b) => a.completedAt.getTime() - b.completedAt.getTime());
+  const recent = chronological.slice(-10).map((d) => ({
+    tricksBled: d.mistakes.reduce((s, p) => s + p.tricksLost, 0),
+    mistakes: d.mistakes.length,
+    source: d.source,
+  }));
+  let direction: WeaknessProfile["trend"]["direction"] = "not_enough_data";
+  if (recent.length >= 4) {
+    const half = Math.floor(recent.length / 2);
+    const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
+    const early = mean(recent.slice(0, half).map((r) => r.tricksBled));
+    const late = mean(recent.slice(-half).map((r) => r.tricksBled));
+    direction = late < early - 0.5 ? "improving" : late > early + 0.5 ? "slipping" : "holding";
+  }
+
   const sortedAgg = [...agg.entries()].sort((a, b) => b[1].tricksBled - a[1].tricksBled || b[1].occurrences - a[1].occurrences);
 
   const themes: WeaknessTheme[] = sortedAgg.map(([slug, e]) => ({
@@ -289,6 +310,7 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
       themes,
     },
     drills,
+    trend: { recent, direction },
     bidding: {
       attempts: biddingAttempts.length,
       reviews: biddingAttempts.filter((a) => a.result === "review").length,

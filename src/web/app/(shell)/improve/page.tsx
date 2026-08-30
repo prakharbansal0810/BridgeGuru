@@ -32,7 +32,14 @@ export default function ImprovePage() {
   if (error && !profile) return <ErrorPanel error={error} />;
   if (!profile) return <p className="small dim">Measuring your game against double-dummy…</p>;
 
-  const { cardPlay, bidding, focus, drills } = profile;
+  const { cardPlay, bidding, focus, drills, trend } = profile;
+  const TREND_LABEL: Record<typeof trend.direction, string> = {
+    improving: "Trending down — you're bleeding fewer tricks lately.",
+    holding: "Holding steady.",
+    slipping: "Trending up — more tricks bled in recent deals.",
+    not_enough_data: "Play a few more deals to see a trend.",
+  };
+  const trendMax = Math.max(1, ...trend.recent.map((r) => r.tricksBled));
   const nothingYet = cardPlay.dealsAnalysed === 0 && bidding.attempts === 0;
 
   return (
@@ -65,6 +72,20 @@ export default function ImprovePage() {
               {cardPlay.dealsPending > 0 && ` ${cardPlay.dealsPending} older deal${cardPlay.dealsPending === 1 ? "" : "s"} not analysed yet — refresh to work through them.`}
             </p>
           </section>
+
+          {trend.recent.length >= 2 && (
+            <section className="panel panel-b">
+              <span className="lab">Tricks bled per deal, oldest to newest</span>
+              <div className="improve-trend">
+                {trend.recent.map((r, index) => (
+                  <div key={index} className="improve-trend-bar" title={`${r.tricksBled} trick${r.tricksBled === 1 ? "" : "s"} (${r.source})`}>
+                    <span style={{ height: `${Math.round((r.tricksBled / trendMax) * 100)}%` }} />
+                  </div>
+                ))}
+              </div>
+              <p className="small dim">{TREND_LABEL[trend.direction]}</p>
+            </section>
+          )}
 
           {drills.length > 0 && (
             <section className="improve-drills">

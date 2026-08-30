@@ -56,6 +56,7 @@ describe("GET /improve — weakness profile", () => {
     expect(res.body.cardPlay.bySource).toEqual({ placement: 0, defence: 0, practice: 0 });
     expect(res.body.cardPlay.themes).toEqual([]);
     expect(res.body.drills).toEqual([]);
+    expect(res.body.trend).toEqual({ recent: [], direction: "not_enough_data" });
     expect(res.body.bidding.attempts).toBe(0);
     expect(res.body.focus).toEqual([]);
   });
@@ -72,6 +73,8 @@ describe("GET /improve — weakness profile", () => {
     expect(res.body.cardPlay.bySource.defence).toBe(1);
     expect(res.body.cardPlay.bySource.placement).toBe(0);
     expect(res.body.cardPlay.dealsAnalysed).toBe(1);
+    expect(res.body.trend.recent.length).toBe(1);
+    expect(res.body.trend.recent[0].source).toBe("defence");
     // the first-legal defence line loses tricks, so the profile has content
     expect(res.body.cardPlay.totalMistakes).toBeGreaterThan(0);
     expect(res.body.cardPlay.themes.every((t: { pillar: string }) => ["declarer", "defence"].includes(t.pillar))).toBe(true);

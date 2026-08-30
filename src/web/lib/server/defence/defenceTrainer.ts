@@ -108,11 +108,13 @@ async function drive(deal: Deal, state: PlayState): Promise<DriveResult> {
 
 export async function listDefenceDeals(userId: string) {
   const attempts = await prisma.defenceAttempt.findMany({
-    where: { learnerId: userId, status: "complete" },
-    select: { dealVersionId: true, defenderTricks: true, result: true },
+    where: { learnerId: userId },
+    select: { id: true, dealVersionId: true, status: true, defenderTricks: true, result: true },
   });
   const bestByDeal = new Map<string, { bestTricks: number; par: boolean }>();
+  const inProgressByDeal = new Map<string, string>();
   for (const a of attempts) {
+    if (a.status === "in_progress") { inProgressByDeal.set(a.dealVersionId, a.id); continue; }
     const prev = bestByDeal.get(a.dealVersionId);
     const tricks = a.defenderTricks ?? 0;
     if (!prev || tricks > prev.bestTricks) bestByDeal.set(a.dealVersionId, { bestTricks: tricks, par: a.result === "par" || (prev?.par ?? false) });
@@ -130,10 +132,12 @@ export async function listDefenceDeals(userId: string) {
         theme: deal.theme,
         title: deal.title,
         brief: deal.brief,
+        auctionNote: deal.auctionNote,
         parDefenderTricks: deal.parDefenderTricks,
         attempted: best !== undefined,
         bestDefenderTricks: best?.bestTricks ?? null,
         reachedPar: best?.par ?? false,
+        resumeAttemptId: inProgressByDeal.get(deal.versionId) ?? null,
       };
     }),
   };
@@ -157,6 +161,7 @@ function publicState(row: Row, partnerSignal: DriveResult["partnerSignal"]) {
     theme: authored.theme,
     title: authored.title,
     brief: authored.brief,
+    auctionNote: authored.auctionNote,
     keyIdea: authored.keyIdea,
     status: complete ? ("complete" as const) : ("in_progress" as const),
     contract: strainLabel(deal),

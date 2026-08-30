@@ -95,6 +95,8 @@ describe("solo defence trainer", () => {
     expect(res.body.deals[0]).not.toHaveProperty("spec");
     expect(res.body.deals[0].attempted).toBe(false);
     expect(res.body.deals[0].reachedPar).toBe(false);
+    expect(res.body.deals[0].resumeAttemptId).toBeNull();
+    expect(typeof res.body.deals[0].auctionNote).toBe("string");
 
     // after finishing rung 1, its ladder row reflects the result
     defenceTrainerLimiter.resetKey(learner.userId);
@@ -138,6 +140,28 @@ describe("solo defence trainer", () => {
     for (const play of done.postMortem.filter((p: { seat: string }) => p.seat === "W")) {
       expect(play.tricksLost).toBeGreaterThanOrEqual(0);
     }
+  });
+
+  it("resumes an in-progress attempt after a reload", async () => {
+    const { cookie, userId } = await signup("defence-resume@example.in");
+    defenceTrainerLimiter.resetKey(userId);
+    const started = (await request().post("/defence").set("Cookie", cookie).send({ dealVersionId: DEFENCE_DEALS[0].versionId })).body;
+    // play two cards, then "reload"
+    let state = started;
+    for (let i = 0; i < 2 && state.status === "in_progress"; i++) {
+      const card = state.yourHand.find((c: { suit: string; rank: number }) => `${c.suit}${c.rank}` === state.legalCardKeys[0]);
+      defenceTrainerLimiter.resetKey(userId);
+      state = (await request().post(`/defence/${started.attemptId}/play`).set("Cookie", cookie).send({ card })).body;
+    }
+    const resumed = await request().get(`/defence/${started.attemptId}`).set("Cookie", cookie);
+    expect(resumed.status).toBe(200);
+    expect(resumed.body.attemptId).toBe(started.attemptId);
+    expect(resumed.body.cardsPlayed).toBe(state.cardsPlayed);
+    // the ladder flags it as resumable
+    defenceTrainerLimiter.resetKey(userId);
+    const list = await request().get("/defence").set("Cookie", cookie);
+    const row = list.body.deals.find((d: { versionId: string }) => d.versionId === DEFENCE_DEALS[0].versionId);
+    expect(row.resumeAttemptId).toBe(started.attemptId);
   });
 
   it("turns a partner spot-card signal into a self-check", async () => {
