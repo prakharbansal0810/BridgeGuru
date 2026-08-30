@@ -26,7 +26,7 @@ export interface DefensivePlay {
 }
 
 const SUIT_SYMBOL: Record<Suit, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
-const RANK_NAME: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "T" };
+const RANK_NAME: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
 const rankName = (r: number): string => RANK_NAME[r] ?? String(r);
 const cardStr = (c: Card): string => `${SUIT_SYMBOL[c.suit]}${rankName(c.rank)}`;
 

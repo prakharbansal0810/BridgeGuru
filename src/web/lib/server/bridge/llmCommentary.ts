@@ -26,7 +26,7 @@ const API_URL = "https://api.anthropic.com/v1/messages";
 // runaway-thinking behaviour for a task this constrained.
 const MODEL = "claude-haiku-4-5-20251001";
 const SUIT_SYMBOL = { S: "♠", H: "♥", D: "♦", C: "♣" } as const;
-const RANK_NAME: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "T" };
+const RANK_NAME: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
 const HIGH_RANKS: Rank[] = [14, 13, 12, 11];
 const cardName = (c: Card) => `${SUIT_SYMBOL[c.suit]}${RANK_NAME[c.rank] ?? c.rank}`;
 const handPbn = (cards: Card[]) =>

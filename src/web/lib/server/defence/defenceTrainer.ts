@@ -20,7 +20,7 @@ import { DEFENCE_DEALS, defenceDealByVersion, buildDefenceDeal } from "../conten
 
 const SEAT_NAME: Record<Seat, string> = { N: "North", E: "East", S: "South", W: "West" };
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
-const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "T" };
+const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
 const cardLabel = (c: Card): string => `${SUIT_SYMBOL[c.suit]}${RANK_LABEL[c.rank] ?? c.rank}`;
 const strainLabel = (deal: Deal): string =>
   `${deal.contract.level}${deal.contract.strain} by ${SEAT_NAME[deal.contract.declarer]}`;

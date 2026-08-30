@@ -105,7 +105,7 @@ interface WorstInstance {
 type ThemeAgg = Map<string, { occurrences: number; tricksBled: number; deals: Set<string>; lastSeen: Date; worst: WorstInstance }>;
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
-const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "T" };
+const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
 const cardLabel = (c: { suit: string; rank: number }) => `${SUIT_SYMBOL[c.suit]}${RANK_LABEL[c.rank] ?? c.rank}`;
 
 function fold(deal: DealMistakes, agg: ThemeAgg, counters: { totalMistakes: number; totalTricksBled: number; untaggedMistakes: number }) {

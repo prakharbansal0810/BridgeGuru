@@ -8,7 +8,7 @@ import {
   type BiddingSystemSummary, type BridgeSeat,
 } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { BIDDING_SUITS, biddingCallKey, biddingCallLabel } from "../_shared";
+import { BIDDING_SUITS, biddingCallKey, biddingCallLabel, holdingLabel } from "../_shared";
 
 const SEATS: BridgeSeat[] = ["N", "E", "S", "W"];
 const STRAINS: Array<{ key: "C" | "D" | "H" | "S" | "NT"; label: string }> = [
@@ -175,7 +175,7 @@ export default function AuctionDrillsPage() {
                 {BIDDING_SUITS.map((suit) => (
                   <div className={suit.key === "H" || suit.key === "D" ? "red-suit" : ""} key={suit.key}>
                     <b>{suit.symbol}</b>
-                    <span>{run?.learnerHand?.[suit.key] || "—"}</span>
+                    <span>{holdingLabel(run?.learnerHand?.[suit.key] ?? "")}</span>
                   </div>
                 ))}
               </div>

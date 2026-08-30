@@ -14,7 +14,8 @@ function parseCardString(raw: string): { file: string; label: string } | null {
   const rankToken = raw.replace(/[♠♥♦♣\s]/g, "").toUpperCase();
   const rankFile = RANK_FILE[rankToken];
   if (!rankFile) return null;
-  return { file: `${rankFile}${SUIT_LETTER[suitMatch[0]]}`, label: `${suitMatch[0]}${rankToken}` };
+  // rankFile spells the ten as "10", so the label reads "♥10" not "♥T".
+  return { file: `${rankFile}${SUIT_LETTER[suitMatch[0]]}`, label: `${suitMatch[0]}${rankFile}` };
 }
 
 /** Renders a call, colouring the ♥ / ♦ glyph red. */

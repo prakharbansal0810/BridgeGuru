@@ -13,7 +13,7 @@ import type { Card, Deal, Seat, Suit, Trick, TrickCard } from "./types";
 import type { TrickPlayAnalysis } from "./analysis";
 
 const SUIT_SYMBOL: Record<Suit, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
-const RANK_NAME: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "T" };
+const RANK_NAME: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
 const SEAT_NAME: Record<Seat, string> = { N: "North", E: "East", S: "South", W: "West" };
 const pairOf = (seat: Seat): "N/S" | "E/W" => (seat === "N" || seat === "S" ? "N/S" : "E/W");
 

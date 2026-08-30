@@ -7,7 +7,7 @@ import { api, ApiError, type AuctionCall, type BridgeCard, type BridgeSeat, type
 import { LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { AnalysisPanel, DealTable, PlacementDimensions, ResultSummary, SeatLegend, type DealTableView, delay, pairOf } from "../_shared";
-import { AuctionView, BIDDING_SUITS, BiddingBox } from "../../bidding-practice/_shared";
+import { AuctionView, BIDDING_SUITS, BiddingBox, holdingLabel } from "../../bidding-practice/_shared";
 
 // How long a defender's card sits before it appears — the whole point
 // being addressed here: without this, a defender's response to your card
@@ -53,7 +53,7 @@ function BiddingStage({ state, onUpdate }: { state: PlacementState; onUpdate: (n
       <main className="panel"><div className="panel-b">
         <div className="spread"><span className="badge">{item.level}</span><span className="small dim">{item.title}</span></div>
         <AuctionView item={item} />
-        <div className="bridge-hand"><span className="lab">Your hand · {item.learnerSeat}</span>{BIDDING_SUITS.map((suit) => <div className={suit.key === "H" || suit.key === "D" ? "red-suit" : ""} key={suit.key}><b>{suit.symbol}</b><span>{item.hand[suit.key] || "—"}</span></div>)}</div>
+        <div className="bridge-hand"><span className="lab">Your hand · {item.learnerSeat}</span>{BIDDING_SUITS.map((suit) => <div className={suit.key === "H" || suit.key === "D" ? "red-suit" : ""} key={suit.key}><b>{suit.symbol}</b><span>{holdingLabel(item.hand[suit.key])}</span></div>)}</div>
         <h2>{item.prompt}</h2>
         <BiddingBox item={item} busy={busy} onCall={choose} />
         {error && <p className="feedback">{error}</p>}

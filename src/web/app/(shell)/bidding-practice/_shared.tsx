@@ -6,6 +6,11 @@ import type { AuctionCall, BiddingPracticeItem, BridgeSeat, BridgeSuit } from "@
 export const BIDDING_SUITS: Array<{ key: BridgeSuit; symbol: string }> = [
   { key: "S", symbol: "♠" }, { key: "H", symbol: "♥" }, { key: "D", symbol: "♦" }, { key: "C", symbol: "♣" },
 ];
+
+/** Render a suit holding for a person: "AKJT4" -> "A K J 10 4" — the ten as "10",
+ *  space-separated so it can't be misread as two cards. */
+export const holdingLabel = (holding: string): string =>
+  holding ? holding.split("").map((c) => (c === "T" ? "10" : c)).join(" ") : "—";
 const STRAINS: Array<{ key: "C" | "D" | "H" | "S" | "NT"; label: string }> = [
   { key: "C", label: "♣" }, { key: "D", label: "♦" }, { key: "H", label: "♥" }, { key: "S", label: "♠" }, { key: "NT", label: "NT" },
 ];
