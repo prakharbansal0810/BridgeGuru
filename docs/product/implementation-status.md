@@ -246,6 +246,39 @@ trump-suit `suit_count` as "how many trumps does West hold now?".
 Browser-verified end to end. 502 tests. Not yet an ADR. Follow-on: a "count as
 a defender" mode (learner sits E/W, partner hidden).
 
+### NOW roadmap item 3 — instructor cockpit v1 (2026-08-30)
+
+`/instructor-cockpit` + `lib/server/improve/instructorCockpit.ts`. One screen:
+the coach's active students (roster + drill counts), and for a selected student
+their double-dummy weakness profile, the themes a generated drill exists for,
+and the drills already sent. Two clicks — pick a weakness, add a note — send a
+targeted guided drill into the student's game.
+
+- Migration `20260830220000_coach_drill` adds `coachNote`; a new origin
+  `coach_drill` (instructorId set, no lesson). `createGeneratedDrill()` was
+  factored out of `startSelfDrill` and is shared by `assignCoachDrill()`, so
+  coach drills are the same guided one-decision puzzles.
+- Routes under `/api/instructors/me/cockpit`, booking-checked;
+  `instructorCockpitLimiter`.
+- The student sees the drill on `/improve` ("From your instructor") and the
+  coach's note inside the replay; completion feeds the weakness profile and
+  shows as done in the cockpit. Nav link for instructors.
+- Browser-verified end to end (coach → student → note in replay → done).
+
+### NOW roadmap item 4 — analyse any hand (2026-08-30)
+
+`/analyse` + `lib/server/bridge/handImport.ts` + `lib/server/improve/analyseHand.ts`.
+Paste a BBO/RealBridge **LIN**, a **PBN** block, or type the four hands (any of
+`AKQ.JT9…`, `AKQ JT9…`, `S:AKQ H:JT9…`), optionally with the card play. The
+importer normalises all three to one `ImportedDeal` (52-card validation,
+contract/declarer/lead derivation); `analyseHand` replays the cards through the
+engine and runs `analyzeDeal` over the declaring side (or the defenders,
+toggle) → par + per-play `wasOptimal / tricksLost / betterCards / commentary /
+themes` + an aggregate weakness-tag list. Par-only when no play is supplied.
+`POST /api/analyse`, `analyseHandLimiter` (40/hr). Nav link for learner +
+instructor. 513 tests. Not yet an ADR. Follow-on: RealBridge JSON, and surfacing
+the optional LLM commentary here too.
+
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
 where you're losing. Know how to improve.") instead of "guided learning
