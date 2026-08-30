@@ -56,10 +56,10 @@ export const DEFENCE_DEALS: readonly DefenceDeal[] = [
     theme: "Third hand high, then return",
     title: "Lead low, partner plays high",
     brief:
-      "You lead your long suit against 3NT. Partner is under pressure to play an honour so your suit can run when you get in again.",
+      "You lead your long suit against 3NT. If partner ducks, declarer steals a cheap trick — partner has to go up with an honour, then give the suit back to you.",
     keyIdea:
-      "Fourth best from your longest suit; partner contributes the highest card they can afford (third hand high) to drive out declarer's stopper, then returns the suit so it cashes.",
-    parDefenderTricks: 4,
+      "Fourth best from your longest suit; partner plays the highest card they can afford (third hand high) so declarer can't win cheaply, then returns your suit. It is worth a trick or two even when the contract still makes.",
+    parDefenderTricks: 3,
     spec: {
       hands: {
         S: "T7 QJT4 JT63 AKT",
@@ -71,6 +71,50 @@ export const DEFENCE_DEALS: readonly DefenceDeal[] = [
       dummy: "N",
       openingLeader: "W",
       decisionPoint: placeholder("D"),
+    },
+  },
+  {
+    versionId: "defence-hold-up-the-ace-v1",
+    theme: "Hold up your ace",
+    title: "Duck until it hurts declarer",
+    brief:
+      "Declarer is driving out your ♦A to reach a long diamond suit in dummy. Dummy has no other entry — so the later you take your ace, the more of those diamonds die with it.",
+    keyIdea:
+      "When declarer attacks a suit you guard with the ace and dummy has no outside entry, hold up until declarer's own hand is void. Dummy's established winners are then stranded.",
+    parDefenderTricks: 5,
+    spec: {
+      hands: {
+        S: "AKQ6 A43 52 AK42",
+        N: "J87 952 KQJT3 85",
+        E: "T942 J7 964 QT73",
+        W: "53 KQT86 A87 J96",
+      },
+      contract: { level: 3, strain: "NT", declarer: "S" },
+      dummy: "N",
+      openingLeader: "W",
+      decisionPoint: placeholder("S"),
+    },
+  },
+  {
+    versionId: "defence-lead-your-long-suit-v1",
+    theme: "Choose the opening lead",
+    title: "Lead your suit, not your ace",
+    brief:
+      "You are on lead against 3NT with a five-card major and a scattering of high cards. Cashing the ace looks safe, but it wastes the tempo you need to set your long suit going.",
+    keyIdea:
+      "Against notrump, length wins the race. Lead the fourth-best of your longest, strongest suit and keep your side entry (the ace) to get back in and cash it.",
+    parDefenderTricks: 5,
+    spec: {
+      hands: {
+        S: "QT5 A42 T732 T54",
+        N: "K96 T83 AK4 AKJ9",
+        E: "J872 Q6 QJ95 763",
+        W: "A43 KJ975 86 Q82",
+      },
+      contract: { level: 3, strain: "NT", declarer: "S" },
+      dummy: "N",
+      openingLeader: "W",
+      decisionPoint: placeholder("C"),
     },
   },
 ];

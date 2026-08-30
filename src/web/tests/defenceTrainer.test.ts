@@ -5,6 +5,37 @@ import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
 import { DEFENCE_DEALS, buildDefenceDeal } from "@/lib/server/content/defenceDeals";
 import { SEATS } from "@/lib/server/bridge/types";
+import { applyPlay, initPlayState, isHandComplete, legalMoves, type PlayState } from "@/lib/server/bridge/playEngine";
+import { chooseDefensivePlay } from "@/lib/server/bridge/defenseBot";
+import { solveBoard } from "@/lib/server/bridge/doubleDummy";
+import type { Deal } from "@/lib/server/bridge/types";
+
+/** The card the solver rates best for whoever is on play. */
+async function bestCard(deal: Deal, state: PlayState) {
+  const leader = state.currentTrick.length ? state.currentTrick[0].seat : state.turn;
+  const candidates = await solveBoard(state.remainingHands, deal.contract.strain, leader, state.currentTrick);
+  const best = Math.max(...candidates.map((c) => c.tricksRemaining));
+  return (candidates.find((c) => c.tricksRemaining === best) ?? candidates[0]).card;
+}
+/** Mirror of the trainer's drive(): advance every non-West seat (E = bot, N/S = double-dummy). */
+async function driveBots(deal: Deal, state: PlayState) {
+  while (!isHandComplete(state) && state.turn !== "W") {
+    if (state.turn === "E") applyPlay(state, deal, "E", chooseDefensivePlay("E", deal, state).card);
+    else applyPlay(state, deal, state.turn, await bestCard(deal, state));
+  }
+}
+/** Defender tricks when West also plays double-dummy — i.e. the true par for the deal. */
+async function bestWestDefenderTricks(versionId: string): Promise<number> {
+  const deal = buildDefenceDeal(versionId);
+  const state = initPlayState(deal);
+  await driveBots(deal, state);
+  while (!isHandComplete(state)) {
+    void legalMoves(state.remainingHands.W, state.currentTrick);
+    applyPlay(state, deal, "W", await bestCard(deal, state));
+    await driveBots(deal, state);
+  }
+  return state.tricks.filter((t) => t.winner === "E" || t.winner === "W").length;
+}
 
 async function signup(email: string, role: "learner" | "instructor" = "learner") {
   const res = await request().post("/auth/signup").send({ email, password: "password1", displayName: "Defence Test", role });
@@ -41,6 +72,13 @@ describe("solo defence trainer", () => {
       expect(authored.parDefenderTricks).toBeLessThanOrEqual(8);
     }
   });
+
+  it("every deal's par is exactly the tricks best West defence takes against the bots", async () => {
+    for (const authored of DEFENCE_DEALS) {
+      const par = await bestWestDefenderTricks(authored.versionId);
+      expect(par, authored.versionId).toBe(authored.parDefenderTricks);
+    }
+  }, 60000);
 
   it("requires a learner and lists the deals without hidden hands", async () => {
     const instructor = await signup("defence-instructor@example.in", "instructor");
