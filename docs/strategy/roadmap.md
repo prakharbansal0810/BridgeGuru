@@ -69,9 +69,18 @@ un-copyable.
 
 ## 3. Roadmap
 
-Tags: **[Corpus]** proprietary "what fixed what" data · **[Graph]** instructor +
-partnership lock-in · **[Distribution]** federations / schools / language ·
-**[Habit]** daily retention.
+Tags: **[Corpus]** proprietary "what fixed what" data · **[Graph]** relationship
+lock-in · **[Distribution]** federations / schools / language · **[Habit]** daily
+retention.
+
+**[Graph] is four relationship types, not one:** instructor ↔ student, the
+two-player **partnership**, the **team** (two or more pairs, ~4–6 players, who
+practise / play / study as one unit — a shared space with shared deals, shared
+results and shared review), and the **club / study group**. The switching cost
+compounds with each: you don't leave a platform where your partner, your team and
+three years of shared agreements and results live. The partnership/team primitive
+is item 7 (NEXT); the data model should be built pair-first but team-aware from
+the start.
 
 ### NOW (~3 months) — make the loop undeniable, start the data, land the first instructors
 
@@ -94,11 +103,14 @@ partnership lock-in · **[Distribution]** federations / schools / language ·
 
 ### NEXT (3–9 months) — single players → partnerships, learners → a pipeline
 
-7. **Partnerships as a first-class object.** "Add your regular partner." A shared,
-   living, versioned, testable **system card** the app teaches and quizzes you
-   both on, flagging disagreements. Async full-deal practice, bot fills empty
-   seats. Bridge's structural edge over chess is that it's cooperative — the
-   partnership is the switching cost. — [Graph]
+7. **Partnerships — and teams — as a first-class object.** "Add your regular
+   partner": a shared, living, versioned, testable **system card** the app
+   teaches and quizzes you both on, flagging disagreements. Async full-deal
+   practice, bot fills empty seats. Then **teams**: a named group of two or more
+   pairs with a shared space — shared deals, shared results, shared review, a
+   team weakness view — so a whole team can practise together. Bridge's
+   structural edge over chess is that it's cooperative; the partnership *and the
+   team* are the switching cost. — [Graph]
 8. **Curriculum spine + spaced repetition.** A clear path to competence with the
    *principles* of the classic books as spaced-repetition drills. — [Corpus][Habit]
 9. **Defence trainer, properly.** 4 deals → 40+, instructor-authored, the full
