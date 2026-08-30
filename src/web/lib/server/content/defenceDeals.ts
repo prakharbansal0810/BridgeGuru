@@ -5,7 +5,7 @@ import { defineDeal, type DealSpec } from "../bridge/dealBuilder";
 // Authored deals for the solo defence trainer. The learner always sits
 // West and defends; East is a signalling bot, South declares and North is
 // dummy (both played double-dummy). Each deal names one defensive idea and
-// pins `parDefenderTricks` â the tricks best defence takes against best
+// pins `parDefenderTricks` — the tricks best defence takes against best
 // declarer play, computed once with the solver and checked in
 // tests/defenceTrainer.test.ts so a bad spec cannot ship. NOT yet reviewed
 // by an instructor.
@@ -24,7 +24,7 @@ export interface DefenceDeal {
   theme: string;
   title: string;
   brief: string;
-  /** One line of bidding context â the auction the lead is made against. */
+  /** One line of bidding context — the auction the lead is made against. */
   auctionNote: string;
   keyIdea: string;
   /** Tricks the defence should take with best play on both sides. */
@@ -43,7 +43,7 @@ export const DEFENCE_DEALS: readonly DefenceDeal[] = [
     title: "Cash your long suit",
     auctionNote: "Uncontested bidding to 3NT by South. Nothing in the auction points you away from your own suit.",
     brief:
-      "You have a solid five-card spade suit ready to run against 3NT. Take your tricks â from the top â before declarer can develop enough of their own.",
+      "You have a solid five-card spade suit ready to run against 3NT. Take your tricks — from the top — before declarer can develop enough of their own.",
     keyIdea:
       "With a running suit headed by A-K-Q, lead it and cash out. Switching suits or leading a low card just hands declarer the tempo to set up their tricks first.",
     parDefenderTricks: 6,
@@ -68,7 +68,7 @@ export const DEFENCE_DEALS: readonly DefenceDeal[] = [
     title: "Lead low, partner plays high",
     auctionNote: "Uncontested bidding to 3NT by South. Lead your own long suit.",
     brief:
-      "You lead your long suit against 3NT. If partner ducks, declarer steals a cheap trick â partner has to go up with an honour, then give the suit back to you.",
+      "You lead your long suit against 3NT. If partner ducks, declarer steals a cheap trick — partner has to go up with an honour, then give the suit back to you.",
     keyIdea:
       "Fourth best from your longest suit; partner plays the highest card they can afford (third hand high) so declarer can't win cheaply, then returns your suit. It is worth a trick or two even when the contract still makes.",
     parDefenderTricks: 3,
@@ -93,7 +93,7 @@ export const DEFENCE_DEALS: readonly DefenceDeal[] = [
     title: "Duck until it hurts declarer",
     auctionNote: "Uncontested bidding to 3NT by South. Dummy will appear with a long diamond suit and no outside entry.",
     brief:
-      "Declarer is driving out your â¦A to reach a long diamond suit in dummy. Dummy has no other entry â so the later you take your ace, the more of those diamonds die with it.",
+      "Declarer is driving out your ♦A to reach a long diamond suit in dummy. Dummy has no other entry — so the later you take your ace, the more of those diamonds die with it.",
     keyIdea:
       "When declarer attacks a suit you guard with the ace and dummy has no outside entry, hold up until declarer's own hand is void. Dummy's established winners are then stranded.",
     parDefenderTricks: 5,
