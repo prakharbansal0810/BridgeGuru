@@ -1,12 +1,13 @@
 import "server-only";
 // Trick-by-trick "what should you have played" analysis for a completed
-// placement deal — the real double-dummy counterpart to
-// decisionPoint.ts's single hand-authored finesse check. Replays the
-// actual play log with the existing engine (playEngine.ts — the same
-// follow-suit/trick-winner rules already used to run the live deal, not
-// a second implementation of them) and, at every point North or South
-// (the seats the learner actually controls — dummy and declarer) faces a
-// real choice, asks the solver what the best card actually was.
+// deal — the real double-dummy counterpart to decisionPoint.ts's single
+// hand-authored finesse check. Replays the actual play log with the
+// existing engine (playEngine.ts — the same follow-suit/trick-winner
+// rules already used to run the live deal, not a second implementation of
+// them) and, at every point one of the scored seats faces a real choice,
+// asks the solver what the best card actually was. The scored seats
+// default to the two hands the placement learner controls (declarer +
+// dummy); the defence trainer passes the two defenders via `opts.seats`.
 //
 // Genuinely slow relative to the rest of this app (a few hundred ms for
 // the very first, full-deal solve; tens of ms once the hand has thinned
@@ -19,13 +20,14 @@ import { solveBoard } from "./doubleDummy";
 import { applyPlay, initPlayState } from "./playEngine";
 import { explainMistake } from "./commentary";
 import { enrichWithLlmCommentary } from "./llmCommentary";
+import { classifyMistake } from "./mistakeThemes";
 import type { Card, Deal, Seat, Trick } from "./types";
 import { cardKey } from "./types";
 
 export interface TrickPlayAnalysis {
   trickNumber: number; // 1-13
-  seat: "N" | "S";
-  handRole: "dummy" | "declarer";
+  seat: Seat;
+  handRole: "dummy" | "declarer" | "defender";
   cardPlayed: Card;
   /** Tricks declarer's side could still take from this exact position onward, playing the actual card. */
   actualTricksRemaining: number;
@@ -38,6 +40,8 @@ export interface TrickPlayAnalysis {
   betterCards: Card[];
   /** Grounded, rule-based prose explaining why this play was wrong and what it cost — see commentary.ts. Only present when !wasOptimal. */
   commentary?: string;
+  /** Zero, one or two mistake-theme slugs (mistakeThemes.ts) — the improvement engine aggregates these across every deal. Only present when !wasOptimal. */
+  themes?: string[];
 }
 
 export interface DealAnalysis {
@@ -60,7 +64,17 @@ function bestCandidates(candidates: { card: Card; tricksRemaining: number }[]): 
  * hands beyond what solve_board itself needs, and only after the deal
  * is over).
  */
-export async function analyzeDeal(deal: Deal, tricks: Trick[]): Promise<DealAnalysis> {
+export async function analyzeDeal(
+  deal: Deal,
+  tricks: Trick[],
+  opts: { seats?: readonly Seat[] } = {},
+): Promise<DealAnalysis> {
+  // Which seats' decisions to score. The default is the two hands the
+  // placement learner controls (declarer + dummy); the defence trainer
+  // passes the two defenders instead.
+  const scored = new Set<Seat>(opts.seats ?? ["N", "S"]);
+  const roleOf = (seat: Seat): TrickPlayAnalysis["handRole"] =>
+    seat === deal.contract.declarer ? "declarer" : seat === deal.dummy ? "dummy" : "defender";
   const state = initPlayState(deal);
   const plays: TrickPlayAnalysis[] = [];
   const strain = deal.contract.strain;
@@ -68,7 +82,7 @@ export async function analyzeDeal(deal: Deal, tricks: Trick[]): Promise<DealAnal
   for (let trickNumber = 1; trickNumber <= tricks.length; trickNumber++) {
     const trick = tricks[trickNumber - 1];
     for (const { seat, card } of trick.cards) {
-      if (seat === "N" || seat === "S") {
+      if (scored.has(seat)) {
         const leader = state.currentTrick.length ? state.currentTrick[0].seat : (seat as Seat);
         const candidates = await solveBoard(state.remainingHands, strain, leader, state.currentTrick);
         const actual = candidates.find((c) => cardKey(c.card) === cardKey(card));
@@ -80,7 +94,7 @@ export async function analyzeDeal(deal: Deal, tricks: Trick[]): Promise<DealAnal
         plays.push({
           trickNumber,
           seat,
-          handRole: seat === "N" ? "dummy" : "declarer",
+          handRole: roleOf(seat),
           cardPlayed: card,
           actualTricksRemaining: actual.tricksRemaining,
           bestTricksRemaining: best,
@@ -94,7 +108,10 @@ export async function analyzeDeal(deal: Deal, tricks: Trick[]): Promise<DealAnal
   }
 
   for (const play of plays) {
-    if (!play.wasOptimal) play.commentary = explainMistake(deal, tricks, play);
+    if (!play.wasOptimal) {
+      play.commentary = explainMistake(deal, tricks, play);
+      play.themes = classifyMistake(deal, tricks, play);
+    }
   }
   // Optional enrichment — overwrites the rule-based prose above with
   // richer LLM-written explanations when ANTHROPIC_API_KEY is set; a

@@ -80,8 +80,8 @@ export interface PlacementState {
 
 export interface TrickPlayAnalysis {
   trickNumber: number;
-  seat: "N" | "S";
-  handRole: "dummy" | "declarer";
+  seat: BridgeSeat;
+  handRole: "dummy" | "declarer" | "defender";
   cardPlayed: BridgeCard;
   actualTricksRemaining: number;
   bestTricksRemaining: number;
@@ -90,6 +90,8 @@ export interface TrickPlayAnalysis {
   betterCards: BridgeCard[];
   /** Grounded, rule-based "why this was wrong and what it cost" prose — present only when !wasOptimal. */
   commentary?: string;
+  /** Mistake-theme slugs (0-2) — present only when !wasOptimal. */
+  themes?: string[];
 }
 export interface DealAnalysis { plays: TrickPlayAnalysis[]; totalTricksLost: number }
 
