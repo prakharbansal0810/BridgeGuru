@@ -238,9 +238,13 @@ side sweeping every trick) and exact prompt repeats.
   score, today's count; an in-progress drill resumes and a second start returns
   the same session. Nav link for learner + child.
 
-Browser-verified end to end. 501 tests. Not yet an ADR. Follow-on: vary the
-contract / declarer seat (currently always 3NT by South), and a "count as a
-defender" mode.
+The strain and level vary (3NT, 4 of a major, 5 of a minor; declarer stays
+South), weighted toward suit contracts — a trump contract earns a dedicated
+`trumps_out` question ("how many trumps are still out?") and phrases the
+trump-suit `suit_count` as "how many trumps does West hold now?".
+
+Browser-verified end to end. 502 tests. Not yet an ADR. Follow-on: a "count as
+a defender" mode (learner sits E/W, partner hidden).
 
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
