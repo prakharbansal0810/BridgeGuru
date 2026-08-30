@@ -86,15 +86,25 @@ export default function DefencePage() {
   useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
   useEffect(() => { if (hasRole("learner")) void loadDeals(); }, [hasRole, loadDeals]);
 
-  const start = useCallback((versionId: string) => {
-    setBusy(true);
-    setError(null);
-    api.startDefenceDeal(versionId).then(setState, setError).finally(() => setBusy(false));
-  }, []);
   const resume = useCallback((attemptId: string) => {
     setBusy(true);
     setError(null);
     api.defenceAttempt(attemptId).then(setState, setError).finally(() => setBusy(false));
+  }, []);
+
+  // Deep link from /improve ("play this generated hand"): ?resume=<attemptId>.
+  useEffect(() => {
+    if (!hasRole("learner")) return;
+    const id = new URLSearchParams(window.location.search).get("resume");
+    if (!id) return;
+    router.replace("/defence");
+    void Promise.resolve().then(() => resume(id));
+  }, [hasRole, resume, router]);
+
+  const start = useCallback((versionId: string) => {
+    setBusy(true);
+    setError(null);
+    api.startDefenceDeal(versionId).then(setState, setError).finally(() => setBusy(false));
   }, []);
   const startGenerated = useCallback((theme: string) => {
     setBusy(true);

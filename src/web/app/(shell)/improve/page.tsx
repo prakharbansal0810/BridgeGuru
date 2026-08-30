@@ -31,7 +31,7 @@ export default function ImprovePage() {
       try {
         if (d.learnerSeat === "W" || d.learnerSeat === "E") {
           const run = await api.startGeneratedDefenceDeal(d.theme, d.band);
-          router.push(`/defence/${run.attemptId}`);
+          router.push(`/defence?resume=${run.attemptId}`);
         } else {
           const { assignmentId } = await api.startSelfDrill(d.theme, d.band);
           router.push(`/practice/${assignmentId}`);

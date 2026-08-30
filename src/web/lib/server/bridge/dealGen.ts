@@ -406,6 +406,26 @@ function isPlayable(v: DealVerification): boolean {
 }
 
 /**
+ * Does the deal's teaching decision actually swing tricks? For a declarer-side
+ * skeleton, lead the decision suit from the learner's seat and check that the
+ * best card in that suit beats the worst by at least a trick — otherwise the
+ * "decision" is a no-op (declarer has the contract regardless) and the drill
+ * would not train anything. Defender-side skeletons are not gated here (the
+ * defensive decision is harder to model without the auction).
+ */
+async function decisionSuitSwings(skeleton: Skeleton, deal: Deal): Promise<boolean> {
+  const suit = skeleton.decision.suit;
+  if (!suit) return true;
+  const seat = skeleton.learnerSeat;
+  const declaringSide = seat === deal.contract.declarer || seat === deal.dummy;
+  if (!declaringSide) return true;
+  const cands = await solveBoard(deal.hands, deal.contract.strain, seat, []);
+  const inSuit = cands.filter((c) => c.card.suit === suit).map((c) => c.tricksRemaining);
+  if (inSuit.length < 2) return true; // nothing to choose between — leave it to rateDifficulty
+  return Math.max(...inSuit) - Math.min(...inSuit) >= 1;
+}
+
+/**
  * Scan seeds from `seed` for the first deal that satisfies the skeleton, is a
  * playable teaching deal, and lands in the requested difficulty band.
  * Deterministic for a given (skeleton, seed, opts). Always returns a deal — if
@@ -428,6 +448,7 @@ export async function generateRatedDeal(
     const verification = await verifyDeal(deal);
     if (!isPlayable(verification)) continue;
     if (requireTension && verification.parMargin >= 2 && verification.leadSensitivity === 0) continue;
+    if (requireTension && !(await decisionSuitSwings(skeleton, deal))) continue;
 
     const difficulty = rateDifficulty(deal, verification);
     const inBand = !targetScore || (difficulty.score >= targetScore.min && difficulty.score <= targetScore.max);
@@ -479,12 +500,25 @@ export const SKELETONS: readonly Skeleton[] = [
     learnerSeat: "S",
     decision: { kind: "finesse_direction", suit: "H" },
     hands: {
-      // Declarer holds the A-Q tenace; dummy has small ones to lead from. The
-      // pair holds ~23-28 so 3NT is a real contract.
-      S: { hcpMin: 13, hcpMax: 17, suits: { H: { min: 3, max: 4, has: [14, 12] } } },
-      N: { hcpMin: 9, hcpMax: 12, suits: { H: { min: 2, max: 3 } } },
-      // The king sits over the tenace with East (the finesse works).
-      E: { suits: { H: { min: 2, max: 4, has: [13] } } },
+      // Declarer: balanced A-Q-J tenace, no long side suit to fall back on, so
+      // the ninth trick really does hinge on the heart guess.
+      S: {
+        hcpMin: 13,
+        hcpMax: 16,
+        balanced: true,
+        suits: { H: { min: 4, max: 4, has: [14, 12, 11] }, S: { max: 4 }, D: { max: 4 }, C: { max: 4 } },
+      },
+      // Dummy: three small hearts to lead toward, balanced, modest values —
+      // the pair has ~24-26 and no source of tricks outside the finesse.
+      N: {
+        hcpMin: 9,
+        hcpMax: 11,
+        balanced: true,
+        suits: { H: { min: 3, max: 3 }, S: { max: 4 }, D: { max: 5 }, C: { max: 4 } },
+      },
+      // The king sits over the tenace with East, who has enough for the guess
+      // to be the whole contract.
+      E: { hcpMin: 5, hcpMax: 10, suits: { H: { min: 2, max: 4, has: [13] } } },
       W: { suits: { H: { min: 2, max: 4 } } },
     },
   },
