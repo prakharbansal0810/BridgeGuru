@@ -216,3 +216,15 @@ the start. **First slice shipped** — see item 7.
   for "drill this exact weakness at this exact level"; use the archive for
   breadth, "deal of the day" variety, and cold-start volume. Not NOW scope;
   recorded so it isn't lost.
+- **Video provider for the pilot.** The class call falls back to the public
+  `meet.jit.si` demo, which drops embedded calls after ~5 minutes (its own
+  anti-abuse policy — not our code). Hardened in
+  [ADR-015](../decisions/ADR-015-video-call-hardening-and-class-notes.md): set
+  `VIDEO_JAAS_*` or `VIDEO_JITSI_DOMAIN` (DEPLOY.md) for an uncapped call; the
+  join page warns and offers one-click Rejoin until then. A real pilot needs
+  one of the two configured.
+- ~~**Durable record of what a call covered.**~~ Done
+  ([ADR-015](../decisions/ADR-015-video-call-hardening-and-class-notes.md)) —
+  instructor class notes (summary / points discussed / learnings / action
+  items) per occurrence at `/class-notes`, published to the learners in that
+  class, linked from both dashboards.

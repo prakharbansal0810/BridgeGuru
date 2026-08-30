@@ -468,6 +468,31 @@ rush, deal→lesson / deal→clip, named classes.
 
 574 tests. Branch `feat/p0-differentiation`, unmerged.
 
+### Video call-length hardening + instructor class notes (2026-08-31) — [`../decisions/ADR-015-video-call-hardening-and-class-notes.md`](../decisions/ADR-015-video-call-hardening-and-class-notes.md)
+
+- **Video 5-minute cap — cause confirmed, hardened.** The drop is
+  `meet.jit.si`'s anti-abuse policy for iframe embeds; no client fix while
+  pointed there. New `VIDEO_JITSI_DOMAIN` env points the embed at a
+  self-hosted Jitsi (uncapped); `VideoAccess` / `JoinAccess` carry a
+  `mode` (`jaas` | `self_hosted` | `public_demo`). `/join-class` now runs
+  the call through `JitsiMeetExternalAPI`, warns up front on
+  `public_demo`, and on a drop shows a one-click **Rejoin**.
+  `.env.local.example` + `DEPLOY.md` document the three provider options.
+- **Instructor class notes.** `ClassNote` model, one per **computed
+  occurrence**, keyed `(instructorId, slotIndex, occurrenceDate)` — shared
+  across a group class's bookings. Summary + points discussed + learnings
+  + action items; draft, then **publish to learners**. The occurrence
+  participant check is extracted to
+  `lib/server/booking/occurrenceParticipant.ts` and now shared with video
+  join. Routes:
+  `GET|PUT /api/instructors/:userId/occurrences/:slot/:date/notes`,
+  `GET /api/instructors/me/class-notes`, `GET /api/learners/me/class-notes`.
+  `/class-notes` page linked from both dashboards; migration
+  `20260830320000`.
+
+581 tests (+5 `classNotes.test.ts`, + video/provider assertions). Branch
+`feat/p0-differentiation`, unmerged.
+
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
 where you're losing. Know how to improve.") instead of "guided learning
