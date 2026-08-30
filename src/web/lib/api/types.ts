@@ -310,6 +310,34 @@ export interface LearnerProgress {
   concepts:LearnerConceptProgress[];
 }
 
+// --- Analyse any hand: paste LIN / PBN / typed hands → vs-perfect breakdown ---
+export interface AnalysedPlay {
+  trickNumber: number;
+  seat: BridgeSeat;
+  handRole: "dummy" | "declarer" | "defender";
+  cardPlayed: string;
+  wasOptimal: boolean;
+  tricksLost: number;
+  betterCards: string;
+  commentary: string | null;
+  themes: Array<{ slug: string; label: string }>;
+}
+export interface HandAnalysis {
+  source: "lin" | "pbn" | "fields";
+  contract: string;
+  declarer: BridgeSeat;
+  hands: Record<BridgeSeat, BridgeCard[]>;
+  parDeclarerTricks: number;
+  parDefenderTricks: number;
+  contractResult: string;
+  graded: "declarer" | "defenders";
+  playsAnalysed: number;
+  totalTricksLost: number;
+  plays: AnalysedPlay[];
+  weaknessTags: Array<{ slug: string; label: string; tricksBled: number; count: number }>;
+  note: string | null;
+}
+
 // --- Instructor cockpit: a coach's students + assign-a-drill ---
 export interface CockpitStudent {
   learnerId: string;
