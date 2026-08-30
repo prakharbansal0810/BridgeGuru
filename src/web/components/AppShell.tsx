@@ -153,6 +153,19 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
             &lsaquo;
           </button>
         </div>
+        <div className="rail-theme">
+          <button
+            className="role-btn"
+            onClick={() => {
+              const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
+              setTheme(next);
+              localStorage.setItem(THEME_KEY, next);
+            }}
+          >
+            <span className="rname">Theme</span>
+            <span className="rsub">{theme}</span>
+          </button>
+        </div>
         <div className="rail-group">
           <span className="lab">{def.label}</span>
           {def.items.map(([href, label]) => (
@@ -191,19 +204,6 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
             ))}
           </div>
         )}
-        <div className="rail-foot">
-          <button
-            className="role-btn"
-            onClick={() => {
-              const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
-              setTheme(next);
-              localStorage.setItem(THEME_KEY, next);
-            }}
-          >
-            <span className="rname">Theme</span>
-            <span className="rsub">{theme}</span>
-          </button>
-        </div>
       </nav>
       <div id="stage">
         <div className="stage-inner">{loading ? <p className="small dim">Loading&hellip;</p> : children}</div>
