@@ -7,8 +7,14 @@ Start here.
 | Folder | What's in it |
 |---|---|
 | [`product/`](product/) | The MVP that is being built and launched: product vision, technical spec, living implementation status, release audit. **If a doc anywhere else disagrees with `product/`, `product/` wins.** |
-| [`decisions/`](decisions/) | Architecture Decision Records (ADR-001…006) — the chain of choices that took the codebase from the original vision to what ships today. Each ADR says what it supersedes or defers. |
+| [`decisions/`](decisions/) | Architecture Decision Records (ADR-001…007) — the chain of choices that took the codebase from the original vision to what ships today. Each ADR says what it supersedes or defers. |
 | [`deploy/`](deploy/) | Production deployment runbook (VPS + Caddy + Postgres backups). |
+
+## Exploratory — direction, not yet scope
+
+| Folder | What's in it |
+|---|---|
+| [`strategy/`](strategy/) | Forward-looking strategy and research (e.g. [`bridge-moat.md`](strategy/bridge-moat.md) — the differentiation/moat brief). **Nothing here governs the build** until it becomes a `product/` change or an ADR. |
 
 ## Historical — context only, not scope
 
