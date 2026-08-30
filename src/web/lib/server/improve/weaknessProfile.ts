@@ -7,6 +7,7 @@ import { getDealAnalysis } from "../learnerQuiz/service";
 import { getPracticeDealAnalysis } from "../practice/cardPlayPractice";
 import type { DealAnalysis, TrickPlayAnalysis } from "../bridge/analysis";
 import { MISTAKE_THEMES, isKnownTheme } from "../bridge/mistakeThemes";
+import { skeletonsForTheme, decisionPhrase, generateRatedDeal } from "../bridge/dealGen";
 import { biddingItemByVersion } from "../bidding/items";
 import { REVIEWED_CONCEPTS } from "../content/foundations";
 
@@ -71,6 +72,25 @@ export interface WeaknessProfile {
     themes: WeaknessTheme[];
   };
   drills: WeaknessDrill[];
+  /**
+   * A fresh, difficulty-matched hand built by the deal-generation engine for the
+   * learner's costliest weakness that a skeleton covers — "drill this weakness"
+   * on a hand they have never seen, distinct from the replay-the-mistake drills
+   * above. Null when no skeleton matches a current weakness.
+   */
+  generatedDrill: {
+    theme: string;
+    label: string;
+    skeletonVersionId: string;
+    seed: number;
+    title: string;
+    learnerSeat: "N" | "E" | "S" | "W";
+    contract: string;
+    practising: string;
+    difficulty: { score: number; band: string; factors: string[] };
+    parMargin: number;
+    onTarget: boolean;
+  } | null;
   trend: {
     /** Oldest → newest, up to the last 10 analysed deals. */
     recent: Array<{ tricksBled: number; mistakes: number; source: "placement" | "defence" | "practice" }>;
@@ -291,6 +311,38 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
     };
   });
 
+  // --- generated drill: a fresh hand for the costliest weakness a skeleton covers ---
+  let generatedDrill: WeaknessProfile["generatedDrill"] = null;
+  const drillTarget = themes.find((t) => skeletonsForTheme(t.slug).length > 0);
+  if (drillTarget) {
+    const skeleton = skeletonsForTheme(drillTarget.slug)[0];
+    const perDeal = drillTarget.dealsAffected > 0 ? drillTarget.tricksBled / drillTarget.dealsAffected : 1;
+    const band = perDeal <= 1 ? { min: 2, max: 3 } : perDeal <= 2 ? { min: 3, max: 4 } : { min: 4, max: 5 };
+    // Deterministic per learner + theme, so a refresh shows the same hand until the weakness shifts.
+    let h = 2166136261;
+    for (const ch of `${learnerId}:${drillTarget.slug}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    const seed = (h >>> 0) % 100000;
+    try {
+      const rated = await generateRatedDeal(skeleton, seed, { targetScore: band, maxSeeds: 12 });
+      const { strain, declarer, level } = rated.deal.contract;
+      generatedDrill = {
+        theme: drillTarget.slug,
+        label: drillTarget.label,
+        skeletonVersionId: skeleton.versionId,
+        seed: rated.seed,
+        title: skeleton.title,
+        learnerSeat: skeleton.learnerSeat,
+        contract: `${level}${strain} by ${declarer}`,
+        practising: decisionPhrase(skeleton),
+        difficulty: rated.difficulty,
+        parMargin: rated.verification.parMargin,
+        onTarget: rated.onTarget,
+      };
+    } catch {
+      generatedDrill = null; // a skeleton that cannot generate is never fatal to the profile
+    }
+  }
+
   // --- bidding: review rate by reviewed concept ---
   const biddingByConcept = new Map<string, { attempts: number; reviews: number }>();
   for (const attempt of biddingAttempts) {
@@ -339,6 +391,7 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
       themes,
     },
     drills,
+    generatedDrill,
     trend: { recent, direction },
     bidding: {
       attempts: biddingAttempts.length,

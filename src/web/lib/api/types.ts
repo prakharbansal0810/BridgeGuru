@@ -135,6 +135,19 @@ export interface WeaknessProfile {
     themes: WeaknessTheme[];
   };
   drills: WeaknessDrill[];
+  generatedDrill: {
+    theme: string;
+    label: string;
+    skeletonVersionId: string;
+    seed: number;
+    title: string;
+    learnerSeat: "N" | "E" | "S" | "W";
+    contract: string;
+    practising: string;
+    difficulty: { score: number; band: string; factors: string[] };
+    parMargin: number;
+    onTarget: boolean;
+  } | null;
   trend: {
     recent: Array<{ tricksBled: number; mistakes: number; source: "placement" | "defence" | "practice" }>;
     direction: "improving" | "holding" | "slipping" | "not_enough_data";

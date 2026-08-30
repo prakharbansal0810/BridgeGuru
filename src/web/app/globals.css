@@ -523,6 +523,9 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .improve-trend{display:flex;align-items:flex-end;gap:6px;height:72px;margin:var(--s2) 0}
 .improve-trend-bar{flex:1;max-width:34px;height:100%;display:flex;align-items:flex-end;background:var(--surface-2);border-radius:2px}
 .improve-trend-bar span{display:block;width:100%;min-height:3px;background:var(--accent);border-radius:2px}
+.improve-generated{border-left:3px solid var(--accent)}
+.improve-generated h3{margin:.3rem 0}
+.improve-generated .btn{margin-top:var(--s2)}
 .improve-drills{display:grid;gap:var(--s2)}
 .improve-drill{border-left:3px solid var(--good)}
 .improve-drill h3{margin:0 0 .3rem}

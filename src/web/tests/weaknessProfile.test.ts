@@ -56,6 +56,7 @@ describe("GET /improve — weakness profile", () => {
     expect(res.body.cardPlay.bySource).toEqual({ placement: 0, defence: 0, practice: 0 });
     expect(res.body.cardPlay.themes).toEqual([]);
     expect(res.body.drills).toEqual([]);
+    expect(res.body.generatedDrill).toBeNull();
     expect(res.body.trend).toEqual({ recent: [], direction: "not_enough_data" });
     expect(res.body.bidding.attempts).toBe(0);
     expect(res.body.focus).toEqual([]);

@@ -155,8 +155,24 @@ NOW item 1).** Not yet an ADR.
   didnt-cover-an-honour, wrong-or-missing-signal. **The whole table is pilot
   content — instructor sign-off is a launch gate (see `release-audit.md`).**
 
-Deferred within item 1: per-weakness progress-over-time, and wiring generated
-rated deals into the "drill this weakness" button.
+- **Per-weakness progress over time.** Each theme on `/improve` now carries a
+  deal-by-deal series of the tricks bled to *that* weakness plus a direction
+  (improving / holding / slipping / too_new), measured from the first deal it
+  appeared in — rendered as a per-theme sparkline.
+- **Generated drill wired into `/improve`.** The profile now returns
+  `generatedDrill`: for the learner's costliest weakness a skeleton covers, the
+  deal-gen engine builds one fresh difficulty-matched hand
+  (`generateRatedDeal`, band chosen from the bleed rate, seed deterministic per
+  learner+theme so it is stable until the weakness shifts). The replay-the-exact-
+  mistake `drills[]` are unchanged and sit alongside it.
+
+Still open in item 1: a **player for the generated hand**. The generated deal is
+real and rated but has no self-serve interactive surface yet — the `/improve`
+card links to the closest live practice (`/defence` or `/learner-quiz`).
+Hosting generated deals as first-class playables needs a schema decision
+(extend `card_play_practice_assignments` with a self-drill origin — nullable
+instructor FKs — or persist the deal on `defence_attempts` and teach the
+trainer the `gen:` prefix). Flagged for founder input.
 
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know

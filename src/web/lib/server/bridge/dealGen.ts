@@ -451,7 +451,7 @@ export const SKELETONS: readonly Skeleton[] = [
   {
     versionId: "skel-hold-up-3nt-v1",
     title: "Hold up the ace against 3NT",
-    themeSlug: "opened-a-new-suit",
+    themeSlug: "didnt-hold-up-on-defence",
     contract: { level: 3, strain: "NT", declarer: "S" },
     dummy: "N",
     openingLeader: "W",
@@ -492,4 +492,22 @@ export const SKELETONS: readonly Skeleton[] = [
 
 export function skeletonByVersion(versionId: string): Skeleton | undefined {
   return SKELETONS.find((s) => s.versionId === versionId);
+}
+
+/** Skeletons that train a given mistake-theme slug (see mistakeThemes.ts). */
+export function skeletonsForTheme(themeSlug: string): Skeleton[] {
+  return SKELETONS.filter((s) => s.themeSlug === themeSlug);
+}
+
+/** A short "what you are practising" phrase for a skeleton's teaching decision. */
+export function decisionPhrase(skeleton: Skeleton): string {
+  const suit = skeleton.decision.suit;
+  const suitName = suit ? { S: "spades", H: "hearts", D: "diamonds", C: "clubs" }[suit] : "the key suit";
+  switch (skeleton.decision.kind) {
+    case "hold_up": return `whether to win or hold up in ${suitName}`;
+    case "finesse_direction": return `which way to take the ${suitName} finesse`;
+    case "third_hand_high": return `how high to play third hand in ${suitName}`;
+    case "cash_out": return `whether to cash your winners in ${suitName} now`;
+    case "duck": return `whether to duck ${suitName}`;
+  }
 }

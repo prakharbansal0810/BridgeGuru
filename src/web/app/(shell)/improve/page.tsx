@@ -9,6 +9,10 @@ import { useSession } from "@/lib/session";
 
 const PILLAR_LABEL: Record<"declarer" | "defence", string> = { declarer: "Declarer play", defence: "Defence" };
 
+// Until generated deals have their own player, send the learner to the closest
+// live surface for that seat: West = defend, otherwise = declare in placement.
+const MISTAKE_PILLAR_HREF = (seat: "N" | "E" | "S" | "W"): string => (seat === "W" || seat === "E" ? "/defence" : "/learner-quiz");
+
 const THEME_TREND_LABEL: Record<"improving" | "holding" | "slipping" | "too_new", string> = {
   improving: "Improving — fewer tricks lost to this lately",
   holding: "Not shifting yet",
@@ -39,7 +43,7 @@ export default function ImprovePage() {
   if (error && !profile) return <ErrorPanel error={error} />;
   if (!profile) return <p className="small dim">Measuring your game against double-dummy…</p>;
 
-  const { cardPlay, bidding, focus, drills, trend } = profile;
+  const { cardPlay, bidding, focus, drills, trend, generatedDrill } = profile;
   const TREND_LABEL: Record<typeof trend.direction, string> = {
     improving: "Trending down — you're bleeding fewer tricks lately.",
     holding: "Holding steady.",
@@ -91,6 +95,27 @@ export default function ImprovePage() {
                 ))}
               </div>
               <p className="small dim">{TREND_LABEL[trend.direction]}</p>
+            </section>
+          )}
+
+          {generatedDrill && (
+            <section className="panel panel-b improve-generated">
+              <span className="lab">A fresh hand, built for this weakness</span>
+              <h3>{generatedDrill.title}</h3>
+              <p className="small">
+                {generatedDrill.label} · {generatedDrill.contract} · you practise {generatedDrill.practising}.
+              </p>
+              <p className="small dim">
+                Difficulty <strong>{generatedDrill.difficulty.band}</strong> ({generatedDrill.difficulty.score}/5)
+                {generatedDrill.difficulty.factors.length > 0 && <> — {generatedDrill.difficulty.factors.slice(0, 3).join(", ")}</>}.
+                {" "}Generated just for you and it changes as this weakness does — never a replay of an old hand.
+              </p>
+              <Link
+                className="btn btn-p btn-sm"
+                href={MISTAKE_PILLAR_HREF(generatedDrill.learnerSeat)}
+              >
+                Play a hand like this →
+              </Link>
             </section>
           )}
 

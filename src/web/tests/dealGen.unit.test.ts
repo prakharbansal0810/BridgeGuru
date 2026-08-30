@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  decisionPhrase,
   generateDeal,
   generateRatedDeal,
   rateDifficulty,
   SKELETONS,
   skeletonByVersion,
+  skeletonsForTheme,
   verifyDeal,
   type DealVerification,
 } from "@/lib/server/bridge/dealGen";
@@ -106,6 +108,16 @@ describe("dealGen — difficulty ladder", () => {
     const slack = rateDifficulty(baseDeal, v({ declarerParTricks: 11, parMargin: 2, leadSensitivity: 0 }));
     const knife = rateDifficulty(baseDeal, v({ declarerParTricks: 9, parMargin: 0, leadSensitivity: 2 }));
     expect(knife.score).toBeGreaterThan(slack.score);
+  });
+});
+
+describe("dealGen — theme wiring", () => {
+  it("maps every skeleton's themeSlug back to it, and phrases its decision", () => {
+    for (const skeleton of SKELETONS) {
+      expect(skeletonsForTheme(skeleton.themeSlug)).toContainEqual(skeleton);
+      expect(decisionPhrase(skeleton).length).toBeGreaterThan(0);
+    }
+    expect(skeletonsForTheme("no-such-theme")).toEqual([]);
   });
 });
 
