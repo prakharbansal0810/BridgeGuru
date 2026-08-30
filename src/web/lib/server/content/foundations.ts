@@ -1,3 +1,5 @@
+import { FOUNDATION_DEPTH } from "./foundationDepth";
+
 export type ContentLevel = "beginner" | "improver" | "competitive";
 
 type FoundationSuit = "S" | "H" | "D" | "C";
@@ -13,17 +15,47 @@ export type FoundationInteraction =
   | { mode: "pick_seat"; prompt: string; you: "N" | "E" | "S" | "W"; options: readonly ("North" | "East" | "South" | "West")[]; correctIndex: number; explanation: string }
   | { mode: "pick_target"; prompt: string; label: string; targets: readonly number[]; correctIndex: number; explanation: string };
 
+/** One multiple-choice question — the shape of `knowledgeCheck` and every entry in `quiz`. */
+export interface FoundationQuestion {
+  question: string;
+  options: readonly string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+/**
+ * A substantive teaching passage within a concept — a heading and a paragraph
+ * or two the learner reads to "assimilate" the idea before the quiz. Ordered.
+ * Added 2026-08-30 to give each concept real depth; NOT yet expert-reviewed
+ * (the concept's own `explanation`/`example`/`misconception` are).
+ */
+export interface FoundationSnippet {
+  id: string;
+  heading: string;
+  body: string;
+}
+
 export interface ReviewedConcept {
   id: string; versionId: string; title: string; level: ContentLevel; topics: string[];
   objective: string; explanation: string; example: string; misconception: string; instructorNote: string;
   durationMinutes: number;
   prerequisiteVersionIds: readonly string[];
   nextConceptVersionIds: readonly string[];
-  knowledgeCheck: { question: string; options: readonly string[]; correctIndex: number; explanation: string };
+  knowledgeCheck: FoundationQuestion;
   /** When present, the learner does the check by interacting rather than reading options. */
   interaction?: FoundationInteraction;
   visual?: "partnership_table" | "suits";
+  /** Deeper teaching passages, read in order. Empty for concepts not yet expanded. */
+  snippets?: readonly FoundationSnippet[];
+  /** A multi-question quiz that evaluates the whole concept. When present, the
+   *  concept completes on passing this (see PASS below), not on `knowledgeCheck`. */
+  quiz?: readonly FoundationQuestion[];
 }
+
+/** Fraction of `quiz` questions a learner must get right to complete the concept. */
+export const FOUNDATION_QUIZ_PASS = 0.7;
+/** How many quiz questions must be right, given the quiz length. */
+export const foundationQuizPassMark = (n: number): number => Math.max(1, Math.ceil(n * FOUNDATION_QUIZ_PASS));
 
 /** The number of selectable options an interaction offers — used to bound-check a submitted index. */
 export function interactionOptionCount(interaction: FoundationInteraction): number {
@@ -63,6 +95,10 @@ export const REVIEWED_CONCEPTS: readonly ReviewedConcept[] = REVIEWED_CONCEPT_DE
   ...concept,
   prerequisiteVersionIds:index?[all[index-1].versionId]:[],
   nextConceptVersionIds:index<all.length-1?[all[index+1].versionId]:[],
+  // Deeper "assimilate first" passages + a multi-question quiz, keyed by
+  // concept id (foundationDepth.ts). Not yet expert-reviewed.
+  snippets: FOUNDATION_DEPTH[concept.id]?.snippets,
+  quiz: FOUNDATION_DEPTH[concept.id]?.quiz,
 }));
 
 const SEARCH_STOP_WORDS=new Set(["and","the","for","from","with","into","your","this","that"]);

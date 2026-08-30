@@ -11,11 +11,13 @@ import { PRINCIPLES } from "../curriculum/principles";
 // The launch content-review gate (release-audit.md): two trusted players sign
 // off every reviewable item before the pilot. This is the checklist.
 
-export type ItemKind = "foundation" | "mistake_theme" | "skeleton" | "defence_deal" | "bidding_item" | "principle";
+export type ItemKind =
+  | "foundation" | "foundation_depth" | "mistake_theme" | "skeleton" | "defence_deal" | "bidding_item" | "principle";
 export type ReviewStatus = "pending" | "reviewed" | "flagged";
 
 const KIND_LABEL: Record<ItemKind, string> = {
   foundation: "Foundation concepts",
+  foundation_depth: "Foundation snippets + quiz (new, unreviewed)",
   mistake_theme: "Mistake taxonomy",
   skeleton: "Deal skeletons",
   defence_deal: "Defence corpus",
@@ -28,6 +30,11 @@ const LAUNCH_CRITICAL: ItemKind[] = ["mistake_theme", "skeleton", "defence_deal"
 function catalogue(): Array<{ kind: ItemKind; id: string; title: string }> {
   return [
     ...REVIEWED_CONCEPTS.map((c) => ({ kind: "foundation" as const, id: c.versionId, title: c.title })),
+    ...REVIEWED_CONCEPTS.filter((c) => c.snippets?.length || c.quiz?.length).map((c) => ({
+      kind: "foundation_depth" as const,
+      id: `${c.versionId}:depth`,
+      title: `${c.title} — ${c.snippets?.length ?? 0} passages, ${c.quiz?.length ?? 0} questions`,
+    })),
     ...MISTAKE_THEME_SLUGS.map((s) => ({ kind: "mistake_theme" as const, id: s, title: MISTAKE_THEMES[s].label })),
     ...SKELETONS.map((s) => ({ kind: "skeleton" as const, id: s.versionId, title: s.title })),
     ...DEFENCE_DEALS.map((d) => ({ kind: "defence_deal" as const, id: d.versionId, title: d.title })),

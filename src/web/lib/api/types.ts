@@ -349,7 +349,7 @@ export interface LearnerProgress {
 }
 
 // --- Content review: the launch sign-off checklist (admin) ---
-export type ContentItemKind = "foundation" | "mistake_theme" | "skeleton" | "defence_deal" | "bidding_item" | "principle";
+export type ContentItemKind = "foundation" | "foundation_depth" | "mistake_theme" | "skeleton" | "defence_deal" | "bidding_item" | "principle";
 export type ContentReviewStatus = "pending" | "reviewed" | "flagged";
 export interface ContentReviewItem {
   kind: ContentItemKind;
@@ -502,6 +502,8 @@ export type FoundationInteraction =
   | { mode: "pick_seat"; prompt: string; you: "N" | "E" | "S" | "W"; options: readonly ("North" | "East" | "South" | "West")[] }
   | { mode: "pick_target"; prompt: string; label: string; targets: readonly number[] };
 
+export interface FoundationSnippet { id: string; heading: string; body: string }
+export interface FoundationQuizQuestion { question: string; options: readonly string[] }
 export interface FoundationConcept {
   id: string; versionId: string; title: string; level: "beginner" | "improver" | "competitive";
   topics: string[]; objective: string; explanation: string; example: string; misconception: string;
@@ -509,10 +511,19 @@ export interface FoundationConcept {
   prerequisiteVersionIds: string[]; nextConceptVersionIds: string[];
   knowledgeCheck: { question: string; options: readonly string[] };
   interaction?: FoundationInteraction;
+  snippets?: FoundationSnippet[];
+  quiz?: FoundationQuizQuestion[];
 }
 export interface FoundationProgress { conceptVersionId: string; completedAt: string | null; updatedAt: string }
 export interface FoundationsResponse { concepts: FoundationConcept[]; progress: FoundationProgress[] }
 export interface FoundationAnswerResult { correct: boolean; explanation: string; progress: FoundationProgress | null }
+export interface FoundationQuizResult {
+  result: {
+    results: Array<{ correct: boolean; correctIndex: number; explanation: string }>;
+    score: number; total: number; passMark: number; passed: boolean;
+  };
+  progress: FoundationProgress | null;
+}
 export interface InstructorConceptAnnotation {
   id: string; instructorId: string; conceptVersionId: string; note: string;
   overlays: Array<{ sceneId: string; type: "text" | "arrow" | "highlight" | "pause" | "prompt"; payload: Record<string, unknown> }>;
