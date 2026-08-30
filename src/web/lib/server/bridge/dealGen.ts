@@ -559,6 +559,38 @@ export const SKELETONS: readonly Skeleton[] = [
       E: { suits: { S: { min: 2, max: 4 } } },
     },
   },
+  {
+    versionId: "skel-finesse-direction-clubs-3nt-v1",
+    title: "Read the club position",
+    themeSlug: "finesse-wrong-card",
+    contract: { level: 3, strain: "NT", declarer: "S" },
+    dummy: "N",
+    openingLeader: "W",
+    learnerSeat: "S",
+    decision: { kind: "finesse_direction", suit: "C" },
+    hands: {
+      S: { hcpMin: 12, hcpMax: 17, suits: { C: { min: 4, max: 5, has: [14, 11] }, S: { max: 5 }, H: { max: 5 }, D: { max: 5 } } },
+      N: { hcpMin: 8, hcpMax: 12, suits: { C: { min: 2, max: 3, has: [13] } } },
+      E: { suits: { C: { min: 2, max: 4, has: [12] } } },
+      W: { suits: { C: { min: 2, max: 4 } } },
+    },
+  },
+  {
+    versionId: "skel-finesse-direction-diamonds-3nt-v1",
+    title: "Which way for the diamond queen",
+    themeSlug: "finesse-wrong-card",
+    contract: { level: 3, strain: "NT", declarer: "S" },
+    dummy: "N",
+    openingLeader: "W",
+    learnerSeat: "S",
+    decision: { kind: "finesse_direction", suit: "D" },
+    hands: {
+      S: { hcpMin: 12, hcpMax: 17, suits: { D: { min: 4, max: 5, has: [14, 11] }, S: { max: 5 }, H: { max: 5 }, C: { max: 5 } } },
+      N: { hcpMin: 8, hcpMax: 12, suits: { D: { min: 2, max: 3, has: [13] } } },
+      W: { suits: { D: { min: 2, max: 4, has: [12] } } },
+      E: { suits: { D: { min: 2, max: 4 } } },
+    },
+  },
 ];
 // Only "finesse_direction" skeletons feed the guided one-decision drill: a
 // finesse is a pure card choice with an immediate double-dummy consequence.

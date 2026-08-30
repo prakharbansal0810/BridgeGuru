@@ -16,6 +16,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     items: [
       ["/auth", "Log in"],
       ["/", "Home"],
+      ["/daily", "Deal of the day"],
       ["/foundations", "Learn Bridge"],
       ["/find-instructor", "Find an instructor"],
       ["/find-partner", "Find a partner"],

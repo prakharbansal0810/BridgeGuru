@@ -379,6 +379,14 @@ export interface DailyResult {
   streak: number;
   shareText: string;
 }
+export interface GuestDailyState extends DailyPlayState {
+  date: string;
+  playLog: { seat: BridgeSeat; card: BridgeCard }[];
+  guest: true;
+  target: number;
+  outcome: string | null;
+  shareText: string | null;
+}
 
 // --- Analyse any hand: paste LIN / PBN / typed hands → vs-perfect breakdown ---
 export interface AnalysedPlay {

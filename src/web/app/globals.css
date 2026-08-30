@@ -657,6 +657,10 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .daily-verdict{margin-top:var(--s2);font-weight:600}
 .daily-verdict.ok{color:var(--good)}
 .daily-share{white-space:pre-wrap;font:600 13px var(--mono);background:var(--surface-2);border-radius:var(--r2);padding:var(--s3);margin:.4rem 0 var(--s3);line-height:1.5}
+.daily-guest-banner{border-left:2px solid var(--accent);padding-left:var(--s3);margin-bottom:var(--s3)}
+.daily-guest-cta{border-left:3px solid var(--accent)}
+.daily-guest-cta h3{margin:0 0 .3rem}
+.daily-guest-cta .btn-row{margin-top:var(--s3)}
 
 /* --- Analyse any hand: /analyse --- */
 .analyse-modes{display:flex;gap:.5rem;margin-bottom:var(--s3)}

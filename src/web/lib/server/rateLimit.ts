@@ -71,6 +71,8 @@ export const instructorCockpitLimiter = new RateLimiter(60 * 60 * 1000, 120); //
 export const analyseHandLimiter = new RateLimiter(60 * 60 * 1000, 40); // 1 hour, 40 analyses per user
 // Keyed by userId. The deal-of-the-day player.
 export const dailyDealLimiter = new RateLimiter(60 * 60 * 1000, 200); // 1 hour, 200 daily-deal actions per user
+// Keyed by client IP. The logged-out "try the daily deal" surface.
+export const dailyGuestLimiter = new RateLimiter(60 * 60 * 1000, 120); // 1 hour, 120 guest daily-deal actions per IP
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike

@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { HttpError } from "../http";
-import { dailyDealLimiter } from "../rateLimit";
+import { dailyDealLimiter, dailyGuestLimiter } from "../rateLimit";
 import { applyPlay, IllegalPlayError, initPlayState, isHandComplete, legalMoves, type PlayState } from "../bridge/playEngine";
 import { chooseAutomatedCard } from "../bridge/defenseBot";
 import { solveBoard } from "../bridge/doubleDummy";
@@ -256,27 +256,90 @@ export async function getDailyResult(userId: string): Promise<DailyResult> {
   const row = await prisma.dailyDealAttempt.findUnique({ where: { userId_dealDate: { userId, dealDate: date } } });
   if (!row || row.status !== "complete" || row.tricksMade === null) throw new HttpError(409, "Finish today's deal first");
 
+  const { target, outcome, shareText } = describeResult(deal, date, row.tricksMade, row.parTricks);
+  const [{ beatPct, players }, streak] = await Promise.all([percentileToday(date, row.tricksMade), streakFor(userId)]);
+  const finalShare = [
+    shareText,
+    beatPct !== null ? `Beat ${beatPct}% of players who held my cards` : `First to finish today`,
+    barsFor(row.tricksMade, row.parTricks),
+    streak > 1 ? `🔥 ${streak}-day streak` : "",
+  ].filter(Boolean).join("\n");
+  return { date, contract: contractLabel(deal), tricksMade: row.tricksMade, parTricks: row.parTricks, target, outcome, beatPct, playersToday: players, streak, shareText: finalShare };
+}
+
+// ---- shared result phrasing ------------------------------------------------
+
+const barsFor = (made: number, par: number): string =>
+  Array.from({ length: 13 }, (_, i) => (i < made ? (i < par ? "🟩" : "🟦") : i < par ? "🟨" : "⬜")).join("");
+
+function describeResult(deal: Deal, date: string, made: number, par: number) {
   const target = 6 + deal.contract.level;
-  const made = row.tricksMade;
-  const par = row.parTricks;
-  const [{ beatPct, players }, streak] = await Promise.all([percentileToday(date, made), streakFor(userId)]);
   const vsPar = made - par;
   const outcome =
     vsPar > 0 ? `${made} tricks — ${vsPar} over double-dummy par`
     : vsPar === 0 ? `${made} tricks — matched double-dummy par`
     : `${made} tricks — ${-vsPar} under par`;
-
-  const bars = Array.from({ length: 13 }, (_, i) =>
-    i < made ? (i < par ? "🟩" : "🟦") : i < par ? "🟨" : "⬜",
-  ).join("");
   const niceDate = new Date(date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-  const shareText = [
-    `BridgeGuru Deal · ${niceDate}`,
-    `${contractLabel(deal)} · ${outcome}`,
-    beatPct !== null ? `Beat ${beatPct}% of players who held my cards` : `First to finish today`,
-    bars,
-    streak > 1 ? `🔥 ${streak}-day streak` : "",
-  ].filter(Boolean).join("\n");
+  const shareText = `BridgeGuru Deal · ${niceDate}\n${contractLabel(deal)} · ${outcome}`;
+  return { target, outcome, shareText };
+}
 
-  return { date, contract: contractLabel(deal), tricksMade: made, parTricks: par, target, outcome, beatPct, playersToday: players, streak, shareText };
+// ---- guest ("try the daily deal" logged out) -----------------------------
+
+export interface GuestDailyState extends DailyPlayState {
+  date: string;
+  playLog: TrickCard[];
+  guest: true;
+  target: number;
+  outcome: string | null;
+  shareText: string | null;
+}
+
+function guestState(deal: Deal, state: PlayState, date: string, par: number): GuestDailyState {
+  const complete = isHandComplete(state);
+  const base = publicState(deal, state, { parTricks: par, tricksMade: complete ? state.tricks.filter((t) => t.winner === "N" || t.winner === "S").length : null, status: complete ? "complete" : "in_progress" });
+  const made = base.tricksMade;
+  const desc = made !== null ? describeResult(deal, date, made, par) : null;
+  return {
+    ...base,
+    date,
+    playLog: [...state.tricks.flatMap((t) => t.cards), ...state.currentTrick],
+    guest: true,
+    target: 6 + deal.contract.level,
+    outcome: desc?.outcome ?? null,
+    shareText: desc ? `${desc.shareText}\n${barsFor(made!, par)}` : null,
+  };
+}
+
+export async function getGuestDaily(ip: string): Promise<{ date: string; contract: string; parTricks: number; state: GuestDailyState }> {
+  if (!dailyGuestLimiter.check(ip).allowed) throw new HttpError(429, "Too many tries — come back in a bit.");
+  const date = todayKey();
+  const deal = dealForDate(date);
+  const state = initPlayState(deal);
+  driveBots(deal, state);
+  const par = await parTricks(deal);
+  return { date, contract: contractLabel(deal), parTricks: par, state: guestState(deal, state, date, par) };
+}
+
+export async function playGuestDaily(ip: string, playLog: TrickCard[], hand: "N" | "S", card: Card): Promise<GuestDailyState> {
+  if (!dailyGuestLimiter.check(ip).allowed) throw new HttpError(429, "Too many tries — come back in a bit.");
+  const date = todayKey();
+  const deal = dealForDate(date);
+  let state: PlayState;
+  try {
+    state = restore(deal, playLog);
+  } catch {
+    throw new HttpError(400, "That play sequence is not valid for today's deal.");
+  }
+  if (isHandComplete(state)) throw new HttpError(409, "This deal is already finished.");
+  const seat: Seat = hand === "N" ? "N" : "S";
+  try {
+    applyPlay(state, deal, seat, card);
+  } catch (e) {
+    if (e instanceof IllegalPlayError) throw new HttpError(400, e.message);
+    throw e;
+  }
+  driveBots(deal, state);
+  const par = await parTricks(deal);
+  return guestState(deal, state, date, par);
 }
