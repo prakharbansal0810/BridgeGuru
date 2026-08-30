@@ -5,9 +5,7 @@ import "server-only";
 // Booking rows, not client-supplied claims — to be either the instructor
 // who owns it or a learner with an active booking covering it.
 import crypto from "crypto";
-import { HttpError } from "../http";
-import { prisma } from "../db";
-import { Slot, WEEKS_PER_MONTH, occurrencesForBooking } from "../booking/occurrences";
+import { resolveOccurrenceParticipant } from "../booking/occurrenceParticipant";
 import { mintVideoAccess } from "./jaasProvider";
 import { BRAND_NAME } from "@/lib/brand";
 
@@ -37,7 +35,7 @@ function videoRoomName(instructorId: string, slotIndex: number, date: string): s
 }
 
 export interface JoinAccess {
-  /** The domain the client's JitsiMeetExternalAPI should connect to — "8x8.vc" (JaaS) or "meet.jit.si" (fallback). */
+  /** The domain the client's JitsiMeetExternalAPI should connect to — "8x8.vc" (JaaS), a self-hosted Jitsi, or "meet.jit.si". */
   domain: string;
   /** The room name to hand to JitsiMeetExternalAPI — already prefixed with the JaaS AppID when applicable. */
   roomName: string;
@@ -46,6 +44,8 @@ export interface JoinAccess {
   isInstructor: boolean;
   /** Set only when JaaS is configured — see jaasProvider.ts. Null means the client connects unauthenticated, same as before. */
   jwt: string | null;
+  /** "jaas" | "self_hosted" | "public_demo" — the join page warns on "public_demo" (the ~5-minute cap). */
+  mode: "jaas" | "self_hosted" | "public_demo";
 }
 
 /**
@@ -77,43 +77,15 @@ export async function resolveJoinAccess(
   slotIndex: number,
   date: string
 ): Promise<JoinAccess> {
-  const profile = await prisma.instructorProfile.findUnique({
-    where: { userId: instructorId },
-    include: { user: { select: { displayName: true } } },
-  });
-  if (!profile) throw new HttpError(404, "This class no longer exists");
-
-  const slots = profile.slots as unknown as Slot[];
-  const slot = slots[slotIndex];
-  if (!slot) throw new HttpError(404, "This class no longer exists");
-
-  const bookings = await prisma.booking.findMany({ where: { instructorId, status: "active" } });
-
-  // Every learner (booking) whose recurrence actually lands on this exact
-  // (slotIndex, date) — computed once and reused for both checks below,
-  // rather than recomputing the same occurrence expansion twice.
-  const bookingsCoveringThisOccurrence = bookings.filter((b) =>
-    occurrencesForBooking(
-      { id: b.id, slotIndices: b.slotIndices, occurrenceWeeks: b.termMonths * WEEKS_PER_MONTH, startDate: b.startDate },
-      slots
-    ).some((occ) => occ.slotIndex === slotIndex && occ.date === date)
+  const { isInstructor, instructorName, slot } = await resolveOccurrenceParticipant(
+    callerId,
+    instructorId,
+    slotIndex,
+    date,
   );
 
-  // Whether or not the caller is authorized, first confirm the occurrence
-  // itself is real (some booking, any learner's, actually covers it) —
-  // otherwise "not your class" and "no such class" would both need to be
-  // distinguished from a caller trying to probe for either fact.
-  if (!bookingsCoveringThisOccurrence.length) throw new HttpError(404, "This class no longer exists");
-
-  const isInstructor = callerId === instructorId;
-  const callerHasBookingHere = bookingsCoveringThisOccurrence.some((b) => b.learnerId === callerId);
-
-  if (!isInstructor && !callerHasBookingHere) {
-    throw new HttpError(403, "You're not part of this class");
-  }
-
   const internalRoomName = videoRoomName(instructorId, slotIndex, date);
-  const subject = `${profile.user.displayName} · ${date} · ${slot.start}:00–${slot.end}:00`;
+  const subject = `${instructorName} · ${date} · ${slot.start}:00–${slot.end}:00`;
   const video = mintVideoAccess(internalRoomName, callerName, isInstructor);
 
   return {
@@ -123,5 +95,6 @@ export async function resolveJoinAccess(
     subject,
     isInstructor,
     jwt: video.jwt,
+    mode: video.mode,
   };
 }

@@ -70,6 +70,7 @@ describe("GET /instructors/:userId/occurrences/:slotIndex/:date/join", () => {
     // plain meet.jit.si fallback — see jaasProvider.ts.
     expect(res.body.domain).toBe("meet.jit.si");
     expect(res.body.jwt).toBeNull();
+    expect(res.body.mode).toBe("public_demo");
   });
 
   it("lets a learner booked into that occurrence in", async () => {

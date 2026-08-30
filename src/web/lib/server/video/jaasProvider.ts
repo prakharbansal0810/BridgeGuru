@@ -58,6 +58,21 @@ export interface VideoAccess {
   /** The room name to hand to JitsiMeetExternalAPI — "<appId>/<room>" for JaaS, just "<room>" otherwise. */
   roomName: string;
   jwt: string | null;
+  /**
+   * Which video backend this call uses:
+   *  - "jaas"        — 8x8 JaaS (JWT auth, no time cap): full production setup.
+   *  - "self_hosted" — a Jitsi instance the operator runs (VIDEO_JITSI_DOMAIN): no time cap.
+   *  - "public_demo" — meet.jit.si: works, but drops embedded calls after ~5 minutes.
+   * The join page warns the user on "public_demo".
+   */
+  mode: "jaas" | "self_hosted" | "public_demo";
+}
+
+/** The fallback (non-JaaS) Jitsi domain: a self-hosted instance if configured, else meet.jit.si. */
+function fallbackDomain(): { domain: string; mode: "self_hosted" | "public_demo" } {
+  const custom = process.env.VIDEO_JITSI_DOMAIN?.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  if (custom && custom !== "meet.jit.si") return { domain: custom, mode: "self_hosted" };
+  return { domain: "meet.jit.si", mode: "public_demo" };
 }
 
 /**
@@ -73,7 +88,10 @@ export interface VideoAccess {
  */
 export function mintVideoAccess(room: string, userName: string, isModerator: boolean): VideoAccess {
   const config = getJaasConfig();
-  if (!config) return { domain: "meet.jit.si", roomName: room, jwt: null };
+  if (!config) {
+    const { domain, mode } = fallbackDomain();
+    return { domain, roomName: room, jwt: null, mode };
+  }
 
   const now = Math.floor(Date.now() / 1000);
   const jwt = signJwtRS256(
@@ -92,5 +110,5 @@ export function mintVideoAccess(room: string, userName: string, isModerator: boo
     config
   );
 
-  return { domain: "8x8.vc", roomName: `${config.appId}/${room}`, jwt };
+  return { domain: "8x8.vc", roomName: `${config.appId}/${room}`, jwt, mode: "jaas" };
 }

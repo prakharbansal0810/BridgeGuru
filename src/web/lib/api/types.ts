@@ -861,7 +861,7 @@ export interface LearnerClassNote {
 }
 
 export interface JoinAccess {
-  /** "8x8.vc" (JaaS, configured) or "meet.jit.si" (fallback) — see lib/server/video/jaasProvider.ts. */
+  /** "8x8.vc" (JaaS), a self-hosted Jitsi domain, or "meet.jit.si". */
   domain: string;
   roomName: string;
   roomUrl: string;
@@ -869,6 +869,8 @@ export interface JoinAccess {
   isInstructor: boolean;
   /** Set only when JaaS is configured. */
   jwt: string | null;
+  /** "jaas" | "self_hosted" | "public_demo" — the join page warns on "public_demo" (the ~5-minute cap on meet.jit.si). */
+  mode: "jaas" | "self_hosted" | "public_demo";
 }
 
 export interface Payment {

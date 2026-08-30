@@ -58,8 +58,10 @@ function JoinClassInner() {
 
   const [access, setAccess] = useState<JoinAccess | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [left, setLeft] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const mountedApiRef = useRef(false);
+  const apiRef = useRef<{ dispose?: () => void } | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   // Access-check on mount, gated on session resolving first — the same
   // "load once" pattern as lib/session.tsx's bootstrap fetch, not a
@@ -84,21 +86,27 @@ function JoinClassInner() {
   /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
-    if (!access || !rootRef.current || mountedApiRef.current) return;
-    mountedApiRef.current = true;
+    if (!access || !rootRef.current || left) return;
+    let disposed = false;
 
-    // `access.domain` is "8x8.vc" once JaaS is configured server-side
-    // (see lib/server/video/jaasProvider.ts), or the original "meet.jit.si"
+    // `access.domain` is "8x8.vc" once JaaS is configured server-side, a
+    // self-hosted Jitsi if VIDEO_JITSI_DOMAIN is set, or the "meet.jit.si"
     // fallback otherwise — external_api.js has to be loaded from whichever
-    // domain the call itself connects to. `access.jwt` is only non-null for
-    // JaaS; meet.jit.si never expected one, so omitting the option there
-    // (rather than passing `jwt: null`) keeps that path byte-for-byte what
-    // it always was.
-    const script = document.createElement("script");
-    script.src = `https://${access.domain}/external_api.js`;
-    script.onload = () => {
-      if (!window.JitsiMeetExternalAPI || !rootRef.current) return;
-      new window.JitsiMeetExternalAPI(access.domain, {
+    // domain the call connects to. `access.jwt` is only non-null for JaaS.
+    const load = () => {
+      if (window.JitsiMeetExternalAPI) return Promise.resolve();
+      return new Promise<void>((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = `https://${access.domain}/external_api.js`;
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error("load"));
+        document.body.appendChild(script);
+      });
+    };
+
+    load().then(() => {
+      if (disposed || !window.JitsiMeetExternalAPI || !rootRef.current) return;
+      const jitsi = new window.JitsiMeetExternalAPI(access.domain, {
         roomName: access.roomName,
         parentNode: rootRef.current,
         width: "100%",
@@ -106,11 +114,20 @@ function JoinClassInner() {
         ...(access.jwt ? { jwt: access.jwt } : {}),
         configOverwrite: { subject: access.subject, prejoinPageEnabled: true, hideConferenceSubject: false },
         interfaceConfigOverwrite: { SHOW_JITSI_WATERMARK: false, SHOW_WATERMARK_FOR_GUESTS: false },
-      });
+      }) as { dispose?: () => void; addListener?: (e: string, cb: () => void) => void };
+      apiRef.current = jitsi;
+      // A dropped call — the meet.jit.si demo cap, a network blip, or the
+      // user leaving — turns into a one-click Rejoin rather than a dead page.
+      jitsi.addListener?.("readyToClose", () => setLeft(true));
+      jitsi.addListener?.("videoConferenceLeft", () => setLeft(true));
+    }, () => setErrorMessage("The video provider didn’t load — check your connection and try again."));
+
+    return () => {
+      disposed = true;
+      try { apiRef.current?.dispose?.(); } catch { /* already gone */ }
+      apiRef.current = null;
     };
-    script.onerror = () => setErrorMessage("The video provider didn’t load — check your connection and try again.");
-    document.body.appendChild(script);
-  }, [access]);
+  }, [access, left, attempt]);
 
   if (errorMessage) return <Fallback message={errorMessage} />;
   if (!access) return null;
@@ -144,6 +161,17 @@ function JoinClassInner() {
           &larr; Back to {BRAND_NAME}
         </a>
       </div>
+      {access.mode === "public_demo" && (
+        <div className="note" style={{ margin: "var(--s4) var(--s4) 0", borderLeftColor: "var(--warn)", background: "var(--warn-wash)" }}>
+          <h4>Heads up: the public demo video server drops calls after about 5 minutes</h4>
+          <p className="small" style={{ marginTop: "var(--s2)" }}>
+            This deployment isn’t configured with its own video provider yet, so it’s using Jitsi’s free demo server
+            (meet.jit.si), which ends embedded calls after ~5 minutes. If you get disconnected, use <b>Rejoin</b> to come
+            straight back — the room stays the same.{" "}
+            {access.isInstructor && "Ask your administrator to set JAAS_* credentials or VIDEO_JITSI_DOMAIN (see the deploy runbook) to remove the cap."}
+          </p>
+        </div>
+      )}
       <div className="note" style={{ margin: "var(--s4) var(--s4) 0" }}>
         <h4>{access.isInstructor ? "Starting this room for the first time?" : "Joining before your instructor?"}</h4>
         <p className="small" style={{ marginTop: "var(--s2)" }}>
@@ -158,7 +186,21 @@ function JoinClassInner() {
             : "You may briefly see “waiting for the moderator” until your instructor starts the room — no action needed."}
         </p>
       </div>
-      <div ref={rootRef} style={{ flex: "1 1 auto", minHeight: 0 }} />
+      {left ? (
+        <div style={{ flex: "1 1 auto", display: "grid", placeItems: "center", padding: "var(--s6)" }}>
+          <div style={{ textAlign: "center", maxWidth: 420 }}>
+            <div className="phead"><span className="lab">Class</span><h1>You left the call</h1>
+              <p className="sub">The video ended{access.mode === "public_demo" ? " — the demo server’s 5-minute cap, or you closed it" : ""}. The room is still open; rejoin any time while the class is running.</p>
+            </div>
+            <div className="btn-row" style={{ justifyContent: "center" }}>
+              <button className="btn btn-p" onClick={() => { setLeft(false); setAttempt((n) => n + 1); }}>Rejoin</button>
+              <a className="btn btn-q" href={access.isInstructor ? "/instructor-dashboard" : "/learner-dashboard"}>Leave for good</a>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div ref={rootRef} style={{ flex: "1 1 auto", minHeight: 0 }} />
+      )}
     </div>
   );
 }
