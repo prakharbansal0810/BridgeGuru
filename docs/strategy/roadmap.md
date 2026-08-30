@@ -89,6 +89,11 @@ the start.
    skeletons + double-dummy verifier + heuristic-ladder difficulty rating) so
    every drill is a fresh, targeted, difficulty-matched hand; per-weakness
    progress over time. — [Corpus][Habit]
+   **Keep the replay-from-the-mistake path alongside the fresh deal:** a learner
+   must also be able to re-enter *the same* deal at the decision point where they
+   went wrong, play a different card, and see the double-dummy outcome change —
+   "what that one card actually cost". Fresh deal = new practice; replay = the
+   lesson lands. Ship both.
 2. **Counting trainer.** A 3-minute daily drill — "how many spades does West hold
    now?", "how many tricks are you winning?" — the master skill nobody trains. — [Corpus][Habit]
 3. **Instructor cockpit v1.** One screen: each student's weakness profile, assign
@@ -158,3 +163,13 @@ the start.
   deal-of-the-day feature exists (`app/(shell)/page.tsx` has the TODO comment).
 - **Mistake taxonomy + defence corpus + auction drills** need instructor review
   before pilot (standing content-review gate, see `docs/product/release-audit.md`).
+- **Second deal source — the "volume-fast" archive importer (founder wants this).**
+  The NOW deal-generation engine is a native constrained reject-sampler
+  (`lib/server/bridge/dealGen.ts`), best for *targeted* drills. As a later
+  second source, add an importer that ingests public hand archives (national
+  federation hand records, vugraph / BBO LIN, Bridge Master problem sets),
+  double-dummy-solves each board, and auto-tags it by weakness theme — giving a
+  large browsable corpus fast without hand-writing skeletons. Keep the sampler
+  for "drill this exact weakness at this exact level"; use the archive for
+  breadth, "deal of the day" variety, and cold-start volume. Not NOW scope;
+  recorded so it isn't lost.
