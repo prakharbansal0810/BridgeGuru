@@ -948,6 +948,52 @@ export interface AnalyticsSummary {
   };
 }
 
+// --- Creator & classroom toolkit (feat/p0-differentiation item 12) ---
+
+export interface PublicPuzzle {
+  slug: string;
+  title: string;
+  prompt: string;
+  contract: string;
+  seat: BridgeSeat;
+  seatLabel: string;
+  role: "declarer" | "defender";
+  yourHand: BridgeCard[];
+  dummy: { seat: BridgeSeat; cards: BridgeCard[] } | null;
+  currentTrick: Array<{ seat: BridgeSeat; card: BridgeCard }>;
+  tricksPlayed: number;
+  legalCardKeys: string[];
+  solveCount: number;
+  solvedCount: number;
+  createdAt: string;
+  /** Only present in the response to the creator. */
+  bestCards?: string[];
+}
+export interface MyPuzzle {
+  slug: string;
+  title: string;
+  source: string;
+  contract: string;
+  solveCount: number;
+  solvedCount: number;
+  createdAt: string;
+}
+export interface ClassStudent {
+  learnerId: string;
+  name: string;
+  principlesStarted: number;
+  principlesKnown: number;
+  reviewsDue: number;
+  rushBest: number;
+  drillsSent: number;
+  drillsDone: number;
+  lastActive: string | null;
+}
+export interface ClassDashboard {
+  totalPrinciples: number;
+  students: ClassStudent[];
+}
+
 // --- Rush modes (feat/p0-differentiation item 11) ---
 
 export type RushMode = "declarer" | "defence";

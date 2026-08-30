@@ -25,6 +25,7 @@ import { contentReviewApi } from "./contentReview";
 import { partnershipApi } from "./partnership";
 import { curriculumApi } from "./curriculum";
 import { rushApi } from "./rush";
+import { puzzleApi } from "./puzzles";
 
 export const api = {
   ...identityApi,
@@ -51,6 +52,7 @@ export const api = {
   ...partnershipApi,
   ...curriculumApi,
   ...rushApi,
+  ...puzzleApi,
 };
 
 export { ApiError, BASE_URL } from "./client";

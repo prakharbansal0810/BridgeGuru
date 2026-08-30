@@ -79,6 +79,10 @@ export const partnershipLimiter = new RateLimiter(60 * 60 * 1000, 100); // 1 hou
 export const curriculumLimiter = new RateLimiter(60 * 60 * 1000, 300); // 1 hour, 300 review actions per user
 // Keyed by userId. The 3-minute rush modes — answers fire fast, so this is loose.
 export const rushLimiter = new RateLimiter(60 * 60 * 1000, 600); // 1 hour, 600 rush actions per user
+// Keyed by userId. Creating shareable puzzles (each solves the deal double-dummy).
+export const puzzleCreateLimiter = new RateLimiter(60 * 60 * 1000, 60); // 1 hour, 60 puzzles per creator
+// Keyed by client IP. The public puzzle solve endpoint (no login).
+export const puzzleSolveLimiter = new RateLimiter(60 * 60 * 1000, 300); // 1 hour, 300 solves per IP
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike

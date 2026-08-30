@@ -128,6 +128,7 @@ model User {
   partnershipsReceived           Partnership[]      @relation("PartnershipPartner")
   principleReviews               PrincipleReview[]
   rushSessions                   RushSession[]
+  puzzles                        Puzzle[]
 
   @@map("users")
 }
@@ -479,6 +480,30 @@ model PrincipleReview {
   @@unique([userId, principleKey])
   @@index([userId, dueAt])
   @@map("principle_reviews")
+}
+
+// A shareable one-decision puzzle built from any deal on the platform. The
+// public solve page (/puzzle/:slug) and the iframe embed need no login;
+// `bestCardKeys` is the double-dummy answer, solved once at creation.
+model Puzzle {
+  id              String   @id @default(uuid())
+  slug            String   @unique
+  creatorId       String
+  creator         User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  title           String
+  source          String   // analyse | rush | defence | custom
+  dealData        Json
+  playLog         Json     // TrickCard[] pre-played to the decision
+  seat            String
+  bestCardKeys    Json     // string[]
+  worstLossTricks Int      @default(1)
+  prompt          String
+  solveCount      Int      @default(0)
+  solvedCount     Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  @@index([creatorId, createdAt])
+  @@map("puzzles")
 }
 
 // A cached "one decision" position for the rush modes. Generated lazily from
