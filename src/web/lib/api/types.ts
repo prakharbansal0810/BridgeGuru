@@ -948,6 +948,36 @@ export interface AnalyticsSummary {
   };
 }
 
+// --- "Your day": the daily habit loop + weekly ladder ---
+
+export interface DailyLoopSurface {
+  key: "daily" | "curriculum" | "rush";
+  label: string;
+  href: string;
+  doneToday: boolean;
+  detail: string;
+  cta: string;
+}
+export interface LadderEntry {
+  rank: number;
+  name: string;
+  points: number;
+  you: boolean;
+}
+export interface DailyLoop {
+  date: string;
+  surfaces: DailyLoopSurface[];
+  loopComplete: boolean;
+  loopStreak: number;
+  seasonPoints: number;
+  ladder: {
+    rank: number | null;
+    total: number;
+    resetsOn: string;
+    top: LadderEntry[];
+  };
+}
+
 // --- Creator & classroom toolkit (feat/p0-differentiation item 12) ---
 
 export interface PublicPuzzle {

@@ -83,6 +83,10 @@ export const rushLimiter = new RateLimiter(60 * 60 * 1000, 600); // 1 hour, 600 
 export const puzzleCreateLimiter = new RateLimiter(60 * 60 * 1000, 60); // 1 hour, 60 puzzles per creator
 // Keyed by client IP. The public puzzle solve endpoint (no login).
 export const puzzleSolveLimiter = new RateLimiter(60 * 60 * 1000, 300); // 1 hour, 300 solves per IP
+// Keyed by userId. The "your day" hub + ladder (read-heavy, cheap).
+export const dailyLoopLimiter = new RateLimiter(60 * 60 * 1000, 240); // 1 hour, 240 hub reads per user
+// Keyed by userId. Async partnership practice (generates + double-dummy-solves a deal).
+export const partnershipPracticeLimiter = new RateLimiter(60 * 60 * 1000, 200); // 1 hour, 200 actions per user
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike
