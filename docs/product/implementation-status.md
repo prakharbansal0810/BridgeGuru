@@ -406,7 +406,28 @@ rush, deal→lesson / deal→clip, named classes.
   is the play / waiting / comparison view. This is roadmap item 7's second
   half.
 
-557 tests. Branch `feat/p0-differentiation`, unmerged.
+557 tests.
+
+### Closing ADR-011's open threads (2026-08-30) — [`../decisions/ADR-012-cron-jobs-materialised-ladder-coop-defence-targeted-practice.md`](../decisions/ADR-012-cron-jobs-materialised-ladder-coop-defence-targeted-practice.md)
+
+- **Cron endpoint.** `POST /api/cron/:job` (Bearer `CRON_SECRET`, always
+  401 when unset). Jobs: `daily-reminders` (the streak email — no-op if the
+  loop is done) and `ladder-sweep`. `lib/server/cron/jobs.ts`;
+  `.env.local.example` + DEPLOY.md §9 (crontab / k8s CronJob).
+- **Materialised ladder.** Model `LadderScore` (migration `20260830290000`).
+  `lib/server/habit/ladder.ts` — one points formula, `recomputeLadderScore`
+  (per-user, indexed), `getLadderView` (refresh caller + read the table),
+  `sweepLadder` (cron). `/today` no longer scans every learner.
+- **Co-op defence.** `PartnershipPractice.kind = "coop_defence"` (migration
+  `20260830300000` adds `kind` + `meta`). One deal, bot declares
+  double-dummy, West + East are the partners; shared play log, turn-gated,
+  `analyzeDeal` grades the pair's defence. `POST /api/partnership/practice/coop`
+  + `/:id/defend`; the play view polls every 4s while waiting.
+- **Targeted practice.** `startPractice(userId, { targeted: true })` builds
+  the hand from a declarer skeleton for a card-play weakness both partners
+  share (409s cleanly when there's no overlap yet).
+
+565 tests. Branch `feat/p0-differentiation`, unmerged.
 
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know

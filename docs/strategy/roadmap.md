@@ -18,8 +18,10 @@ The guiding principle, from the moat analysis:
 A fourth thing gates all of them: the **learner habit loop** (daily retention).
 The loop's three surfaces (deal of the day, curriculum review, rush) are now
 tied together by the **`/today` hub** — one status, one combined streak, one
-weekly ladder ([ADR-011](../decisions/ADR-011-daily-loop-hub-and-async-partnership-practice.md)).
-The remaining piece is a scheduler for the daily reminder email.
+weekly ladder ([ADR-011](../decisions/ADR-011-daily-loop-hub-and-async-partnership-practice.md)),
+with the ladder materialised and the daily reminder email wired to an
+authenticated cron endpoint ([ADR-012](../decisions/ADR-012-cron-jobs-materialised-ladder-coop-defence-targeted-practice.md)) —
+set `CRON_SECRET` + a scheduler (DEPLOY.md §9) to turn the email on.
 
 ---
 
@@ -125,9 +127,12 @@ the start. **First slice shipped** — see item 7.
    and the 16-row system card with `split` / `agreed` detection.
    **Async full-deal practice added (2026-08-30, [ADR-011](../decisions/ADR-011-daily-loop-hub-and-async-partnership-practice.md)):**
    each partner plays one deal as declarer on their own; a comparison shows
-   where their lines matched the double-dummy best. Still to build: teams and
-   their shared surfaces, custom agreements, a change feed, content review of
-   the 16 questions, synchronous co-play, practice on a shared weakness.
+   where their lines matched the double-dummy best.
+   **Co-op defence + shared-weakness targeting added ([ADR-012](../decisions/ADR-012-cron-jobs-materialised-ladder-coop-defence-targeted-practice.md)):**
+   partners take turns defending one deal against the bot; a practice hand
+   can be built around a card-play mistake they both make. Still to build:
+   teams and their shared surfaces, custom agreements, a change feed, content
+   review of the 16 questions, websocket (fully live) co-play.
 8. **Curriculum spine + spaced repetition.** A clear path to competence with the
    *principles* of the classic books as spaced-repetition drills. — [Corpus][Habit]
    **v1 shipped (2026-08-30, [ADR-010](../decisions/ADR-010-defence-ladder-curriculum-rush-and-toolkit.md)):**
