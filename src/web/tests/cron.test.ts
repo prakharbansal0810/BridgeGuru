@@ -46,6 +46,41 @@ describe("cron endpoint", () => {
     expect(await prisma.ladderScore.count({ where: { userId: a.userId } })).toBe(1);
   });
 
+  it("the once-per-period claim runs a job at most once per runKey", async () => {
+    const { runJobOnce } = await import("@/lib/server/cron/jobs");
+    await learnerWithActivity("cron-once@example.in");
+    const key = "ladder-sweep:test-fixed-key";
+    const first = await runJobOnce("ladder-sweep", { runKey: key });
+    expect(first.ran).toBe(true);
+    const second = await runJobOnce("ladder-sweep", { runKey: key });
+    expect(second.ran).toBe(false); // already claimed
+    expect(await prisma.cronRun.count({ where: { job: "ladder-sweep", runKey: key } })).toBe(1);
+    const row = await prisma.cronRun.findUnique({ where: { job_runKey: { job: "ladder-sweep", runKey: key } } });
+    expect(row?.ok).toBe(true);
+    expect(row?.finishedAt).not.toBeNull();
+  });
+
+  it("schedulerTick runs due jobs and records a CronRun", async () => {
+    const { schedulerTick, currentRunKey } = await import("@/lib/server/cron/jobs");
+    await learnerWithActivity("cron-tick@example.in");
+    const out = await schedulerTick();
+    expect(out.find((o) => o.job === "ladder-sweep")?.ran).toBe(true); // hourly → always due
+    const sweepKey = currentRunKey("ladder-sweep")!;
+    expect(await prisma.cronRun.count({ where: { job: "ladder-sweep", runKey: sweepKey } })).toBe(1);
+    // a second tick in the same hour is a no-op
+    const out2 = await schedulerTick();
+    expect(out2.find((o) => o.job === "ladder-sweep")?.ran).toBe(false);
+  });
+
+  it("daily-reminders is not due before CRON_REMINDER_HOUR_UTC", async () => {
+    const { currentRunKey } = await import("@/lib/server/cron/jobs");
+    vi.stubEnv("CRON_REMINDER_HOUR_UTC", "23");
+    const early = new Date(Date.UTC(2026, 7, 30, 6, 0, 0)); // 06:00 UTC
+    expect(currentRunKey("daily-reminders", early)).toBeNull();
+    const late = new Date(Date.UTC(2026, 7, 30, 23, 30, 0));
+    expect(currentRunKey("daily-reminders", late)).toBe("daily-reminders:2026-08-30");
+  });
+
   it("daily-reminders considers a recently-active learner and no-ops if their loop is done", async () => {
     await learnerWithActivity("cron-rem@example.in"); // has done the daily deal today? no — completedAt is this-week Monday, not today
     const res = await request().post("/cron/daily-reminders").set("Authorization", `Bearer ${SECRET}`);

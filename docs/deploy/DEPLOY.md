@@ -197,7 +197,9 @@ All of these are read by the `web` service; set them in `.env.prod`
 | `JAAS_APP_ID` + `JAAS_API_KEY_ID` + `JAAS_PRIVATE_KEY` | Optional | Video calls fall back to plain `meet.jit.si`, which disconnects embedded calls after 5 minutes (see `lib/server/video/jaasProvider.ts`). **Set all three for a real deployment** — that cap makes the core product (a class) unusable past 5 minutes otherwise. |
 | `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` | Optional | Payments fall back to the mock provider (no real money moves — see `lib/server/payments/paymentProvider.ts`'s header comment for exactly what real-Razorpay coverage exists today). |
 | `DOMAIN` | **Required** (Caddy) | The `caddy` service refuses to start without it (§4c). |
-| `CRON_SECRET` | Optional | `POST /api/cron/:job` always 401s; the daily-loop reminder email and the weekly-ladder sweep never run (§9). Set it + an external scheduler to enable them. |
+| `CRON_SECRET` | Optional | Only gates the manual/external `POST /api/cron/:job` trigger (§9) — the jobs themselves run in-process by default regardless. Unset ⇒ that endpoint 401s. |
+| `CRON_IN_PROCESS` | Optional | `0` turns off the in-process job scheduler (§9); anything else (default) leaves it on. |
+| `CRON_REMINDER_HOUR_UTC` | Optional | Hour (0–23 UTC) the daily-loop reminder fires. Default `17`. |
 | `LOG_LEVEL` | Optional | Defaults to `info`. |
 
 The three "optional but you'll want it in prod" rows (SendGrid, JaaS,
@@ -265,17 +267,33 @@ later step in the same deploy fails.
 
 ## 9. Scheduled jobs (daily-loop reminder + weekly-ladder sweep)
 
-The app has no in-process scheduler. Two jobs are exposed as an
-authenticated endpoint for an external scheduler to call:
+Two jobs:
 
-| Job | Endpoint | Cadence | What it does |
-|---|---|---|---|
-| Daily-loop reminder | `POST /api/cron/daily-reminders` | once a day (e.g. 17:00 local) | emails every recently-active learner who still has something undone in today's loop (no-op for anyone already done) |
-| Weekly-ladder sweep | `POST /api/cron/ladder-sweep` | hourly, or every few hours | recomputes the materialised `ladder_scores` rows for everyone active this week so the `/today` leaderboard isn't stale for people who haven't opened it |
+| Job | Cadence | What it does |
+|---|---|---|
+| Daily-loop reminder | once a day, at/after `CRON_REMINDER_HOUR_UTC` (default 17:00 UTC) | emails every recently-active learner who still has something undone in today's loop (no-op for anyone already done) |
+| Weekly-ladder sweep | hourly | recomputes the materialised `ladder_scores` rows for everyone active this week so the `/today` leaderboard isn't stale for people who haven't opened it |
 
-Both require `Authorization: Bearer $CRON_SECRET`. With `CRON_SECRET` unset
-the endpoint always returns 401 and the jobs never run — set it
-(`openssl rand -hex 32`) in the deployment env and wire a trigger:
+**They run in-process by default** — `instrumentation.ts` ticks the
+scheduler every 5 minutes, and each job claims a `cron_runs` row per period
+(`INSERT` on a unique `(job, runKey)`), so racing replicas or ticks run it
+at most once. Nothing to configure; the reminder still only *sends* if a
+real email provider (`SENDGRID_API_KEY`, §6) is set — otherwise it hits the
+console-log stub.
+
+Set `CRON_IN_PROCESS=0` to turn the in-process scheduler off (e.g. if you'd
+rather an external k8s CronJob own the timing). The same jobs are also a
+manual/external trigger:
+
+| Job | Endpoint |
+|---|---|
+| Daily-loop reminder | `POST /api/cron/daily-reminders` |
+| Weekly-ladder sweep | `POST /api/cron/ladder-sweep` |
+
+The endpoint requires `Authorization: Bearer $CRON_SECRET`; with
+`CRON_SECRET` unset it always 401s (it forces past the once-per-period lock,
+so an operator can always trigger a run). To drive the schedule externally,
+set `CRON_SECRET` (`openssl rand -hex 32`) and `CRON_IN_PROCESS=0`, then:
 
 **crontab on the box:**
 ```cron
