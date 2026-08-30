@@ -103,6 +103,28 @@ with *why* conventions exist and the test for adopting one. New
 matchpoints, IMPs or Victory Points, and how the scoring form changes what to
 bid and play for. Text/content only; no schema change.
 
+### Tier-1 moat slice (same branch) — [`../decisions/ADR-008-improvement-engine-and-defence-trainer.md`](../decisions/ADR-008-improvement-engine-and-defence-trainer.md)
+
+First two of the four Tier-1 features from `../strategy/bridge-moat.md`, built
+so early pilot users feel a differentiator.
+
+- **Shared core.** `analyzeDeal` scores an arbitrary set of seats (default
+  unchanged); `mistakeThemes.ts` classifies each suboptimal play into 0–2
+  labelled theme slugs with a coaching line and a pillar.
+- **Double-dummy improvement engine.** `/improve` ("My game") — every card-play
+  mistake across a learner's completed placement deals, aggregated by theme
+  (tricks bled / occurrences / deals), plus bidding review rate by concept and
+  a "work on this next" list. `GET /api/improve`, rate-limited. Generative
+  drills from a learner's own themes are deferred.
+- **Solo defence trainer.** `/defence` — the learner sits West and defends a
+  full deal; East is the signalling bot, North/South play double-dummy, and the
+  finished defence is scored against the solver with a per-trick post-mortem.
+  Stateful (`DefenceAttempt` + migration) so each solver call runs once. Two
+  authored deals for v1; a defence curriculum and corpus are deferred to
+  instructor-authored content.
+
+472 tests pass; typecheck / typecheck:test / lint / production build green.
+
 ## P1 operating status
 
 | Capability | Status | Notes |
