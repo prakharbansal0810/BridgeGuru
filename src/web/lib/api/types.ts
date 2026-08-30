@@ -111,6 +111,7 @@ export interface WeaknessProfile {
   cardPlay: {
     dealsAnalysed: number;
     dealsPending: number;
+    bySource: { placement: number; defence: number; practice: number };
     totalMistakes: number;
     totalTricksBled: number;
     untaggedMistakes: number;

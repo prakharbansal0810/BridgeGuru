@@ -5,6 +5,7 @@ import { prisma } from "../db";
 import { HttpError } from "../http";
 import { applyPlay, IllegalPlayError, initPlayState, isHandComplete, legalMoves, type PlayState } from "../bridge/playEngine";
 import { chooseAutomatedCard } from "../bridge/defenseBot";
+import { analyzeDeal, type DealAnalysis } from "../bridge/analysis";
 import { evaluateDecisionPoint, type DecisionStatus } from "../bridge/decisionPoint";
 import { cardKey, type Card, type Deal, type DecisionPoint, type Seat, type TrickCard } from "../bridge/types";
 import { evaluateBiddingCall, getPublicBiddingItem, gradeBiddingCall } from "../bidding/service";
@@ -100,6 +101,24 @@ export async function saveInstructorPracticeReview(instructorId:string,assignmen
 
 export async function getCardPlayPractice(learnerId:string, assignmentId:string) {
   return toPublicState(await ownedAssignment(learnerId,assignmentId));
+}
+
+/**
+ * The completed practice deal's trick-by-trick double-dummy analysis of the
+ * learner's own play (the N/S seats — declarer + dummy on a declarer deal,
+ * both defenders on a guided-defence deal). Computed on first request (a
+ * real multi-second solve, see analysis.ts) and cached on the row, exactly
+ * like PlacementAssessment.dealAnalysis. Consumed by the improvement engine.
+ */
+export async function getPracticeDealAnalysis(learnerId:string, assignmentId:string): Promise<DealAnalysis> {
+  const row = await ownedAssignment(learnerId, assignmentId);
+  if (row.status !== "completed") throw new HttpError(409, "This practice deal isn't finished yet");
+  if (row.dealAnalysis) return row.dealAnalysis as unknown as DealAnalysis;
+  const deal = row.dealData as unknown as Deal;
+  const state = restoreState(deal, row.playLog as unknown as TrickCard[]);
+  const analysis = await analyzeDeal(deal, state.tricks);
+  await prisma.cardPlayPracticeAssignment.update({ where: { id: row.id }, data: { dealAnalysis: analysis as unknown as Prisma.InputJsonValue } });
+  return analysis;
 }
 
 export async function startCardPlayPractice(learnerId:string, assignmentId:string) {

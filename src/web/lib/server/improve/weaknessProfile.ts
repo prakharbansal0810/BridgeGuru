@@ -4,25 +4,26 @@ import { prisma } from "../db";
 import { HttpError } from "../http";
 import { weaknessProfileLimiter } from "../rateLimit";
 import { getDealAnalysis } from "../learnerQuiz/service";
-import type { DealAnalysis } from "../bridge/analysis";
+import { getPracticeDealAnalysis } from "../practice/cardPlayPractice";
+import type { DealAnalysis, TrickPlayAnalysis } from "../bridge/analysis";
 import { MISTAKE_THEMES, isKnownTheme } from "../bridge/mistakeThemes";
 import { biddingItemByVersion } from "../bidding/items";
 import { REVIEWED_CONCEPTS } from "../content/foundations";
 
 // The double-dummy improvement engine, v1. Aggregates every card-play
-// mistake a learner has made across their completed placement deals into a
-// weakness profile — which mistake themes, how many tricks they have bled,
-// and where to work next — alongside the same view of their bidding
-// reviews. The proprietary asset here is the growing per-decision error
-// corpus (analysis.ts + mistakeThemes.ts); this module is the read model
-// over it.
+// mistake a learner has made — across their completed placement deals, the
+// solo defence trainer and their assigned practice deals — into a weakness
+// profile: which mistake themes, how many tricks they have bled, and where
+// to work next, alongside the same view of their bidding reviews. The
+// proprietary asset here is the growing per-decision error corpus
+// (analysis.ts + mistakeThemes.ts); this module is the read model over it.
 
 // A profile build may have to run a real double-dummy solve for each
-// completed placement that has not been analysed yet (the deal-result
-// screen only analyses one on demand). Bound the work per request and
-// report the rest as pending so a heavy history never blocks the page.
-const ANALYSIS_BUDGET_PER_CALL = 8;
-const MAX_PLACEMENTS_SCANNED = 40;
+// completed deal that has not been analysed yet. Bound the work per
+// request per source and report the rest as pending so a heavy history
+// never blocks the page.
+const ANALYSIS_BUDGET_PER_SOURCE = 6;
+const MAX_ROWS_SCANNED = 40;
 const MAX_BIDDING_ATTEMPTS_SCANNED = 400;
 
 export interface WeaknessTheme {
@@ -41,6 +42,7 @@ export interface WeaknessProfile {
   cardPlay: {
     dealsAnalysed: number;
     dealsPending: number;
+    bySource: { placement: number; defence: number; practice: number };
     totalMistakes: number;
     totalTricksBled: number;
     untaggedMistakes: number;
@@ -63,16 +65,57 @@ export interface WeaknessProfile {
 const conceptTitle = (versionId: string): string =>
   REVIEWED_CONCEPTS.find((concept) => concept.versionId === versionId)?.title ?? versionId;
 
+/** One completed deal's contribution to the profile: only the learner's own suboptimal plays. */
+interface DealMistakes {
+  dealId: string;
+  completedAt: Date;
+  mistakes: TrickPlayAnalysis[];
+}
+
+type ThemeAgg = Map<string, { occurrences: number; tricksBled: number; deals: Set<string>; lastSeen: Date }>;
+
+function fold(deal: DealMistakes, agg: ThemeAgg, counters: { totalMistakes: number; totalTricksBled: number; untaggedMistakes: number }) {
+  for (const play of deal.mistakes) {
+    counters.totalMistakes += 1;
+    counters.totalTricksBled += play.tricksLost;
+    const slugs = (play.themes ?? []).filter(isKnownTheme);
+    if (slugs.length === 0) {
+      counters.untaggedMistakes += 1;
+      continue;
+    }
+    for (const slug of slugs) {
+      const entry = agg.get(slug) ?? { occurrences: 0, tricksBled: 0, deals: new Set<string>(), lastSeen: deal.completedAt };
+      entry.occurrences += 1;
+      entry.tricksBled += play.tricksLost;
+      entry.deals.add(deal.dealId);
+      if (deal.completedAt > entry.lastSeen) entry.lastSeen = deal.completedAt;
+      agg.set(slug, entry);
+    }
+  }
+}
+
 export async function getWeaknessProfile(learnerId: string): Promise<WeaknessProfile> {
   const limit = weaknessProfileLimiter.check(learnerId);
   if (!limit.allowed) throw new HttpError(429, `Too many profile refreshes. Try again in ${limit.retryAfterSeconds} seconds.`);
 
-  const [placements, biddingAttempts] = await Promise.all([
+  const [placements, defenceAttempts, practiceAssignments, biddingAttempts] = await Promise.all([
     prisma.placementAssessment.findMany({
       where: { userId: learnerId, status: "completed" },
       orderBy: { completedAt: "desc" },
       select: { id: true, dealAnalysis: true, completedAt: true },
-      take: MAX_PLACEMENTS_SCANNED,
+      take: MAX_ROWS_SCANNED,
+    }),
+    prisma.defenceAttempt.findMany({
+      where: { learnerId, status: "complete" },
+      orderBy: { completedAt: "desc" },
+      select: { id: true, postMortem: true, completedAt: true },
+      take: MAX_ROWS_SCANNED,
+    }),
+    prisma.cardPlayPracticeAssignment.findMany({
+      where: { learnerId, status: "completed" },
+      orderBy: { completedAt: "desc" },
+      select: { id: true, dealAnalysis: true, completedAt: true },
+      take: MAX_ROWS_SCANNED,
     }),
     prisma.biddingAttempt.findMany({
       where: { learnerId },
@@ -82,46 +125,49 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
     }),
   ]);
 
-  // --- card play: gather (and lazily cache) the per-deal analyses ---
-  const analyses: Array<{ id: string; analysis: DealAnalysis; completedAt: Date }> = [];
+  const deals: DealMistakes[] = [];
+  const bySource = { placement: 0, defence: 0, practice: 0 };
   let dealsPending = 0;
-  let budget = ANALYSIS_BUDGET_PER_CALL;
+
+  // --- placement: declarer + dummy plays, lazily solved & cached on the row ---
+  let budget = ANALYSIS_BUDGET_PER_SOURCE;
   for (const row of placements) {
     if (!row.completedAt) continue;
-    if (row.dealAnalysis) {
-      analyses.push({ id: row.id, analysis: row.dealAnalysis as unknown as DealAnalysis, completedAt: row.completedAt });
-    } else if (budget > 0) {
+    let analysis: DealAnalysis | null = row.dealAnalysis ? (row.dealAnalysis as unknown as DealAnalysis) : null;
+    if (!analysis && budget > 0) {
       budget -= 1;
-      analyses.push({ id: row.id, analysis: await getDealAnalysis(learnerId, row.id), completedAt: row.completedAt });
-    } else {
-      dealsPending += 1;
+      analysis = await getDealAnalysis(learnerId, row.id);
     }
+    if (!analysis) { dealsPending += 1; continue; }
+    bySource.placement += 1;
+    deals.push({ dealId: row.id, completedAt: row.completedAt, mistakes: analysis.plays.filter((p) => !p.wasOptimal && (p.seat === "N" || p.seat === "S")) });
   }
 
-  const agg = new Map<string, { occurrences: number; tricksBled: number; deals: Set<string>; lastSeen: Date }>();
-  let totalMistakes = 0;
-  let totalTricksBled = 0;
-  let untaggedMistakes = 0;
-  for (const { id, analysis, completedAt } of analyses) {
-    for (const play of analysis.plays) {
-      if (play.wasOptimal) continue;
-      totalMistakes += 1;
-      totalTricksBled += play.tricksLost;
-      const slugs = (play.themes ?? []).filter(isKnownTheme);
-      if (slugs.length === 0) {
-        untaggedMistakes += 1;
-        continue;
-      }
-      for (const slug of slugs) {
-        const entry = agg.get(slug) ?? { occurrences: 0, tricksBled: 0, deals: new Set<string>(), lastSeen: completedAt };
-        entry.occurrences += 1;
-        entry.tricksBled += play.tricksLost;
-        entry.deals.add(id);
-        if (completedAt > entry.lastSeen) entry.lastSeen = completedAt;
-        agg.set(slug, entry);
-      }
-    }
+  // --- defence trainer: the learner's West seat, already solved on completion ---
+  for (const row of defenceAttempts) {
+    if (!row.completedAt || !row.postMortem) continue;
+    const analysis = row.postMortem as unknown as DealAnalysis;
+    bySource.defence += 1;
+    deals.push({ dealId: row.id, completedAt: row.completedAt, mistakes: analysis.plays.filter((p) => !p.wasOptimal && p.seat === "W") });
   }
+
+  // --- practice deals: the learner's N/S seats, lazily solved & cached on the row ---
+  budget = ANALYSIS_BUDGET_PER_SOURCE;
+  for (const row of practiceAssignments) {
+    if (!row.completedAt) continue;
+    let analysis: DealAnalysis | null = row.dealAnalysis ? (row.dealAnalysis as unknown as DealAnalysis) : null;
+    if (!analysis && budget > 0) {
+      budget -= 1;
+      analysis = await getPracticeDealAnalysis(learnerId, row.id);
+    }
+    if (!analysis) { dealsPending += 1; continue; }
+    bySource.practice += 1;
+    deals.push({ dealId: row.id, completedAt: row.completedAt, mistakes: analysis.plays.filter((p) => !p.wasOptimal && (p.seat === "N" || p.seat === "S")) });
+  }
+
+  const agg: ThemeAgg = new Map();
+  const counters = { totalMistakes: 0, totalTricksBled: 0, untaggedMistakes: 0 };
+  for (const deal of deals) fold(deal, agg, counters);
 
   const themes: WeaknessTheme[] = [...agg.entries()]
     .map(([slug, e]) => ({
@@ -175,11 +221,12 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
   return {
     generatedAt: new Date().toISOString(),
     cardPlay: {
-      dealsAnalysed: analyses.length,
+      dealsAnalysed: deals.length,
       dealsPending,
-      totalMistakes,
-      totalTricksBled,
-      untaggedMistakes,
+      bySource,
+      totalMistakes: counters.totalMistakes,
+      totalTricksBled: counters.totalTricksBled,
+      untaggedMistakes: counters.untaggedMistakes,
       themes,
     },
     bidding: {

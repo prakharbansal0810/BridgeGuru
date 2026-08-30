@@ -341,6 +341,11 @@ model CardPlayPracticeAssignment {
   currentTurn          String?
   decisionPointStatus  String                 @default("pending")
   declarerTricksWon    Int?
+  // Trick-by-trick double-dummy analysis of the learner's N/S play, the
+  // same shape PlacementAssessment.dealAnalysis holds. Computed lazily on
+  // first request once the deal is complete (a multi-second solve) and
+  // cached — the improvement engine (lib/server/improve/) reads it.
+  dealAnalysis         Json?
   assignedAt           DateTime               @default(now())
   startedAt            DateTime?
   completedAt          DateTime?

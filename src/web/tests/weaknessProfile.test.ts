@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { request } from "./helpers/testRequest";
-import { placementDealLimiter, signupIpLimiter, weaknessProfileLimiter } from "@/lib/server/rateLimit";
+import { defenceTrainerLimiter, placementDealLimiter, signupIpLimiter, weaknessProfileLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
 import { completePlacementBidding } from "./helpers/placement";
+import { DEFENCE_DEALS } from "@/lib/server/content/defenceDeals";
 
 async function signup(email: string, role: "learner" | "instructor" = "learner") {
   const res = await request().post("/auth/signup").send({ email, password: "password1", displayName: "Improve Test", role });
@@ -24,6 +25,17 @@ async function playToCompletion(cookie: string, assessmentId: string) {
   throw new Error("placement deal did not complete");
 }
 
+async function playDefenceToCompletion(cookie: string, dealVersionId: string) {
+  let state = (await request().post("/defence").set("Cookie", cookie).send({ dealVersionId })).body;
+  const attemptId = state.attemptId as string;
+  for (let i = 0; i < 40 && state.status === "in_progress"; i++) {
+    const key = state.legalCardKeys[0] as string;
+    const card = state.yourHand.find((c: { suit: string; rank: number }) => `${c.suit}${c.rank}` === key);
+    state = (await request().post(`/defence/${attemptId}/play`).set("Cookie", cookie).send({ card })).body;
+  }
+  return state;
+}
+
 beforeEach(async () => {
   await resetDb();
   signupIpLimiter.resetKey("direct");
@@ -41,9 +53,27 @@ describe("GET /improve — weakness profile", () => {
     const res = await request().get("/improve").set("Cookie", cookie);
     expect(res.status).toBe(200);
     expect(res.body.cardPlay.dealsAnalysed).toBe(0);
+    expect(res.body.cardPlay.bySource).toEqual({ placement: 0, defence: 0, practice: 0 });
     expect(res.body.cardPlay.themes).toEqual([]);
     expect(res.body.bidding.attempts).toBe(0);
     expect(res.body.focus).toEqual([]);
+  });
+
+  it("folds solo defence trainer mistakes into the same profile", async () => {
+    const { cookie, userId } = await signup("improve-defence@example.in");
+    defenceTrainerLimiter.resetKey(userId);
+    weaknessProfileLimiter.resetKey(userId);
+    const done = await playDefenceToCompletion(cookie, DEFENCE_DEALS[1].versionId);
+    expect(done.status).toBe("complete");
+
+    const res = await request().get("/improve").set("Cookie", cookie);
+    expect(res.status).toBe(200);
+    expect(res.body.cardPlay.bySource.defence).toBe(1);
+    expect(res.body.cardPlay.bySource.placement).toBe(0);
+    expect(res.body.cardPlay.dealsAnalysed).toBe(1);
+    // the first-legal defence line loses tricks, so the profile has content
+    expect(res.body.cardPlay.totalMistakes).toBeGreaterThan(0);
+    expect(res.body.cardPlay.themes.every((t: { pillar: string }) => ["declarer", "defence"].includes(t.pillar))).toBe(true);
   });
 
   it("aggregates card-play mistakes and bidding reviews after a completed placement", async () => {
@@ -57,6 +87,7 @@ describe("GET /improve — weakness profile", () => {
     const res = await request().get("/improve").set("Cookie", cookie);
     expect(res.status).toBe(200);
     expect(res.body.cardPlay.dealsAnalysed).toBe(1);
+    expect(res.body.cardPlay.bySource.placement).toBe(1);
     expect(res.body.cardPlay.dealsPending).toBe(0);
     expect(typeof res.body.cardPlay.totalMistakes).toBe("number");
     expect(typeof res.body.cardPlay.totalTricksBled).toBe("number");

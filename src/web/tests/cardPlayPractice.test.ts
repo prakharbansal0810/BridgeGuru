@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/server/db";
 import { signupIpLimiter } from "@/lib/server/rateLimit";
+import { getPracticeDealAnalysis } from "@/lib/server/practice/cardPlayPractice";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
 import { request } from "./helpers/testRequest";
@@ -169,5 +170,23 @@ describe("instructor-assigned card-play practice",()=>{
     expect(state.turn).toBe("N");expect(state.exposedDummy.seat).toBe("W");expect(state.exposedDummy.cards).toHaveLength(12);
     state=(await request().post(`/practice-assignments/${practice.id}/play`).set("Cookie",learner.cookie).send({seat:"N",card:{suit:"S",rank:9}})).body;
     expect(state.decisionPointStatus).toBe("correct");
+  });
+
+  it("exposes a cached double-dummy analysis of the learner's play for the improvement engine",async()=>{
+    const{learner,assigned}=await setupAssignment();
+    const practiceId=assigned.body.practiceAssignments.find((item:{dealVersionId:string})=>item.dealVersionId==="finesse-basic-v1").id as string;
+    const completed=await completePractice(practiceId,learner.cookie);
+    expect(completed.status).toBe("completed");
+
+    const first=await getPracticeDealAnalysis(learner.userId,practiceId);
+    expect(Array.isArray(first.plays)).toBe(true);
+    expect(first.plays.length).toBeGreaterThan(0);
+    for(const play of first.plays)expect(["N","S"]).toContain(play.seat);
+    expect(typeof first.totalTricksLost).toBe("number");
+
+    const row=await prisma.cardPlayPracticeAssignment.findUniqueOrThrow({where:{id:practiceId}});
+    expect(row.dealAnalysis).not.toBeNull();
+    // second call is served from the cached column, not re-solved
+    expect(await getPracticeDealAnalysis(learner.userId,practiceId)).toEqual(first);
   });
 });

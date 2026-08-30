@@ -60,9 +60,10 @@ export default function ImprovePage() {
             <div className="improve-stat"><b>{cardPlay.dealsAnalysed}</b><span>deal{cardPlay.dealsAnalysed === 1 ? "" : "s"} analysed</span></div>
             <div className="improve-stat"><b>{bidding.reviews}</b><span>bidding call{bidding.reviews === 1 ? "" : "s"} to review</span></div>
             <button className="btn btn-q btn-sm" disabled={busy} onClick={refresh}>{busy ? "Refreshing…" : "Refresh"}</button>
-            {cardPlay.dealsPending > 0 && (
-              <p className="small dim improve-pending">{cardPlay.dealsPending} older deal{cardPlay.dealsPending === 1 ? "" : "s"} not analysed yet — refresh to work through them.</p>
-            )}
+            <p className="small dim improve-pending">
+              From {cardPlay.bySource.placement} placement · {cardPlay.bySource.defence} defence · {cardPlay.bySource.practice} practice deal{cardPlay.bySource.placement + cardPlay.bySource.defence + cardPlay.bySource.practice === 1 ? "" : "s"}.
+              {cardPlay.dealsPending > 0 && ` ${cardPlay.dealsPending} older deal${cardPlay.dealsPending === 1 ? "" : "s"} not analysed yet — refresh to work through them.`}
+            </p>
           </section>
 
           {focus.length > 0 && (
