@@ -219,6 +219,29 @@ tempo decisions it can't). Two skeletons now: `skel-finesse-direction-3nt-v1`
    content, and only for decision kinds the solver can grade.
 2. **The archive importer** (§4) as the second deal source.
 
+### NOW roadmap item 2 — counting trainer (2026-08-30, branch `feat/p0-differentiation`)
+
+`lib/server/counting/countingTrainer.ts` + `/counting`. One deal is dealt at
+random, played out double-dummy, and frozen at eight points in the play; at each
+the learner answers a number — how many of a suit a named defender holds now,
+how many of a suit are still out, how many tricks their side has won, how many
+they will take in all with best play. Answers are deterministic from the deal +
+play log, graded exactly, each with a one-line explanation. The plan varies the
+type mix per session and skips giveaways (a defender void from the start, one
+side sweeping every trick) and exact prompt repeats.
+
+- Model `CountingSession` (migration `20260830210000_counting_sessions`); the
+  public projection never sends an unanswered question's answer.
+- `GET/POST /api/counting`, `GET /api/counting/:id`,
+  `POST /api/counting/:id/answer`; `countingTrainerLimiter` (120/hr).
+- Landing: a **day streak** (consecutive UTC days with a finished drill), best
+  score, today's count; an in-progress drill resumes and a second start returns
+  the same session. Nav link for learner + child.
+
+Browser-verified end to end. 501 tests. Not yet an ADR. Follow-on: vary the
+contract / declarer seat (currently always 3NT by South), and a "count as a
+defender" mode.
+
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
 where you're losing. Know how to improve.") instead of "guided learning
