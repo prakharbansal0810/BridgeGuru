@@ -130,8 +130,34 @@ model User {
   rushSessions                   RushSession[]
   puzzles                        Puzzle[]
   ladderScores                   LadderScore[]
+  classNotes                     ClassNote[]
 
   @@map("users")
+}
+
+// Instructor-authored notes for one real class occurrence — what was
+// discussed, what to take away, and the action items. One set per
+// occurrence (keyed like Attendance/SessionFeedback but by the instructor +
+// slot + date, since a group class has several bookings sharing the same
+// occurrence). Learners with a booking covering the occurrence can read it
+// once `published`. Occurrences stay computed, not materialised.
+model ClassNote {
+  id               String   @id @default(uuid())
+  instructorId     String
+  instructor       User     @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  slotIndex        Int
+  occurrenceDate   String   // "YYYY-MM-DD"
+  summary          String   @default("")
+  discussionPoints String   @default("") // one point per line
+  learnings        String   @default("") // one takeaway per line
+  actionItems      Json     @default("[]") // [{ text: string }]
+  published        Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([instructorId, slotIndex, occurrenceDate])
+  @@index([instructorId, occurrenceDate])
+  @@map("class_notes")
 }
 
 // A materialised weekly ladder total, so /today reads one indexed row per

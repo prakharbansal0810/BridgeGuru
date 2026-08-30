@@ -1155,3 +1155,13 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .today-rank{font:700 .85rem var(--mono);color:var(--ink-3)}
 .today-pts{font-variant-numeric:tabular-nums;font-weight:700}
 .today-ladder-note{margin-top:var(--s3)}
+
+/* --- Class notes: /class-notes --- */
+.cnote-edit{display:grid;gap:var(--s4)}
+.cnote-edit .field-label{display:grid;gap:.3rem}
+.cnote-edit textarea.field{line-height:1.5;font:inherit}
+.cnote-summary{font-size:1.05rem;font-weight:600;margin:0}
+.cnote-list{margin:var(--s2) 0 0;padding-left:1.2rem;display:grid;gap:.35rem}
+.cnote-list li{line-height:1.5}
+.cnote-actions li{list-style:none;padding-left:1.3rem;position:relative}
+.cnote-actions li::before{content:"☐";position:absolute;left:0;color:var(--accent)}

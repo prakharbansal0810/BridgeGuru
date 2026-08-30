@@ -823,6 +823,43 @@ export interface HostOccurrence {
   roster: RosterEntry[];
 }
 
+export interface ClassNoteActionItem { text: string }
+export interface ClassNoteView {
+  instructorId: string;
+  slotIndex: number;
+  date: string;
+  subject: string;
+  canEdit: boolean;
+  exists: boolean;
+  published: boolean;
+  summary: string;
+  discussionPoints: string[];
+  learnings: string[];
+  actionItems: ClassNoteActionItem[];
+  updatedAt: string | null;
+}
+export interface ClassNoteInput {
+  summary?: string;
+  discussionPoints?: string;
+  learnings?: string;
+  actionItems?: ClassNoteActionItem[];
+  published?: boolean;
+}
+export interface ClassNoteListItem {
+  slotIndex: number;
+  date: string;
+  published: boolean;
+  hasContent: boolean;
+  updatedAt: string;
+}
+export interface LearnerClassNote {
+  instructorId: string;
+  slotIndex: number;
+  date: string;
+  summary: string;
+  updatedAt: string;
+}
+
 export interface JoinAccess {
   /** "8x8.vc" (JaaS, configured) or "meet.jit.si" (fallback) — see lib/server/video/jaasProvider.ts. */
   domain: string;

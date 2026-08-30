@@ -143,11 +143,18 @@ export default function InstructorDashboardPage() {
                       {rosterHTML}
                     </p>
                     <div className="btn-row" style={{marginTop:"var(--s2)"}}>{o.roster.map((r)=><Link className="btn btn-q btn-sm" href={`/instructor-learners/${encodeURIComponent(r.learnerId)}`} key={r.learnerId}>{r.learnerName} · learning context</Link>)}</div>
-                    {o.status === "today" && (
-                      <button className="btn btn-p btn-sm" style={{ marginTop: 6 }} onClick={() => joinClass(o.slotIndex, o.date)}>
-                        Join class &rarr;
-                      </button>
-                    )}
+                    <div className="btn-row" style={{ marginTop: 6 }}>
+                      {o.status === "today" && (
+                        <button className="btn btn-p btn-sm" onClick={() => joinClass(o.slotIndex, o.date)}>
+                          Join class &rarr;
+                        </button>
+                      )}
+                      {o.status !== "upcoming" && user && (
+                        <a className="btn btn-q btn-sm" href={`/class-notes?instr=${user.id}&slot=${o.slotIndex}&date=${o.date}`}>
+                          Class notes
+                        </a>
+                      )}
+                    </div>
                     {o.status !== "upcoming" &&
                       o.roster.map((r) => {
                         const key = r.bookingId + o.slotIndex + o.date;

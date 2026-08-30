@@ -10,6 +10,7 @@ import { marketplaceApi } from "./marketplace";
 import { messagesApi } from "./messages";
 import { paymentsApi } from "./payments";
 import { videoApi } from "./video";
+import { classNotesApi } from "./classNotes";
 import { foundationsApi } from "./foundations";
 import { biddingApi } from "./bidding";
 import { animationsApi } from "./animations";
@@ -33,6 +34,7 @@ export const api = {
   ...marketplaceApi,
   ...bookingApi,
   ...videoApi,
+  ...classNotesApi,
   ...paymentsApi,
   ...adminApi,
   ...messagesApi,

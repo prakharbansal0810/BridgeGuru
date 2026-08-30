@@ -158,6 +158,11 @@ export default function LearnerDashboardPage() {
                       Join class &rarr;
                     </button>
                   )}
+                  {(s.status === "today" || s.status === "completed") && (
+                    <a className="btn btn-q btn-sm" href={`/class-notes?instr=${s.instructorId}&slot=${s.slotIndex}&date=${s.date}`}>
+                      Class notes
+                    </a>
+                  )}
                   {isFirst && (
                     <button
                       className="btn btn-q btn-sm"
