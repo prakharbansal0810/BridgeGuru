@@ -14,7 +14,7 @@ Start here.
 
 | Folder | What's in it |
 |---|---|
-| [`strategy/`](strategy/) | Forward-looking strategy and research (e.g. [`bridge-moat.md`](strategy/bridge-moat.md) — the differentiation/moat brief). **Nothing here governs the build** until it becomes a `product/` change or an ADR. |
+| [`strategy/`](strategy/) | Forward-looking strategy and research: [`bridge-moat.md`](strategy/bridge-moat.md) (the differentiation/moat brief) and [`roadmap.md`](strategy/roadmap.md) (the feature roadmap + front-door positioning it implies). **Nothing here governs the build** until it becomes a `product/` change or an ADR. |
 
 ## Historical — context only, not scope
 

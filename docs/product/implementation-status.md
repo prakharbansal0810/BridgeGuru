@@ -132,6 +132,15 @@ and a tricks-bled **trend** on `/improve`.
 
 477 tests pass; typecheck / typecheck:test / lint / production build green.
 
+**Front-door copy repositioned (2026-08-30).** The home page and site metadata
+now lead with **diagnosis → targeted practice → measurable improvement** ("Know
+where you're losing. Know how to improve.") instead of "guided learning
+platform" / a booking-marketplace framing; instructors are framed as support and
+as "teach here", not "hire here". Rationale and the full copy table are in
+[`../strategy/roadmap.md`](../strategy/roadmap.md) §1. Open follow-ups there:
+a guest / anonymous "try it" path (both hero CTAs currently require sign-in), and
+swapping the "Play Today's Deal" CTA from `/defence` to a real `/daily` deal.
+
 ## P1 operating status
 
 | Capability | Status | Notes |

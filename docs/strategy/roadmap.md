@@ -1,0 +1,148 @@
+# Platform roadmap & positioning
+
+**Status:** Exploratory — direction, not accepted scope. Nothing here governs the
+build until it becomes a `docs/product/*` change or an ADR. See `docs/README.md`.
+**Date:** 2026-08-30
+**Companion:** [`bridge-moat.md`](bridge-moat.md) (the defensibility analysis this
+roadmap operationalises).
+
+The guiding principle, from the moat analysis:
+
+> Stop trying to win on features. Win the first 18 months on execution and focus —
+> be the only product obsessed with **learning** while BBO is obsessed with **play** —
+> and spend that window locking in the three things that compound: the **instructor
+> graph**, the **proprietary outcome corpus**, and **institutional distribution**.
+> Every design decision is judged by: does this deepen the corpus, the partnership
+> graph, or the institutional hook?
+
+A fourth thing gates all of them: the **learner habit loop** (daily retention).
+
+---
+
+## 1. Positioning — the front door
+
+The product screens already carry the right voice (`/improve` → "Where you bleed
+tricks", `/defence` → "Practise the hardest skill, on your own"). As of commit
+`a29b43f` the home page and site metadata match it:
+
+| Where | Live copy |
+|---|---|
+| Metadata | *Get better at Bridge. Find your weaknesses. Practise what matters. Play smarter.* |
+| Hero headline | *Know where you're losing. Know how to improve.* |
+| Hero sub | *See where you lose tricks, uncover the skills holding you back, and practise exactly what will make you better. Expert coaching when you need it.* |
+| Hero CTAs | **Find My Level** · **Play Today's Deal** |
+| Ambition line | *From your first hand to your best Bridge.* |
+| Journey | Learn the essentials → Find your level → Discover your weak spots → Practise what matters → See yourself improve |
+| Instructors | *Know what every student needs next.* / *Your students. Your expertise. Your content. Your income.* / **Start Teaching** |
+
+The through-line: **diagnosis → targeted practice → measurable improvement**, not
+generic "learn Bridge", and not a booking marketplace. Instructors are present as
+support, not the headline.
+
+---
+
+## 2. The bidding engine (GIB / Argine / Ben)
+
+Why the pilot bidding bot is rule-based and weak, and why we don't just adopt a
+strong engine:
+
+- **GIB** — owned by Bridge Base Online, no licence, no API, runs only inside BBO.
+- **Argine** — owned by Funbridge, their competitive advantage, not a component.
+- **Ben ("Big Ben")** — open source, but a research engine: large neural-net
+  models, wants a GPU, needs its own Python service, plays one fixed system.
+  Integrating it is an AI-microservice project, not a dependency.
+
+What *is* free and best-in-class is the **double-dummy solver** (already in use) —
+the "perfect play" oracle for grading and analysis. It is not a bidding engine.
+
+**The reframe:** for a learning platform, a weaker bot that can **explain every
+call in the system we teach** beats a strong black box. "Weaker than GIB" only
+hurts the *"just let me play a serious game"* use case, which is not the wedge.
+
+**Plan:** now — harden the rule-based bot on the taught system, narrate every
+call, keep the solver for all card-play truth. Later — a "strong table" mode via
+Ben or a licence, for realistic full-board play. Long term — train our own small
+engine on our corpus + the solver; the model *and its training data* become
+un-copyable.
+
+---
+
+## 3. Roadmap
+
+Tags: **[Corpus]** proprietary "what fixed what" data · **[Graph]** instructor +
+partnership lock-in · **[Distribution]** federations / schools / language ·
+**[Habit]** daily retention.
+
+### NOW (~3 months) — make the loop undeniable, start the data, land the first instructors
+
+1. **A real improvement engine, not a v1.** Mistake vocabulary 8 → ~25 named
+   weaknesses (instructor-reviewed); the **deal-generation engine** (constrained
+   skeletons + double-dummy verifier + heuristic-ladder difficulty rating) so
+   every drill is a fresh, targeted, difficulty-matched hand; per-weakness
+   progress over time. — [Corpus][Habit]
+2. **Counting trainer.** A 3-minute daily drill — "how many spades does West hold
+   now?", "how many tricks are you winning?" — the master skill nobody trains. — [Corpus][Habit]
+3. **Instructor cockpit v1.** One screen: each student's weakness profile, assign
+   a targeted deal/drill in two clicks, a note they see inside the replay. Make
+   it delightful. — [Graph][Corpus]
+4. **Analyse any hand.** Paste a hand or a BBO/RealBridge board → the same
+   trick-by-trick "vs. perfect play" breakdown and weakness tags. — [Corpus][Distribution]
+5. **Deal of the day + streaks.** One hand everyone plays daily, "you beat 68% of
+   players who held your cards". — [Habit]
+6. **Finish content review + a visible rating.** Two trusted players review the
+   launch corpus; one honest, transparent skill number. — [Habit], trust
+
+### NEXT (3–9 months) — single players → partnerships, learners → a pipeline
+
+7. **Partnerships as a first-class object.** "Add your regular partner." A shared,
+   living, versioned, testable **system card** the app teaches and quizzes you
+   both on, flagging disagreements. Async full-deal practice, bot fills empty
+   seats. Bridge's structural edge over chess is that it's cooperative — the
+   partnership is the switching cost. — [Graph]
+8. **Curriculum spine + spaced repetition.** A clear path to competence with the
+   *principles* of the classic books as spaced-repetition drills. — [Corpus][Habit]
+9. **Defence trainer, properly.** 4 deals → 40+, instructor-authored, the full
+   progression (attitude → count → suit-preference → signals under competition →
+   counting declarer → the killing switch), plus Both-Sides deals. — [Corpus][Graph]
+10. **"Strong table" mode.** Ben or a licensed engine for a full competitive board
+    against a near-expert, then analysed. Keep the explainable bot for teaching. — retention
+11. **Rush modes.** Declarer-rush / defence-rush, 3 minutes, harder as you go, a
+    rush rating. — [Habit][Distribution]
+12. **Creator & classroom toolkit.** One click: any deal → lesson / shareable
+    puzzle link / embeddable widget / animated clip. Class dashboards. — [Graph][Distribution]
+
+### LATER (9–18 months) — distribution, language, moat compounding
+
+13. **India, properly.** Hindi + regional languages, low-data mobile build, a
+    visible ladder from daily deal → rated events → BFI junior camps → national
+    team; inter-college leagues. — [Distribution]
+14. **Federation / school partnerships.** Be the official learning + junior-pathway
+    tool for a federation or school system. Business development; the product
+    must be ready. — [Distribution]
+15. **Own the engine.** Train a small model on the accumulated corpus + solver. — [Corpus] → moat
+16. **Narrative content engine.** Deal-of-the-day with a story — characters,
+    history, "spot the famous inference". A content edge chess lacks. — [Distribution], brand
+
+### Do NOT build
+
+- Another live human-tournament platform to fight BBO on player numbers — you
+  lose. Interoperate (import their hands) instead.
+- Bidding-engine strength for its own sake — explainability beats strength for
+  teaching.
+- More payments / booking / video scope.
+- Fifteen shallow features. Two deep ones nobody else has beat twenty me-too features.
+
+---
+
+## 4. Open TODOs
+
+- **Anonymous "try it" path / guest mode.** Both hero CTAs currently require
+  sign-in; `/foundations` is the only public interactive surface. When the daily
+  deal ships, add a guest mode so a logged-out visitor can play a hand, and point
+  the secondary CTA at it. Until then, if a low-friction first click is wanted,
+  the secondary CTA should be "Explore the foundations" → `/foundations`.
+- **"Play Today's Deal" CTA target.** Currently points at `/defence` (the closest
+  live "play a hand, get scored" experience). Swap to `/daily` when the
+  deal-of-the-day feature exists (`app/(shell)/page.tsx` has the TODO comment).
+- **Mistake taxonomy + defence corpus + auction drills** need instructor review
+  before pilot (standing content-review gate, see `docs/product/release-audit.md`).

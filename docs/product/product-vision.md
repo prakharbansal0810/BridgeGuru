@@ -15,6 +15,8 @@ The MVP is not primarily a booking marketplace. Its wedge is the connected learn
 
 If learners complete this loop and instructors reuse the platform's material, BridgeGuru has earned the right to expand. If they only use it to find each other and return to Zoom, documents and external play tools, the differentiated thesis has not been proven.
 
+**Front-door positioning** (the marketing/home copy that expresses this thesis to a visitor): *diagnosis → targeted practice → measurable improvement* — "Know where you're losing. Know how to improve." Not "learn Bridge" generically, and not a booking marketplace. Copy table and rationale: [`../strategy/roadmap.md`](../strategy/roadmap.md) §1. The longer-term feature roadmap that serves this thesis is in that same doc (exploratory, not yet scope).
+
 ## 2. Launch audience
 
 The MVP must work with the supply and demand already available; it must not wait for an ideal cohort.
