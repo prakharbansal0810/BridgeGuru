@@ -228,3 +228,9 @@ the start. **First slice shipped** — see item 7.
   instructor class notes (summary / points discussed / learnings / action
   items) per occurrence at `/class-notes`, published to the learners in that
   class, linked from both dashboards.
+- ~~**Instructor-authored teaching deals + a card palette.**~~ Done
+  ([ADR-016](../decisions/ADR-016-card-palette-and-synthetic-deal-builder.md)) —
+  a click-to-insert card palette + lenient notation ("hk" → "♥K") in the
+  animation studio, and a new `deal` scene: build a full 4-hand deal, get a
+  double-dummy makes/−N verdict, and hand learners a trick-by-trick
+  walkthrough of the optimal line with mid-play checkpoint questions.

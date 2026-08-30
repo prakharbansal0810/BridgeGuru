@@ -493,6 +493,25 @@ rush, deal→lesson / deal→clip, named classes.
 581 tests (+5 `classNotes.test.ts`, + video/provider assertions). Branch
 `feat/p0-differentiation`, unmerged.
 
+### Card palette + synthetic-deal builder (2026-08-31) — [`../decisions/ADR-016-card-palette-and-synthetic-deal-builder.md`](../decisions/ADR-016-card-palette-and-synthetic-deal-builder.md)
+
+- **Card notation.** `lib/cardText.ts` (`normalizeCardToken` — "hk" →
+  "♥K") + `components/CardPalette.tsx` (a 4×13 click-to-insert grid). The
+  animation studio's `cards` / `table` "visual items" boxes normalise on
+  blur and carry an inline palette.
+- **Synthetic-deal builder.** A new `deal` animation scene type — a full
+  4-hand allocation + contract + declarer, validated (13/hand, 52
+  unique, none unassigned, each with a specific message), double-dummy
+  checked for a makes/−N verdict, and played out double-dummy into a
+  52-card line the learner steps through. Up to 8 mid-play checkpoint
+  questions. `lib/server/content/dealStudio.ts` +
+  `POST /api/animation-studio/deal-play` (`dealPlayLimiter` 40/hr).
+  `AnimationPlayer` gains `DealPlayback` (four hands as card faces,
+  trick-by-trick, running declarer count). Rides the existing animation
+  author → ready → attach → `/my-lessons` pipeline; no new model.
+
+587 tests. Branch `feat/p0-differentiation`, unmerged.
+
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
 where you're losing. Know how to improve.") instead of "guided learning
