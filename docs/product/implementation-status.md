@@ -427,7 +427,28 @@ rush, deal→lesson / deal→clip, named classes.
   the hand from a declarer skeleton for a card-play weakness both partners
   share (409s cleanly when there's no overlap yet).
 
-565 tests. Branch `feat/p0-differentiation`, unmerged.
+### Closing ADR-012's open threads (2026-08-30) — [`../decisions/ADR-013-in-process-scheduler-live-coop-play-teams-deferral.md`](../decisions/ADR-013-in-process-scheduler-live-coop-play-teams-deferral.md)
+
+- **In-process job scheduler.** `instrumentation.ts` ticks every 5 min; each
+  job claims a `CronRun` row per period (migration `20260830310000`) via a
+  unique INSERT, so the reminder email sends at most once a day across
+  replicas/ticks. `POST /api/cron/:job` stays as a forced manual trigger.
+  `CRON_IN_PROCESS=0` / `CRON_REMINDER_HOUR_UTC` env. No external scheduler
+  needed.
+- **Live co-op play (SSE).** `lib/server/partnership/practiceEvents.ts` (in-
+  process EventEmitter) + `GET /api/partnership/practice/:id/stream` — pushes
+  state on every move, 4s DB re-check fallback, 20s keep-alive. The practice
+  page holds one `EventSource` instead of polling.
+- **Co-op declarer.** `kind = "coop_declarer"` — partners hold S + N, the bot
+  defends double-dummy; same turn-gated shared line + post-mortem as co-op
+  defence. The two co-op kinds share one code path
+  (`humanSeatsFor` / `driveBotSeats` / `coopView` / `playCoopCard`).
+  `POST /api/partnership/practice/coop-declarer` + `/:id/coop`.
+- **Teams: deferred with a plan** (ADR-013 §4) — `Team` / `TeamMembership`
+  over 2+ `Partnership`s, shared surfaces as read-models; no engine/transport
+  work.
+
+570 tests. Branch `feat/p0-differentiation`, unmerged.
 
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know

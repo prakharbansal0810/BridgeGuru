@@ -7,7 +7,7 @@ Start here.
 | Folder | What's in it |
 |---|---|
 | [`product/`](product/) | The MVP that is being built and launched: product vision, technical spec, living implementation status, release audit. **If a doc anywhere else disagrees with `product/`, `product/` wins.** |
-| [`decisions/`](decisions/) | Architecture Decision Records (ADR-001…012) — the chain of choices that took the codebase from the original vision to what ships today. Each ADR says what it supersedes or defers. |
+| [`decisions/`](decisions/) | Architecture Decision Records (ADR-001…013) — the chain of choices that took the codebase from the original vision to what ships today. Each ADR says what it supersedes or defers. |
 | [`deploy/`](deploy/) | Production deployment runbook (VPS + Caddy + Postgres backups). |
 
 ## Exploratory — direction, not yet scope
