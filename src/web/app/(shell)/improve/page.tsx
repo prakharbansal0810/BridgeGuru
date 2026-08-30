@@ -9,6 +9,13 @@ import { useSession } from "@/lib/session";
 
 const PILLAR_LABEL: Record<"declarer" | "defence", string> = { declarer: "Declarer play", defence: "Defence" };
 
+const THEME_TREND_LABEL: Record<"improving" | "holding" | "slipping" | "too_new", string> = {
+  improving: "Improving — fewer tricks lost to this lately",
+  holding: "Not shifting yet",
+  slipping: "Getting worse — losing more to this lately",
+  too_new: "Too new to call",
+};
+
 export default function ImprovePage() {
   const router = useRouter();
   const { hasRole, loading } = useSession();
@@ -130,6 +137,21 @@ export default function ImprovePage() {
                     <p className="small dim improve-theme-stats">
                       {theme.tricksBled} trick{theme.tricksBled === 1 ? "" : "s"} · {theme.occurrences} time{theme.occurrences === 1 ? "" : "s"} · {theme.dealsAffected} deal{theme.dealsAffected === 1 ? "" : "s"}
                     </p>
+                    {theme.progress.series.length >= 3 && (
+                      <div className="improve-theme-progress">
+                        <div className="improve-theme-spark" aria-hidden>
+                          {theme.progress.series.map((v, index) => {
+                            const max = Math.max(1, ...theme.progress.series);
+                            return (
+                              <span key={index} className={v === 0 ? "is-clean" : ""} style={{ height: `${Math.round((v / max) * 100)}%` }} />
+                            );
+                          })}
+                        </div>
+                        <span className={`small dim improve-theme-dir dir-${theme.progress.direction}`}>
+                          {THEME_TREND_LABEL[theme.progress.direction]}
+                        </span>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

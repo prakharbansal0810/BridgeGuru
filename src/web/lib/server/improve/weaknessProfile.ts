@@ -35,6 +35,13 @@ export interface WeaknessTheme {
   tricksBled: number;
   dealsAffected: number;
   lastSeen: string;
+  /** How this one weakness is trending, deal by deal, not the whole game. */
+  progress: {
+    /** Tricks bled to this theme in each of the last ≤12 analysed deals, oldest → newest. */
+    series: number[];
+    firstSeen: string;
+    direction: "improving" | "holding" | "slipping" | "too_new";
+  };
 }
 
 export interface WeaknessDrill {
@@ -230,6 +237,27 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
 
   const sortedAgg = [...agg.entries()].sort((a, b) => b[1].tricksBled - a[1].tricksBled || b[1].occurrences - a[1].occurrences);
 
+  // Per-theme trend: this one weakness's tricks bled, deal by deal from the
+  // first time it showed up. A theme only seen in old deals reads "improving";
+  // one with too little history since firstSeen reads "too_new".
+  const themeTricksInDeal = (d: DealMistakes, slug: string): number =>
+    d.mistakes.filter((p) => (p.themes ?? []).includes(slug)).reduce((s, p) => s + p.tricksLost, 0);
+  const themeProgress = (slug: string): WeaknessTheme["progress"] => {
+    const firstIdx = chronological.findIndex((d) => themeTricksInDeal(d, slug) > 0);
+    const firstSeen = (firstIdx >= 0 ? chronological[firstIdx] : chronological[chronological.length - 1]).completedAt;
+    const series = chronological.slice(-12).map((d) => themeTricksInDeal(d, slug));
+    const history = firstIdx >= 0 ? chronological.slice(firstIdx).map((d) => themeTricksInDeal(d, slug)) : [];
+    let direction: WeaknessTheme["progress"]["direction"] = "too_new";
+    if (history.length >= 4) {
+      const half = Math.floor(history.length / 2);
+      const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
+      const early = mean(history.slice(0, half));
+      const late = mean(history.slice(-half));
+      direction = late < early - 0.25 ? "improving" : late > early + 0.25 ? "slipping" : "holding";
+    }
+    return { series, firstSeen: firstSeen.toISOString(), direction };
+  };
+
   const themes: WeaknessTheme[] = sortedAgg.map(([slug, e]) => ({
     slug,
     label: MISTAKE_THEMES[slug].label,
@@ -239,6 +267,7 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
     tricksBled: e.tricksBled,
     dealsAffected: e.deals.size,
     lastSeen: e.lastSeen.toISOString(),
+    progress: themeProgress(slug),
   }));
 
   // --- generative drills: replay the exact position each top mistake came from ---

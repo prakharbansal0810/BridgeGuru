@@ -532,6 +532,13 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .improve-themes li:last-child{border-bottom:0;padding-bottom:0}
 .improve-theme-head{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
 .improve-theme-stats{margin-top:.25rem;font-variant-numeric:tabular-nums}
+.improve-theme-progress{display:flex;align-items:center;gap:var(--s2);margin-top:.4rem}
+.improve-theme-spark{display:flex;align-items:flex-end;gap:2px;height:24px;flex:0 0 auto}
+.improve-theme-spark span{display:block;width:6px;min-height:2px;background:var(--accent);border-radius:1px}
+.improve-theme-spark span.is-clean{background:var(--good);min-height:2px;opacity:.55}
+.improve-theme-dir{font-variant-numeric:tabular-nums}
+.improve-theme-dir.dir-improving{color:var(--good)}
+.improve-theme-dir.dir-slipping{color:var(--accent)}
 .improve-bidding{list-style:none;margin:var(--s2) 0;padding:0;display:grid;gap:.4rem}
 .improve-bidding li{display:flex;justify-content:space-between;gap:var(--s2);border-bottom:1px solid var(--rule);padding-bottom:.4rem}
 .improve-bidding li:last-child{border-bottom:0}

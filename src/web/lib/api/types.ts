@@ -105,6 +105,11 @@ export interface WeaknessTheme {
   tricksBled: number;
   dealsAffected: number;
   lastSeen: string;
+  progress: {
+    series: number[];
+    firstSeen: string;
+    direction: "improving" | "holding" | "slipping" | "too_new";
+  };
 }
 export interface WeaknessDrill {
   theme: string;

@@ -109,6 +109,10 @@ describe("GET /improve — weakness profile", () => {
       expect(typeof theme.slug).toBe("string");
       expect(theme.tricksBled).toBeGreaterThanOrEqual(0);
       expect(["declarer", "defence"]).toContain(theme.pillar);
+      expect(Array.isArray(theme.progress.series)).toBe(true);
+      expect(theme.progress.series.every((n: number) => typeof n === "number" && n >= 0)).toBe(true);
+      expect(["improving", "holding", "slipping", "too_new"]).toContain(theme.progress.direction);
+      expect(typeof theme.progress.firstSeen).toBe("string");
     }
     // four placement bids were made (all "pass"), so the bidding view is populated
     expect(res.body.bidding.attempts).toBeGreaterThanOrEqual(4);
