@@ -16,8 +16,9 @@ import { makeDeck, SEATS, SUITS, type Card, type Deal, type Seat, type Suit, typ
 const QUESTION_COUNT = 8;
 const SUIT_NAME: Record<Suit, string> = { S: "spades", H: "hearts", D: "diamonds", C: "clubs" };
 const SEAT_NAME: Record<Seat, string> = { N: "North", E: "East", S: "South", W: "West" };
+const SUIT_GLYPH: Record<Suit, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 
-type QType = "suit_count" | "suit_unseen" | "tricks_won" | "total_tricks";
+type QType = "suit_count" | "suit_unseen" | "trumps_out" | "tricks_won" | "total_tricks";
 
 interface Question {
   index: number;
@@ -52,19 +53,26 @@ function shuffle<T>(values: T[], rand: () => number): T[] {
   return values;
 }
 
-/** A random full deal, South to declare 3NT, West on lead. */
+// Weighted toward suit contracts (majors especially), so the trump-count
+// questions come up often; a third of drills are still notrump.
+const STRAIN_POOL: Array<Suit | "NT"> = ["NT", "NT", "S", "S", "H", "H", "D", "C"];
+
+/** A random full deal — South declares, North is dummy, West on lead. */
 function randomDeal(rand: () => number): Deal {
   const deck = shuffle(makeDeck(), rand);
   const hands: Record<Seat, Card[]> = { N: [], E: [], S: [], W: [] };
   SEATS.forEach((seat, i) => {
     hands[seat] = deck.slice(i * 13, i * 13 + 13).sort((a, b) => SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit) || b.rank - a.rank);
   });
+  const strain = STRAIN_POOL[Math.floor(rand() * STRAIN_POOL.length)];
+  // Read as real game contracts: 3NT, 4 of a major, 5 of a minor.
+  const level = strain === "NT" ? 3 : strain === "S" || strain === "H" ? 4 : 5;
   return {
     hands,
-    contract: { level: 3, strain: "NT", declarer: "S" },
+    contract: { level, strain, declarer: "S" },
     dummy: "N",
     openingLeader: "W",
-    decisionPoint: { type: "finesse", suit: "S" }, // unused by the counting trainer
+    decisionPoint: { type: "finesse", suit: strain === "NT" ? "S" : strain },
   };
 }
 
@@ -94,6 +102,21 @@ function nsTricks(tricks: Trick[], upto: number): number {
 function buildQuestion(deal: Deal, tricks: Trick[], t: number, type: QType, index: number, rand: () => number): Question {
   const base = { index, type, freezeAfterTrick: t };
   const playedUpTo = flat(tricks.slice(0, t));
+  const trump: Suit | null = deal.contract.strain === "NT" ? null : deal.contract.strain;
+  const suitWord = (s: Suit): string => (s === trump ? "trumps" : SUIT_NAME[s]);
+
+  if (type === "trumps_out" && trump) {
+    const youNow = countSuit(holdingAfter(deal, tricks, t, "S"), trump);
+    const dummyNow = countSuit(holdingAfter(deal, tricks, t, "N"), trump);
+    const playedTotal = playedUpTo.filter((p) => p.card.suit === trump).length;
+    const answer = 13 - youNow - dummyNow - playedTotal;
+    return {
+      ...base,
+      prompt: `How many trumps (${SUIT_GLYPH[trump]}) are still out — held by the defenders?`,
+      answer,
+      explanation: `Of 13 ${SUIT_NAME[trump]}: you hold ${youNow}, dummy ${dummyNow}, ${playedTotal} have been played — ${answer} trumps sit with East–West.`,
+    };
+  }
 
   if (type === "suit_count") {
     // A defender + suit where they were dealt something and at least one card of
@@ -112,14 +135,16 @@ function buildQuestion(deal: Deal, tricks: Trick[], t: number, type: QType, inde
     const answer = pick.started - playedBySeat;
     return {
       ...base,
-      prompt: `How many ${SUIT_NAME[pick.suit]} does ${SEAT_NAME[pick.seat]} hold now?`,
+      prompt: `How many ${suitWord(pick.suit)} does ${SEAT_NAME[pick.seat]} hold now?`,
       answer,
       explanation: `${SEAT_NAME[pick.seat]} was dealt ${pick.started} ${SUIT_NAME[pick.suit]}; ${playedBySeat} played so far — ${answer} left.`,
     };
   }
 
   if (type === "suit_unseen") {
-    const suit = shuffle([...SUITS], rand)[0];
+    // Not the trump suit — that's the trumps_out question.
+    const pool = trump ? SUITS.filter((s) => s !== trump) : [...SUITS];
+    const suit = shuffle([...pool], rand)[0];
     const youNow = countSuit(holdingAfter(deal, tricks, t, "S"), suit);
     const dummyNow = countSuit(holdingAfter(deal, tricks, t, "N"), suit);
     const playedTotal = playedUpTo.filter((p) => p.card.suit === suit).length;
@@ -155,8 +180,10 @@ function buildQuestion(deal: Deal, tricks: Trick[], t: number, type: QType, inde
 /** Freeze points spread across the play, and a question type for each. */
 function planQuestions(deal: Deal, tricks: Trick[], rand: () => number): Question[] {
   const freezes = [1, 2, 4, 5, 7, 9, 10, 11].slice(0, QUESTION_COUNT);
-  // Early freezes: track/count suits. Later ones: count tricks, then totals.
-  const early = shuffle<QType>(["suit_count", "suit_unseen", "suit_count", "suit_unseen"], rand);
+  const trumps = deal.contract.strain !== "NT";
+  // Early freezes: track/count suits. Later: count tricks, then totals.
+  // A trump contract earns one dedicated "trumps still out" question.
+  const early = shuffle<QType>([trumps ? "trumps_out" : "suit_count", "suit_unseen", "suit_count", "suit_unseen"], rand);
   const late = shuffle<QType>(["tricks_won", "suit_count", "total_tricks", "total_tricks"], rand);
   const plan = [...early, ...late];
 
@@ -211,13 +238,17 @@ export interface CountingPublic {
 const TYPE_LABEL: Record<QType, string> = {
   suit_count: "Track a defender's suit",
   suit_unseen: "Count a suit still out",
+  trumps_out: "Count the trumps out",
   tricks_won: "Count tricks won",
   total_tricks: "Count your total tricks",
 };
 
+const contractLabel = (deal: Deal): string =>
+  `${deal.contract.level}${deal.contract.strain === "NT" ? "NT" : SUIT_GLYPH[deal.contract.strain]} by ${SEAT_NAME[deal.contract.declarer]}`;
+
 function boardFor(deal: Deal, tricks: Trick[], t: number): CountingBoard {
   return {
-    contract: `${deal.contract.level}${deal.contract.strain} by ${SEAT_NAME[deal.contract.declarer]}`,
+    contract: contractLabel(deal),
     trickNumber: t + 1,
     yourHand: holdingAfter(deal, tricks, t, "S"),
     dummy: holdingAfter(deal, tricks, t, "N"),

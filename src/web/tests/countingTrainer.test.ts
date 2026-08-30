@@ -84,6 +84,30 @@ describe("counting trainer", () => {
     expect((await request().post(`/counting/${id}/answer`).set("Cookie", learner.cookie).send({ value: 99 })).status).toBe(400);
   }, 60000);
 
+  it("a trump contract gets a dedicated 'trumps still out' question", async () => {
+    const learner = await signup("count-trumps@example.in");
+    // Deal at random; a suit contract shows up ~5/8 of the time, so a handful of
+    // tries reliably lands one.
+    let found = false;
+    for (let attempt = 0; attempt < 12 && !found; attempt++) {
+      countingTrainerLimiter.resetKey(learner.userId);
+      const started = (await request().post("/counting").set("Cookie", learner.cookie)).body;
+      const isSuit = /^[0-9][♠♥♦♣] by South$/.test(started.current.board.contract);
+      const row = await prisma.countingSession.findUniqueOrThrow({ where: { id: started.id } });
+      const questions = row.questions as Array<{ type: string; prompt: string }>;
+      if (isSuit) {
+        expect(questions.some((q) => q.type === "trumps_out")).toBe(true);
+        expect(questions.some((q) => /trumps/i.test(q.prompt))).toBe(true);
+        found = true;
+      } else {
+        expect(questions.every((q) => q.type !== "trumps_out")).toBe(true);
+      }
+      // clean up so the next attempt starts fresh
+      await prisma.countingSession.delete({ where: { id: started.id } });
+    }
+    expect(found).toBe(true);
+  }, 120000);
+
   it("resumes an in-progress drill and does not start a second", async () => {
     const learner = await signup("count-resume@example.in");
     countingTrainerLimiter.resetKey(learner.userId);

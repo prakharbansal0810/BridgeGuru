@@ -310,7 +310,7 @@ export interface LearnerProgress {
 }
 
 // --- Counting trainer: a 3-minute "count the hand" drill ---
-export type CountingQuestionType = "suit_count" | "suit_unseen" | "tricks_won" | "total_tricks";
+export type CountingQuestionType = "suit_count" | "suit_unseen" | "trumps_out" | "tricks_won" | "total_tricks";
 export interface CountingBoard {
   contract: string;
   trickNumber: number;
