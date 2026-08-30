@@ -23,9 +23,10 @@ import "server-only";
 // replay path (analysis.ts / mistakeThemes.ts), which sees the learner's actual
 // plays; this file only grades whole deals.
 
-import type { Card, Contract, Deal, DecisionPoint, Rank, Seat, Suit } from "./types";
+import type { Card, Contract, Deal, DecisionPoint, Rank, Seat, Suit, TrickCard } from "./types";
 import { SEATS, SUITS } from "./types";
 import { solveBoard } from "./doubleDummy";
+import { applyPlay, initPlayState, isHandComplete, type PlayState } from "./playEngine";
 
 const HCP: Record<number, number> = { 14: 4, 13: 3, 12: 2, 11: 1 };
 const cardsHcp = (cards: Card[]): number => cards.reduce((n, c) => n + (HCP[c.rank] ?? 0), 0);
@@ -61,7 +62,7 @@ export interface Skeleton {
   /** Whose decision this deal is built to train. */
   learnerSeat: Seat;
   /** The teaching decision — for the slice-2 double-dummy verifier. */
-  decision: { kind: "hold_up" | "finesse_direction" | "third_hand_high" | "cash_out" | "duck"; suit?: Suit };
+  decision: { kind: "hold_up" | "finesse_direction" | "third_hand_high" | "cash_out" | "duck" | "establish"; suit?: Suit };
   hands: Partial<Record<Seat, HandConstraint>>;
 }
 
@@ -228,9 +229,16 @@ function handsPass(skeleton: Skeleton, hands: Record<Seat, Card[]>): boolean {
 }
 
 /** A placeholder DecisionPoint of the required Deal shape — the deal-gen path grades via the verifier, not this. */
+/** Map a skeleton's teaching decision to the DecisionPoint the play grader understands. */
 function placeholderDecision(skeleton: Skeleton): DecisionPoint {
   const suit = skeleton.decision.suit ?? "S";
-  return { type: "finesse", suit };
+  switch (skeleton.decision.kind) {
+    case "establish":
+    case "cash_out":
+      return { type: "establish_suit", suit };
+    default:
+      return { type: "finesse", suit };
+  }
 }
 
 // ---- public API -----------------------------------------------------------------
@@ -522,7 +530,40 @@ export const SKELETONS: readonly Skeleton[] = [
       W: { suits: { H: { min: 2, max: 4 } } },
     },
   },
+  {
+    versionId: "skel-finesse-direction-spades-3nt-v1",
+    title: "Guess the spade queen",
+    themeSlug: "finesse-wrong-card",
+    contract: { level: 3, strain: "NT", declarer: "S" },
+    dummy: "N",
+    openingLeader: "W",
+    learnerSeat: "S",
+    decision: { kind: "finesse_direction", suit: "S" },
+    hands: {
+      // Declarer: A-J-x-x opposite the king — a two-way position where the card
+      // you play decides the contract.
+      S: {
+        hcpMin: 12,
+        hcpMax: 16,
+        balanced: true,
+        suits: { S: { min: 4, max: 4, has: [14, 11] }, H: { max: 4 }, D: { max: 4 }, C: { max: 4 } },
+      },
+      N: {
+        hcpMin: 9,
+        hcpMax: 12,
+        balanced: true,
+        suits: { S: { min: 3, max: 3, has: [13] }, H: { max: 4 }, D: { max: 4 }, C: { max: 4 } },
+      },
+      // West holds the queen behind the ace-jack; the finesse into West works.
+      W: { hcpMin: 4, hcpMax: 9, suits: { S: { min: 2, max: 4, has: [12] } } },
+      E: { suits: { S: { min: 2, max: 4 } } },
+    },
+  },
 ];
+// Only "finesse_direction" skeletons feed the guided one-decision drill: a
+// finesse is a pure card choice with an immediate double-dummy consequence.
+// "establish" / "cash_out" / "hold_up" are tempo decisions the solver does not
+// distinguish until very late, so they are left for the instructor-authored set.
 
 export function skeletonByVersion(versionId: string): Skeleton | undefined {
   return SKELETONS.find((s) => s.versionId === versionId);
@@ -541,7 +582,78 @@ export function decisionPhrase(skeleton: Skeleton): string {
     case "hold_up": return `whether to win or hold up in ${suitName}`;
     case "finesse_direction": return `which way to take the ${suitName} finesse`;
     case "third_hand_high": return `how high to play third hand in ${suitName}`;
-    case "cash_out": return `whether to cash your winners in ${suitName} now`;
+    case "cash_out": return `whether to cash your ${suitName} winners now`;
     case "duck": return `whether to duck ${suitName}`;
+    case "establish": return `whether to start ${suitName} now to set up your long tricks`;
   }
+}
+
+// ---- guided decision drill -------------------------------------------------
+
+/** The double-dummy best card for whoever is on play at `state`. */
+export async function ddBestCard(deal: Deal, state: PlayState): Promise<Card> {
+  const leader = state.currentTrick.length ? state.currentTrick[0].seat : state.turn;
+  const cands = await solveBoard(state.remainingHands, deal.contract.strain, leader, state.currentTrick);
+  const best = Math.max(...cands.map((c) => c.tricksRemaining));
+  return (cands.find((c) => c.tricksRemaining === best) ?? cands[0]).card;
+}
+
+export interface GuidedDrillSetup {
+  /** Cards played by every seat (double-dummy) before the learner's decision. */
+  playLog: TrickCard[];
+  /** The seat that makes the graded decision (the skeleton's learnerSeat). */
+  decisionSeat: Seat;
+  decisionSuit: Suit;
+  /** Complete tricks already on the table at the decision. */
+  tricksSoFar: number;
+  /** How many tricks the best legal card beats the worst by, from the decision position. */
+  decisionSwing: number;
+}
+
+/**
+ * Play the deal double-dummy for every seat until the learner's seat is on the
+ * double-dummy line to play a card in the decision suit *and* the choice of
+ * card there actually swings a trick — that position is the graded decision.
+ * Returns null if the decision never materialises on this deal (caller should
+ * try another seed).
+ */
+export async function driveToDecision(deal: Deal, skeleton: Skeleton): Promise<GuidedDrillSetup | null> {
+  const decisionSeat = skeleton.learnerSeat;
+  const decisionSuit = skeleton.decision.suit;
+  if (!decisionSuit) return null;
+
+  const state = initPlayState(deal);
+  for (let step = 0; step < 52 && !isHandComplete(state); step++) {
+    if (state.turn !== decisionSeat) {
+      applyPlay(state, deal, state.turn, await ddBestCard(deal, state));
+      continue;
+    }
+    const leader = state.currentTrick.length ? state.currentTrick[0].seat : state.turn;
+    const cands = await solveBoard(state.remainingHands, deal.contract.strain, leader, state.currentTrick);
+    const best = Math.max(...cands.map((c) => c.tricksRemaining));
+    const bestCard = (cands.find((c) => c.tricksRemaining === best) ?? cands[0]).card;
+
+    const inSuit = cands.filter((c) => c.card.suit === decisionSuit).map((c) => c.tricksRemaining);
+    const outSuit = cands.filter((c) => c.card.suit !== decisionSuit).map((c) => c.tricksRemaining);
+    const withinFamily = skeleton.decision.kind === "finesse_direction" || skeleton.decision.kind === "third_hand_high";
+    // A real decision here means either: the best line plays the decision suit
+    // now and picking the wrong card *in* that suit costs a trick (finesse), or
+    // playing the decision suit is a trick better than anything else (establish
+    // / cash-out / hold-up).
+    const swing = withinFamily
+      ? (inSuit.length >= 2 ? Math.max(...inSuit) - Math.min(...inSuit) : 0)
+      : (inSuit.length && outSuit.length ? Math.max(...inSuit) - Math.max(...outSuit) : 0);
+    const onLine = bestCard.suit === decisionSuit && inSuit.length > 0;
+    if (onLine && swing >= 1) {
+      return {
+        playLog: [...state.tricks.flatMap((t) => t.cards), ...state.currentTrick],
+        decisionSeat,
+        decisionSuit,
+        tricksSoFar: state.tricks.length,
+        decisionSwing: swing,
+      };
+    }
+    applyPlay(state, deal, decisionSeat, bestCard); // routine — keep driving
+  }
+  return null;
 }

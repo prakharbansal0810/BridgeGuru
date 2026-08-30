@@ -13,7 +13,7 @@ import { PILOT_BIDDING_SYSTEM } from "../bidding/items";
 import { journeyContractComparison, practiceJourneyByVersion } from "../content/practiceJourneys";
 import { practiceDealByVersion } from "../content/practiceDeals";
 import type { AuctionCall } from "../bridge/auction";
-import { skeletonsForTheme, decisionPhrase, generateRatedDeal } from "../bridge/dealGen";
+import { skeletonsForTheme, decisionPhrase, generateRatedDeal, driveToDecision, ddBestCard, skeletonByVersion } from "../bridge/dealGen";
 
 type PracticeRow=Prisma.CardPlayPracticeAssignmentGetPayload<{include:{biddingAttempt:true;instructorReview:true}}>;
 
@@ -40,6 +40,9 @@ function outcomeFeedback(point:DecisionPoint,status:DecisionStatus) {
 }
 
 const seatName:Record<Seat,string>={N:"North",E:"East",S:"South",W:"West"};
+const SUIT_GLYPH:Record<string,string>={S:"♠",H:"♥",D:"♦",C:"♣"};
+const RANK_TEXT:Record<number,string>={14:"A",13:"K",12:"Q",11:"J",10:"10"};
+const cardText=(c:{suit:string;rank:number}):string=>`${SUIT_GLYPH[c.suit]}${RANK_TEXT[c.rank]??c.rank}`;
 function presentation(deal:Deal){
   const guided=deal.decisionPoint.type==="defensive_signal"||deal.decisionPoint.type==="opening_lead";
   return{
@@ -65,18 +68,47 @@ function toPublicState(row: PracticeRow) {
   const view=presentation(deal);
   const instructorReview=row.instructorReview?{status:row.instructorReview.status,learnerFeedback:row.instructorReview.learnerFeedback,updatedAt:row.instructorReview.updatedAt}:null;
   const bothSidesVersionId=practiceDealByVersion(row.dealVersionId)?.bothSidesOf??null;
-  const common={assignmentId:row.id,status:row.status,origin:row.origin,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,bothSidesVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,journey:journeyState(row),instructorReview,...view};
+  const selfDrillTheme = row.origin === "self_drill" && row.dealVersionId.startsWith("gen:")
+    ? skeletonByVersion(row.dealVersionId.split(":")[1])?.themeSlug ?? null
+    : null;
+  const common={assignmentId:row.id,status:row.status,origin:row.origin,selfDrillTheme,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,bothSidesVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,journey:journeyState(row),instructorReview,...view};
   if (row.status === "assigned") return {
     ...common,outcomeFeedback:null,
   };
   const state = restoreState(deal, row.playLog as unknown as TrickCard[]);
   const completed = row.status === "completed";
+
+  // Guided one-decision drill: report the double-dummy truth about the card the
+  // learner chose. The pre-play and the tail are both double-dummy, so the one
+  // sub-optimal N/S play in the analysis (if any) is the decision.
+  let drillDecision: null | { cardPlayed: string; betterCards: string; tricksLost: number; optimal: boolean } = null;
+  let guidedFeedback: string | null = null;
+  if (selfDrillTheme && completed) {
+    const analysis = row.dealAnalysis ? (row.dealAnalysis as unknown as DealAnalysis) : null;
+    const slip = analysis?.plays.find((p) => !p.wasOptimal) ?? null;
+    if (slip) {
+      drillDecision = {
+        cardPlayed: cardText(slip.cardPlayed),
+        betterCards: slip.betterCards.map(cardText).join(" / "),
+        tricksLost: slip.tricksLost,
+        optimal: false,
+      };
+      guidedFeedback = `You played ${drillDecision.cardPlayed}. ${drillDecision.betterCards} kept ${slip.tricksLost} more trick${slip.tricksLost === 1 ? "" : "s"} — that is the decision this drill trains.`;
+    } else {
+      drillDecision = { cardPlayed: "", betterCards: "", tricksLost: 0, optimal: true };
+      guidedFeedback = `Best card. ${row.declarerTricksWon ?? ""} tricks — the double-dummy maximum from that position. Try a fresh hand to keep it sharp.`;
+    }
+  }
+
   return {
     ...common,turn:completed?null:state.turn,
     hands:completed?deal.hands:{N:state.remainingHands.N,S:state.remainingHands.S},tricks:state.tricks,currentTrick:state.currentTrick,
     exposedDummy:!completed&&view.perspective==="guided_defence"&&(row.playLog as unknown as TrickCard[]).length?{seat:deal.dummy,cards:state.remainingHands[deal.dummy]}:undefined,
     legalCardKeys:!completed&&(state.turn==="N"||state.turn==="S")?legalMoves(state.remainingHands[state.turn],state.currentTrick).map(cardKey):[],
-    declarerTricksWon:row.declarerTricksWon,outcomeFeedback:outcomeFeedback(deal.decisionPoint,row.decisionPointStatus as DecisionStatus),completedAt:row.completedAt,
+    declarerTricksWon:row.declarerTricksWon,
+    outcomeFeedback:guidedFeedback ?? outcomeFeedback(deal.decisionPoint,row.decisionPointStatus as DecisionStatus),
+    drillDecision,
+    completedAt:row.completedAt,
   };
 }
 
@@ -134,16 +166,36 @@ export async function startSelfDrill(
   themeSlug: string,
   band: { min: number; max: number } = { min: 2, max: 4 },
 ): Promise<{ assignmentId: string }> {
-  const skeleton = skeletonsForTheme(themeSlug).find(
+  const skeletons = skeletonsForTheme(themeSlug).filter(
     (s) => (s.learnerSeat === "S" || s.learnerSeat === "N") && (s.contract.declarer === "N" || s.contract.declarer === "S"),
   );
-  if (!skeleton) throw new HttpError(404, "No generated declarer drill for that weakness yet");
+  if (skeletons.length === 0) throw new HttpError(404, "No generated declarer drill for that weakness yet");
 
   let h = 2166136261;
   for (const ch of `${learnerId}:${themeSlug}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  const seed = (h >>> 0) % 100000;
-  const rated = await generateRatedDeal(skeleton, seed, { targetScore: band, maxSeeds: 12 });
-  const dealVersionId = `gen:${skeleton.versionId}:${rated.seed}`;
+  const baseSeed = (h >>> 0) % 100000;
+  // Deterministic per learner+theme, but different learners see different
+  // skeletons for the same weakness.
+  const firstSkeleton = (baseSeed >>> 3) % skeletons.length;
+
+  // Try a few (skeleton, seed) pairs for one that rates in band AND has a clean
+  // decision the guided drive can stop at; keep the last rated deal as a fallback.
+  let guided: Awaited<ReturnType<typeof driveToDecision>> = null;
+  let skeleton = skeletons[firstSkeleton];
+  let dealData!: Deal;
+  let dealVersionId = `gen:${skeleton.versionId}:${baseSeed}`;
+  let bandLabel = "medium";
+  for (let attempt = 0; attempt < 6; attempt++) {
+    skeleton = skeletons[(firstSkeleton + Math.floor(attempt / 3)) % skeletons.length];
+    const rated = await generateRatedDeal(skeleton, baseSeed + (attempt % 3) * 1000, { targetScore: band, maxSeeds: 10 });
+    dealData = rated.deal;
+    dealVersionId = `gen:${skeleton.versionId}:${rated.seed}`;
+    bandLabel = rated.difficulty.band;
+    guided = await driveToDecision(rated.deal, skeleton);
+    if (guided) break;
+  }
+  const seatName2 = skeleton.learnerSeat === "N" ? "North" : "South";
+  const dealJson = dealData as unknown as Prisma.InputJsonValue;
 
   // Replace any earlier unfinished self-drill of this exact hand; keep completed
   // ones (they feed the improvement engine).
@@ -156,8 +208,20 @@ export async function startSelfDrill(
       learnerId,
       dealVersionId,
       title: skeleton.title,
-      instruction: `A fresh hand built for this weakness (${rated.difficulty.band}). Sitting ${skeleton.learnerSeat === "N" ? "North" : "South"}, practise ${decisionPhrase(skeleton)}.`,
-      dealData: rated.deal as unknown as Prisma.InputJsonValue,
+      instruction: guided
+        ? `You are ${guided.tricksSoFar} trick${guided.tricksSoFar === 1 ? "" : "s"} in, sitting ${seatName2}. The rest of the table has played the best line. Your decision: ${decisionPhrase(skeleton)}. Play one card.`
+        : `A fresh hand built for this weakness (${bandLabel}). Sitting ${seatName2}, practise ${decisionPhrase(skeleton)}.`,
+      dealData: dealJson,
+      // A guided drill is pre-played to the decision, so it starts in progress
+      // with the learner on turn; a fallback free-play row stays "assigned".
+      ...(guided
+        ? {
+            status: "in_progress" as const,
+            playLog: guided.playLog as unknown as Prisma.InputJsonValue,
+            currentTurn: guided.decisionSeat,
+            startedAt: new Date(),
+          }
+        : {}),
     },
   });
   return { assignmentId: row.id };
@@ -194,15 +258,32 @@ export async function playCardPlayPractice(learnerId:string, assignmentId:string
   const row = await ownedAssignment(learnerId,assignmentId);
   if (row.status !== "in_progress") throw new HttpError(409,"This practice deal is not accepting cards");
   const deal = row.dealData as unknown as Deal;
-  const state = restoreState(deal,row.playLog as unknown as TrickCard[]);
+  const preLog = row.playLog as unknown as TrickCard[];
+  const state = restoreState(deal, preLog);
   const seat:Seat = hand === "dummy"||hand==="N" ? "N" : "S";
+  const guidedDrill = row.origin === "self_drill";
+  const decisionTrickNumber = guidedDrill ? Math.floor(preLog.length / 4) + 1 : null;
   try { applyPlay(state,deal,seat,card); } catch (error) { if (error instanceof IllegalPlayError) throw new HttpError(400,error.message); throw error; }
-  while (!isHandComplete(state)&&(state.turn==="E"||state.turn==="W")) applyPlay(state,deal,state.turn,chooseAutomatedCard(state.turn,deal,state));
+  if (guidedDrill) {
+    // Guided one-decision drill: the learner has made the call — play the rest
+    // of the hand out double-dummy so they see exactly what it cost.
+    while (!isHandComplete(state)) applyPlay(state, deal, state.turn, await ddBestCard(deal, state));
+  } else {
+    while (!isHandComplete(state)&&(state.turn==="E"||state.turn==="W")) applyPlay(state,deal,state.turn,chooseAutomatedCard(state.turn,deal,state));
+  }
   const complete = isHandComplete(state);
-  const decision = evaluateDecisionPoint(deal,state.tricks,complete);
+  // A guided drill's verdict is the double-dummy truth about the one decision
+  // card, not the rule-of-thumb evaluateDecisionPoint (which can disagree).
+  let decision = evaluateDecisionPoint(deal,state.tricks,complete);
+  let guidedAnalysis: DealAnalysis | null = null;
+  if (guidedDrill && complete) {
+    guidedAnalysis = await analyzeDeal(deal, state.tricks);
+    const decisionPlay = guidedAnalysis.plays.find((p) => p.trickNumber === decisionTrickNumber && p.seat === seat);
+    decision = decisionPlay ? (decisionPlay.wasOptimal ? "correct" : "incorrect") : decision;
+  }
   const declarerIsNS=deal.contract.declarer==="N"||deal.contract.declarer==="S";
   const declarerTricksWon = complete ? state.tricks.filter((trick) => !!trick.winner&&((trick.winner==="N"||trick.winner==="S")===declarerIsNS)).length : null;
-  const saved=await prisma.cardPlayPracticeAssignment.updateMany({where:{id:row.id,learnerId,status:"in_progress",updatedAt:row.updatedAt},data:{playLog:flatten(state) as unknown as Prisma.InputJsonValue,currentTurn:complete?null:state.turn,decisionPointStatus:decision,declarerTricksWon,status:complete?"completed":"in_progress",completedAt:complete?new Date():null}});
+  const saved=await prisma.cardPlayPracticeAssignment.updateMany({where:{id:row.id,learnerId,status:"in_progress",updatedAt:row.updatedAt},data:{playLog:flatten(state) as unknown as Prisma.InputJsonValue,currentTurn:complete?null:state.turn,decisionPointStatus:decision,declarerTricksWon,status:complete?"completed":"in_progress",completedAt:complete?new Date():null,...(guidedAnalysis?{dealAnalysis:guidedAnalysis as unknown as Prisma.InputJsonValue}:{})}});
   if(saved.count!==1)throw new HttpError(409,"This practice decision was already recorded");
   return getCardPlayPractice(learnerId,assignmentId);
 }

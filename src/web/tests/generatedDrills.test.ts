@@ -23,17 +23,6 @@ async function playDefenceToEnd(cookie: string, start: { attemptId: string } & R
   return state;
 }
 
-async function playPracticeToEnd(cookie: string, assignmentId: string) {
-  let state = (await request().post(`/practice-assignments/${assignmentId}`).set("Cookie", cookie)).body;
-  for (let i = 0; i < 60 && state.status === "in_progress"; i++) {
-    const legal = new Set(state.legalCardKeys as string[]);
-    const card = (state.hands[state.turn] as LoosePlay[]).find((c) => legal.has(`${c.suit}${c.rank}`));
-    expect(card).toBeTruthy();
-    state = (await request().post(`/practice-assignments/${assignmentId}/play`).set("Cookie", cookie).send({ seat: state.turn, card })).body;
-  }
-  return state;
-}
-
 beforeEach(async () => {
   await resetDb();
   signupIpLimiter.resetKey("direct");
@@ -86,7 +75,7 @@ describe("generated drills — defence trainer", () => {
 });
 
 describe("generated drills — self-serve declarer practice", () => {
-  it("creates a self_drill, plays it, and feeds the weakness profile", async () => {
+  it("creates a guided one-decision self_drill, plays it, and feeds the weakness profile", async () => {
     const learner = await signup("gen-practice@example.in");
 
     const created = await request()
@@ -101,11 +90,22 @@ describe("generated drills — self-serve declarer practice", () => {
     expect(view.status).toBe(200);
     expect(view.body.origin).toBe("self_drill");
     expect(view.body.conceptVersionId).toBeNull();
-    expect(view.body.status).toBe("assigned");
     expect(view.body.dealVersionId).toMatch(/^gen:/);
+    // Guided drill: pre-played to the decision, learner already on turn.
+    expect(view.body.status).toBe("in_progress");
+    expect(["N", "S"]).toContain(view.body.turn);
+    expect(view.body.tricks.length).toBeGreaterThanOrEqual(1); // some tricks already played
 
-    const done = await playPracticeToEnd(learner.cookie, assignmentId);
-    expect(done.status).toBe("completed");
+    // One card — the decision — and the drill plays itself out and completes.
+    const legal = new Set(view.body.legalCardKeys as string[]);
+    const card = (view.body.hands[view.body.turn] as LoosePlay[]).find((c) => legal.has(`${c.suit}${c.rank}`));
+    expect(card).toBeTruthy();
+    const after = await request()
+      .post(`/practice-assignments/${assignmentId}/play`)
+      .set("Cookie", learner.cookie)
+      .send({ seat: view.body.turn, card });
+    expect(after.body.status).toBe("completed");
+    expect(after.body.tricks.length).toBe(13);
 
     weaknessProfileLimiter.resetKey(learner.userId);
     const profile = await request().get("/improve").set("Cookie", learner.cookie);

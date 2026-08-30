@@ -283,10 +283,11 @@ export interface InstructorLessonAssignment {
 }
 
 export interface CardPlayPracticeState {
-  assignmentId:string;status:"assigned"|"in_progress"|"completed";origin:string;title:string;instruction:string;conceptVersionId:string|null;dealVersionId:string;contract:string;
+  assignmentId:string;status:"assigned"|"in_progress"|"completed";origin:string;selfDrillTheme:string|null;title:string;instruction:string;conceptVersionId:string|null;dealVersionId:string;contract:string;
   perspective:"declarer"|"guided_defence";seatLabels:Record<BridgeSeat,string>;exposedDummy?:{seat:BridgeSeat;cards:BridgeCard[]};
   turn?:BridgeSeat|null;hands?:Partial<Record<BridgeSeat,BridgeCard[]>>;tricks?:Array<{leader:BridgeSeat;cards:Array<{seat:BridgeSeat;card:BridgeCard}>;winner?:BridgeSeat}>;currentTrick?:Array<{seat:BridgeSeat;card:BridgeCard}>;legalCardKeys?:string[];
   decisionPointStatus:string;declarerTricksWon?:number|null;outcomeFeedback:string|null;completedAt?:string|null;
+  drillDecision?:null|{cardPlayed:string;betterCards:string;tricksLost:number;optimal:boolean};
   instructorReview:null|{status:InstructorPracticeReviewStatus;learnerFeedback:string;updatedAt:string};
   journey?:{stage:"bidding"|"card_play"|"complete";versionId:string;title:string;objective:string;transitionInstruction:string;system:BiddingSystemSummary;item:BiddingPracticeItem;evaluation:null|{attemptId:string;result:"preferred"|"acceptable"|"review";selectedCall:AuctionCall;preferredCall:AuctionCall;feedback:string;misconception:string;systemVersionId:string;selectedContractLabel:string;reviewedContractLabel:string;contractsMatch:boolean}};
 }
