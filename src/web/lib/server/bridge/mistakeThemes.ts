@@ -7,7 +7,7 @@ import "server-only";
 // "other"). This is the seed of the proprietary error corpus the improvement
 // engine aggregates across every deal a learner plays.
 
-import type { Deal, Seat, Trick } from "./types";
+import type { Deal, Trick } from "./types";
 import { cardKey } from "./types";
 import type { TrickPlayAnalysis } from "./analysis";
 

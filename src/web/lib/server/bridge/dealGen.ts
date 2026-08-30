@@ -1,5 +1,5 @@
 import "server-only";
-// The deal-generation engine (slice 1: the constrained dealer).
+// The deal-generation engine.
 //
 // A *skeleton* is a declarative spec for a class of teaching deals: per-seat,
 // per-suit length ranges and required honour cards, plus per-hand HCP / shape
@@ -8,13 +8,24 @@ import "server-only";
 // drill one weakness dozens of times and never see the same hand, every one
 // on-target.
 //
-// Slice 2 will add the double-dummy *verifier* (does the teaching decision
-// actually exist and cost tricks? how hard is it?) on top of this; the
-// `decision` / `themeSlug` fields below are carried now so that layer has what
-// it needs. NOT yet wired into /improve.
+// Slice 2 — the double-dummy *verifier* + a heuristic *difficulty ladder*:
+//   - `verifyDeal(deal)` runs the WASM solver from the opening lead and reports
+//     par (declarer vs defender double-dummy tricks), whether the contract makes,
+//     and how much the opening lead swings the result.
+//   - `rateDifficulty(deal, verification)` turns deal + par features into a 1–5
+//     band with human-readable factors (for instructor review and the UI).
+//   - `generateRatedDeal(skeleton, seed, opts)` scans consecutive seeds for the
+//     first deal that lands in a requested difficulty band and is double-dummy
+//     "interesting" (defeatable or exactly making), so /improve can ask for a
+//     level-3 hold-up drill and get a fresh hand that genuinely is one.
+//
+// The decision-point-specific check ("did THIS card cost a trick?") lives in the
+// replay path (analysis.ts / mistakeThemes.ts), which sees the learner's actual
+// plays; this file only grades whole deals.
 
 import type { Card, Contract, Deal, DecisionPoint, Rank, Seat, Suit } from "./types";
 import { SEATS, SUITS } from "./types";
+import { solveBoard } from "./doubleDummy";
 
 const HCP: Record<number, number> = { 14: 4, 13: 3, 12: 2, 11: 1 };
 const cardsHcp = (cards: Card[]): number => cards.reduce((n, c) => n + (HCP[c.rank] ?? 0), 0);
@@ -247,6 +258,193 @@ export function generateDeal(skeleton: Skeleton, seed: number): Deal {
   throw new Error(`dealGen: could not satisfy skeleton ${skeleton.versionId} after ${MAX_TRIES} tries`);
 }
 
+// ---- slice 2: double-dummy verifier ------------------------------------------
+
+export interface DealVerification {
+  /** Double-dummy tricks the declaring side takes — opening leader on lead, both sides perfect. */
+  declarerParTricks: number;
+  /** 13 − declarerParTricks. */
+  defenderParTricks: number;
+  /** Tricks the contract needs: 6 + level. */
+  contractTarget: number;
+  /** declarerParTricks − contractTarget. ≥ 0 makes double-dummy; < 0 is defeated. */
+  parMargin: number;
+  /**
+   * How much the opening lead matters: (defender tricks on the best lead) −
+   * (defender tricks on the worst lead). 0 = the lead is irrelevant; ≥ 1 = a
+   * real opening-lead problem the defender can get wrong.
+   */
+  leadSensitivity: number;
+  /** The opening card(s) that hold declarer to the fewest tricks. */
+  bestLeads: Card[];
+}
+
+/** Run the double-dummy solver from the opening lead and summarise par + lead sensitivity. */
+export async function verifyDeal(deal: Deal): Promise<DealVerification> {
+  const candidates = await solveBoard(deal.hands, deal.contract.strain, deal.openingLeader, []);
+  if (candidates.length === 0) throw new Error("verifyDeal: solver returned no candidate leads");
+
+  // `tricksRemaining` here = tricks the OPENING LEADER'S SIDE (the defenders) take
+  // for the whole deal if the leader leads that card, both sides perfect after.
+  const defTricks = candidates.map((c) => c.tricksRemaining);
+  const bestDefence = Math.max(...defTricks);
+  const worstDefence = Math.min(...defTricks);
+
+  const defenderParTricks = bestDefence;
+  const declarerParTricks = 13 - bestDefence;
+  const contractTarget = 6 + deal.contract.level;
+  return {
+    declarerParTricks,
+    defenderParTricks,
+    contractTarget,
+    parMargin: declarerParTricks - contractTarget,
+    leadSensitivity: bestDefence - worstDefence,
+    bestLeads: candidates.filter((c) => c.tricksRemaining === bestDefence).map((c) => c.card),
+  };
+}
+
+// ---- slice 2: heuristic difficulty ladder -----------------------------------
+
+export type DifficultyBand = "gentle" | "easy" | "medium" | "hard" | "brutal";
+const BANDS: DifficultyBand[] = ["gentle", "easy", "medium", "hard", "brutal"];
+
+export interface DifficultyRating {
+  /** 1 (gentle) … 5 (brutal). */
+  score: 1 | 2 | 3 | 4 | 5;
+  band: DifficultyBand;
+  /** Human-readable contributions, in the order applied — for instructor review and the drill UI. */
+  factors: string[];
+}
+
+const partnerOf: Record<Seat, Seat> = { N: "S", S: "N", E: "W", W: "E" };
+
+/** Turn a deal + its double-dummy verification into a 1–5 difficulty band with reasons. */
+export function rateDifficulty(deal: Deal, v: DealVerification): DifficultyRating {
+  const factors: string[] = [];
+  let raw: number;
+
+  // Base: how ambitious the contract is. 3NT / 4-of-a-major / 5-of-a-minor are
+  // games; 4♣/4♦ and anything at the 1–3 level (bar 3NT) is a part-score.
+  const { level, strain } = deal.contract;
+  const isMinor = strain === "C" || strain === "D";
+  if (level === 7) { raw = 4; factors.push("grand slam"); }
+  else if (level === 6) { raw = 3; factors.push("small slam"); }
+  else if (level <= 2 || (level <= 4 && isMinor)) { raw = 1; factors.push("part-score"); }
+  else { raw = 2; factors.push("game contract"); }
+
+  // No-trumps: fewer lifelines for a learner (entries and timing matter more).
+  if (deal.contract.strain === "NT") { raw += 0.3; factors.push("no-trump"); }
+
+  // Values held by the declaring side — thin contracts leave no margin for error.
+  const declSide = [deal.contract.declarer, partnerOf[deal.contract.declarer]] as const;
+  const declHcp = declSide.reduce((n, s) => n + cardsHcp(deal.hands[s]), 0);
+  if (v.contractTarget >= 12 && declHcp < 30) { raw += 1; factors.push(`thin for a slam (${declHcp} HCP)`); }
+  else if (v.contractTarget >= 10 && v.contractTarget <= 11) {
+    if (declHcp < 24) { raw += 1; factors.push(`thin values (${declHcp} HCP)`); }
+    else if (declHcp >= 28) { raw -= 0.5; factors.push(`ample values (${declHcp} HCP)`); }
+  }
+
+  // Par margin — where the tension is.
+  if (v.parMargin < 0) { raw += 0.5; factors.push(`defeatable double-dummy (${v.parMargin})`); }
+  else if (v.parMargin === 0) { raw += 1; factors.push("exactly making — every trick counts"); }
+  else if (v.parMargin >= 2) { raw -= 1; factors.push(`slack (${v.parMargin} tricks to spare)`); }
+
+  // Opening-lead sensitivity — a genuine defensive problem, or not.
+  if (v.leadSensitivity >= 2) { raw += 1; factors.push(`opening lead is critical (${v.leadSensitivity}-trick swing)`); }
+  else if (v.leadSensitivity === 1) { raw += 0.5; factors.push("opening lead matters (1 trick)"); }
+  else { raw -= 0.5; factors.push("opening lead does not matter"); }
+
+  // Long side suit for the declaring side (outside trumps) — an establishment play.
+  const trump = deal.contract.strain;
+  const longSideSuit = SUITS.some((suit) => {
+    if (suit === trump) return false;
+    return declSide.reduce((n, s) => n + deal.hands[s].filter((c) => c.suit === suit).length, 0) >= 8;
+  });
+  if (longSideSuit) { raw += 0.5; factors.push("side suit to establish"); }
+
+  // Trump misfit (7-card fit or worse) is harder to handle than an 8+ fit.
+  if (trump !== "NT") {
+    const fit = declSide.reduce((n, s) => n + deal.hands[s].filter((c) => c.suit === trump).length, 0);
+    if (fit <= 7) { raw += 0.5; factors.push(`${fit}-card trump fit`); }
+  }
+
+  const score = Math.min(5, Math.max(1, Math.round(raw))) as 1 | 2 | 3 | 4 | 5;
+  return { score, band: BANDS[score - 1], factors };
+}
+
+// ---- slice 2: rated generation ---------------------------------------------
+
+export interface RatedDeal {
+  deal: Deal;
+  /** The concrete seed that produced this deal (may differ from the seed asked for). */
+  seed: number;
+  verification: DealVerification;
+  difficulty: DifficultyRating;
+  /** True if the returned deal is inside the requested band; false if it is the closest fallback. */
+  onTarget: boolean;
+}
+
+export interface RatedDealOptions {
+  /** Desired difficulty score range (1–5, inclusive). Omit to accept the first playable deal. */
+  targetScore?: { min: number; max: number };
+  /** Also reject laydown deals with an irrelevant opening lead (nothing to get wrong). Default true. */
+  requireTension?: boolean;
+  /** How many consecutive seeds to scan before returning the closest match. Default 48. */
+  maxSeeds?: number;
+}
+
+/**
+ * A "playable teaching deal": the contract is live (not hopeless, not stone
+ * cold with tricks to burn) and the opening lead isn't a freak multi-trick
+ * swing. Skeletons that only pin two hands can still throw up wild layouts;
+ * this gate keeps them out of a learner's drill regardless.
+ */
+function isPlayable(v: DealVerification): boolean {
+  if (v.parMargin < -2) return false; // contract has no chance
+  if (v.leadSensitivity >= 4) return false; // freak — not a "find the lead" problem
+  return true;
+}
+
+/**
+ * Scan seeds from `seed` for the first deal that satisfies the skeleton, is a
+ * playable teaching deal, and lands in the requested difficulty band.
+ * Deterministic for a given (skeleton, seed, opts). Always returns a deal — if
+ * nothing lands in band within `maxSeeds`, the closest-scoring playable one is
+ * returned with `onTarget: false`.
+ */
+export async function generateRatedDeal(
+  skeleton: Skeleton,
+  seed: number,
+  opts: RatedDealOptions = {},
+): Promise<RatedDeal> {
+  const { targetScore, requireTension = true, maxSeeds = 48 } = opts;
+  const mid = targetScore ? (targetScore.min + targetScore.max) / 2 : 3;
+  let best: RatedDeal | null = null;
+  let lastPlayable: RatedDeal | null = null;
+
+  for (let i = 0; i < maxSeeds; i++) {
+    const s = seed + i;
+    const deal = generateDeal(skeleton, s);
+    const verification = await verifyDeal(deal);
+    if (!isPlayable(verification)) continue;
+    if (requireTension && verification.parMargin >= 2 && verification.leadSensitivity === 0) continue;
+
+    const difficulty = rateDifficulty(deal, verification);
+    const inBand = !targetScore || (difficulty.score >= targetScore.min && difficulty.score <= targetScore.max);
+    const candidate: RatedDeal = { deal, seed: s, verification, difficulty, onTarget: inBand };
+    lastPlayable = candidate;
+    if (inBand) return candidate;
+    if (!best || Math.abs(difficulty.score - mid) < Math.abs(best.difficulty.score - mid)) best = candidate;
+  }
+
+  if (best) return best;
+  if (lastPlayable) return lastPlayable;
+  // Nothing playable in range — hand back a plain generated deal, flagged.
+  const deal = generateDeal(skeleton, seed);
+  const verification = await verifyDeal(deal);
+  return { deal, seed, verification, difficulty: rateDifficulty(deal, verification), onTarget: false };
+}
+
 // ---- starter skeleton library -------------------------------------------------
 
 export const SKELETONS: readonly Skeleton[] = [
@@ -260,10 +458,11 @@ export const SKELETONS: readonly Skeleton[] = [
     learnerSeat: "W",
     decision: { kind: "hold_up", suit: "D" },
     hands: {
-      // Dummy: a long diamond suit headed by K-Q-J and no outside ace (few entries).
-      N: { hcpMax: 8, suits: { D: { min: 5, max: 6, has: [13, 12, 11] } } },
-      // Declarer: balanced, strong, short in the dummy's diamond suit.
-      S: { hcpMin: 15, hcpMax: 19, balanced: true, suits: { D: { min: 2, max: 3 } } },
+      // Dummy: a long diamond suit headed by K-Q-J and few outside values (few entries).
+      N: { hcpMin: 5, hcpMax: 8, suits: { D: { min: 5, max: 6, has: [13, 12, 11] } } },
+      // Declarer: balanced, strong, short in the dummy's diamond suit — so the
+      // pair has ~22-26 and 3NT is live.
+      S: { hcpMin: 16, hcpMax: 18, balanced: true, suits: { D: { min: 2, max: 3 } } },
       // West (learner): the guard — the diamond ace with two or three small.
       W: { suits: { D: { min: 3, max: 4, has: [14] } } },
       // East: short in diamonds so the hold-up count works.
@@ -280,9 +479,10 @@ export const SKELETONS: readonly Skeleton[] = [
     learnerSeat: "S",
     decision: { kind: "finesse_direction", suit: "H" },
     hands: {
-      // Declarer holds the A-Q tenace; dummy has small ones to lead from.
-      S: { hcpMin: 12, hcpMax: 18, suits: { H: { min: 3, max: 4, has: [14, 12] } } },
-      N: { suits: { H: { min: 2, max: 3 } } },
+      // Declarer holds the A-Q tenace; dummy has small ones to lead from. The
+      // pair holds ~23-28 so 3NT is a real contract.
+      S: { hcpMin: 13, hcpMax: 17, suits: { H: { min: 3, max: 4, has: [14, 12] } } },
+      N: { hcpMin: 9, hcpMax: 12, suits: { H: { min: 2, max: 3 } } },
       // The king sits over the tenace with East (the finesse works).
       E: { suits: { H: { min: 2, max: 4, has: [13] } } },
       W: { suits: { H: { min: 2, max: 4 } } },

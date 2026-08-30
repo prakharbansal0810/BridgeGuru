@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { generateDeal, SKELETONS, skeletonByVersion } from "@/lib/server/bridge/dealGen";
+import {
+  generateDeal,
+  generateRatedDeal,
+  rateDifficulty,
+  SKELETONS,
+  skeletonByVersion,
+  verifyDeal,
+  type DealVerification,
+} from "@/lib/server/bridge/dealGen";
 import { SEATS, SUITS } from "@/lib/server/bridge/types";
 
 const HCP: Record<number, number> = { 14: 4, 13: 3, 12: 2, 11: 1 };
@@ -50,5 +58,72 @@ describe("dealGen — constrained dealer", () => {
       const eh = deal.hands.E.filter((c) => c.suit === "H").map((c) => c.rank);
       expect(eh).toContain(13); // K with East
     }
+  });
+});
+
+describe("dealGen — double-dummy verifier", () => {
+  it("reports coherent par for every skeleton, deterministically", async () => {
+    for (const skeleton of SKELETONS) {
+      const deal = generateDeal(skeleton, 424242);
+      const a = await verifyDeal(deal);
+      const b = await verifyDeal(deal);
+      expect(a).toEqual(b);
+
+      expect(a.declarerParTricks).toBeGreaterThanOrEqual(0);
+      expect(a.declarerParTricks).toBeLessThanOrEqual(13);
+      expect(a.defenderParTricks).toBe(13 - a.declarerParTricks);
+      expect(a.contractTarget).toBe(6 + skeleton.contract.level);
+      expect(a.parMargin).toBe(a.declarerParTricks - a.contractTarget);
+      expect(a.leadSensitivity).toBeGreaterThanOrEqual(0);
+      expect(a.bestLeads.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("dealGen — difficulty ladder", () => {
+  const baseDeal = generateDeal(skeletonByVersion("skel-hold-up-3nt-v1")!, 1);
+  const v = (over: Partial<DealVerification>): DealVerification => ({
+    declarerParTricks: 9,
+    defenderParTricks: 4,
+    contractTarget: 9,
+    parMargin: 0,
+    leadSensitivity: 1,
+    bestLeads: [],
+    ...over,
+  });
+
+  it("is deterministic and returns a labelled 1–5 score", () => {
+    const r1 = rateDifficulty(baseDeal, v({}));
+    const r2 = rateDifficulty(baseDeal, v({}));
+    expect(r1).toEqual(r2);
+    expect(r1.score).toBeGreaterThanOrEqual(1);
+    expect(r1.score).toBeLessThanOrEqual(5);
+    expect(["gentle", "easy", "medium", "hard", "brutal"][r1.score - 1]).toBe(r1.band);
+    expect(r1.factors.length).toBeGreaterThan(0);
+  });
+
+  it("rates a laydown with slack easier than an exact make where the lead is critical", () => {
+    const slack = rateDifficulty(baseDeal, v({ declarerParTricks: 11, parMargin: 2, leadSensitivity: 0 }));
+    const knife = rateDifficulty(baseDeal, v({ declarerParTricks: 9, parMargin: 0, leadSensitivity: 2 }));
+    expect(knife.score).toBeGreaterThan(slack.score);
+  });
+});
+
+describe("dealGen — rated generation", () => {
+  it("returns a playable, in-band deal and is deterministic per (skeleton, seed, opts)", async () => {
+    const skeleton = skeletonByVersion("skel-hold-up-3nt-v1")!;
+    const opts = { targetScore: { min: 2, max: 4 }, maxSeeds: 24 };
+    const a = await generateRatedDeal(skeleton, 5000, opts);
+    const b = await generateRatedDeal(skeleton, 5000, opts);
+    expect(a).toEqual(b);
+
+    expect(a.seed).toBeGreaterThanOrEqual(5000);
+    expect(a.seed).toBeLessThan(5000 + opts.maxSeeds);
+    // playable: contract has a chance, opening lead is not a freak swing
+    expect(a.verification.parMargin).toBeGreaterThanOrEqual(-2);
+    expect(a.verification.leadSensitivity).toBeLessThan(4);
+    expect(a.onTarget).toBe(true);
+    expect(a.difficulty.score).toBeGreaterThanOrEqual(2);
+    expect(a.difficulty.score).toBeLessThanOrEqual(4);
   });
 });
