@@ -60,6 +60,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
     label: "Instructor",
     items: [
       ["/instructor-dashboard", "Bookings"],
+      ["/instructor-cockpit", "Teaching cockpit"],
       ["/instructor-lessons", "Lesson builder"],
       ["/animation-studio", "Animation studio"],
       ["/instructor-profile", "My profile"],

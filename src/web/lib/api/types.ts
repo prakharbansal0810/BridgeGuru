@@ -165,6 +165,7 @@ export interface WeaknessProfile {
     href: string;
     conceptVersionId?: string;
   }>;
+  coachDrills: Array<{ assignmentId: string; title: string; coachNote: string | null; status: string }>;
 }
 
 // --- Solo defence trainer: you sit West, a bot partners and declares ---
@@ -283,7 +284,7 @@ export interface InstructorLessonAssignment {
 }
 
 export interface CardPlayPracticeState {
-  assignmentId:string;status:"assigned"|"in_progress"|"completed";origin:string;selfDrillTheme:string|null;title:string;instruction:string;conceptVersionId:string|null;dealVersionId:string;contract:string;
+  assignmentId:string;status:"assigned"|"in_progress"|"completed";origin:string;selfDrillTheme:string|null;coachNote:string|null;title:string;instruction:string;conceptVersionId:string|null;dealVersionId:string;contract:string;
   perspective:"declarer"|"guided_defence";seatLabels:Record<BridgeSeat,string>;exposedDummy?:{seat:BridgeSeat;cards:BridgeCard[]};
   turn?:BridgeSeat|null;hands?:Partial<Record<BridgeSeat,BridgeCard[]>>;tricks?:Array<{leader:BridgeSeat;cards:Array<{seat:BridgeSeat;card:BridgeCard}>;winner?:BridgeSeat}>;currentTrick?:Array<{seat:BridgeSeat;card:BridgeCard}>;legalCardKeys?:string[];
   decisionPointStatus:string;declarerTricksWon?:number|null;outcomeFeedback:string|null;completedAt?:string|null;
@@ -307,6 +308,22 @@ export interface LearnerProgress {
   summary:{concepts:Record<ConceptLearningStatus,number>;foundationsCompleted:number;foundationsTotal:number;completedLessons:number;pendingLessons:number;completedPracticeDeals:number;pendingPracticeDeals:number;instructorReviewedPractice:number;instructorFollowUps:number;biddingAttempts:number;placementAttempts:number;attendedSessions:number;activeInstructorBookings:number};
   latestPlacement:null|{id:string;resultLevel:string|null;completedAt:string|null;bidding:null|{preferred?:number;acceptable?:number;review?:number;total?:number;interpretation?:string};cardPlay:null|{declarerTricksWon?:number;decisionPointStatus?:string;indicativeLevel?:string};declarerTricksWon:number|null};
   concepts:LearnerConceptProgress[];
+}
+
+// --- Instructor cockpit: a coach's students + assign-a-drill ---
+export interface CockpitStudent {
+  learnerId: string;
+  name: string;
+  drillsSent: number;
+  drillsCompleted: number;
+}
+export interface CockpitRoster { students: CockpitStudent[] }
+export interface CockpitLearnerDetail {
+  learnerId: string;
+  name: string;
+  profile: WeaknessProfile;
+  assignable: Array<{ slug: string; label: string; tricksBled: number; occurrences: number }>;
+  sent: Array<{ assignmentId: string; theme: string | null; title: string; status: string; coachNote: string | null; assignedAt: string }>;
 }
 
 // --- Counting trainer: a 3-minute "count the hand" drill ---

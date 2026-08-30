@@ -60,7 +60,8 @@ export default function ImprovePage() {
   if (error && !profile) return <ErrorPanel error={error} />;
   if (!profile) return <p className="small dim">Measuring your game against double-dummy…</p>;
 
-  const { cardPlay, bidding, focus, drills, trend, generatedDrill } = profile;
+  const { cardPlay, bidding, focus, drills, trend, generatedDrill, coachDrills } = profile;
+  const pendingCoachDrills = (coachDrills ?? []).filter((d) => d.status !== "completed");
   const TREND_LABEL: Record<typeof trend.direction, string> = {
     improving: "Trending down — you're bleeding fewer tricks lately.",
     holding: "Holding steady.",
@@ -112,6 +113,21 @@ export default function ImprovePage() {
                 ))}
               </div>
               <p className="small dim">{TREND_LABEL[trend.direction]}</p>
+            </section>
+          )}
+
+          {pendingCoachDrills.length > 0 && (
+            <section className="panel panel-b improve-generated" style={{ borderLeftColor: "var(--good)" }}>
+              <span className="lab">From your instructor</span>
+              {pendingCoachDrills.map((d) => (
+                <div key={d.assignmentId} style={{ marginTop: "var(--s2)" }}>
+                  <h3 style={{ margin: 0 }}>{d.title}</h3>
+                  {d.coachNote && <p className="small">“{d.coachNote}”</p>}
+                  <Link className="btn btn-p btn-sm" href={`/practice/${d.assignmentId}`} style={{ marginTop: "var(--s2)" }}>
+                    Play this drill →
+                  </Link>
+                </div>
+              ))}
             </section>
           )}
 

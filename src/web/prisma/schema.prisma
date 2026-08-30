@@ -327,7 +327,11 @@ model CardPlayPracticeAssignment {
   // origin "instructor": assigned from a lesson (the fields below are set).
   // origin "self_drill": a learner-generated drill from the deal-generation
   // engine (lessonAssignmentId / instructorId / conceptVersionId are null).
+  // origin "coach_drill": an instructor picked a weakness in the cockpit and
+  // sent a generated drill for it; instructorId is set, coachNote is shown in
+  // the replay, no lesson.
   origin              String                 @default("instructor")
+  coachNote           String?
   lessonAssignmentId  String?
   lessonAssignment    LessonAssignment?      @relation(fields: [lessonAssignmentId], references: [id], onDelete: Cascade)
   instructorId        String?

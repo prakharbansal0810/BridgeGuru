@@ -109,6 +109,8 @@ export interface WeaknessProfile {
     href: string;
     conceptVersionId?: string;
   }>;
+  /** Drills the learner's instructor sent from the cockpit, newest first. */
+  coachDrills: Array<{ assignmentId: string; title: string; coachNote: string | null; status: string }>;
 }
 
 const conceptTitle = (versionId: string): string =>
@@ -381,6 +383,13 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
     });
   }
 
+  const coachDrillRows = await prisma.cardPlayPracticeAssignment.findMany({
+    where: { learnerId, origin: "coach_drill" },
+    orderBy: { assignedAt: "desc" },
+    take: 10,
+    select: { id: true, title: true, coachNote: true, status: true },
+  });
+
   return {
     generatedAt: new Date().toISOString(),
     cardPlay: {
@@ -401,5 +410,6 @@ export async function getWeaknessProfile(learnerId: string): Promise<WeaknessPro
       byConcept,
     },
     focus,
+    coachDrills: coachDrillRows.map((r) => ({ assignmentId: r.id, title: r.title, coachNote: r.coachNote, status: r.status })),
   };
 }

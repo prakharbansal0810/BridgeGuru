@@ -18,6 +18,7 @@ import { practiceApi } from "./practice";
 import { improveApi } from "./improve";
 import { defenceApi } from "./defence";
 import { countingApi } from "./counting";
+import { instructorCockpitApi } from "./instructorCockpit";
 
 export const api = {
   ...identityApi,
@@ -37,6 +38,7 @@ export const api = {
   ...improveApi,
   ...defenceApi,
   ...countingApi,
+  ...instructorCockpitApi,
 };
 
 export { ApiError, BASE_URL } from "./client";

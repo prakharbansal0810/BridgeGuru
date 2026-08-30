@@ -68,10 +68,11 @@ function toPublicState(row: PracticeRow) {
   const view=presentation(deal);
   const instructorReview=row.instructorReview?{status:row.instructorReview.status,learnerFeedback:row.instructorReview.learnerFeedback,updatedAt:row.instructorReview.updatedAt}:null;
   const bothSidesVersionId=practiceDealByVersion(row.dealVersionId)?.bothSidesOf??null;
-  const selfDrillTheme = row.origin === "self_drill" && row.dealVersionId.startsWith("gen:")
+  const generatedDrill = (row.origin === "self_drill" || row.origin === "coach_drill") && row.dealVersionId.startsWith("gen:");
+  const selfDrillTheme = generatedDrill
     ? skeletonByVersion(row.dealVersionId.split(":")[1])?.themeSlug ?? null
     : null;
-  const common={assignmentId:row.id,status:row.status,origin:row.origin,selfDrillTheme,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,bothSidesVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,journey:journeyState(row),instructorReview,...view};
+  const common={assignmentId:row.id,status:row.status,origin:row.origin,selfDrillTheme,coachNote:row.coachNote??null,title:row.title,instruction:row.instruction,conceptVersionId:row.conceptVersionId,dealVersionId:row.dealVersionId,bothSidesVersionId,contract:`${deal.contract.level}${deal.contract.strain} by ${seatName[deal.contract.declarer]}`,decisionPointStatus:row.decisionPointStatus,journey:journeyState(row),instructorReview,...view};
   if (row.status === "assigned") return {
     ...common,outcomeFeedback:null,
   };
@@ -161,10 +162,16 @@ export async function getPracticeDealAnalysis(learnerId:string, assignmentId:str
  * learner + theme, so a retry gives the same hand until the weakness shifts.
  * Returns the new assignment id; the /practice/[id] player takes it from there.
  */
-export async function startSelfDrill(
+/**
+ * Build a generated guided drill row for `themeSlug`. Shared by the learner's
+ * own self-drills and by an instructor sending one from the cockpit — the only
+ * difference is `origin` / `instructorId` / `coachNote`.
+ */
+async function createGeneratedDrill(
   learnerId: string,
   themeSlug: string,
-  band: { min: number; max: number } = { min: 2, max: 4 },
+  band: { min: number; max: number },
+  opts: { origin: "self_drill" | "coach_drill"; instructorId?: string; coachNote?: string },
 ): Promise<{ assignmentId: string }> {
   const skeletons = skeletonsForTheme(themeSlug).filter(
     (s) => (s.learnerSeat === "S" || s.learnerSeat === "N") && (s.contract.declarer === "N" || s.contract.declarer === "S"),
@@ -174,12 +181,8 @@ export async function startSelfDrill(
   let h = 2166136261;
   for (const ch of `${learnerId}:${themeSlug}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   const baseSeed = (h >>> 0) % 100000;
-  // Deterministic per learner+theme, but different learners see different
-  // skeletons for the same weakness.
   const firstSkeleton = (baseSeed >>> 3) % skeletons.length;
 
-  // Try a few (skeleton, seed) pairs for one that rates in band AND has a clean
-  // decision the guided drive can stop at; keep the last rated deal as a fallback.
   let guided: Awaited<ReturnType<typeof driveToDecision>> = null;
   let skeleton = skeletons[firstSkeleton];
   let dealData!: Deal;
@@ -197,14 +200,16 @@ export async function startSelfDrill(
   const seatName2 = skeleton.learnerSeat === "N" ? "North" : "South";
   const dealJson = dealData as unknown as Prisma.InputJsonValue;
 
-  // Replace any earlier unfinished self-drill of this exact hand; keep completed
-  // ones (they feed the improvement engine).
+  // Replace an earlier unfinished drill of this exact hand + origin; keep
+  // completed ones (they feed the improvement engine).
   await prisma.cardPlayPracticeAssignment.deleteMany({
-    where: { learnerId, dealVersionId, origin: "self_drill", status: { in: ["assigned", "in_progress"] } },
+    where: { learnerId, dealVersionId, origin: opts.origin, status: { in: ["assigned", "in_progress"] } },
   });
   const row = await prisma.cardPlayPracticeAssignment.create({
     data: {
-      origin: "self_drill",
+      origin: opts.origin,
+      instructorId: opts.instructorId ?? null,
+      coachNote: opts.coachNote?.trim() || null,
       learnerId,
       dealVersionId,
       title: skeleton.title,
@@ -212,8 +217,6 @@ export async function startSelfDrill(
         ? `You are ${guided.tricksSoFar} trick${guided.tricksSoFar === 1 ? "" : "s"} in, sitting ${seatName2}. The rest of the table has played the best line. Your decision: ${decisionPhrase(skeleton)}. Play one card.`
         : `A fresh hand built for this weakness (${bandLabel}). Sitting ${seatName2}, practise ${decisionPhrase(skeleton)}.`,
       dealData: dealJson,
-      // A guided drill is pre-played to the decision, so it starts in progress
-      // with the learner on turn; a fallback free-play row stays "assigned".
       ...(guided
         ? {
             status: "in_progress" as const,
@@ -225,6 +228,25 @@ export async function startSelfDrill(
     },
   });
   return { assignmentId: row.id };
+}
+
+export function startSelfDrill(
+  learnerId: string,
+  themeSlug: string,
+  band: { min: number; max: number } = { min: 2, max: 4 },
+): Promise<{ assignmentId: string }> {
+  return createGeneratedDrill(learnerId, themeSlug, band, { origin: "self_drill" });
+}
+
+/** An instructor sends a targeted drill (+ optional note) for a student's weakness. */
+export function assignCoachDrill(
+  instructorId: string,
+  learnerId: string,
+  themeSlug: string,
+  note: string | undefined,
+  band: { min: number; max: number } = { min: 2, max: 4 },
+): Promise<{ assignmentId: string }> {
+  return createGeneratedDrill(learnerId, themeSlug, band, { origin: "coach_drill", instructorId, coachNote: note });
 }
 
 export async function startCardPlayPractice(learnerId:string, assignmentId:string) {
@@ -261,7 +283,7 @@ export async function playCardPlayPractice(learnerId:string, assignmentId:string
   const preLog = row.playLog as unknown as TrickCard[];
   const state = restoreState(deal, preLog);
   const seat:Seat = hand === "dummy"||hand==="N" ? "N" : "S";
-  const guidedDrill = row.origin === "self_drill";
+  const guidedDrill = row.origin === "self_drill" || row.origin === "coach_drill";
   const decisionTrickNumber = guidedDrill ? Math.floor(preLog.length / 4) + 1 : null;
   try { applyPlay(state,deal,seat,card); } catch (error) { if (error instanceof IllegalPlayError) throw new HttpError(400,error.message); throw error; }
   if (guidedDrill) {
