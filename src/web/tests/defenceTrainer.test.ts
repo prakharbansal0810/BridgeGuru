@@ -80,17 +80,32 @@ describe("solo defence trainer", () => {
     }
   }, 60000);
 
-  it("requires a learner and lists the deals without hidden hands", async () => {
+  it("lists the defence ladder in rung order with the learner's best result and no hidden hands", async () => {
     const instructor = await signup("defence-instructor@example.in", "instructor");
     expect((await request().get("/defence").set("Cookie", instructor.cookie)).status).toBe(403);
     signupIpLimiter.resetKey("direct");
 
     const learner = await signup("defence-list@example.in");
+    defenceTrainerLimiter.resetKey(learner.userId);
     const res = await request().get("/defence").set("Cookie", learner.cookie);
     expect(res.status).toBe(200);
     expect(res.body.deals.length).toBe(DEFENCE_DEALS.length);
+    const rungs = res.body.deals.map((d: { rung: number }) => d.rung);
+    expect(rungs).toEqual([...rungs].sort((a, b) => a - b));
     expect(res.body.deals[0]).not.toHaveProperty("spec");
-    expect(res.body.deals[0]).not.toHaveProperty("parDefenderTricks");
+    expect(res.body.deals[0].attempted).toBe(false);
+    expect(res.body.deals[0].reachedPar).toBe(false);
+
+    // after finishing rung 1, its ladder row reflects the result
+    defenceTrainerLimiter.resetKey(learner.userId);
+    const rung1 = res.body.deals[0].versionId as string;
+    const done = await playToCompletion(learner.cookie, rung1);
+    expect(done.status).toBe("complete");
+    defenceTrainerLimiter.resetKey(learner.userId);
+    const after = await request().get("/defence").set("Cookie", learner.cookie);
+    const row = after.body.deals.find((d: { versionId: string }) => d.versionId === rung1);
+    expect(row.attempted).toBe(true);
+    expect(row.bestDefenderTricks).toBe(done.defenderTricks);
   });
 
   it("starts an attempt with the opening lead on West", async () => {

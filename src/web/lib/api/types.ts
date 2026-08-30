@@ -145,7 +145,18 @@ export interface WeaknessProfile {
 }
 
 // --- Solo defence trainer: you sit West, a bot partners and declares ---
-export interface DefenceDealSummary { versionId: string; theme: string; title: string; brief: string }
+export interface DefenceDealSummary {
+  versionId: string;
+  rung: number;
+  skill: string;
+  theme: string;
+  title: string;
+  brief: string;
+  parDefenderTricks: number;
+  attempted: boolean;
+  bestDefenderTricks: number | null;
+  reachedPar: boolean;
+}
 export interface DefenceRunState {
   attemptId: string;
   dealVersionId: string;

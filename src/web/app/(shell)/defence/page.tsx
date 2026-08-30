@@ -84,15 +84,29 @@ export default function DefencePage() {
         </div>
         {error ? <ErrorPanel error={error} /> : null}
         {!deals ? <p className="small dim">Loading deals…</p> : (
-          <div className="defence-picker">
+          <ol className="defence-ladder">
             {deals.map((deal) => (
-              <button key={deal.versionId} className="panel panel-b" disabled={busy} onClick={() => start(deal.versionId)}>
-                <span className="badge">{deal.theme}</span>
-                <h3>{deal.title}</h3>
-                <p className="small">{deal.brief}</p>
-              </button>
+              <li key={deal.versionId}>
+                <button className="panel panel-b" disabled={busy} onClick={() => start(deal.versionId)}>
+                  <div className="defence-ladder-head">
+                    <span className="defence-rung">{deal.rung}</span>
+                    <div>
+                      <span className="lab">{deal.skill}</span>
+                      <h3>{deal.title}</h3>
+                    </div>
+                    <span className={`badge${deal.reachedPar ? " badge-a" : ""}`}>
+                      {deal.reachedPar
+                        ? "✓ par"
+                        : deal.attempted
+                          ? `best ${deal.bestDefenderTricks}/${deal.parDefenderTricks}`
+                          : "new"}
+                    </span>
+                  </div>
+                  <p className="small">{deal.brief}</p>
+                </button>
+              </li>
             ))}
-          </div>
+          </ol>
         )}
       </>
     );

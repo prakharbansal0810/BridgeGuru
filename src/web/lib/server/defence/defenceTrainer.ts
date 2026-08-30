@@ -58,14 +58,36 @@ async function drive(deal: Deal, state: PlayState): Promise<DriveResult> {
   return { partnerSignal };
 }
 
-export function listDefenceDeals() {
+export async function listDefenceDeals(userId: string) {
+  const attempts = await prisma.defenceAttempt.findMany({
+    where: { learnerId: userId, status: "complete" },
+    select: { dealVersionId: true, defenderTricks: true, result: true },
+  });
+  const bestByDeal = new Map<string, { bestTricks: number; par: boolean }>();
+  for (const a of attempts) {
+    const prev = bestByDeal.get(a.dealVersionId);
+    const tricks = a.defenderTricks ?? 0;
+    if (!prev || tricks > prev.bestTricks) bestByDeal.set(a.dealVersionId, { bestTricks: tricks, par: a.result === "par" || (prev?.par ?? false) });
+    else if (a.result === "par") bestByDeal.set(a.dealVersionId, { ...prev, par: true });
+  }
+
+  const ordered = [...DEFENCE_DEALS].sort((a, b) => a.rung - b.rung);
   return {
-    deals: DEFENCE_DEALS.map((deal) => ({
-      versionId: deal.versionId,
-      theme: deal.theme,
-      title: deal.title,
-      brief: deal.brief,
-    })),
+    deals: ordered.map((deal) => {
+      const best = bestByDeal.get(deal.versionId);
+      return {
+        versionId: deal.versionId,
+        rung: deal.rung,
+        skill: deal.skill,
+        theme: deal.theme,
+        title: deal.title,
+        brief: deal.brief,
+        parDefenderTricks: deal.parDefenderTricks,
+        attempted: best !== undefined,
+        bestDefenderTricks: best?.bestTricks ?? null,
+        reachedPar: best?.par ?? false,
+      };
+    }),
   };
 }
 

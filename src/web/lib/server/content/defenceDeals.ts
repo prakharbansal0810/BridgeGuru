@@ -17,6 +17,10 @@ import { defineDeal, type DealSpec } from "../bridge/dealBuilder";
 
 export interface DefenceDeal {
   versionId: string;
+  /** Position on the defence ladder, 1 = most fundamental. */
+  rung: number;
+  /** The skill family this rung teaches. */
+  skill: string;
   theme: string;
   title: string;
   brief: string;
@@ -31,6 +35,8 @@ const placeholder = (suit: Suit): DecisionPoint => ({ type: "finesse", suit });
 export const DEFENCE_DEALS: readonly DefenceDeal[] = [
   {
     versionId: "defence-cash-your-suit-v1",
+    rung: 2,
+    skill: "Take your tricks in time",
     theme: "Take your tricks",
     title: "Cash your long suit",
     brief:
@@ -53,6 +59,8 @@ export const DEFENCE_DEALS: readonly DefenceDeal[] = [
   },
   {
     versionId: "defence-third-hand-high-return-v1",
+    rung: 3,
+    skill: "Defend as a partnership",
     theme: "Third hand high, then return",
     title: "Lead low, partner plays high",
     brief:
@@ -75,6 +83,8 @@ export const DEFENCE_DEALS: readonly DefenceDeal[] = [
   },
   {
     versionId: "defence-hold-up-the-ace-v1",
+    rung: 4,
+    skill: "Attack declarer's entries",
     theme: "Hold up your ace",
     title: "Duck until it hurts declarer",
     brief:
@@ -97,6 +107,8 @@ export const DEFENCE_DEALS: readonly DefenceDeal[] = [
   },
   {
     versionId: "defence-lead-your-long-suit-v1",
+    rung: 1,
+    skill: "Choose the opening lead",
     theme: "Choose the opening lead",
     title: "Lead your suit, not your ace",
     brief:

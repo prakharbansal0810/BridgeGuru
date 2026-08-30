@@ -6,10 +6,11 @@ import { listDefenceDeals, startDefenceDeal } from "@/lib/server/defence/defence
 
 const startSchema = z.object({ dealVersionId: z.string().min(1).max(120) });
 
-// GET /api/defence — the authored defence-trainer deals (no hidden hands).
+// GET /api/defence — the defence ladder (deals ordered by rung, with this
+// learner's best result on each). No hidden hands.
 export const GET = withRoute(async (req: NextRequest) => {
-  await requireRole(req, "learner");
-  return NextResponse.json(listDefenceDeals());
+  const session = await requireRole(req, "learner");
+  return NextResponse.json(await listDefenceDeals(session.user.id));
 });
 
 // POST /api/defence — start a fresh attempt at one defence deal. The bots
