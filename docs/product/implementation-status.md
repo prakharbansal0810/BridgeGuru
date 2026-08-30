@@ -381,10 +381,32 @@ or neural bidding engine we don't have.
   (principles, reviews due, rush best, drills, last active). Nav: Puzzles for
   learner/child/instructor, Class for instructor.
 
-549 tests. Branch `feat/p0-differentiation`, unmerged. Follow-ons (ADR-010):
-defence rungs 5–9, rush-pool seeding, `soloDeclarerPlay`/daily-deal dedup,
-"share as puzzle" from `/analyse` and rush, deal→lesson / deal→clip, named
-classes.
+549 tests. Follow-ons (ADR-010): defence rungs 5–9, rush-pool seeding,
+`soloDeclarerPlay`/daily-deal dedup, "share as puzzle" from `/analyse` and
+rush, deal→lesson / deal→clip, named classes.
+
+### Moat deepening — daily loop hub + async partnership practice (2026-08-30) — [`../decisions/ADR-011-daily-loop-hub-and-async-partnership-practice.md`](../decisions/ADR-011-daily-loop-hub-and-async-partnership-practice.md)
+
+- **"Your day" hub.** `lib/server/habit/dailyLoop.ts` (read model over the
+  three existing daily tables, no new table): per-surface done-today status,
+  a combined loop streak, and a weekly ladder (season points from Monday
+  UTC; adult learners named in the top-10, children ranked privately).
+  `GET /api/today`; `/today` page + a learner-dashboard nudge. Nav link for
+  learner + child. `notify/transactional.ts` gains
+  `sendDailyLoopReminder` / `buildDailyLoopDigest`, wired to the email stub
+  and ready for a scheduler (the app has no cron yet — the /today page
+  delivers the nudge in-app meanwhile).
+- **Async partnership practice.** `lib/server/partnership/partnershipPractice.ts`
+  + model `PartnershipPractice` (migration `20260830280000`). One deal, each
+  partner plays it independently as declarer (bot plays E/W, via
+  `soloDeclarerPlay`); when both finish, a comparison shows each partner's
+  tricks vs par, tricks lost to double-dummy, and every trick where their
+  lines diverged. `GET`/`POST /api/partnership/practice`, `/:id`,
+  `/:id/play`. `/partnership` gains a practice section; `/partnership/practice/:id`
+  is the play / waiting / comparison view. This is roadmap item 7's second
+  half.
+
+557 tests. Branch `feat/p0-differentiation`, unmerged.
 
 **Front-door copy repositioned (2026-08-30).** The home page and site metadata
 now lead with **diagnosis → targeted practice → measurable improvement** ("Know
