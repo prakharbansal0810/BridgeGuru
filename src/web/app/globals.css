@@ -139,7 +139,7 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .rsub{font-family:var(--mono); font-size:10px; letter-spacing:.05em; color:var(--ink-3); margin-left:auto}
 
 #stage{flex:1; min-width:0}
-.stage-inner{max-width:1180px; width:100%; padding:var(--s6) var(--s6) var(--s7)}
+.stage-inner{max-width:1180px; width:100%; padding:var(--s5) var(--s6) var(--s5)}
 .screen{display:none}
 .screen.on{display:block; animation:fade .2s ease both}
 @keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
@@ -150,26 +150,29 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .phead .sub{margin-top:var(--s2); color:var(--ink-2); max-width:66ch; font-size:var(--fs-small)}
 
 /* ---------- commercial home ---------- */
-.home-hero{display:grid; grid-template-columns:minmax(0,1.45fr) minmax(280px,.7fr); gap:var(--s6);
-  align-items:stretch; border-bottom:2px solid var(--ink); padding-bottom:var(--s6)}
-.home-hero h1{font-size:clamp(38px,5.3vw,70px); max-width:22ch; margin-top:var(--s3); letter-spacing:-.045em; text-wrap:balance}
-.home-hero .sub{font-size:17px; max-width:61ch; margin-top:var(--s4); color:var(--ink-2)}
-.home-actions{margin-top:var(--s5)}
-.home-ambition{margin-top:var(--s4); font-family:var(--mono); font-size:13px; letter-spacing:.04em; color:var(--ink-3)}
+/* Tuned so the whole page clears a 13" laptop viewport without a vertical
+   scroll: the hero headline sits on two lines, section rhythm is tighter,
+   and the journey / audience cards are sized to their content. */
+.home-hero{display:grid; grid-template-columns:minmax(0,1.45fr) minmax(280px,.7fr); gap:var(--s5);
+  align-items:stretch; border-bottom:2px solid var(--ink); padding-bottom:var(--s4)}
+.home-hero h1{font-size:clamp(28px,3.6vw,42px); line-height:1.04; max-width:26ch; margin-top:var(--s1); letter-spacing:-.035em; text-wrap:balance}
+.home-hero .sub{font-size:16px; max-width:61ch; margin-top:var(--s2); color:var(--ink-2)}
+.home-actions{margin-top:var(--s3)}
+.home-ambition{margin-top:var(--s2); font-family:var(--mono); font-size:13px; letter-spacing:.04em; color:var(--ink-3)}
 .home-instructor-value{font-weight:600; color:var(--ink)}
-.home-promise{display:flex; flex-direction:column; justify-content:space-between; padding:var(--s5);
-  min-height:320px; color:#fff; background:linear-gradient(145deg,#251b17,#111); border-top:3px solid var(--accent)}
-.home-promise .lab{color:#c5bbb1}.home-promise-quote{font-family:var(--serif); font-size:25px; line-height:1.38}
-.suit-row{display:flex; gap:var(--s3); font-size:30px}
+.home-promise{display:flex; flex-direction:column; justify-content:space-between; gap:var(--s4); padding:var(--s4);
+  color:#fff; background:linear-gradient(145deg,#251b17,#111); border-top:3px solid var(--accent)}
+.home-promise .lab{color:#c5bbb1}.home-promise-quote{font-family:var(--serif); font-size:21px; line-height:1.34}
+.suit-row{display:flex; gap:var(--s3); font-size:26px}
 .red-suit{color:var(--suit-red)}
 .black-suit{color:var(--suit-black)}
-.home-section{padding:var(--s7) 0 0}.section-heading{display:flex; justify-content:space-between; gap:var(--s5); align-items:end; margin-bottom:var(--s4)}
-.section-heading h2{font-size:clamp(27px,3vw,38px); margin-top:var(--s2)}.section-heading > p{max-width:38ch}
+.home-section{padding:var(--s1) 0 0}.section-heading{display:flex; justify-content:space-between; gap:var(--s5); align-items:end; margin-bottom:var(--s1)}
+.section-heading h2{font-size:clamp(22px,2.4vw,28px); margin-top:var(--s1)}.section-heading > p{max-width:38ch}
 .journey-grid{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-top:1px solid var(--ink); border-bottom:1px solid var(--rule)}
-.journey-card{padding:var(--s4); min-height:190px}.journey-card + .journey-card{border-left:1px solid var(--rule)}
-.journey-number{display:block; font-family:var(--mono); color:var(--accent); margin-bottom:var(--s5)}
-.journey-card h3{font-size:18px; margin-bottom:var(--s2)}.home-split{display:grid; grid-template-columns:1fr 1fr; gap:var(--s4)}
-.home-audience{display:flex; flex-direction:column; gap:var(--s3); min-height:260px}.home-audience h2{font-size:28px}.home-audience .btn{margin-top:auto}
+.journey-card{padding:var(--s2) var(--s4); min-height:96px}.journey-card + .journey-card{border-left:1px solid var(--rule)}
+.journey-number{display:block; font-family:var(--mono); color:var(--accent); margin-bottom:var(--s2)}
+.journey-card h3{font-size:15px; margin-bottom:var(--s1)}.home-split{display:grid; grid-template-columns:1fr 1fr; gap:var(--s3)}
+.home-audience{display:flex; flex-direction:column; gap:var(--s2); min-height:0}.home-audience h2{font-size:21px}.home-audience .btn{margin-top:auto; align-self:flex-start}
 
 /* ---------- foundations learning experience ---------- */
 .foundations-head{display:flex; align-items:end; justify-content:space-between; gap:var(--s5)}
