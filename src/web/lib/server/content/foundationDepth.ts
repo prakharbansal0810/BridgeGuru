@@ -286,4 +286,94 @@ export const FOUNDATION_DEPTH: Record<string, ConceptDepth> = {
       { question: "\"Timing\" in declarer play means…", options: ["playing quickly", "the order of operations — developing tricks before cashing winners and before the defence sets up theirs", "the length of the session"], correctIndex: 1, explanation: "Timing is sequencing: do the establishing work first, while you still control the hand." },
     ],
   },
+
+  "trumps": {
+    snippets: [
+      s("the-power", "The one power of a trump", "In a suit contract the named suit is trump for all 13 tricks. Its power is total: a trump played by someone void in the led suit beats every card of that suit, however high — a lowly ♠2 used to ruff defeats the ♥A K Q sitting in the led suit. The rest of the time, when trumps are not led and nobody ruffs, cards rank normally within each suit."),
+      s("ruffing", "Ruffing: making small trumps into tricks", "Ruffing means playing a trump because you have run out of the suit that was led. Two everyday uses: you ruff to stop the opponents cashing winners in a suit you are now void in, and you ruff away your own losers — a losing card in a side suit disappears if you can trump it in the other hand. Declarers often plan around how many ruffs they can take before drawing trumps."),
+      s("the-fit", "Why a fit is worth so much", "Count the trumps: 13 exist. If your side holds eight, the opponents hold five, and you can usually pull those out — 'drawing trumps' — in two or three rounds, then run your winners safely. Hold only seven and the opponents' six trumps can wreck the hand, ruffing your winners and scoring separately. Eight is the usual minimum a partnership looks for before choosing a suit as trump; nine or more is a big asset and often means bidding higher."),
+    ],
+    quiz: [
+      { question: "Spades are trump. Hearts are led; the fourth player is void in hearts and plays ♠3. The first three played ♥A, ♥K, ♥Q. Who wins?", options: ["the ♥A", "the ♥Q, as the last heart played", "the ♠3"], correctIndex: 2, explanation: "A trump played by a void player beats any card of the led suit — the ♠3 wins over the ♥A K Q." },
+      { question: "What is 'ruffing'?", options: ["playing a trump because you are void in the suit led", "leading a trump on purpose", "winning the last trick"], correctIndex: 0, explanation: "Ruffing is playing a trump when you cannot follow the suit that was led." },
+      { question: "You and partner hold eight spades between you. How many do the opponents hold?", options: ["four", "five", "six"], correctIndex: 1, explanation: "13 − 8 = 5 trumps sit with the defenders." },
+      { question: "Why does a hand with a short side suit gain value when you have a trump fit?", options: ["short suits score bonus points", "short suits are always safe", "with spare trumps you can ruff losers in that suit"], correctIndex: 2, explanation: "A card you would otherwise lose can be trumped away when you have trumps to spare." },
+      { question: "In a no-trump contract, where do extra tricks usually come from?", options: ["ruffing with low cards", "high cards and long suits, since nothing beats the suit led", "doubling the opponents"], correctIndex: 1, explanation: "No-trump has no ruffing; length and honours are the only trick sources." },
+    ],
+  },
+
+  "dummy-and-play": {
+    snippets: [
+      s("first-trick", "The first trick, step by step", "1) The auction ends with three passes. 2) The defender on declarer's left leads a card face-up. 3) Declarer's partner spreads their hand face-up as the dummy, suits separated. 4) Declarer plays a card from dummy, then the second defender plays, then declarer plays from hand. That is trick one, and whoever won it leads to trick two."),
+      s("one-brain", "One person, twenty-six cards", "Declarer sees their own 13 and all of dummy's 13 and directs both. That is a real advantage over the defenders, who each see only their own 13 plus dummy. It is also why declarer play is a planning skill: before touching dummy, a good declarer works out how the 26 cards will combine to make the tricks the contract needs."),
+      s("dummy-silent", "Dummy is a spectator", "Once the hand is on the table the dummy player folds their arms: no suggesting a card, no warning about a revoke, no questions. They may speak only to try to prevent an irregularity by declarer, nothing more. For a learner practising as declarer this is freeing — there is no partner to consult, so the plan has to be yours."),
+    ],
+    quiz: [
+      { question: "Who chooses which card is played from dummy?", options: ["the dummy player", "declarer", "whichever defender is next"], correctIndex: 1, explanation: "Declarer plays every card from dummy as well as from their own hand." },
+      { question: "In what order does the first trick go?", options: ["opening leader, then dummy, then the other defender, then declarer", "dummy, then declarer, then both defenders", "all four players at once"], correctIndex: 0, explanation: "The lead comes first, then play proceeds clockwise: dummy, second defender, declarer." },
+      { question: "What can the dummy player do during the play?", options: ["advise declarer quietly", "play their own hand as normal", "nothing — they take no part"], correctIndex: 2, explanation: "Dummy is out of the play once the hand is spread." },
+      { question: "How many hands can declarer see?", options: ["just their own", "their own and dummy — 26 cards", "all four hands"], correctIndex: 1, explanation: "Declarer sees 26; each defender sees 13 plus dummy." },
+      { question: "Who leads to trick two?", options: ["declarer, always", "the player who won trick one", "the opening leader again"], correctIndex: 1, explanation: "The winner of each trick leads to the next, whichever seat that is." },
+    ],
+  },
+
+  "hand-strength": {
+    snippets: [
+      s("the-count", "The 4-3-2-1 count", "Every ace is 4 points, every king 3, every queen 2, every jack 1. Tens and below count nothing here. The pack holds 40 points, so an average hand is 10. After a few sessions you will add your count almost without thinking — it is the first thing to do with a new hand."),
+      s("thresholds", "What the numbers mean", "About 12–13 points and you have enough to open and start describing your hand. About 6 and you have enough to answer if partner opens; below that you usually pass, which tells partner you are broke. For contracts: roughly 25 combined points across the partnership is the usual line for a game, and about 33 for a small slam. These are guidelines the whole bridge world shares, which is what makes them useful."),
+      s("beyond-points", "Where points mislead", "A flat 4-3-3-3 shape with no long suit plays a trick worse than the count suggests — downgrade it. A six-card suit, or a known nine-card fit with partner, plays better — upgrade it. Queens and jacks stuck in your short suits are often wasted, while the same honours in your long suit pull their weight. Points get the conversation started; shape and fit finish it."),
+    ],
+    quiz: [
+      { question: "Add the high-card points: ♠A K Q ♥4 3 2 ♦J 10 9 ♣8 7 6 5.", options: ["eight", "ten", "thirteen"], correctIndex: 1, explanation: "9 in spades plus the ♦J = 10." },
+      { question: "You pick up 5 high-card points and it is your turn to open. The normal action is…", options: ["pass — you are below opening strength", "open your longest suit", "open 1NT"], correctIndex: 0, explanation: "About 12–13 is the opening line; 5 is a clear pass." },
+      { question: "Roughly how many combined points does a partnership look for before bidding a game?", options: ["about 20", "about 25", "about 33"], correctIndex: 1, explanation: "≈25 for game, ≈33 for a small slam." },
+      { question: "Which hand is worth more than its point count suggests?", options: ["a flat 4-3-3-3 twelve-count", "a twelve-count with three queens and a jack in the short suits", "a twelve-count with a six-card spade suit"], correctIndex: 2, explanation: "Length is playing strength the raw count doesn't capture." },
+      { question: "How many high-card points are in the whole pack?", options: ["37", "40", "52"], correctIndex: 1, explanation: "4 × (4 + 3 + 2 + 1) = 40." },
+    ],
+  },
+
+  "bidding-as-language": {
+    snippets: [
+      s("messages", "Every call says something", "A one-level opening says roughly 'opening strength, and this is my longest suit.' A raise of partner's suit says 'we have a fit, and here is about how much I have.' A new suit says 'I have length here too, and I want to keep describing.' No-trump bids say 'balanced, about this many points.' Partner decodes each call and updates their picture of your 13 cards."),
+      s("two-questions", "Strain and level", "The whole auction answers two questions. Strain: do we have an eight-card fit to make trump, or is no-trump better? Level: do we have the values for a part-score, a game, or a slam? Once both are settled the auction is over, and good partnerships settle them in as few calls as possible so the opponents learn the least."),
+      s("pass-is-a-call", "Pass is information", "Passing is not sitting out. When partner opens and you pass, you are saying 'fewer than about 6 points — expect nothing from me.' When a hand is passed out, all four players have said 'no contract I want to play.' Treat pass as a deliberate message, because partner does."),
+    ],
+    quiz: [
+      { question: "Partner opens 1♠ and you hold 4 points and three spades. What does a pass tell partner?", options: ["that you want to defend", "that you have a very weak hand and no reason to bid", "that you have long spades"], correctIndex: 1, explanation: "A pass over partner's opening shows fewer than about 6 points." },
+      { question: "What two things does an auction settle?", options: ["who deals next and the score", "vulnerability and seating", "the strain and the level of the contract"], correctIndex: 2, explanation: "Which denomination plays best, and how high to go." },
+      { question: "You can make nine tricks in hearts but you bid 5♥ (eleven tricks). What is likely to happen?", options: ["you go down and lose points", "you score a bonus for bravery", "nothing — you only need to make more than half"], correctIndex: 0, explanation: "Bidding more than you can make concedes a penalty; the target is the highest makeable contract." },
+      { question: "Why do strong partnerships keep the auction short and cheap?", options: ["to save time", "so the defenders learn as little as possible about the hands", "because long auctions are against the rules"], correctIndex: 1, explanation: "The opponents hear every call; needless bidding helps them defend." },
+      { question: "A raise from 1♥ to 2♥ mainly tells partner:", options: ["you have more hearts than they do", "you have a heart fit and roughly this much strength", "you want them to pass"], correctIndex: 1, explanation: "A simple raise shows support for the suit and limited values." },
+    ],
+  },
+
+  "first-bids": {
+    snippets: [
+      s("opening", "When you open", "Add your points. About 12–13 and up, with no one having bid, you open. Prefer your longest suit; with two five-card suits, the higher-ranking; with a balanced hand (no singleton, at most one doubleton) in your notrump range, open 1NT and show strength and shape in one call. Below about 12, pass — you may still get to bid later."),
+      s("answering", "When partner opens", "First: do I have about 6 points? If not, pass, and partner knows you are broke. If yes: do I have a fit — usually four cards — in partner's suit? If yes, raise, low with a minimum and higher with more. If no fit, name your own longest suit at the cheapest level. Each of these is a message that helps partner place the contract."),
+      s("why-support-first", "Support before self", "New players love bidding their own suits. But a known eight-card fit is worth more than a marginally longer suit of your own, because a fit gives the partnership control and ruffing power. So with four of partner's suit and a hand worth a bid, raise first and mention your own suits later, if at all."),
+    ],
+    quiz: [
+      { question: "It is your turn to open. You hold 9 points and a five-card club suit. What do you do?", options: ["pass — below opening strength", "open 1♣", "open 1NT"], correctIndex: 0, explanation: "About 12–13 is the opening line; 9 is a pass." },
+      { question: "Partner opens 1♠. You hold 3 points. Your call?", options: ["bid 1NT to keep it alive", "pass", "bid a new suit"], correctIndex: 1, explanation: "Below about 6 points, pass — partner needs to know you have nothing." },
+      { question: "Partner opens 1♦. You hold 10 points, two diamonds, and five hearts. Best call?", options: ["raise to 2♦", "pass", "bid 1♥"], correctIndex: 2, explanation: "No diamond fit; show your own five-card suit cheaply and keep describing." },
+      { question: "Partner opens 1♥. You hold 7 points and four hearts. Best call?", options: ["bid a new suit", "raise to 2♥", "pass"], correctIndex: 1, explanation: "Fit plus answering values — raise partner's suit." },
+      { question: "Why raise partner's suit rather than bid your own slightly longer suit?", options: ["raising is always higher-scoring", "a known eight-card fit gives control and ruffing power that extra length alone doesn't", "the rules require you to support partner"], correctIndex: 1, explanation: "Finding and backing a fit is usually the priority once you have one." },
+    ],
+  },
+
+  "full-deal-walkthrough": {
+    snippets: [
+      s("phases", "The eight phases", "Deal, sort-and-evaluate, auction, roles assigned, opening lead, dummy down, play of 13 tricks, score. Every deal has exactly these, in this order. When something feels confusing at the table it usually helps to ask which phase you are in and what that phase is for."),
+      s("auction-to-play", "The auction feeds the play", "Nothing learned in the auction is wasted. As a defender you know declarer's rough strength and shape from the bidding, which guides your opening lead and your later discards. As declarer you know what the defenders did and did not bid. Strong players replay the auction in their heads before the first card."),
+      s("made-or-set", "How a deal ends", "Count the declaring side's tricks. Equal to the contract: made — score it. More: made with overtricks, a little extra. Fewer: the contract is defeated ('set'), and the defenders score instead — more if it was doubled or the declarers were vulnerable. Then the cards are gathered and the next hand is dealt: fresh deal, fresh auction, fresh score."),
+    ],
+    quiz: [
+      { question: "Put these in order: opening lead, auction, dummy down, deal.", options: ["deal, auction, opening lead, dummy down", "auction, deal, dummy down, opening lead", "deal, opening lead, auction, dummy down"], correctIndex: 0, explanation: "Deal the cards, bid the auction, the defender leads, then dummy comes down." },
+      { question: "Who makes the opening lead?", options: ["declarer", "the defender to declarer's left", "the dummy player"], correctIndex: 1, explanation: "The player on lead is always to declarer's left, and leads before dummy appears." },
+      { question: "3NT is the contract and declarer wins eight tricks. Result?", options: ["made with an overtrick", "made exactly", "defeated by one"], correctIndex: 2, explanation: "3NT needs nine; eight is one short, so the contract is defeated." },
+      { question: "Why should a defender remember the auction during the play?", options: ["it is required by the rules", "it reveals declarer's likely strength and shape, guiding the defence", "it decides who leads to trick two"], correctIndex: 1, explanation: "The bidding is the defenders' main evidence about the hidden hands." },
+      { question: "After a deal is scored, what happens?", options: ["the same deal is replayed", "a new hand is dealt with a fresh auction", "the winners deal to themselves again"], correctIndex: 1, explanation: "Each deal is independent: new cards, new auction, new score." },
+    ],
+  },
 };
