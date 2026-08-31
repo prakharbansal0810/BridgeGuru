@@ -6,35 +6,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BridgeCard, type BridgeSeat, type PartnershipPracticeState } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { DealTable, SeatLegend, pairOf, usePacedDeal, type DealTableView } from "../../../learner-quiz/_shared";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
 const keyOf = (c: BridgeCard) => `${c.suit}${c.rank}`;
-const label = (c: BridgeCard) => `${SUIT_SYMBOL[c.suit]}${RANK_LABEL[c.rank] ?? c.rank}`;
 const keyLabel = (k: string) => (k === "?" ? "—" : `${SUIT_SYMBOL[k[0]]}${RANK_LABEL[+k.slice(1)] ?? k.slice(1)}`);
-const red = (c: BridgeCard) => c.suit === "H" || c.suit === "D";
 const SEAT_NAME: Record<BridgeSeat, string> = { N: "North", E: "East", S: "South", W: "West" };
-const bySuit = (cards: BridgeCard[]) => {
-  const order = { S: 0, H: 1, C: 2, D: 3 } as const;
-  return [...cards].sort((a, b) => order[a.suit] - order[b.suit] || b.rank - a.rank);
-};
-
-function Cards({ cards, legal, onPlay, busy }: {
-  cards: BridgeCard[]; legal?: Set<string>; onPlay?: (c: BridgeCard) => void; busy?: boolean;
-}) {
-  return (
-    <div className="rush-cards">
-      {bySuit(cards).map((c) => {
-        const playable = legal?.has(keyOf(c)) ?? false;
-        return onPlay ? (
-          <button key={keyOf(c)} className={`rush-card${red(c) ? " red-suit" : " black-suit"}`} disabled={busy || !playable} onClick={() => onPlay(c)}>{label(c)}</button>
-        ) : (
-          <span key={keyOf(c)} className={`rush-card is-static${red(c) ? " red-suit" : " black-suit"}`}>{label(c)}</span>
-        );
-      })}
-    </div>
-  );
-}
 
 export default function PartnershipPracticePage() {
   const router = useRouter();
@@ -43,20 +21,37 @@ export default function PartnershipPracticePage() {
   const { hasRole, loading } = useSession();
   const [state, setState] = useState<PartnershipPracticeState | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
+  const paced = usePacedDeal();
+  const busy = paced.busy;
 
   const load = useCallback(() => api.partnershipPractice(id).then((r) => setState(r.practice), setError), [id]);
   useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
   useEffect(() => { if (hasRole("learner")) void load(); }, [hasRole, load]);
 
+  // Your card shows at once; each bot card that follows is revealed on the same
+  // 2–3s beat as every other deal surface (see usePacedDeal). The play endpoints
+  // return the whole `PartnershipPracticeState`; we hand the paced hook just the
+  // `SoloDeclarerStateView` / `CoopView` it diffs, then merge it back.
   const play = useCallback((hand: "declarer" | "dummy", card: BridgeCard) => {
-    setBusy(true);
-    api.playPartnershipPractice(id, hand, card).then((r) => setState(r.practice), setError).finally(() => setBusy(false));
-  }, [id]);
+    const p = state?.play;
+    if (!p || paced.busy) return;
+    void paced.runMove(
+      { tricks: p.tricks, currentTrick: p.currentTrick },
+      async () => (await api.playPartnershipPractice(id, hand, card)).practice.play!,
+      (next) => setState((s) => (s ? { ...s, play: next } : s)),
+      setError,
+    );
+  }, [id, state?.play, paced]);
   const coopPlay = useCallback((card: BridgeCard) => {
-    setBusy(true);
-    api.coopPlayPartnershipPractice(id, card).then((r) => setState(r.practice), setError).finally(() => setBusy(false));
-  }, [id]);
+    const co = state?.coop;
+    if (!co || paced.busy) return;
+    void paced.runMove(
+      { tricks: co.tricks, currentTrick: co.currentTrick },
+      async () => (await api.coopPlayPartnershipPractice(id, card)).practice.coop!,
+      (next) => setState((s) => (s ? { ...s, coop: next } : s)),
+      setError,
+    );
+  }, [id, state?.coop, paced]);
 
   const legal = useMemo(() => new Set(state?.play?.legalCardKeys ?? state?.coop?.legalCardKeys ?? []), [state?.play?.legalCardKeys, state?.coop?.legalCardKeys]);
 
@@ -89,6 +84,29 @@ export default function PartnershipPracticePage() {
     const complete = co.status === "complete";
     const declarer = co.role === "declarer";
     const slips = co.result?.plays.filter((x) => !x.optimal) ?? [];
+    const rev = paced.reveal;
+    const coTricks = rev ? rev.tricks : co.tricks;
+    const coCurrent = rev ? rev.currentTrick : co.currentTrick;
+    const coPlays = [...coTricks.flatMap((t) => t.cards), ...coCurrent];
+    const coRemaining = (s: BridgeSeat) => 13 - coPlays.filter((x) => x.seat === s).length;
+    const coNsWon = coTricks.filter((t) => t.winner && pairOf(t.winner) === "S").length;
+    const coInFlight = new Set(rev ? rev.currentTrick.slice(co.currentTrick.length).map((x) => keyOf(x.card)) : []);
+    const coFilter = (cards: BridgeCard[]) => cards.filter((c) => !coInFlight.has(keyOf(c)));
+    // What you can see: your own hand always; the other hand when it's your
+    // partner (co-declare) or the revealed dummy (co-defend, after the lead).
+    const coHands: Partial<Record<BridgeSeat, BridgeCard[]>> = { [co.yourSeat]: coFilter(co.yourHand) };
+    if (declarer || co.dummyRevealed) coHands[co.otherHand.seat] = coFilter(co.otherHand.cards);
+    const coView: DealTableView = {
+      bottomSeat: co.yourSeat,
+      hands: coHands,
+      currentTrick: coCurrent,
+      remaining: { N: coRemaining("N"), E: coRemaining("E"), S: coRemaining("S"), W: coRemaining("W") },
+      activeSeat: rev ? rev.activeSeat : complete ? null : co.turnSeat,
+      collecting: rev?.collecting ?? null,
+      centreLabel: coCurrent.length ? undefined : `Trick ${coTricks.length + 1}`,
+      nsWon: coNsWon,
+      ewWon: coTricks.length - coNsWon,
+    };
     return (
       <>
         <div className="phead">
@@ -100,30 +118,21 @@ export default function PartnershipPracticePage() {
           </p>
         </div>
         <section className="panel panel-b">
-          <div className="rush-hand">
-            <span className="lab">{declarer ? `Partner · ${SEAT_NAME[co.otherHand.seat]}` : `Dummy · ${SEAT_NAME[co.otherHand.seat]}`}</span>
-            {declarer || co.dummyRevealed
-              ? <Cards cards={co.otherHand.cards} />
-              : <p className="small dim">Face down until the opening lead is made.</p>}
+          <div className="deal-status">
+            <span className="badge badge-k">{state.contract}</span>
+            <span className="small muted">Your side {co.yourSideTricks} · {co.tricksPlayed}/13</span>
+            <span className="small"><b>{complete ? "hand over" : rev ? "watch the play" : co.turnLabel}</b> · {declarer ? `make with ${co.parTricks}` : `beat with ${co.parTricks}`}</span>
           </div>
-          {co.currentTrick.length > 0 && (
-            <div className="rush-hand">
-              <span className="lab">This trick</span>
-              <div className="rush-cards">
-                {co.currentTrick.map((tc, i) => (
-                  <span key={i} className={`rush-card is-static${red(tc.card) ? " red-suit" : " black-suit"}`}>{tc.seat[0]} {label(tc.card)}</span>
-                ))}
-              </div>
-            </div>
-          )}
-          <div className="rush-hand">
-            <span className="lab">You · {SEAT_NAME[co.yourSeat]} — {complete ? "hand over" : co.turnLabel}</span>
-            <Cards cards={co.yourHand} legal={co.turnIsYou ? legal : undefined} onPlay={complete || !co.turnIsYou ? undefined : coopPlay} busy={busy} />
-          </div>
-          <p className="small dim">
-            Your side has {co.yourSideTricks} · {co.tricksPlayed}/13 · {declarer ? `make it with ${co.parTricks}` : `beat it with ${co.parTricks}`}.
-          </p>
-          {!complete && !co.turnIsYou && <p className="small dim">Live — {co.turnLabel.toLowerCase()}.</p>}
+          {!declarer && !co.dummyRevealed && <p className="small dim">Dummy stays face down until the opening lead.</p>}
+          <SeatLegend />
+          <DealTable
+            view={coView}
+            onPlay={(seat, card) => { if (seat === co.yourSeat && !complete && co.turnIsYou) coopPlay(card); }}
+            interactiveSeats={[co.yourSeat]}
+            legalCardKeys={legal}
+            busy={busy}
+          />
+          {!complete && !co.turnIsYou && !rev && <p className="small dim">Live — {co.turnLabel.toLowerCase()}.</p>}
           {error != null && <ErrorPanel error={error} />}
           {complete && co.result && (
             <div className={co.result.made ? "note note-k" : "note"}>
@@ -213,8 +222,34 @@ export default function PartnershipPracticePage() {
   // mode === "play"
   const p = state.play!;
   const complete = p.status === "complete";
-  const yourTurn = !complete && (p.turn === p.declarer || p.turn === p.dummy);
-  const onPlay = (seat: "declarer" | "dummy") => (complete || !yourTurn ? undefined : (card: BridgeCard) => play(seat, card));
+  const rev = paced.reveal;
+  const pTricks = rev ? rev.tricks : p.tricks;
+  const pCurrent = rev ? rev.currentTrick : p.currentTrick;
+  const pPlays = [...pTricks.flatMap((t) => t.cards), ...pCurrent];
+  const pRemaining = (s: BridgeSeat) => 13 - pPlays.filter((x) => x.seat === s).length;
+  const pNsWon = pTricks.filter((t) => t.winner && pairOf(t.winner) === "S").length;
+  const pInFlight = new Set(rev ? rev.currentTrick.slice(p.currentTrick.length).map((x) => keyOf(x.card)) : []);
+  const pHand = (cards: BridgeCard[]) => cards.filter((c) => !pInFlight.has(keyOf(c)));
+  const pView: DealTableView = {
+    bottomSeat: p.declarer,
+    hands: { [p.declarer]: pHand(p.yourHand), [p.dummy]: pHand(p.dummyHand) },
+    currentTrick: pCurrent,
+    remaining: { N: pRemaining("N"), E: pRemaining("E"), S: pRemaining("S"), W: pRemaining("W") },
+    activeSeat: rev ? rev.activeSeat : complete ? null : p.turn,
+    collecting: rev?.collecting ?? null,
+    centreLabel: pCurrent.length ? undefined : `Trick ${pTricks.length + 1}`,
+    nsWon: pNsWon,
+    ewWon: pTricks.length - pNsWon,
+  };
+  const pTurnLabel = complete
+    ? "hand over"
+    : rev
+      ? "watch the play"
+      : p.turn === p.declarer
+        ? "your turn"
+        : p.turn === p.dummy
+          ? "play from dummy"
+          : `${p.turn ? SEAT_NAME[p.turn] : "…"} to play`;
 
   return (
     <>
@@ -224,25 +259,18 @@ export default function PartnershipPracticePage() {
         <p className="sub">You hold {SEAT_NAME[p.declarer]} and dummy; the bot plays the defenders. Your partner plays the same deal separately.</p>
       </div>
       <section className="panel panel-b">
-        <div className="rush-hand">
-          <span className="lab">Dummy · {SEAT_NAME[p.dummy]}{!complete && p.turn === p.dummy ? " · play from here" : ""}</span>
-          <Cards cards={p.dummyHand} legal={p.turn === p.dummy ? legal : undefined} onPlay={onPlay("dummy")} busy={busy} />
+        <div className="deal-status">
+          <span className="badge badge-k">{p.contract}</span>
+          <span className="small muted">Won {p.declarerWon} · lost {p.defenceWon} · {p.tricksPlayed}/13</span>
+          <span className="small"><b>{pTurnLabel}</b> · par {p.parTricks}</span>
         </div>
-        {p.currentTrick.length > 0 && (
-          <div className="rush-hand">
-            <span className="lab">This trick</span>
-            <div className="rush-cards">
-              {p.currentTrick.map((tc, i) => (
-                <span key={i} className={`rush-card is-static${red(tc.card) ? " red-suit" : " black-suit"}`}>{tc.seat[0]} {label(tc.card)}</span>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="rush-hand">
-          <span className="lab">You · {SEAT_NAME[p.declarer]}{complete ? "" : p.turn === p.declarer ? " · your turn" : ` · ${p.turn ? SEAT_NAME[p.turn] : "…"}`}</span>
-          <Cards cards={p.yourHand} legal={p.turn === p.declarer ? legal : undefined} onPlay={onPlay("declarer")} busy={busy} />
-        </div>
-        <p className="small dim">Won {p.declarerWon} · lost {p.defenceWon} · {p.tricksPlayed}/13 · par {p.parTricks}.</p>
+        <SeatLegend />
+        <DealTable
+          view={pView}
+          onPlay={(seat, card) => play(seat === p.declarer ? "declarer" : "dummy", card)}
+          legalCardKeys={legal}
+          busy={busy}
+        />
         {error != null && <ErrorPanel error={error} />}
         {complete && (
           <div className="note note-k">
