@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type BridgeCard, type BridgeSeat, type HandAnalysis } from "@/lib/api";
+import { api, type BridgeCard, type BridgeSeat, type CockpitStudent, type HandAnalysis } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { ReplayAnalysis } from "../learner-quiz/_shared";
 
@@ -32,6 +32,97 @@ function Hand({ cards }: { cards: BridgeCard[] }) {
         );
       })}
     </div>
+  );
+}
+
+/** "Make a puzzle from this deal" — carves a one-decision, shareable puzzle out
+ *  of a fully-played analysed board. The teachable moment is auto-picked (the
+ *  first sub-optimal graded play; failing that, the first graded decision). An
+ *  instructor can hand it straight to one of their students. */
+function MakePuzzlePanel({ a }: { a: HandAnalysis }) {
+  const { hasRole } = useSession();
+  const isInstructor = hasRole("instructor");
+  const [students, setStudents] = useState<CockpitStudent[]>([]);
+  const [assignTo, setAssignTo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [made, setMade] = useState<{ slug: string; assignedName: string | null } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isInstructor) api.instructorCockpit().then((r) => setStudents(r.students), () => {});
+  }, [isInstructor]);
+
+  const src = a.puzzleSource;
+  const rep = a.replay;
+  if (!src || !rep) return null;
+
+  // The decision to pose: first graded slip, else the first graded play.
+  const decision = rep.analysis.plays.find((p) => !p.wasOptimal) ?? rep.analysis.plays[0];
+  if (!decision) return null;
+
+  // How many cards were played before that decision, in real order.
+  let cut = 0;
+  for (let ti = 0; ti < decision.trickNumber - 1; ti++) cut += rep.tricks[ti].cards.length;
+  cut += Math.max(0, rep.tricks[decision.trickNumber - 1].cards.findIndex((c) => c.seat === decision.seat));
+  const playLog = src.playLog.slice(0, cut);
+
+  const make = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const res = await api.createPuzzle({
+        title: `${a.contract} · ${SEAT_NAME[decision.seat]} at trick ${decision.trickNumber}`,
+        source: "analyse",
+        seat: decision.seat,
+        dealData: src.dealData,
+        playLog,
+        assignToLearnerId: assignTo || undefined,
+      });
+      setMade({ slug: res.puzzle.slug, assignedName: students.find((s) => s.learnerId === assignTo)?.name ?? null });
+    } catch (reason) {
+      setErr(reason instanceof Error ? reason.message : "Couldn't make the puzzle.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (made) {
+    const link = `${typeof window !== "undefined" ? window.location.origin : ""}/puzzle/${made.slug}`;
+    return (
+      <section className="panel panel-b">
+        <span className="lab">Puzzle made</span>
+        <p className="small">
+          {made.assignedName ? `Assigned to ${made.assignedName} — it's in their instructor lessons.` : "Ready to share."}
+        </p>
+        <div className="puzcreate-copyrow">
+          <input className="field" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
+          <a className="btn btn-q btn-sm" href={`/puzzle/${made.slug}`}>Open</a>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="panel panel-b">
+      <span className="lab">Make a puzzle from this deal</span>
+      <p className="small dim">
+        One decision, one link — {SEAT_NAME[decision.seat]} to play at trick {decision.trickNumber}
+        {decision.wasOptimal ? "" : " (the card that cost tricks here)"}.
+      </p>
+      {isInstructor && students.length > 0 && (
+        <label className="field" style={{ maxWidth: 320 }}>
+          <span className="lab">Assign to a student (optional)</span>
+          <select value={assignTo} onChange={(e) => setAssignTo(e.target.value)}>
+            <option value="">Don&rsquo;t assign — just a link</option>
+            {students.map((s) => <option key={s.learnerId} value={s.learnerId}>{s.name}</option>)}
+          </select>
+        </label>
+      )}
+      {err && <p className="feedback">{err}</p>}
+      <button className="btn btn-p btn-sm" style={{ marginTop: "var(--s2)" }} disabled={busy} onClick={make}>
+        {busy ? "Building…" : assignTo ? "Make & assign" : "Make a puzzle"}
+      </button>
+    </section>
   );
 }
 
@@ -107,6 +198,8 @@ function Results({ a }: { a: HandAnalysis }) {
           </ul>
         </section>
       )}
+
+      <MakePuzzlePanel a={a} />
     </>
   );
 }

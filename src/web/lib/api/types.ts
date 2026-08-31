@@ -474,6 +474,13 @@ export interface HandAnalysis {
     tricks: Array<{ leader: BridgeSeat; cards: Array<{ seat: BridgeSeat; card: BridgeCard }>; winner?: BridgeSeat }>;
     analysis: DealAnalysis;
   };
+  /** Present with `replay` — the deal + full play order, so "Make a puzzle from
+   *  this deal" can carve a one-decision puzzle out of it. Passed straight back
+   *  to `createPuzzle`; the server re-validates. */
+  puzzleSource?: {
+    dealData: unknown;
+    playLog: Array<{ seat: BridgeSeat; card: BridgeCard }>;
+  };
 }
 
 // --- "Students": a coach's roster (at-a-glance signals) + per-student weakness
@@ -496,6 +503,7 @@ export interface CockpitLearnerDetail {
   profile: WeaknessProfile;
   assignable: Array<{ slug: string; label: string; tricksBled: number; occurrences: number }>;
   sent: Array<{ assignmentId: string; theme: string | null; title: string; status: string; coachNote: string | null; assignedAt: string }>;
+  assignedPuzzles: Array<{ slug: string; title: string; solved: boolean; assignedAt: string }>;
 }
 
 // --- Counting trainer: a 3-minute "count the hand" drill ---
@@ -1085,6 +1093,18 @@ export interface MyPuzzle {
   solveCount: number;
   solvedCount: number;
   createdAt: string;
+}
+export interface AssignedPuzzle {
+  slug: string;
+  title: string;
+  contract: string;
+  assignedBy: string;
+  solved: boolean;
+  createdAt: string;
+}
+export interface MyPuzzlesResponse {
+  puzzles: MyPuzzle[];
+  assigned: AssignedPuzzle[];
 }
 
 // --- Rush modes (feat/p0-differentiation item 11) ---

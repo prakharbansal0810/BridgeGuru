@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type MyPuzzle, type PublicPuzzle } from "@/lib/api";
+import { api, type AssignedPuzzle, type MyPuzzle, type PublicPuzzle } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
 function ShareBlock({ slug }: { slug: string }) {
@@ -37,11 +37,12 @@ export default function PuzzlesPage() {
   const router = useRouter();
   const { hasRole, loading } = useSession();
   const [list, setList] = useState<MyPuzzle[] | null>(null);
+  const [assigned, setAssigned] = useState<AssignedPuzzle[]>([]);
   const [fresh, setFresh] = useState<PublicPuzzle | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => api.myPuzzles().then((r) => setList(r.puzzles), setError), []);
+  const load = useCallback(() => api.myPuzzles().then((r) => { setList(r.puzzles); setAssigned(r.assigned); }, setError), []);
   const allowed = hasRole("learner") || hasRole("instructor");
   useEffect(() => { if (!loading && !allowed) router.replace("/auth"); }, [allowed, loading, router]);
   useEffect(() => { if (allowed) void load(); }, [allowed, load]);
@@ -57,15 +58,34 @@ export default function PuzzlesPage() {
   return (
     <>
       <div className="phead">
-        <span className="lab">Puzzles</span>
+        <span className="lab">Puzzle maker</span>
         <h1>Turn a deal into a shareable puzzle</h1>
         <p className="sub">
           One decision, one link. Send it to a partner or a student, or drop the embed into a page — anyone can
-          try it without an account, and you see how many got it.
+          try it without an account, and you see how many got it. To build one from a deal you&rsquo;ve just
+          analysed, use <strong>Make a puzzle from this deal</strong> on the analysis.
         </p>
       </div>
 
       {error != null && <ErrorPanel error={error} />}
+
+      {assigned.length > 0 && (
+        <section className="panel panel-b">
+          <span className="lab">Assigned to you</span>
+          <p className="small dim">Puzzles an instructor picked for you. Solve them signed in and they&rsquo;ll see it land.</p>
+          <ul className="puzcreate-list">
+            {assigned.map((p) => (
+              <li key={p.slug}>
+                <div>
+                  <a href={`/puzzle/${p.slug}`}>{p.title}</a>
+                  <span className="small dim"> · {p.contract} · from {p.assignedBy}</span>
+                </div>
+                <span className={`small ${p.solved ? "ok" : "dim"}`}>{p.solved ? "✓ solved" : "not yet"}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="panel panel-b">
         <span className="lab">New puzzle</span>

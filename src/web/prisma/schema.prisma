@@ -128,7 +128,8 @@ model User {
   partnershipsReceived           Partnership[]      @relation("PartnershipPartner")
   principleReviews               PrincipleReview[]
   rushSessions                   RushSession[]
-  puzzles                        Puzzle[]
+  puzzles                        Puzzle[]          @relation("PuzzleCreator")
+  assignedPuzzles                Puzzle[]          @relation("PuzzleAssignee")
   ladderScores                   LadderScore[]
   classNotes                     ClassNote[]
 
@@ -555,7 +556,13 @@ model Puzzle {
   id              String   @id @default(uuid())
   slug            String   @unique
   creatorId       String
-  creator         User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  creator         User     @relation("PuzzleCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  // Set when an instructor makes the puzzle *for* a specific student; the
+  // learner then finds it under their instructor lessons and can solve it
+  // signed in, which records `assigneeSolvedAt` so the instructor sees it land.
+  assignedToId    String?
+  assignedTo      User?    @relation("PuzzleAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  assigneeSolvedAt DateTime?
   title           String
   source          String   // analyse | rush | defence | custom
   dealData        Json
@@ -569,6 +576,7 @@ model Puzzle {
   createdAt       DateTime @default(now())
 
   @@index([creatorId, createdAt])
+  @@index([assignedToId, createdAt])
   @@map("puzzles")
 }
 

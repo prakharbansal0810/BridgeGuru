@@ -1,11 +1,11 @@
 import { get, post } from "./client";
-import type { BridgeCard, BridgeSeat, MyPuzzle, PublicPuzzle } from "./types";
+import type { BridgeCard, BridgeSeat, MyPuzzlesResponse, PublicPuzzle } from "./types";
 
 type PlayLog = { seat: BridgeSeat; card: BridgeCard }[];
 
 export const puzzleApi = {
-  myPuzzles: () => get<{ puzzles: MyPuzzle[] }>("/puzzles"),
-  createPuzzle: (input: { title: string; source: "analyse" | "rush" | "defence" | "custom"; seat: BridgeSeat; dealData: unknown; playLog: PlayLog }) =>
+  myPuzzles: () => get<MyPuzzlesResponse>("/puzzles"),
+  createPuzzle: (input: { title: string; source: "analyse" | "rush" | "defence" | "custom"; seat: BridgeSeat; dealData: unknown; playLog: PlayLog; assignToLearnerId?: string }) =>
     post<{ puzzle: PublicPuzzle }>("/puzzles", input),
   generatePuzzle: (mode: "declarer" | "defence") => post<{ puzzle: PublicPuzzle }>("/puzzles/generate", { mode }),
   // public — no auth

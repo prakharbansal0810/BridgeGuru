@@ -79,9 +79,22 @@ export interface CreatePuzzleInput {
   dealData: unknown;
   playLog: unknown;
   seat: string;
+  /** Instructor only: hand this puzzle to one of their active students. */
+  assignToLearnerId?: string;
 }
 
-export async function createPuzzle(userId: string, input: CreatePuzzleInput) {
+/** Guard an instructor→student assignment: the caller must have an active
+ *  booking with the target learner. Returns the validated learner id. */
+async function validateAssignee(instructorId: string, learnerId: string): Promise<string> {
+  const booking = await prisma.booking.findFirst({
+    where: { instructorId, learnerId, status: "active" },
+    select: { id: true },
+  });
+  if (!booking) throw new HttpError(403, "You can only assign a puzzle to one of your active students");
+  return learnerId;
+}
+
+export async function createPuzzle(userId: string, input: CreatePuzzleInput, opts: { isInstructor?: boolean } = {}) {
   if (!puzzleCreateLimiter.check(userId).allowed) throw new HttpError(429, "Too many puzzles — try again later.");
   const title = (input.title ?? "").trim().slice(0, 120) || "Untitled puzzle";
   const deal = validateDeal(input.dealData);
@@ -89,6 +102,12 @@ export async function createPuzzle(userId: string, input: CreatePuzzleInput) {
   if (!SEATS.includes(seat)) throw new HttpError(400, "Bad seat");
   const playLog = validateLog(deal, input.playLog);
   const { bestCardKeys, worstLossTricks } = await solveDecision(deal, playLog, seat);
+
+  let assignedToId: string | null = null;
+  if (input.assignToLearnerId) {
+    if (!opts.isInstructor) throw new HttpError(403, "Only an instructor can assign a puzzle");
+    assignedToId = await validateAssignee(userId, input.assignToLearnerId);
+  }
 
   const role = seat === deal.contract.declarer || seat === deal.dummy ? "declarer" : "defender";
   const prompt = role === "defender"
@@ -100,7 +119,7 @@ export async function createPuzzle(userId: string, input: CreatePuzzleInput) {
     try {
       const row = await prisma.puzzle.create({
         data: {
-          slug, creatorId: userId, title, source: input.source,
+          slug, creatorId: userId, title, source: input.source, assignedToId,
           dealData: deal as unknown as Prisma.InputJsonValue,
           playLog: playLog as unknown as Prisma.InputJsonValue,
           seat, bestCardKeys: bestCardKeys as unknown as Prisma.InputJsonValue,
@@ -196,17 +215,28 @@ export async function getPublicPuzzle(slug: string): Promise<PublicPuzzle> {
   return publicView(row);
 }
 
-export async function solvePuzzle(slug: string, card: Card): Promise<{ correct: boolean; bestCards: string[]; tricksLost: number }> {
-  const row = (await prisma.puzzle.findUnique({ where: { slug } })) as Row | null;
+export async function solvePuzzle(
+  slug: string,
+  card: Card,
+  solverId?: string,
+): Promise<{ correct: boolean; bestCards: string[]; tricksLost: number }> {
+  const row = (await prisma.puzzle.findUnique({ where: { slug } })) as (Row & { assignedToId: string | null; assigneeSolvedAt: Date | null }) | null;
   if (!row) throw new HttpError(404, "Puzzle not found");
   const view = publicView(row);
   const key = cardKey(card);
   if (!view.legalCardKeys.includes(key)) throw new HttpError(400, "That card isn't legal here");
   const best = row.bestCardKeys as string[];
   const correct = best.includes(key);
+  // If the assigned learner is the one solving it (signed in) and gets it
+  // right, stamp the first-correct-solve so their instructor sees it landed.
+  const stampAssignee = correct && !row.assigneeSolvedAt && solverId != null && solverId === row.assignedToId;
   await prisma.puzzle.update({
     where: { id: row.id },
-    data: { solveCount: { increment: 1 }, solvedCount: { increment: correct ? 1 : 0 } },
+    data: {
+      solveCount: { increment: 1 },
+      solvedCount: { increment: correct ? 1 : 0 },
+      ...(stampAssignee ? { assigneeSolvedAt: new Date() } : {}),
+    },
   });
   return { correct, bestCards: best, tricksLost: correct ? 0 : row.worstLossTricks };
 }
@@ -220,19 +250,46 @@ export interface MyPuzzle {
   solvedCount: number;
   createdAt: string;
 }
-export async function listMyPuzzles(userId: string): Promise<MyPuzzle[]> {
-  const rows = (await prisma.puzzle.findMany({
-    where: { creatorId: userId },
-    orderBy: { createdAt: "desc" },
-    take: 100,
-  })) as Row[];
-  return rows.map((r) => ({
-    slug: r.slug,
-    title: r.title,
-    source: r.source,
-    contract: contractOf(r.dealData as Deal),
-    solveCount: r.solveCount,
-    solvedCount: r.solvedCount,
-    createdAt: r.createdAt.toISOString(),
-  }));
+export interface AssignedPuzzle {
+  slug: string;
+  title: string;
+  contract: string;
+  assignedBy: string;
+  solved: boolean;
+  createdAt: string;
+}
+export interface MyPuzzlesResult {
+  puzzles: MyPuzzle[];
+  assigned: AssignedPuzzle[];
+}
+
+export async function listMyPuzzles(userId: string): Promise<MyPuzzlesResult> {
+  const [mineRows, assignedRows] = await Promise.all([
+    prisma.puzzle.findMany({ where: { creatorId: userId }, orderBy: { createdAt: "desc" }, take: 100 }) as unknown as Promise<Row[]>,
+    prisma.puzzle.findMany({
+      where: { assignedToId: userId },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: { creator: { select: { displayName: true } } },
+    }) as unknown as Promise<(Row & { assigneeSolvedAt: Date | null; creator: { displayName: string } })[]>,
+  ]);
+  return {
+    puzzles: mineRows.map((r) => ({
+      slug: r.slug,
+      title: r.title,
+      source: r.source,
+      contract: contractOf(r.dealData as Deal),
+      solveCount: r.solveCount,
+      solvedCount: r.solvedCount,
+      createdAt: r.createdAt.toISOString(),
+    })),
+    assigned: assignedRows.map((r) => ({
+      slug: r.slug,
+      title: r.title,
+      contract: contractOf(r.dealData as Deal),
+      assignedBy: r.creator.displayName,
+      solved: r.assigneeSolvedAt != null,
+      createdAt: r.createdAt.toISOString(),
+    })),
+  };
 }

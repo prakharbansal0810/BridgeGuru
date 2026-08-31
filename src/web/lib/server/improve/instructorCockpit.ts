@@ -111,6 +111,8 @@ export interface CockpitLearnerDetail {
   assignable: Array<{ slug: string; label: string; tricksBled: number; occurrences: number }>;
   /** Coach drills this instructor sent this learner, newest first. */
   sent: Array<{ assignmentId: string; theme: string | null; title: string; status: string; coachNote: string | null; assignedAt: string }>;
+  /** Puzzles this instructor assigned this learner, newest first. */
+  assignedPuzzles: Array<{ slug: string; title: string; solved: boolean; assignedAt: string }>;
 }
 
 export async function getInstructorLearnerDetail(instructorId: string, learnerId: string): Promise<CockpitLearnerDetail> {
@@ -122,12 +124,20 @@ export async function getInstructorLearnerDetail(instructorId: string, learnerId
     .filter((t) => t.pillar === "declarer" && skeletonsForTheme(t.slug).some((s) => s.learnerSeat === "S" || s.learnerSeat === "N"))
     .map((t) => ({ slug: t.slug, label: t.label, tricksBled: t.tricksBled, occurrences: t.occurrences }));
 
-  const sentRows = await prisma.cardPlayPracticeAssignment.findMany({
-    where: { instructorId, learnerId, origin: "coach_drill" },
-    orderBy: { assignedAt: "desc" },
-    take: 20,
-    select: { id: true, dealVersionId: true, title: true, status: true, coachNote: true, assignedAt: true },
-  });
+  const [sentRows, puzzleRows] = await Promise.all([
+    prisma.cardPlayPracticeAssignment.findMany({
+      where: { instructorId, learnerId, origin: "coach_drill" },
+      orderBy: { assignedAt: "desc" },
+      take: 20,
+      select: { id: true, dealVersionId: true, title: true, status: true, coachNote: true, assignedAt: true },
+    }),
+    prisma.puzzle.findMany({
+      where: { creatorId: instructorId, assignedToId: learnerId },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: { slug: true, title: true, assigneeSolvedAt: true, createdAt: true },
+    }) as unknown as Promise<Array<{ slug: string; title: string; assigneeSolvedAt: Date | null; createdAt: Date }>>,
+  ]);
 
   return {
     learnerId,
@@ -141,6 +151,12 @@ export async function getInstructorLearnerDetail(instructorId: string, learnerId
       status: r.status,
       coachNote: r.coachNote,
       assignedAt: r.assignedAt.toISOString(),
+    })),
+    assignedPuzzles: puzzleRows.map((r) => ({
+      slug: r.slug,
+      title: r.title,
+      solved: r.assigneeSolvedAt != null,
+      assignedAt: r.createdAt.toISOString(),
     })),
   };
 }

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { AnimationPlayer } from "@/components/AnimationPlayer";
-import { api, type LearnerLessonAssignment } from "@/lib/api";
+import { api, type AssignedPuzzle, type LearnerLessonAssignment } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
@@ -13,10 +13,14 @@ export default function MyLessonsPage() {
   const router = useRouter();
   const { hasRole, loading } = useSession();
   const [assignments, setAssignments] = useState<LearnerLessonAssignment[] | null>(null);
+  const [puzzles, setPuzzles] = useState<AssignedPuzzle[]>([]);
   const [reflection, setReflection] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const load = useCallback(() => api.learnerLessonAssignments().then(setAssignments, setError), []);
+  const load = useCallback(() => {
+    api.learnerLessonAssignments().then(setAssignments, setError);
+    api.myPuzzles().then((r) => setPuzzles(r.assigned), () => {});
+  }, []);
 
   useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [loading, hasRole, router]);
   useEffect(() => { if (hasRole("learner")) load(); }, [hasRole, load]);
@@ -49,5 +53,20 @@ export default function MyLessonsPage() {
       {!!assignment.practiceAssignments.length&&<div className="lesson-sections" style={{marginTop:"var(--s4)"}}>{assignment.practiceAssignments.map(practice=><article className="lesson-section" key={practice.id}><div className="spread"><div><span className="lab">{practice.journeyVersionId?"Complete hand journey":"Interactive deal"} · {practice.journeyVersionId||practice.dealVersionId}</span><h3>{practice.title}</h3></div><span className={practice.status==="completed"?"badge badge-k":"badge"}>{practice.status.replace("_"," ")}</span></div><p className="small">{practice.instruction}</p>{practice.journeyVersionId&&<p className="small muted">Auction {practice.biddingStatus}{practice.biddingResult?` · ${practice.biddingResult}`:""} · card play {practice.status.replace("_"," ")}</p>}{practice.status==="completed"&&<p className="small muted">{practice.decisionPointStatus==="correct"?"Key decision demonstrated":practice.decisionPointStatus==="incorrect"?"Key decision marked for review":"Deal completed"} · {practice.declarerTricksWon??0} declarer tricks</p>}{practice.reviewStatus&&<div className={practice.reviewStatus==="follow_up"?"note":"note note-k"}><h4>{practice.reviewStatus==="follow_up"?"Your instructor suggests a follow-up":"Instructor review"}</h4><p className="small">{practice.instructorFeedback||"Your instructor has reviewed this practice."}</p></div>}<Link className="btn btn-p btn-sm" href={`/practice/${practice.id}`}>{practice.status==="assigned"?(practice.biddingStatus==="pending"?"Make the bid":"Start card play"):practice.status==="in_progress"?"Continue practice":"Review deal"} →</Link></article>)}</div>}
       {assignment.status === "assigned" ? <div style={{ marginTop: "var(--s4)" }}><label className="field"><span className="lab">Optional reflection for your instructor</span><textarea rows={3} maxLength={1000} value={reflection[assignment.id] || ""} onChange={(event) => setReflection((old) => ({ ...old, [assignment.id]: event.target.value }))} /></label><button className="btn btn-p" disabled={busy === assignment.id} onClick={() => complete(assignment)}>{busy === assignment.id ? "Saving…" : "Mark lesson complete →"}</button></div> : assignment.reflection && <div className="note note-k" style={{ marginTop: "var(--s4)" }}><h4>Your reflection</h4><p className="small">{assignment.reflection}</p></div>}
     </div></section>)}
+
+    {puzzles.length > 0 && (
+      <section className="panel" style={{ marginBottom: "var(--s4)" }}><div className="panel-b">
+        <span className="lab">Puzzles from your instructor</span>
+        <p className="small dim">One decision each. Solve them signed in so your instructor sees you got it.</p>
+        <ul className="puzcreate-list" style={{ marginTop: "var(--s2)" }}>
+          {puzzles.map((p) => (
+            <li key={p.slug}>
+              <div><Link href={`/puzzle/${p.slug}`}>{p.title}</Link><span className="small dim"> · {p.contract} · from {p.assignedBy}</span></div>
+              <span className={`small ${p.solved ? "ok" : "dim"}`}>{p.solved ? "✓ solved" : "not yet"}</span>
+            </li>
+          ))}
+        </ul>
+      </div></section>
+    )}
   </>;
 }

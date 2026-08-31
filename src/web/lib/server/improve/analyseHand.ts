@@ -51,6 +51,12 @@ export interface HandAnalysis {
     tricks: Trick[];
     analysis: DealAnalysis;
   };
+  /** Present with `replay` — the deal + full play order, so the client can carve
+   *  a shareable one-decision puzzle out of the analysed deal. */
+  puzzleSource?: {
+    dealData: Deal;
+    playLog: Array<{ seat: Seat; card: Card }>;
+  };
 }
 
 function buildDeal(imported: ReturnType<typeof importDeal>): Deal {
@@ -185,5 +191,8 @@ export async function analyseHand(input: {
     weaknessTags,
     note: completeTricks < 13 ? "The paste ended before the last trick — everything up to there is graded." : null,
     replay: completeTricks === 13 ? { tricks: state.tricks, analysis } : undefined,
+    puzzleSource: completeTricks === 13
+      ? { dealData: deal, playLog: state.tricks.flatMap((t) => t.cards) }
+      : undefined,
   };
 }

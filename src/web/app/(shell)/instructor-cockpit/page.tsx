@@ -219,6 +219,20 @@ export default function InstructorCockpitPage() {
                   </>
                 )}
 
+                {detail.assignedPuzzles.length > 0 && (
+                  <>
+                    <span className="lab" style={{ marginTop: "var(--s4)", display: "block" }}>Puzzles you&apos;ve assigned</span>
+                    <ul className="cockpit-sent">
+                      {detail.assignedPuzzles.map((p) => (
+                        <li key={p.slug}>
+                          <a href={`/puzzle/${p.slug}`} target="_blank" rel="noreferrer">{p.title}</a>
+                          <span className={`small ${p.solved ? "ok" : "dim"}`}>{p.solved ? "✓ solved" : "not yet"}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+
                 {detail.profile.cardPlay.themes.length > 0 && (
                   <>
                     <span className="lab" style={{ marginTop: "var(--s4)", display: "block" }}>All weaknesses</span>
