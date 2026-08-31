@@ -15,7 +15,7 @@ const card = (c: BridgeCard) => `${SUIT_SYMBOL[c.suit]}${RANK[c.rank] ?? c.rank}
 function HandRows({ cards }: { cards: BridgeCard[] }) {
   return (
     <div className="count-hand">
-      {(["S", "H", "D", "C"] as const).map((suit) => {
+      {(["S", "H", "C", "D"] as const).map((suit) => {
         const ranks = cards.filter((c) => c.suit === suit).sort((a, b) => b.rank - a.rank);
         return (
           <div key={suit} className={`count-hand-suit${suit === "H" || suit === "D" ? " red" : ""}`}>

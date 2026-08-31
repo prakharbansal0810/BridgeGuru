@@ -15,7 +15,7 @@ const keyLabel = (k: string) => (k === "?" ? "—" : `${SUIT_SYMBOL[k[0]]}${RANK
 const red = (c: BridgeCard) => c.suit === "H" || c.suit === "D";
 const SEAT_NAME: Record<BridgeSeat, string> = { N: "North", E: "East", S: "South", W: "West" };
 const bySuit = (cards: BridgeCard[]) => {
-  const order = { S: 0, H: 1, D: 2, C: 3 } as const;
+  const order = { S: 0, H: 1, C: 2, D: 3 } as const;
   return [...cards].sort((a, b) => order[a.suit] - order[b.suit] || b.rank - a.rank);
 };
 

@@ -50,7 +50,7 @@ function trickWinner(cards: { seat: BridgeSeat; token: string }[], strain: Anima
 }
 
 function DealHand({ label, tokens, played, isDummy, isDeclarer }: { label: string; tokens: string[]; played: Set<string>; isDummy: boolean; isDeclarer: boolean }) {
-  const bySuit = (["S", "H", "D", "C"] as CardSuit[]).map((suit) => ({
+  const bySuit = (["S", "H", "C", "D"] as CardSuit[]).map((suit) => ({
     suit,
     cards: tokens
       .filter((t) => parseCardLoose(t)?.suit === suit)

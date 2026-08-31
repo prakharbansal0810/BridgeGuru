@@ -12,7 +12,7 @@ const keyOf = (c: BridgeCard) => `${c.suit}${c.rank}`;
 const label = (c: BridgeCard) => `${SUIT_SYMBOL[c.suit]}${RANK_LABEL[c.rank] ?? c.rank}`;
 const red = (c: BridgeCard) => c.suit === "H" || c.suit === "D";
 const bySuit = (cards: BridgeCard[]) => {
-  const order = { S: 0, H: 1, D: 2, C: 3 } as const;
+  const order = { S: 0, H: 1, C: 2, D: 3 } as const;
   return [...cards].sort((a, b) => order[a.suit] - order[b.suit] || b.rank - a.rank);
 };
 const MODE_LABEL: Record<RushMode, string> = { declarer: "Declarer rush", defence: "Defence rush" };

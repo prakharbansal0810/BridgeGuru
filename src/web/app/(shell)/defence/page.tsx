@@ -43,7 +43,7 @@ function SignalCheck({ card, note, checkpoint }: { card: BridgeCard; note: strin
 }
 
 function bySuit(cards: BridgeCard[]): BridgeCard[] {
-  const order = { S: 0, H: 1, D: 2, C: 3 } as const;
+  const order = { S: 0, H: 1, C: 2, D: 3 } as const;
   return [...cards].sort((a, b) => order[a.suit] - order[b.suit] || b.rank - a.rank);
 }
 

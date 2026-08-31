@@ -6,7 +6,8 @@
 export type CardSuit = "S" | "H" | "D" | "C";
 
 export const SUIT_GLYPH: Record<CardSuit, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
-export const SUIT_ORDER: readonly CardSuit[] = ["S", "H", "D", "C"];
+/** House display order — alternating colour so no two same-colour suits sit adjacent. */
+export const SUIT_ORDER: readonly CardSuit[] = ["S", "H", "C", "D"];
 export const RED_SUITS: ReadonlySet<CardSuit> = new Set<CardSuit>(["H", "D"]);
 
 /** Rank labels high to low. The ten is written "10", never "T". */

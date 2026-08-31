@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import type { AuctionCall, BiddingPracticeItem, BridgeSeat, BridgeSuit } from "@/lib/api";
 
 export const BIDDING_SUITS: Array<{ key: BridgeSuit; symbol: string }> = [
-  { key: "S", symbol: "♠" }, { key: "H", symbol: "♥" }, { key: "D", symbol: "♦" }, { key: "C", symbol: "♣" },
+  { key: "S", symbol: "♠" }, { key: "H", symbol: "♥" }, { key: "C", symbol: "♣" }, { key: "D", symbol: "♦" },
 ];
 
 /** Render a suit holding for a person: "AKJT4" -> "A K J 10 4" — the ten as "10",

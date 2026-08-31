@@ -11,6 +11,13 @@ import type { AuctionCall, BridgeCard, BridgeSeat, DealAnalysis, PlacementRetryS
 
 export const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// House display order: spades, hearts, clubs, diamonds — alternating
+// colour so two red or two black suits never sit next to each other.
+const DISPLAY_SUIT_ORDER: Record<BridgeCard["suit"], number> = { S: 0, H: 1, C: 2, D: 3 };
+/** Sort a hand for display: by house suit order, then rank high to low. */
+export const sortForDisplay = (cards: BridgeCard[]): BridgeCard[] =>
+  [...cards].sort((a, b) => DISPLAY_SUIT_ORDER[a.suit] - DISPLAY_SUIT_ORDER[b.suit] || b.rank - a.rank);
+
 // ---- shared "watch the bots play" pacing (every live deal surface) -------
 // The server returns the whole result of your move at once — your card
 // plus every automatic card that follows before it's your turn again.
@@ -247,7 +254,7 @@ function HandRow({ seat, cards, onPlay, legalCardKeys, busy, activeSeat }: {
 }) {
   return (
     <div className="card-hand">
-      {cards.map((card) => {
+      {sortForDisplay(cards).map((card) => {
         const key = cardKey(card);
         if (onPlay) {
           return <CardButton key={key} card={card} enabled={!busy && activeSeat === seat && !!legalCardKeys?.has(key)} onClick={() => onPlay(seat as "N" | "S", card)} />;
