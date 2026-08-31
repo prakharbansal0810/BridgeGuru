@@ -246,12 +246,6 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 
 .deal-table{display:flex; flex-direction:column; align-items:center; gap:clamp(10px,2vw,24px); padding:clamp(12px,2.4vw,32px); background:#164f37; border:6px solid #49352a; box-shadow:var(--shadow-md); color:#fff}
 
-/* Global "Fan / Stack" personalisation control — fixed top-right, under the avatar */
-.cardview-control{position:fixed;right:14px;z-index:49;display:inline-flex;border:1px solid var(--rule-strong);border-radius:4px;overflow:hidden;font:500 8.5px var(--sans);background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.cardview-control button{padding:2px 6px;border:0;background:transparent;color:var(--ink-3);cursor:pointer;letter-spacing:.02em}
-.cardview-control button+button{border-left:1px solid var(--rule-strong)}
-.cardview-control button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
-
 /* Stacked hand layout: overlapped by suit, ~24px of each card showing */
 .card-hand.is-stacked{flex-wrap:nowrap;gap:0;max-width:100%;overflow-x:auto;overflow-y:visible;padding:18px 0 6px;justify-content:center}
 .card-hand.is-stacked .playing-card{width:58px;flex:none;background:#fff}

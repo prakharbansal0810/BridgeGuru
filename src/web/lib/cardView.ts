@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 
 export type CardView = "fanned" | "stacked";
 const KEY = "bridgeguru:cardview";
-const DEFAULT: CardView = "fanned";
+const DEFAULT: CardView = "stacked";
 
 function read(): CardView {
   if (typeof window === "undefined") return DEFAULT;
