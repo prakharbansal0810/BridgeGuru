@@ -170,7 +170,9 @@ export interface CoopView {
   turnIsYou: boolean;
   turnLabel: string;
   yourHand: Card[];
-  /** The other hand your side is playing — dummy (defence) or partner's declaring hand. Always face up here. */
+  /** Defence only: false until the opening lead — `otherHand.cards` (dummy) is empty while so. */
+  dummyRevealed: boolean;
+  /** The other hand your side is playing — dummy (defence, face down until the lead) or partner's declaring hand. */
   otherHand: { seat: Seat; cards: Card[] };
   currentTrick: TrickCard[];
   tricks: PlayState["tricks"];
@@ -404,6 +406,8 @@ function coopView(deal: Deal, row: Row, userId: string, partnerId: string): Coop
         ? `Waiting on your partner (${SEAT_LABEL[partnerSeat]})`
         : botLabel;
   const hand = (seat: Seat) => (complete ? deal.hands[seat] : state.remainingHands[seat]);
+  // On defence, dummy (North) stays face down until the opening lead is made.
+  const dummyRevealed = complete || state.tricks.length > 0 || state.currentTrick.length > 0;
   return {
     role: isDeclarer ? "declarer" : "defence",
     status: complete ? "complete" : "in_progress",
@@ -413,9 +417,12 @@ function coopView(deal: Deal, row: Row, userId: string, partnerId: string): Coop
     turnIsYou,
     turnLabel,
     yourHand: hand(yourSeat),
-    // Defence: dummy (North). Declarer: your partner's declaring hand — both
-    // are visible to both partners in a co-op practice.
-    otherHand: isDeclarer ? { seat: partnerSeat, cards: hand(partnerSeat) } : { seat: "N", cards: hand("N") },
+    dummyRevealed,
+    // Declarer: your partner's declaring hand (both partners see both hands).
+    // Defence: dummy (North) — withheld until the opening lead.
+    otherHand: isDeclarer
+      ? { seat: partnerSeat, cards: hand(partnerSeat) }
+      : { seat: "N", cards: dummyRevealed ? hand("N") : [] },
     currentTrick: state.currentTrick,
     tricks: state.tricks,
     legalCardKeys: turnIsYou ? legalMoves(state.remainingHands[yourSeat], state.currentTrick).map(cardKey) : [],

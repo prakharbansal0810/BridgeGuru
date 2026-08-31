@@ -317,6 +317,9 @@ function publicState(row: Row, partnerSignal: DriveResult["partnerSignal"]) {
   const { deal } = resolved;
   const state = restoreState(deal, row.playLog as TrickCard[]);
   const complete = row.status === "complete";
+  // Dummy is exposed only after the opening lead — until West has led, no
+  // one may see North's cards (real bridge, and it's a blind-lead exercise).
+  const dummyRevealed = complete || state.tricks.length > 0 || state.currentTrick.length > 0;
   const base = {
     attemptId: row.id,
     dealVersionId: row.dealVersionId,
@@ -330,7 +333,8 @@ function publicState(row: Row, partnerSignal: DriveResult["partnerSignal"]) {
     contract: strainLabel(deal),
     turn: complete ? null : state.turn,
     yourHand: complete ? deal.hands.W : state.remainingHands.W,
-    dummy: { seat: "N" as const, cards: complete ? deal.hands.N : state.remainingHands.N },
+    dummyRevealed,
+    dummy: { seat: "N" as const, cards: dummyRevealed ? (complete ? deal.hands.N : state.remainingHands.N) : [] },
     tricks: state.tricks,
     currentTrick: state.currentTrick,
     legalCardKeys: state.turn === "W" ? legalMoves(state.remainingHands.W, state.currentTrick).map(cardKey) : [],

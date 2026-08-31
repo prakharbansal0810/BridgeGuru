@@ -247,6 +247,8 @@ export interface DefenceRunState {
   contract: string;
   turn: BridgeSeat | null;
   yourHand: BridgeCard[];
+  /** False until West has made the opening lead — `dummy.cards` is empty while so. */
+  dummyRevealed: boolean;
   dummy: { seat: BridgeSeat; cards: BridgeCard[] };
   tricks: Array<{ leader: BridgeSeat; cards: Array<{ seat: BridgeSeat; card: BridgeCard }>; winner?: BridgeSeat }>;
   currentTrick: Array<{ seat: BridgeSeat; card: BridgeCard }>;
@@ -1273,6 +1275,8 @@ export interface CoopView {
   turnIsYou: boolean;
   turnLabel: string;
   yourHand: BridgeCard[];
+  /** Defence only: false until the opening lead — `otherHand.cards` (dummy) is empty while so. */
+  dummyRevealed: boolean;
   otherHand: { seat: BridgeSeat; cards: BridgeCard[] };
   currentTrick: Array<{ seat: BridgeSeat; card: BridgeCard }>;
   tricks: Array<{ leader: BridgeSeat; cards: Array<{ seat: BridgeSeat; card: BridgeCard }>; winner?: BridgeSeat }>;

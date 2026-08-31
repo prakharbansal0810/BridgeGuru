@@ -102,7 +102,9 @@ export default function PartnershipPracticePage() {
         <section className="panel panel-b">
           <div className="rush-hand">
             <span className="lab">{declarer ? `Partner · ${SEAT_NAME[co.otherHand.seat]}` : `Dummy · ${SEAT_NAME[co.otherHand.seat]}`}</span>
-            <Cards cards={co.otherHand.cards} />
+            {declarer || co.dummyRevealed
+              ? <Cards cards={co.otherHand.cards} />
+              : <p className="small dim">Face down until the opening lead is made.</p>}
           </div>
           {co.currentTrick.length > 0 && (
             <div className="rush-hand">

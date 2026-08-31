@@ -183,6 +183,23 @@ describe("solo defence trainer", () => {
     expect(res.body.yourHand.length).toBe(13);
     expect(res.body.legalCardKeys.length).toBeGreaterThan(0);
     expect(res.body.contract).toContain("by South");
+    // Dummy stays face down until West has made the opening lead.
+    expect(res.body.dummyRevealed).toBe(false);
+    expect(res.body.dummy.cards).toEqual([]);
+  });
+
+  it("reveals dummy only after the opening lead", async () => {
+    const { cookie, userId } = await signup("defence-dummy@example.in");
+    defenceTrainerLimiter.resetKey(userId);
+    const started = (await request().post("/defence").set("Cookie", cookie).send({ dealVersionId: DEFENCE_DEALS[0].versionId })).body;
+    expect(started.dummyRevealed).toBe(false);
+    const lead = started.legalCardKeys[0] as string;
+    const afterLead = (await request()
+      .post(`/defence/${started.attemptId}/play`)
+      .set("Cookie", cookie)
+      .send({ card: { suit: lead[0], rank: Number(lead.slice(1)) } })).body;
+    expect(afterLead.dummyRevealed).toBe(true);
+    expect(afterLead.dummy.cards.length).toBeGreaterThan(0);
   });
 
   it("plays a whole deal and scores the defence against double-dummy", async () => {

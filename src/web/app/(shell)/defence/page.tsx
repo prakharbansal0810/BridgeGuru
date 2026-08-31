@@ -317,7 +317,9 @@ export default function DefencePage() {
 
             <div className="defence-table">
               <span className="lab">Dummy · North</span>
-              <CardRow cards={state.dummy.cards} />
+              {state.dummyRevealed
+                ? <CardRow cards={state.dummy.cards} />
+                : <p className="small dim">Face down until you make the opening lead — the lead is a blind choice from the auction and your own hand.</p>}
             </div>
 
             {(paced.reveal ? paced.reveal.currentTrick : state.currentTrick).length > 0 && (
