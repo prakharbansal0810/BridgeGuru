@@ -4,6 +4,33 @@ import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
 import { analyseHandLimiter, signupIpLimiter } from "@/lib/server/rateLimit";
 import { importDeal } from "@/lib/server/bridge/handImport";
+import { applyPlay, initPlayState, isHandComplete, legalMoves } from "@/lib/server/bridge/playEngine";
+import type { Card, Deal } from "@/lib/server/bridge/types";
+
+const RC: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
+const tok = (c: Card) => `${c.suit}${RC[c.rank] ?? c.rank}`;
+
+/** A full, legal 52-card line for a deal — each seat always plays its first
+ *  legal card. Deterministic, so the resulting analysis is stable. */
+function fullPlayTokens(fields: { n: string; e: string; s: string; w: string; contract: string; declarer: string }): string {
+  const imp = importDeal({ format: "fields", fields });
+  const deal: Deal = {
+    hands: imp.hands,
+    contract: imp.contract,
+    dummy: imp.dummy,
+    openingLeader: imp.openingLeader,
+    decisionPoint: { type: "finesse", suit: imp.contract.strain === "NT" ? "S" : imp.contract.strain },
+  };
+  const state = initPlayState(deal);
+  const out: Card[] = [];
+  while (!isHandComplete(state)) {
+    const hand = state.remainingHands[state.turn];
+    const card = legalMoves(hand, state.currentTrick)[0];
+    applyPlay(state, deal, state.turn, card);
+    out.push(card);
+  }
+  return out.map(tok).join(" ");
+}
 
 async function signup(email: string) {
   const res = await request().post("/auth/signup").send({ email, password: "password1", displayName: "Analyse", role: "learner" });
@@ -86,6 +113,33 @@ describe("POST /api/analyse", () => {
     expect(def.body.graded).toBe("defenders");
     expect(def.body.plays.every((p: { seat: string }) => p.seat === "E" || p.seat === "W")).toBe(true);
   }, 60000);
+
+  it("omits `replay` for a partial play, includes it for a full 13-trick play", async () => {
+    const user = await signup("analyse-replay@example.in");
+    const fields = { n: "AQ742.K6.QJ7.T83", e: "KJ9.QJ97.A62.AK6", s: "T85.A854.KT9.QJ5", w: "63.T32.8543.9742", contract: "3NT", declarer: "S" };
+
+    analyseHandLimiter.resetKey(user.userId);
+    const partial = await request().post("/analyse").set("Cookie", user.cookie).send({ format: "pbn", text: PBN });
+    expect(partial.status).toBe(200);
+    expect(partial.body.replay).toBeUndefined();
+
+    analyseHandLimiter.resetKey(user.userId);
+    const full = await request()
+      .post("/analyse")
+      .set("Cookie", user.cookie)
+      .send({ format: "fields", fields: { ...fields, plays: fullPlayTokens(fields) } });
+    expect(full.status).toBe(200);
+    expect(full.body.replay).toBeTruthy();
+    expect(full.body.replay.tricks).toHaveLength(13);
+    for (const t of full.body.replay.tricks) {
+      expect(t.cards).toHaveLength(4);
+      expect(["N", "E", "S", "W"]).toContain(t.leader);
+      expect(t.cards[0].card).toHaveProperty("suit");
+      expect(t.cards[0].card).toHaveProperty("rank");
+    }
+    expect(Array.isArray(full.body.replay.analysis.plays)).toBe(true);
+    expect(typeof full.body.replay.analysis.totalTricksLost).toBe("number");
+  }, 120000);
 
   it("returns par only when no card play is supplied", async () => {
     const user = await signup("analyse-par@example.in");

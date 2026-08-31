@@ -468,6 +468,12 @@ export interface HandAnalysis {
   plays: AnalysedPlay[];
   weaknessTags: Array<{ slug: string; label: string; tricksBled: number; count: number }>;
   note: string | null;
+  /** Present only when a complete 13-trick play was pasted — drives the
+   *  trick-by-trick replay stepper (same component as the placement Decision Lab). */
+  replay?: {
+    tricks: Array<{ leader: BridgeSeat; cards: Array<{ seat: BridgeSeat; card: BridgeCard }>; winner?: BridgeSeat }>;
+    analysis: DealAnalysis;
+  };
 }
 
 // --- Instructor cockpit: a coach's students + assign-a-drill ---

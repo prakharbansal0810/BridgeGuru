@@ -4,9 +4,9 @@ import { analyseHandLimiter } from "../rateLimit";
 import { importDeal, isImportError, type HandFields } from "../bridge/handImport";
 import { applyPlay, IllegalPlayError, initPlayState, isHandComplete } from "../bridge/playEngine";
 import { solveBoard } from "../bridge/doubleDummy";
-import { analyzeDeal } from "../bridge/analysis";
+import { analyzeDeal, type DealAnalysis } from "../bridge/analysis";
 import { MISTAKE_THEMES } from "../bridge/mistakeThemes";
-import type { Card, Deal, Seat } from "../bridge/types";
+import type { Card, Deal, Seat, Trick } from "../bridge/types";
 
 // Analyse any pasted hand — LIN, PBN or four typed hands — with the same
 // trick-by-trick "vs. perfect play" breakdown and weakness tags the drills use.
@@ -44,6 +44,13 @@ export interface HandAnalysis {
   /** Aggregate: how many tricks each weakness cost across this deal. */
   weaknessTags: Array<{ slug: string; label: string; tricksBled: number; count: number }>;
   note: string | null;
+  /** Present only when a full 13-trick play was pasted: the raw tricks and the
+   *  card-object analysis, so the client can render the same trick-by-trick
+   *  replay stepper the placement Decision Lab uses. */
+  replay?: {
+    tricks: Trick[];
+    analysis: DealAnalysis;
+  };
 }
 
 function buildDeal(imported: ReturnType<typeof importDeal>): Deal {
@@ -177,5 +184,6 @@ export async function analyseHand(input: {
     plays,
     weaknessTags,
     note: completeTricks < 13 ? "The paste ended before the last trick — everything up to there is graded." : null,
+    replay: completeTricks === 13 ? { tricks: state.tricks, analysis } : undefined,
   };
 }

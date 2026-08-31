@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BridgeCard, type BridgeSeat, type HandAnalysis } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { ReplayAnalysis } from "../learner-quiz/_shared";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const RANK: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
@@ -66,26 +67,30 @@ function Results({ a }: { a: HandAnalysis }) {
               ? "Every graded card was the double-dummy best."
               : `${slips.length} sub-optimal card${slips.length === 1 ? "" : "s"} · ${a.totalTricksLost} trick${a.totalTricksLost === 1 ? "" : "s"} bled.`}
           </p>
-          <ol className="analyse-plays">
-            {a.plays.map((p, i) => (
-              <li key={i} className={p.wasOptimal ? "" : "slip"}>
-                <span className="analyse-play-no">T{p.trickNumber}</span>
-                <span className="analyse-play-seat">{SEAT_NAME[p.seat]}</span>
-                <span className="analyse-play-card">{p.cardPlayed}</span>
-                {p.wasOptimal ? (
-                  <span className="small dim">✓</span>
-                ) : (
-                  <span className="small">
-                    −{p.tricksLost} · {p.betterCards} was best
-                    {p.themes.length > 0 && (
-                      <> · {p.themes.map((t) => <span key={t.slug} className="badge">{t.label}</span>)}</>
-                    )}
-                    {p.commentary && <span className="analyse-play-comment">{p.commentary}</span>}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
+          {a.replay ? (
+            <ReplayAnalysis tricks={a.replay.tricks} analysis={a.replay.analysis} contract={a.contract} hands={a.hands} />
+          ) : (
+            <ol className="analyse-plays">
+              {a.plays.map((p, i) => (
+                <li key={i} className={p.wasOptimal ? "" : "slip"}>
+                  <span className="analyse-play-no">T{p.trickNumber}</span>
+                  <span className="analyse-play-seat">{SEAT_NAME[p.seat]}</span>
+                  <span className="analyse-play-card">{p.cardPlayed}</span>
+                  {p.wasOptimal ? (
+                    <span className="small dim">✓</span>
+                  ) : (
+                    <span className="small">
+                      −{p.tricksLost} · {p.betterCards} was best
+                      {p.themes.length > 0 && (
+                        <> · {p.themes.map((t) => <span key={t.slug} className="badge">{t.label}</span>)}</>
+                      )}
+                      {p.commentary && <span className="analyse-play-comment">{p.commentary}</span>}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
         </section>
       )}
 
