@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BothSidesState, type BridgeCard, type BridgeSeat, type DefenceDealSummary, type DefenceRunState, type DefenceRungSummary, type GeneratedDefenceDrillSummary, type SignalCheckpoint } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { usePacedDeal } from "../learner-quiz/_shared";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
@@ -80,6 +81,7 @@ export default function DefencePage() {
   const [bothSides, setBothSides] = useState<BothSidesState | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const paced = usePacedDeal();
 
   const loadDeals = useCallback(
     () => api.defenceDeals().then((r) => { setDeals(r.deals); setRungs(r.rungs); setGenerated(r.generated); }, setError),
@@ -114,10 +116,10 @@ export default function DefencePage() {
     api.startGeneratedDefenceDeal(theme).then(setState, setError).finally(() => setBusy(false));
   }, []);
   const play = useCallback((card: BridgeCard) => {
-    if (!state || busy) return;
-    setBusy(true);
-    api.playDefenceCard(state.attemptId, card).then(setState, setError).finally(() => setBusy(false));
-  }, [state, busy]);
+    if (!state || busy || paced.busy) return;
+    setError(null);
+    void paced.runMove({ tricks: state.tricks, currentTrick: state.currentTrick }, () => api.playDefenceCard(state.attemptId, card), setState, setError);
+  }, [state, busy, paced]);
 
   const openBothSides = useCallback((versionId: string) => {
     setBusy(true);
@@ -318,11 +320,11 @@ export default function DefencePage() {
               <CardRow cards={state.dummy.cards} />
             </div>
 
-            {state.currentTrick.length > 0 && (
+            {(paced.reveal ? paced.reveal.currentTrick : state.currentTrick).length > 0 && (
               <div className="defence-table">
                 <span className="lab">This trick</span>
                 <div className="defence-cards">
-                  {state.currentTrick.map((p, i) => (
+                  {(paced.reveal ? paced.reveal.currentTrick : state.currentTrick).map((p, i) => (
                     <span key={i} className={`defence-card is-static${red(p.card) ? " red-suit" : ""}`}>
                       {SEAT_NAME[p.seat][0]} {label(p.card)}
                     </span>
@@ -331,7 +333,7 @@ export default function DefencePage() {
               </div>
             )}
 
-            {state.partnerSignal && !complete && (
+            {state.partnerSignal && !complete && !paced.reveal && (
               state.partnerSignal.checkpoint ? (
                 <SignalCheck
                   key={`${state.tricks.length}-${key(state.partnerSignal.card)}`}
@@ -348,12 +350,12 @@ export default function DefencePage() {
             {error ? <ErrorPanel error={error} /> : null}
 
             <div className="defence-table">
-              <span className="lab">Your hand · West{complete ? "" : state.turn === "W" ? " · your turn" : ` · waiting on ${state.turn ? SEAT_NAME[state.turn] : "…"}`}</span>
+              <span className="lab">Your hand · West{complete ? "" : paced.reveal ? " · watching the play" : state.turn === "W" ? " · your turn" : ` · waiting on ${state.turn ? SEAT_NAME[state.turn] : "…"}`}</span>
               <CardRow
                 cards={state.yourHand}
                 legal={legal}
-                busy={busy}
-                onPlay={complete || state.turn !== "W" ? undefined : play}
+                busy={busy || paced.busy}
+                onPlay={complete || paced.reveal || state.turn !== "W" ? undefined : play}
               />
             </div>
 

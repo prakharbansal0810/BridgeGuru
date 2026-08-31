@@ -5,11 +5,121 @@
 // — the same table visuals and result/analysis presentation regardless of
 // whether the deal is being played live or revisited afterward.
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import type { AuctionCall, BridgeCard, BridgeSeat, DealAnalysis, PlacementRetryState, PlacementState, RetryMove, TrickPlayAnalysis } from "@/lib/api";
 
 export const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// ---- shared "watch the bots play" pacing (every live deal surface) -------
+// The server returns the whole result of your move at once — your card
+// plus every automatic card that follows before it's your turn again.
+// Without pacing those all land in the same instant and you never see
+// what each seat did. These reveal them one at a time.
+
+/** One automatic card sits this long before the next appears. */
+export const DEAL_REVEAL_MS = 2500;
+/** A completed 4-card trick is held fully visible this long before it sweeps to the winner. */
+export const DEAL_SETTLE_MS = 1700;
+/** The sweep-to-winner animation. */
+export const DEAL_COLLECT_MS = 600;
+
+type DealSeq = {
+  tricks?: { cards: { seat: BridgeSeat; card: BridgeCard }[]; winner?: BridgeSeat }[];
+  currentTrick?: { seat: BridgeSeat; card: BridgeCard }[];
+};
+type PacedPlay = { seat: BridgeSeat; card: BridgeCard };
+
+export interface PacedReveal {
+  tricks: { cards: { seat: BridgeSeat; card: BridgeCard }[]; winner?: BridgeSeat }[];
+  currentTrick: PacedPlay[];
+  collecting: "S" | "W" | null;
+  activeSeat: BridgeSeat | null;
+}
+
+const flattenSeq = (s: DealSeq): PacedPlay[] => [
+  ...(s.tricks ?? []).flatMap((t) => t.cards),
+  ...(s.currentTrick ?? []),
+];
+
+/**
+ * Drives the "bots are playing" beat for a live deal. Call `runMove` with
+ * the pre-move snapshot, a thunk that performs the move and returns the
+ * new state, and a `commit` that stores it. Your own card shows at once;
+ * each automatic card that follows is revealed `DEAL_REVEAL_MS` later,
+ * with a completed trick held and swept. While `reveal` is non-null it —
+ * not the raw state — should drive the arena, turn pointer and trick
+ * counts (hands still come from the state; your hand only changes when
+ * you act). A driven full-deal playout (> 8 new cards) is committed
+ * straight away rather than sat through.
+ */
+export function usePacedDeal() {
+  const [reveal, setReveal] = useState<PacedReveal | null>(null);
+  const [busy, setBusy] = useState(false);
+  const cancelled = useRef(false);
+  useEffect(() => {
+    cancelled.current = false;
+    return () => { cancelled.current = true; };
+  }, []);
+
+  const runMove = useCallback(
+    async <S extends DealSeq>(
+      before: DealSeq,
+      move: () => Promise<S>,
+      commit: (next: S) => void,
+      onError?: (error: unknown) => void,
+    ): Promise<void> => {
+      setBusy(true);
+      try {
+        const beforeTricks = before.tricks ?? [];
+        const beforeCurrent = before.currentTrick ?? [];
+        const next = await move();
+        const nextTricks = next.tricks ?? [];
+        const newPlays = flattenSeq(next).slice(flattenSeq({ tricks: beforeTricks, currentTrick: beforeCurrent }).length);
+
+        const land = () => { if (!cancelled.current) { commit(next); setReveal(null); } };
+        // Nothing automatic followed (you just led), or the server drove
+        // the whole rest of the deal (a one-decision drill) — just land.
+        if (newPlays.length <= 1 || newPlays.length > 8) { land(); return; }
+
+        // Walk the new cards trick by trick: your own card shows at once,
+        // every automatic card after it waits DEAL_REVEAL_MS, and a
+        // completed trick is held then swept before the next one starts.
+        let done = [...beforeTricks];
+        let cur: PacedPlay[] = [...beforeCurrent];
+        for (let i = 0; i < newPlays.length; i++) {
+          if (i > 0) {
+            await delay(DEAL_REVEAL_MS);
+            if (cancelled.current) return;
+          }
+          cur = [...cur, newPlays[i]];
+          setReveal({ tricks: done, currentTrick: cur, collecting: null, activeSeat: newPlays[i + 1]?.seat ?? null });
+
+          if (cur.length === 4) {
+            await delay(DEAL_SETTLE_MS);
+            if (cancelled.current) return;
+            const settled = nextTricks[done.length];
+            const winner = settled?.winner ?? null;
+            setReveal({ tricks: done, currentTrick: cur, collecting: winner ? pairOf(winner) : null, activeSeat: null });
+            await delay(DEAL_COLLECT_MS);
+            if (cancelled.current) return;
+            done = settled ? [...done, settled] : done;
+            cur = [];
+            setReveal({ tricks: done, currentTrick: cur, collecting: null, activeSeat: newPlays[i + 1]?.seat ?? null });
+          }
+        }
+        land();
+      } catch (error) {
+        if (!cancelled.current) onError?.(error);
+      } finally {
+        if (!cancelled.current) setBusy(false);
+      }
+    },
+    [],
+  );
+
+  return { reveal, busy, setBusy, runMove };
+}
 
 export const SUIT_SYMBOL = { S: "♠", H: "♥", D: "♦", C: "♣" } as const;
 export const RANK = { 11: "J", 12: "Q", 13: "K", 14: "A" } as Record<number, string>;

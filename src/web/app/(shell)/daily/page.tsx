@@ -5,13 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BridgeCard, type BridgeSeat, type DailyLanding, type DailyPlayState, type DailyResult, type GuestDailyState } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { DealTable, SeatLegend, type DealTableView } from "../learner-quiz/_shared";
+import { DealTable, SeatLegend, pairOf, usePacedDeal, type DealTableView, type PacedReveal } from "../learner-quiz/_shared";
 
 const SEAT_LABELS = { N: "North · Dummy", E: "East · Bot", S: "South · You", W: "West · Bot" } as const;
-
-function flat(state: { tricks?: DailyPlayState["tricks"]; currentTrick?: DailyPlayState["currentTrick"] }) {
-  return [...(state.tricks || []).flatMap((t) => t.cards), ...(state.currentTrick || [])];
-}
 
 function ScoreBar({ made, par }: { made: number; par: number }) {
   return (
@@ -28,22 +24,34 @@ function PlayView({
   date,
   busy,
   onPlay,
+  reveal,
 }: {
   state: DailyPlayState;
   date: string;
   busy: boolean;
   onPlay: (seat: "N" | "S", card: BridgeCard) => void;
+  reveal: PacedReveal | null;
 }) {
-  const plays = flat(state);
+  // While a paced reveal is running it drives the arena and counts; the
+  // raw state still owns the hands (yours only changes when you act).
+  const dispTricks = reveal ? reveal.tricks : state.tricks;
+  const dispCurrent = reveal ? reveal.currentTrick : state.currentTrick;
+  const plays = [...dispTricks.flatMap((t) => t.cards), ...dispCurrent];
   const remaining = (seat: BridgeSeat) => 13 - plays.filter((p) => p.seat === seat).length;
+  const nsWon = reveal ? dispTricks.filter((t) => t.winner && pairOf(t.winner) === "S").length : state.nsWon;
+  const ewWon = reveal ? dispTricks.length - nsWon : state.ewWon;
+  // Hide any card that's already on the table mid-reveal from its owner's hand row.
+  const inFlight = new Set(reveal ? reveal.currentTrick.slice(state.currentTrick.length).map((p) => `${p.card.suit}${p.card.rank}`) : []);
+  const hand = (cards: BridgeCard[]) => cards.filter((c) => !inFlight.has(`${c.suit}${c.rank}`));
   const view: DealTableView = {
-    hands: { N: state.dummy, S: state.yourHand },
-    currentTrick: state.currentTrick,
+    hands: { N: hand(state.dummy), S: hand(state.yourHand) },
+    currentTrick: dispCurrent,
     remaining: { E: remaining("E"), W: remaining("W") },
-    activeSeat: state.turn,
-    centreLabel: state.currentTrick.length ? undefined : `Trick ${state.tricksPlayed + 1}`,
-    nsWon: state.nsWon,
-    ewWon: state.ewWon,
+    activeSeat: reveal ? reveal.activeSeat : state.turn,
+    collecting: reveal?.collecting ?? null,
+    centreLabel: dispCurrent.length ? undefined : `Trick ${dispTricks.length + 1}`,
+    nsWon,
+    ewWon,
   };
   return (
     <>
@@ -53,8 +61,8 @@ function PlayView({
       </div>
       <div className="deal-status">
         <span className="badge badge-k">{state.contract}</span>
-        <span className="small muted">N/S {state.nsWon} · E/W {state.ewWon} · trick {state.tricksPlayed + 1} of 13</span>
-        <span className="small"><b>Par is {state.parTricks}</b> · {state.turn ? `your turn (${state.turn === "N" ? "dummy" : "South"})` : "bots playing"}</span>
+        <span className="small muted">N/S {nsWon} · E/W {ewWon} · trick {dispTricks.length + 1} of 13</span>
+        <span className="small"><b>Par is {state.parTricks}</b> · {reveal ? "West / East playing" : state.turn ? `your turn (${state.turn === "N" ? "dummy" : "South"})` : "bots playing"}</span>
       </div>
       <SeatLegend labels={SEAT_LABELS} />
       <DealTable view={view} onPlay={onPlay} legalCardKeys={new Set(state.legalCardKeys)} busy={busy} seatLabels={SEAT_LABELS} />
@@ -143,8 +151,10 @@ export default function DailyPage() {
   const [result, setResult] = useState<DailyResult | null>(null);
   const [guest, setGuest] = useState<GuestDailyState | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
+  const [startBusy, setStartBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const paced = usePacedDeal();
+  const busy = startBusy || paced.busy;
 
   const loadLanding = useCallback(() => api.daily().then((l) => { setLanding(l); setState(l.attempt); }, setError), []);
   const loadGuest = useCallback(() => api.guestDaily().then((g) => setGuest(g.state), setError), []);
@@ -160,19 +170,19 @@ export default function DailyPage() {
   }, [authed, state?.status, result]);
 
   const start = useCallback(() => {
-    setBusy(true); setError(null);
-    api.startDaily().then(setState, setError).finally(() => setBusy(false));
+    setStartBusy(true); setError(null);
+    api.startDaily().then(setState, setError).finally(() => setStartBusy(false));
   }, []);
   const play = useCallback((seat: "N" | "S", card: BridgeCard) => {
-    if (busy) return;
-    setBusy(true);
-    api.playDaily(seat, card).then(setState, setError).finally(() => setBusy(false));
-  }, [busy]);
+    if (busy || !state) return;
+    setError(null);
+    void paced.runMove({ tricks: state.tricks, currentTrick: state.currentTrick }, () => api.playDaily(seat, card), setState, setError);
+  }, [busy, state, paced]);
   const playGuest = useCallback((seat: "N" | "S", card: BridgeCard) => {
     if (busy || !guest) return;
-    setBusy(true);
-    api.playGuestDaily(guest.playLog, seat, card).then(setGuest, setError).finally(() => setBusy(false));
-  }, [busy, guest]);
+    setError(null);
+    void paced.runMove({ tricks: guest.tricks, currentTrick: guest.currentTrick }, () => api.playGuestDaily(guest.playLog, seat, card), setGuest, setError);
+  }, [busy, guest, paced]);
 
   const shareText = useMemo(() => result?.shareText ?? guest?.shareText ?? "", [result, guest]);
   const copy = useCallback(() => {
@@ -192,7 +202,7 @@ export default function DailyPage() {
         <p className="small dim daily-guest-banner">
           Playing as a guest — <Link href="/auth">sign in</Link> to save a streak and see how you compare.
         </p>
-        <PlayView state={guest} date={guest.date} busy={busy} onPlay={playGuest} />
+        <PlayView state={guest} date={guest.date} busy={busy} onPlay={playGuest} reveal={paced.reveal} />
       </>
     );
   }
@@ -229,5 +239,5 @@ export default function DailyPage() {
     );
   }
 
-  return <PlayView state={state} date={landing.date} busy={busy} onPlay={play} />;
+  return <PlayView state={state} date={landing.date} busy={busy} onPlay={play} reveal={paced.reveal} />;
 }
