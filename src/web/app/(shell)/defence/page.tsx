@@ -5,14 +5,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BothSidesState, type BridgeCard, type BridgeSeat, type DefenceDealSummary, type DefenceRunState, type DefenceRungSummary, type GeneratedDefenceDrillSummary, type SignalCheckpoint } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { usePacedDeal } from "../learner-quiz/_shared";
+import { DealTable, SeatLegend, pairOf, usePacedDeal, type DealTableView } from "../learner-quiz/_shared";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
 const key = (c: BridgeCard) => `${c.suit}${c.rank}`;
 const label = (c: BridgeCard) => `${SUIT_SYMBOL[c.suit]}${RANK_LABEL[c.rank] ?? c.rank}`;
 const SEAT_NAME: Record<BridgeSeat, string> = { N: "North", E: "East", S: "South", W: "West" };
-const red = (c: BridgeCard) => c.suit === "H" || c.suit === "D";
 
 function SignalCheck({ card, note, checkpoint }: { card: BridgeCard; note: string; checkpoint: SignalCheckpoint }) {
   const [guess, setGuess] = useState<number | null>(null);
@@ -38,35 +37,6 @@ function SignalCheck({ card, note, checkpoint }: { card: BridgeCard; note: strin
           <br /><span className="dim">{note}</span>
         </p>
       )}
-    </div>
-  );
-}
-
-function bySuit(cards: BridgeCard[]): BridgeCard[] {
-  const order = { S: 0, H: 1, C: 2, D: 3 } as const;
-  return [...cards].sort((a, b) => order[a.suit] - order[b.suit] || b.rank - a.rank);
-}
-
-function CardRow({ cards, legal, busy, onPlay }: {
-  cards: BridgeCard[]; legal?: Set<string>; busy?: boolean; onPlay?: (c: BridgeCard) => void;
-}) {
-  return (
-    <div className="defence-cards">
-      {bySuit(cards).map((c) => {
-        const playable = legal?.has(key(c)) ?? false;
-        return onPlay ? (
-          <button
-            key={key(c)}
-            className={`defence-card${red(c) ? " red-suit" : " black-suit"}`}
-            disabled={busy || !playable}
-            onClick={() => onPlay(c)}
-          >
-            {label(c)}
-          </button>
-        ) : (
-          <span key={key(c)} className={`defence-card is-static${red(c) ? " red-suit" : " black-suit"}`}>{label(c)}</span>
-        );
-      })}
     </div>
   );
 }
@@ -127,10 +97,15 @@ export default function DefencePage() {
     api.startBothSides(versionId).then((s) => { setBothSides(s); setState(null); }, setError).finally(() => setBusy(false));
   }, []);
   const playBothSides = useCallback((hand: "declarer" | "dummy", card: BridgeCard) => {
-    if (!bothSides || busy) return;
-    setBusy(true);
-    api.playBothSides(bothSides.dealVersionId, bothSides.playLog, hand, card).then(setBothSides, setError).finally(() => setBusy(false));
-  }, [bothSides, busy]);
+    if (!bothSides || busy || paced.busy) return;
+    setError(null);
+    void paced.runMove(
+      { tricks: bothSides.tricks, currentTrick: bothSides.currentTrick },
+      () => api.playBothSides(bothSides.dealVersionId, bothSides.playLog, hand, card),
+      setBothSides,
+      setError,
+    );
+  }, [bothSides, busy, paced]);
 
   const legal = useMemo(() => new Set(state?.legalCardKeys ?? []), [state?.legalCardKeys]);
 
@@ -141,42 +116,64 @@ export default function DefencePage() {
   if (bothSides) {
     const bsComplete = bothSides.status === "complete";
     const bsLegal = new Set(bothSides.legalCardKeys);
-    const bsTurnIsYours = bothSides.turn === bothSides.declarer || bothSides.turn === bothSides.dummy;
-    const onPlay = (seat: "declarer" | "dummy") =>
-      bsComplete || !bsTurnIsYours ? undefined : (c: BridgeCard) => playBothSides(seat, c);
+    const decl = bothSides.declarer;
+    const dum = bothSides.dummy;
+    const rev = paced.reveal;
+    const bsTricks = rev ? rev.tricks : bothSides.tricks;
+    const bsCurrent = rev ? rev.currentTrick : bothSides.currentTrick;
+    const bsPlays = [...bsTricks.flatMap((t) => t.cards), ...bsCurrent];
+    const bsRemaining = (s: BridgeSeat) => 13 - bsPlays.filter((p) => p.seat === s).length;
+    const bsNsWon = bsTricks.filter((t) => t.winner && pairOf(t.winner) === "S").length;
+    const bsEwWon = bsTricks.length - bsNsWon;
+    // Mid-reveal, a card that's already landed in the arena comes off its owner's hand row.
+    const bsInFlight = new Set(rev ? rev.currentTrick.slice(bothSides.currentTrick.length).map((p) => `${p.card.suit}${p.card.rank}`) : []);
+    const bsHand = (cards: BridgeCard[]) => cards.filter((c) => !bsInFlight.has(`${c.suit}${c.rank}`));
+    const bsView: DealTableView = {
+      bottomSeat: decl,
+      hands: { [decl]: bsHand(bothSides.yourHand), [dum]: bsHand(bothSides.dummyHand) },
+      currentTrick: bsCurrent,
+      remaining: { N: bsRemaining("N"), E: bsRemaining("E"), S: bsRemaining("S"), W: bsRemaining("W") },
+      activeSeat: rev ? rev.activeSeat : bsComplete ? null : bothSides.turn,
+      collecting: rev?.collecting ?? null,
+      centreLabel: bsCurrent.length ? undefined : `Trick ${bsTricks.length + 1}`,
+      nsWon: bsNsWon,
+      ewWon: bsEwWon,
+    };
+    const turnLabel = bsComplete
+      ? "hand over"
+      : rev
+        ? "watch the play"
+        : bothSides.turn === decl
+          ? "your turn"
+          : bothSides.turn === dum
+            ? "play from dummy"
+            : `${bothSides.turn ? SEAT_NAME[bothSides.turn] : "…"} to play`;
     return (
       <>
         <div className="phead">
           <span className="lab">Defence trainer · Both-Sides</span>
           <h1>{bothSides.title} — now make it</h1>
-          <p className="sub">Same deal, declarer&rsquo;s chair. You play South and dummy; East and West are the bot.</p>
+          <p className="sub">Same deal, declarer&rsquo;s chair. You play {SEAT_NAME[decl]} and dummy ({SEAT_NAME[dum]}); the other two seats are the bot.</p>
         </div>
         <div className="panel">
           <div className="panel-b">
             <div className="spread">
-              <span className="badge">{bothSides.contract}</span>
+              <span className="lab">Both-Sides · {SEAT_NAME[decl]} declares</span>
               <button className="btn btn-s" onClick={() => { setBothSides(null); setError(null); void loadDeals(); }}>← All deals</button>
             </div>
-            <div className="defence-table">
-              <span className="lab">Dummy · {SEAT_NAME[bothSides.dummy]}{!bsComplete && bothSides.turn === bothSides.dummy ? " · play from here" : ""}</span>
-              <CardRow cards={bothSides.dummyHand} legal={bothSides.turn === bothSides.dummy ? bsLegal : undefined} busy={busy} onPlay={onPlay("dummy")} />
+            <div className="deal-status">
+              <span className="badge badge-k">{bothSides.contract}</span>
+              <span className="small muted">Won {bothSides.declarerWon} · lost {bothSides.defenceWon} · {bothSides.tricksPlayed}/13</span>
+              <span className="small"><b>{turnLabel}</b> · par {bothSides.parTricks}</span>
             </div>
-            {bothSides.currentTrick.length > 0 && (
-              <div className="defence-table">
-                <span className="lab">This trick</span>
-                <div className="defence-cards">
-                  {bothSides.currentTrick.map((p, i) => (
-                    <span key={i} className={`defence-card is-static${red(p.card) ? " red-suit" : " black-suit"}`}>{SEAT_NAME[p.seat][0]} {label(p.card)}</span>
-                  ))}
-                </div>
-              </div>
-            )}
             {error ? <ErrorPanel error={error} /> : null}
-            <div className="defence-table">
-              <span className="lab">Your hand · {SEAT_NAME[bothSides.declarer]}{bsComplete ? "" : bothSides.turn === bothSides.declarer ? " · your turn" : ` · ${bothSides.turn ? SEAT_NAME[bothSides.turn] : "…"}`}</span>
-              <CardRow cards={bothSides.yourHand} legal={bothSides.turn === bothSides.declarer ? bsLegal : undefined} busy={busy} onPlay={onPlay("declarer")} />
-            </div>
-            <p className="small dim">Won {bothSides.declarerWon} · lost {bothSides.defenceWon} · {bothSides.tricksPlayed}/13 tricks.</p>
+            <SeatLegend />
+            <DealTable
+              view={bsView}
+              onPlay={(seat, card) => playBothSides(seat === decl ? "declarer" : "dummy", card)}
+              legalCardKeys={bsLegal}
+              busy={busy || paced.busy}
+            />
             {bsComplete && (
               <div className={bothSides.beatContract ? "note note-k" : "note"}>
                 <span className="lab">Result</span>
@@ -298,6 +295,38 @@ export default function DefencePage() {
   const yourMistakes = state.postMortem?.filter((p) => p.seat === "W" && !p.wasOptimal) ?? [];
   const partnerMistakes = state.postMortem?.filter((p) => p.seat === "E" && !p.wasOptimal).length ?? 0;
 
+  const rev = paced.reveal;
+  const dTricks = rev ? rev.tricks : state.tricks;
+  const dCurrent = rev ? rev.currentTrick : state.currentTrick;
+  const dPlays = [...dTricks.flatMap((t) => t.cards), ...dCurrent];
+  const dRemaining = (s: BridgeSeat) => 13 - dPlays.filter((x) => x.seat === s).length;
+  const dNsWon = dTricks.filter((t) => t.winner && pairOf(t.winner) === "S").length;
+  const dInFlight = new Set(rev ? rev.currentTrick.slice(state.currentTrick.length).map((p) => key(p.card)) : []);
+  const dFilter = (cards: BridgeCard[]) => cards.filter((c) => !dInFlight.has(key(c)));
+  // You sit West. True compass: dummy (North) is on your left, partner (East)
+  // opposite you, declarer (South) on your right. You only ever see your own
+  // hand and — once you've led — dummy.
+  const dHands: Partial<Record<BridgeSeat, BridgeCard[]>> = { W: dFilter(state.yourHand) };
+  if (state.dummyRevealed) dHands[state.dummy.seat] = dFilter(state.dummy.cards);
+  const dView: DealTableView = {
+    bottomSeat: "W",
+    hands: dHands,
+    currentTrick: dCurrent,
+    remaining: { N: dRemaining("N"), E: dRemaining("E"), S: dRemaining("S"), W: dRemaining("W") },
+    activeSeat: rev ? rev.activeSeat : complete ? null : state.turn,
+    collecting: rev?.collecting ?? null,
+    centreLabel: dCurrent.length ? undefined : `Trick ${dTricks.length + 1}`,
+    nsWon: dNsWon,
+    ewWon: dTricks.length - dNsWon,
+  };
+  const dTurnLabel = complete
+    ? "hand over"
+    : rev
+      ? "watch the play"
+      : state.turn === "W"
+        ? "your turn"
+        : `waiting on ${state.turn ? SEAT_NAME[state.turn] : "…"}`;
+
   return (
     <>
       <div className="phead">
@@ -311,29 +340,25 @@ export default function DefencePage() {
         <main className="panel">
           <div className="panel-b">
             <div className="spread">
-              <span className="badge">{state.contract}</span>
+              <span className="lab">You defend · West</span>
               <button className="btn btn-s" onClick={() => { setState(null); setError(null); }}>← All deals</button>
             </div>
-
-            <div className="defence-table">
-              <span className="lab">Dummy · North</span>
-              {state.dummyRevealed
-                ? <CardRow cards={state.dummy.cards} />
-                : <p className="small dim">Face down until you make the opening lead — the lead is a blind choice from the auction and your own hand.</p>}
+            <div className="deal-status">
+              <span className="badge badge-k">{state.contract}</span>
+              <span className="small muted">Your side {dTricks.filter((t) => t.winner === "E" || t.winner === "W").length} · {dTricks.length}/13</span>
+              <span className="small"><b>{dTurnLabel}</b></span>
             </div>
-
-            {(paced.reveal ? paced.reveal.currentTrick : state.currentTrick).length > 0 && (
-              <div className="defence-table">
-                <span className="lab">This trick</span>
-                <div className="defence-cards">
-                  {(paced.reveal ? paced.reveal.currentTrick : state.currentTrick).map((p, i) => (
-                    <span key={i} className={`defence-card is-static${red(p.card) ? " red-suit" : " black-suit"}`}>
-                      {SEAT_NAME[p.seat][0]} {label(p.card)}
-                    </span>
-                  ))}
-                </div>
-              </div>
+            {!state.dummyRevealed && (
+              <p className="small dim">Dummy is face down until you make the opening lead — a blind choice from the auction and your own hand.</p>
             )}
+            <SeatLegend />
+            <DealTable
+              view={dView}
+              onPlay={(seat, card) => { if (seat === "W" && !complete && !rev && state.turn === "W") play(card); }}
+              interactiveSeats={["W"]}
+              legalCardKeys={legal}
+              busy={busy || paced.busy}
+            />
 
             {state.partnerSignal && !complete && !paced.reveal && (
               state.partnerSignal.checkpoint ? (
@@ -350,16 +375,6 @@ export default function DefencePage() {
               )
             )}
             {error ? <ErrorPanel error={error} /> : null}
-
-            <div className="defence-table">
-              <span className="lab">Your hand · West{complete ? "" : paced.reveal ? " · watching the play" : state.turn === "W" ? " · your turn" : ` · waiting on ${state.turn ? SEAT_NAME[state.turn] : "…"}`}</span>
-              <CardRow
-                cards={state.yourHand}
-                legal={legal}
-                busy={busy || paced.busy}
-                onPlay={complete || paced.reveal || state.turn !== "W" ? undefined : play}
-              />
-            </div>
 
             {complete && (
               <div className={state.beatContract ? "note note-k" : "note"}>
