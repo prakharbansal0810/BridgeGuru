@@ -242,8 +242,22 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .seat-legend i{width:11px; height:11px; border-radius:50%; display:inline-block; flex:none}
 .seat-legend .sn i{background:var(--seat-n)}.seat-legend .se i{background:var(--seat-e)}.seat-legend .ss i{background:var(--seat-s)}.seat-legend .sw i{background:var(--seat-w)}
 
-.deal-table{display:flex; flex-direction:column; align-items:center; gap:var(--s5); padding:var(--s6) var(--s5); background:#164f37; border:8px solid #49352a; box-shadow:var(--shadow-md); color:#fff}
-.card-hand{display:flex;justify-content:center;gap:var(--s2);flex-wrap:wrap;max-width:760px}
+.deal-table{display:flex; flex-direction:column; align-items:center; gap:clamp(10px,2vw,24px); padding:clamp(12px,2.4vw,32px); background:#164f37; border:6px solid #49352a; box-shadow:var(--shadow-md); color:#fff}
+.deal-table-bar{width:100%;max-width:760px;display:flex;justify-content:flex-end;margin-bottom:calc(-1 * var(--s2))}
+.cardview-toggle{display:inline-flex;border:1px solid var(--rule-strong);border-radius:6px;overflow:hidden;font:600 11px var(--mono)}
+.cardview-toggle button{padding:5px 13px;border:0;background:var(--surface);color:var(--ink-2);cursor:pointer;letter-spacing:.04em}
+.cardview-toggle button+button{border-left:1px solid var(--rule-strong)}
+.cardview-toggle button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.deal-table .cardview-toggle{border-color:rgba(255,255,255,.35)}
+.deal-table .cardview-toggle button{background:rgba(255,255,255,.08);color:#e6efe9}
+.deal-table .cardview-toggle button+button{border-color:rgba(255,255,255,.25)}
+.deal-table .cardview-toggle button[aria-pressed="true"]{background:#fff;color:#164f37}
+.card-hand.is-stacked{flex-wrap:nowrap;gap:0;max-width:100%;overflow-x:auto;overflow-y:visible;padding:14px 0 8px;justify-content:center}
+.card-hand.is-stacked .playing-card+.playing-card{margin-left:clamp(-52px,-4.4vw,-30px)}
+.card-hand.is-stacked .playing-card[data-suit-start]{margin-left:clamp(-12px,-1vw,-4px)}
+.card-hand.is-stacked .playing-card:hover,.card-hand.is-stacked .playing-card:focus-visible{transform:translateY(-16px);z-index:6}
+@media(prefers-reduced-motion:reduce){.card-hand.is-stacked .playing-card:hover{transform:none}}
+.card-hand{display:flex;justify-content:center;gap:var(--s2);flex-wrap:wrap;max-width:760px;margin:0 auto}
 
 /* North's badge sits above its label (outermost, against the table's top
    edge, label closer to the hand) — South is the same pairing read in
@@ -309,7 +323,7 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
    zone rather than crowding straight into the hand rows above/below it;
    extra margin on top of that pushes it further away from the nearest
    hand than the table's own row gap alone would. */
-.trick-arena{position:relative;width:340px;height:340px;margin:var(--s4) auto;flex:none;
+.trick-arena{position:relative;width:clamp(190px,26vw,320px);height:clamp(190px,26vw,320px);margin:var(--s3) auto;flex:none;
   border:2px solid rgba(255,255,255,.22);border-radius:8px;background:rgba(0,0,0,.08)}
 .trick-arena .arena-slot{position:absolute;display:flex;align-items:center;justify-content:center}
 .trick-arena .arena-slot.n{top:18px;left:50%;transform:translateX(-50%)}
@@ -327,7 +341,7 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .playing-card,.trick-card{position:relative;background:#fff;border-radius:6px;box-shadow:1px 2px 2px rgba(0,0,0,.2);overflow:hidden}
 .playing-card img,.trick-card img{display:block;width:100%;height:100%;object-fit:cover}
 
-.playing-card{width:78px;height:112px;border:1px solid #d8d5d0;cursor:pointer;padding:0}
+.playing-card{width:clamp(44px,6vw,74px);height:auto;aspect-ratio:5/7;border:1px solid #d8d5d0;cursor:pointer;padding:0}
 .playing-card:disabled{opacity:.48;cursor:not-allowed}.playing-card:not(:disabled):hover{transform:translateY(-5px);box-shadow:0 6px 6px rgba(0,0,0,.28)}
 .trick-card{width:72px;height:103px;border:4px solid;display:block}
 .arena-slot.n .trick-card{border-color:var(--seat-n)}.arena-slot.e .trick-card{border-color:var(--seat-e)}
@@ -477,8 +491,8 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
   .side-id .side-label,.side-rail.east .side-id .side-label{writing-mode:horizontal-tb;transform:none;font-size:10px}
   .seat-avatar{width:26px;height:26px;font-size:11px}
   .facedown{width:15px;height:21px;margin-top:-16px}
-  .playing-card{width:42px;height:60px}
-  .trick-arena{width:120px;height:120px;margin:var(--s2) auto}
+  .playing-card{width:42px}
+  .trick-arena{width:150px;height:150px;margin:var(--s2) auto}
   .trick-arena .arena-slot.n{top:6px}.trick-arena .arena-slot.s{bottom:6px}
   .trick-arena .arena-slot.e{right:6px}.trick-arena .arena-slot.w{left:6px}
   .trick-card{width:38px;height:54px}

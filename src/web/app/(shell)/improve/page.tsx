@@ -85,6 +85,7 @@ export default function ImprovePage() {
         <p className="sub">
           Every card you have played — placement, the defence trainer, assigned practice — scored against the
           double-dummy best. This is your own error pattern, not a score, built to tell you what to work on next.
+          For the concepts your instructor has assigned and how far along the guided path you are, see <Link href="/progress">My progress</Link>.
         </p>
       </div>
 
