@@ -82,8 +82,11 @@ export async function getLearnerProgress(learnerId: string) {
     }
   }
 
+  // `retry` attempts are the learner re-bidding an item they've already been
+  // graded on — shown to them with feedback, but deliberately not evidence.
   const biddingByConcept = new Map<string, typeof biddingAttempts>();
   for (const attempt of biddingAttempts) {
+    if (attempt.context === "retry") continue;
     const conceptVersionId = biddingItemByVersion(attempt.itemVersionId)?.conceptVersionId;
     if (!conceptVersionId) continue;
     biddingByConcept.set(conceptVersionId, [...(biddingByConcept.get(conceptVersionId) ?? []), attempt]);

@@ -557,7 +557,7 @@ export interface BiddingPracticeItem { id:string;versionId:string;conceptVersion
 export interface BiddingAttemptSummary {id:string;itemVersionId:string;systemVersionId:string;context:"practice"|"placement"|"lesson";selectedCall:AuctionCall;result:"preferred"|"acceptable"|"review";createdAt:string}
 export interface BiddingSystemSummary {id:string;versionId:string;name:string;summary:string;disclaimer:string}
 export interface BiddingPracticeResponse {system:BiddingSystemSummary;items:BiddingPracticeItem[];attempts:BiddingAttemptSummary[]}
-export interface BiddingEvaluation {attemptId:string;result:"preferred"|"acceptable"|"review";preferredCall:AuctionCall;feedback:string;misconception:string;systemVersionId:string}
+export interface BiddingEvaluation {attemptId:string;result:"preferred"|"acceptable"|"review";preferredCall:AuctionCall;feedback:string;misconception:string;systemVersionId:string;/** True when this was a repeat call on an already-graded item — feedback shown, not counted. */retry:boolean}
 
 // --- "Bid it out" auction drills: the learner bids a whole auction, a bot takes the other three seats ---
 export interface AuctionDrillSummary {versionId:string;conceptVersionId:string;title:string;objective:string;dealer:BridgeSeat;learnerSeat:BridgeSeat}

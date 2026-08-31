@@ -234,6 +234,9 @@ enum BiddingAttemptContext {
   practice
   placement
   lesson
+  // A repeat call on a practice item the learner has already been graded on —
+  // feedback is shown so they can compare, but it does not feed progress.
+  retry
 }
 
 model BiddingAttempt {

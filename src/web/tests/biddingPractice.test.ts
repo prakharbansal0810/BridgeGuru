@@ -42,4 +42,57 @@ describe("reviewed bidding practice",()=>{
     const response=await request().post("/bidding-practice").set("Cookie",learner.cookie).send({itemVersionId:"raise-major-fit-v1",call:{type:"bid",level:1,strain:"H"}});
     expect(response.status).toBe(400);expect(await prisma.biddingAttempt.count()).toBe(0);
   });
+
+  it("grades the first call on an item and marks every later call a retry",async()=>{
+    const learner=await signup("bidding-retry@example.in");
+    const post=(strain:"S"|"NT"|"H")=>request().post("/bidding-practice").set("Cookie",learner.cookie).send({itemVersionId:"open-five-card-major-v1",call:{type:"bid",level:1,strain}});
+
+    const first=await post("S");
+    expect(first.body.retry).toBe(false);
+    const second=await post("NT");
+    expect(second.body.retry).toBe(true);
+    const third=await post("H");
+    expect(third.body.retry).toBe(true);
+
+    const rows=await prisma.biddingAttempt.findMany({where:{learnerId:learner.userId},orderBy:{createdAt:"asc"}});
+    expect(rows.map((r)=>r.context)).toEqual(["practice","retry","retry"]);
+    // A different item is graded on its own first call, unaffected by the retries above.
+    const otherItem=await request().post("/bidding-practice").set("Cookie",learner.cookie).send({itemVersionId:"raise-major-fit-v1",call:{type:"bid",level:2,strain:"H"}});
+    expect(otherItem.body.retry).toBe(false);
+  });
+
+  it("undo deletes the learner's own recent attempt so the next call is graded again",async()=>{
+    const learner=await signup("bidding-undo@example.in");
+    const other=await signup("bidding-undo-other@example.in");
+    const first=await request().post("/bidding-practice").set("Cookie",learner.cookie).send({itemVersionId:"open-five-card-major-v1",call:{type:"bid",level:1,strain:"S"}});
+    expect(first.body.retry).toBe(false);
+
+    // Someone else can't delete it.
+    const foreign=await request().delete(`/bidding-practice/attempts/${first.body.attemptId}`).set("Cookie",other.cookie);
+    expect(foreign.body.undone).toBe(false);
+    expect(await prisma.biddingAttempt.count()).toBe(1);
+
+    const undone=await request().delete(`/bidding-practice/attempts/${first.body.attemptId}`).set("Cookie",learner.cookie);
+    expect(undone.status).toBe(200);expect(undone.body.undone).toBe(true);
+    expect(await prisma.biddingAttempt.count()).toBe(0);
+
+    // With the row gone, the next call on that item is graded, not a retry.
+    const redo=await request().post("/bidding-practice").set("Cookie",learner.cookie).send({itemVersionId:"open-five-card-major-v1",call:{type:"bid",level:1,strain:"S"}});
+    expect(redo.body.retry).toBe(false);
+
+    // A second undo of the same id is a harmless no-op.
+    const again=await request().delete(`/bidding-practice/attempts/${first.body.attemptId}`).set("Cookie",learner.cookie);
+    expect(again.body.undone).toBe(false);
+  });
+
+  it("keeps retries out of the progress rollup",async()=>{
+    const learner=await signup("bidding-progress@example.in");
+    const post=(strain:"S"|"NT")=>request().post("/bidding-practice").set("Cookie",learner.cookie).send({itemVersionId:"open-five-card-major-v1",call:{type:"bid",level:1,strain}});
+    await post("S");        // graded
+    await post("NT");       // retry
+    await post("NT");       // retry
+    const progress=await request().get("/learners/me/progress").set("Cookie",learner.cookie);
+    expect(progress.status).toBe(200);
+    expect(progress.body.summary.biddingAttempts).toBe(1);
+  });
 });
