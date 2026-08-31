@@ -116,21 +116,21 @@ export async function getDailyLoop(userId: string): Promise<DailyLoop> {
     },
     {
       key: "curriculum",
-      label: "Curriculum review",
+      label: "Daily review",
       href: "/curriculum",
       doneToday: curriculumDone,
       detail: dueCount === 0
         ? reviewedToday > 0 ? `${reviewedToday} reviewed today.` : "Nothing due — all caught up."
         : `${dueCount} principle${dueCount === 1 ? "" : "s"} due.`,
-      cta: dueCount > 0 ? `Review ${dueCount}` : "Open curriculum",
+      cta: dueCount > 0 ? `Review ${dueCount}` : "Open daily review",
     },
     {
       key: "rush",
-      label: "Rush",
+      label: "Speed drill",
       href: "/rush",
       doneToday: rushDone,
       detail: rushDone ? "Run done today." : "A 3-minute sprint. Beat your rating.",
-      cta: rushDone ? "Go again" : "Start a rush",
+      cta: rushDone ? "Go again" : "Start a speed drill",
     },
   ];
 

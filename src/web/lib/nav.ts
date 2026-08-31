@@ -1,116 +1,163 @@
-// Shared left-rail nav, per role — ported from shared/data.js's NAV table.
-// Hrefs are Next.js routes (no .html); one-to-one with the legacy filenames
-// minus the extension so the mapping stays obvious while screens are ported
-// batch by batch.
+// Shared left-rail nav, per role. Each role's destinations are grouped into
+// sections that mirror the learning loop — Learn → Practise → With a coach →
+// Partnership → Progress — so the rail reads as the loop, not a flat list.
+// A section with no `label` is an un-headed anchor block at the top.
 
 export type NavRoleKey = "visitor" | "learner" | "child" | "instructor" | "seeker" | "host" | "admin";
 
-export interface NavDef {
-  label: string;
+export interface NavSection {
+  /** Omit for the top anchor block (Today / Home, Overview / Students, …). */
+  label?: string;
   items: [href: string, label: string][];
+}
+
+export interface NavDef {
+  /** Role name — shown in the "Switch role" list, not as a rail header. */
+  label: string;
+  sections: NavSection[];
 }
 
 export const NAV: Record<NavRoleKey, NavDef> = {
   visitor: {
     label: "Visitor",
-    items: [
-      ["/auth", "Sign in"],
-      ["/", "Home"],
-      ["/daily", "Deal of the day"],
-      ["/foundations", "Learn Bridge"],
-      ["/find-instructor", "Find an instructor"],
-      ["/find-partner", "Find a partner"],
+    sections: [
+      {
+        items: [
+          ["/auth", "Sign in"],
+          ["/", "Home"],
+          ["/daily", "Deal of the day"],
+          ["/foundations", "Learn Bridge"],
+          ["/find-instructor", "Find an instructor"],
+          ["/find-partner", "Find a partner"],
+        ],
+      },
     ],
   },
   learner: {
     label: "Learner · registered",
-    items: [
-      ["/learner-dashboard", "Home"],
-      ["/today", "Your day"],
-      ["/daily", "Deal of the day"],
-      ["/foundations", "Bridge foundations"],
-      ["/curriculum", "Curriculum"],
-      ["/my-lessons", "My lessons"],
-      ["/progress", "My progress"],
-      ["/improve", "My game"],
-      ["/bidding-practice", "Bidding"],
-      ["/defence", "Defence trainer"],
-      ["/counting", "Counting trainer"],
-      ["/rush", "Rush"],
-      ["/analyse", "Analyse a hand"],
-      ["/puzzles", "Puzzles"],
-      ["/partnership", "My partnership"],
-      ["/find-instructor", "Find an instructor"],
-      ["/find-partner", "Find a partner"],
-      ["/learner-quiz", "Find my level"],
-      ["/messages", "Messages"],
+    sections: [
+      { items: [["/today", "Today"], ["/learner-dashboard", "Home"]] },
+      {
+        label: "Learn",
+        items: [
+          ["/foundations", "Foundations"],
+          ["/curriculum", "Daily review"],
+          ["/learner-quiz", "Find my level"],
+        ],
+      },
+      {
+        label: "Practise",
+        items: [
+          ["/daily", "Deal of the day"],
+          ["/bidding-practice", "Bidding"],
+          ["/defence", "Defence"],
+          ["/counting", "Counting drill"],
+          ["/rush", "Speed drill"],
+          ["/analyse", "Analyse a deal"],
+        ],
+      },
+      {
+        label: "With a coach",
+        items: [["/my-lessons", "My lessons"], ["/find-instructor", "Find an instructor"]],
+      },
+      {
+        label: "Partnership",
+        items: [["/partnership", "My partnership"], ["/find-partner", "Find a partner"]],
+      },
+      {
+        label: "Progress",
+        items: [["/progress", "My progress"], ["/improve", "Weak spots"]],
+      },
+      { items: [["/messages", "Messages"]] },
     ],
   },
   child: {
     label: "Child account",
-    items: [
-      ["/learner-dashboard", "Home"],
-      ["/today", "Your day"],
-      ["/daily", "Deal of the day"],
-      ["/foundations", "Bridge foundations"],
-      ["/curriculum", "Curriculum"],
-      ["/my-lessons", "My lessons"],
-      ["/progress", "My progress"],
-      ["/improve", "My game"],
-      ["/bidding-practice", "Bidding"],
-      ["/defence", "Defence trainer"],
-      ["/counting", "Counting trainer"],
-      ["/rush", "Rush"],
-      ["/puzzles", "Puzzles"],
-      ["/partnership", "My partnership"],
-      ["/find-instructor", "Find an instructor"],
-      ["/learner-quiz", "Find my level"],
+    sections: [
+      { items: [["/today", "Today"], ["/learner-dashboard", "Home"]] },
+      {
+        label: "Learn",
+        items: [
+          ["/foundations", "Foundations"],
+          ["/curriculum", "Daily review"],
+          ["/learner-quiz", "Find my level"],
+        ],
+      },
+      {
+        label: "Practise",
+        items: [
+          ["/daily", "Deal of the day"],
+          ["/bidding-practice", "Bidding"],
+          ["/defence", "Defence"],
+          ["/counting", "Counting drill"],
+          ["/rush", "Speed drill"],
+        ],
+      },
+      {
+        label: "With a coach",
+        items: [["/my-lessons", "My lessons"], ["/find-instructor", "Find an instructor"]],
+      },
+      { label: "Partnership", items: [["/partnership", "My partnership"]] },
+      { label: "Progress", items: [["/progress", "My progress"], ["/improve", "Weak spots"]] },
     ],
   },
   instructor: {
     label: "Instructor",
-    items: [
-      ["/instructor-dashboard", "Bookings"],
-      ["/instructor-cockpit", "Teaching cockpit"],
-      ["/class", "Class"],
-      ["/analyse", "Analyse a hand"],
-      ["/puzzles", "Puzzles"],
-      ["/instructor-lessons", "Lesson builder"],
-      ["/animation-studio", "Animation studio"],
-      ["/instructor-profile", "My profile"],
-      // Not linked in the legacy nav table either (page existed, no way to
-      // reach it but typing the URL) — added here since an unreachable
-      // earnings page isn't a faithful port so much as a carried-over gap.
-      ["/instructor-earnings", "Earnings"],
-      ["/messages", "Messages"],
+    sections: [
+      { items: [["/instructor-dashboard", "Overview"], ["/instructor-cockpit", "Students"]] },
+      {
+        label: "Build",
+        items: [
+          ["/instructor-lessons", "Lesson builder"],
+          ["/animation-studio", "Deal walkthroughs"],
+          ["/analyse", "Analyse a deal"],
+        ],
+      },
+      {
+        label: "Account",
+        items: [["/instructor-earnings", "Earnings"], ["/instructor-profile", "My profile"]],
+      },
+      { items: [["/messages", "Messages"]] },
     ],
   },
   seeker: {
     label: "Seeker · registered",
-    items: [
-      ["/seeker-dashboard", "Home"],
-      ["/find-partner", "Find a partner"],
-      ["/messages", "Messages"],
+    sections: [
+      {
+        items: [
+          ["/seeker-dashboard", "Home"],
+          ["/find-partner", "Find a partner"],
+          ["/messages", "Messages"],
+        ],
+      },
     ],
   },
   host: {
     label: "Host",
-    items: [
-      ["/host-dashboard", "Bookings"],
-      ["/host-profile", "My profile"],
-      ["/host-earnings", "Earnings"],
-      ["/messages", "Messages"],
+    sections: [
+      {
+        items: [
+          ["/host-dashboard", "Bookings"],
+          ["/host-profile", "My profile"],
+          ["/host-earnings", "Earnings"],
+          ["/messages", "Messages"],
+        ],
+      },
     ],
   },
   admin: {
     label: "Admin",
-    items: [
-      ["/admin", "Verification queue"],
-      ["/admin/content-review", "Content review"],
-      ["/admin/analytics", "Analytics"],
-      ["/admin/reports", "Reports"],
-      ["/admin/regions", "Countries & regions"],
-      ["/admin/users", "Manage accounts"],
+    sections: [
+      {
+        items: [
+          ["/admin", "Verification queue"],
+          ["/admin/content-review", "Content review"],
+          ["/admin/analytics", "Analytics"],
+          ["/admin/reports", "Reports"],
+          ["/admin/regions", "Countries & regions"],
+          ["/admin/users", "Manage accounts"],
+        ],
+      },
     ],
   },
 };

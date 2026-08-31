@@ -139,7 +139,7 @@ export default function AnalysePage() {
   return (
     <>
       <div className="phead">
-        <span className="lab">Analyse any hand</span>
+        <span className="lab">Analyse a deal</span>
         <h1>Paste a deal, see where the tricks went</h1>
         <p className="sub">
           A BBO / RealBridge board (LIN), a PBN, or type the four hands. Include the card play and every

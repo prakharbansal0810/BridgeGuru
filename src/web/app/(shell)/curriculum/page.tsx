@@ -125,7 +125,7 @@ export default function CurriculumPage() {
     return (
       <>
         <div className="phead">
-          <span className="lab">Curriculum · daily review</span>
+          <span className="lab">Daily review</span>
           <h1>Today&rsquo;s principles</h1>
         </div>
         <ReviewSession

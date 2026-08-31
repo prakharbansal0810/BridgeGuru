@@ -166,22 +166,24 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
             <span className="rsub">{theme}</span>
           </button>
         </div>
-        <div className="rail-group">
-          <span className="lab">{def.label}</span>
-          {def.items.map(([href, label]) => (
-            <Link
-              key={href}
-              className="rail-link"
-              href={href}
-              aria-current={pathname === href ? "true" : "false"}
-              onClick={closeRail}
-            >
-              <span className="tick" />
-              {label}
-              {href === "/messages" && unreadCount > 0 && <span className="pill">{unreadCount}</span>}
-            </Link>
-          ))}
-        </div>
+        {def.sections.map((section, i) => (
+          <div className="rail-group" key={section.label ?? `s${i}`}>
+            {section.label && <span className="lab">{section.label}</span>}
+            {section.items.map(([href, label]) => (
+              <Link
+                key={href}
+                className="rail-link"
+                href={href}
+                aria-current={pathname === href ? "true" : "false"}
+                onClick={closeRail}
+              >
+                <span className="tick" />
+                {label}
+                {href === "/messages" && unreadCount > 0 && <span className="pill">{unreadCount}</span>}
+              </Link>
+            ))}
+          </div>
+        ))}
         {others.length > 0 && (
           <div className="rail-group">
             <span className="lab">Switch role</span>

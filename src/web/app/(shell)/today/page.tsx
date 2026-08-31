@@ -32,9 +32,9 @@ export default function TodayPage() {
   return (
     <>
       <div className="phead">
-        <span className="lab">Your day</span>
+        <span className="lab">Today</span>
         <h1>{loop?.loopComplete ? "Loop complete — nice." : "Three things, five minutes."}</h1>
-        <p className="sub">The deal of the day, your due principles, and a rush. Do the loop daily and it compounds.</p>
+        <p className="sub">The deal of the day, your due principles, and a speed drill. Do the loop daily and it compounds.</p>
       </div>
 
       {error != null && <ErrorPanel error={error} />}
@@ -90,7 +90,7 @@ export default function TodayPage() {
               </ol>
             )}
             <p className="small dim today-ladder-note">
-              Points: deal of the day 12 (+4 beating par) · each principle reviewed 2 · rush 1 per 25.
+              Points: deal of the day 12 (+4 beating par) · each principle reviewed 2 · speed drill 1 per 25.
               Adult learners are listed; younger players see their own rank privately.
             </p>
           </section>

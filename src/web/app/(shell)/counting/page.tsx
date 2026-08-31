@@ -122,7 +122,7 @@ export default function CountingPage() {
     return (
       <>
         <div className="phead">
-          <span className="lab">Counting trainer</span>
+          <span className="lab">Counting drill</span>
           <h1>Count the hand</h1>
           <p className="sub">
             Eight quick questions on one deal — how many spades West has left, how many tricks you are winning.

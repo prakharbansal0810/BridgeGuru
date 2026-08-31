@@ -151,7 +151,7 @@ export default function DefencePage() {
     return (
       <>
         <div className="phead">
-          <span className="lab">Defence trainer · Both-Sides</span>
+          <span className="lab">Defence · Both-Sides</span>
           <h1>{bothSides.title} — now make it</h1>
           <p className="sub">Same deal, declarer&rsquo;s chair. You play {SEAT_NAME[decl]} and dummy ({SEAT_NAME[dum]}); the other two seats are the bot.</p>
         </div>
@@ -196,7 +196,7 @@ export default function DefencePage() {
     return (
       <>
         <div className="phead">
-          <span className="lab">Defence trainer</span>
+          <span className="lab">Defence</span>
           <h1>Practise the hardest skill, on your own</h1>
           <p className="sub">
             You sit West and defend. Your partner signals, declarer plays double-dummy, and when the hand is over
@@ -330,7 +330,7 @@ export default function DefencePage() {
   return (
     <>
       <div className="phead">
-        <span className="lab">Defence trainer · {state.theme}</span>
+        <span className="lab">Defence · {state.theme}</span>
         <h1>{state.title}</h1>
         <p className="sub">{state.brief}</p>
         <p className="small dim">{state.auctionNote}</p>

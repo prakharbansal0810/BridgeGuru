@@ -80,7 +80,7 @@ export default function ImprovePage() {
   return (
     <>
       <div className="phead">
-        <span className="lab">My game</span>
+        <span className="lab">Weak spots</span>
         <h1>Where you bleed tricks</h1>
         <p className="sub">
           Every card you have played — placement, the defence trainer, assigned practice — scored against the

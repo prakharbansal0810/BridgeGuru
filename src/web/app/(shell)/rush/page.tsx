@@ -15,7 +15,7 @@ const bySuit = (cards: BridgeCard[]) => {
   const order = { S: 0, H: 1, C: 2, D: 3 } as const;
   return [...cards].sort((a, b) => order[a.suit] - order[b.suit] || b.rank - a.rank);
 };
-const MODE_LABEL: Record<RushMode, string> = { declarer: "Declarer rush", defence: "Defence rush" };
+const MODE_LABEL: Record<RushMode, string> = { declarer: "Declarer speed drill", defence: "Defence speed drill" };
 
 function Cards({ cards, legal, onPlay, busy }: {
   cards: BridgeCard[]; legal?: Set<string>; onPlay?: (c: BridgeCard) => void; busy?: boolean;
@@ -148,7 +148,7 @@ export default function RushPage() {
     return (
       <>
         <div className="phead">
-          <span className="lab">Rush · {MODE_LABEL[run.mode]}</span>
+          <span className="lab">{MODE_LABEL[run.mode]}</span>
           <h1>Time!</h1>
         </div>
         <section className="panel panel-b rush-result">
@@ -170,11 +170,11 @@ export default function RushPage() {
   return (
     <>
       <div className="phead">
-        <span className="lab">Rush</span>
+        <span className="lab">Speed drill</span>
         <h1>Three minutes. One decision at a time.</h1>
         <p className="sub">
           Fast-fire card problems that get harder every time you&rsquo;re right. Declarer or defence — beat the
-          clock, build a streak, and grow a rush rating.
+          clock, build a streak, and grow a rating.
         </p>
       </div>
 
