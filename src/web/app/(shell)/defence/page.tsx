@@ -57,14 +57,14 @@ function CardRow({ cards, legal, busy, onPlay }: {
         return onPlay ? (
           <button
             key={key(c)}
-            className={`defence-card${red(c) ? " red-suit" : ""}`}
+            className={`defence-card${red(c) ? " red-suit" : " black-suit"}`}
             disabled={busy || !playable}
             onClick={() => onPlay(c)}
           >
             {label(c)}
           </button>
         ) : (
-          <span key={key(c)} className={`defence-card is-static${red(c) ? " red-suit" : ""}`}>{label(c)}</span>
+          <span key={key(c)} className={`defence-card is-static${red(c) ? " red-suit" : " black-suit"}`}>{label(c)}</span>
         );
       })}
     </div>
@@ -166,7 +166,7 @@ export default function DefencePage() {
                 <span className="lab">This trick</span>
                 <div className="defence-cards">
                   {bothSides.currentTrick.map((p, i) => (
-                    <span key={i} className={`defence-card is-static${red(p.card) ? " red-suit" : ""}`}>{SEAT_NAME[p.seat][0]} {label(p.card)}</span>
+                    <span key={i} className={`defence-card is-static${red(p.card) ? " red-suit" : " black-suit"}`}>{SEAT_NAME[p.seat][0]} {label(p.card)}</span>
                   ))}
                 </div>
               </div>
@@ -327,7 +327,7 @@ export default function DefencePage() {
                 <span className="lab">This trick</span>
                 <div className="defence-cards">
                   {(paced.reveal ? paced.reveal.currentTrick : state.currentTrick).map((p, i) => (
-                    <span key={i} className={`defence-card is-static${red(p.card) ? " red-suit" : ""}`}>
+                    <span key={i} className={`defence-card is-static${red(p.card) ? " red-suit" : " black-suit"}`}>
                       {SEAT_NAME[p.seat][0]} {label(p.card)}
                     </span>
                   ))}

@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandMark } from "./BrandMark";
 import { UserMenu } from "./UserMenu";
+import { CardViewControl } from "./CardViewControl";
 import { api } from "@/lib/api";
 import { NAV, type NavRoleKey } from "@/lib/nav";
 import { usePollWhileFocused } from "@/lib/usePoll";
@@ -115,6 +116,7 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
   return (
     <div id="app">
       <UserMenu />
+      <CardViewControl />
       <div className="mobile-topbar">
         <BrandMark size={34} />
         <button

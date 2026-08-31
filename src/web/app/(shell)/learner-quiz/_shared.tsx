@@ -278,20 +278,6 @@ export function StaticHand({cards,label}:{cards:BridgeCard[];label:string}){
   return <div><span className="small muted">{label}</span><HandRow seat="W" cards={cards} view={view}/></div>;
 }
 
-/** The Fanned / Stacked switch — shown on the board and mirrored in Account settings. */
-export function CardViewToggle() {
-  const [view, setView] = useCardView();
-  return (
-    <div className="cardview-toggle" role="group" aria-label="Card layout">
-      {(["fanned", "stacked"] as CardView[]).map((v) => (
-        <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
-          {v === "fanned" ? "Fanned" : "Stacked"}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function SeatHeadingRow({ seat, active, label }: { seat: "N" | "S"; active: boolean; label:string }) {
   return (
     <div className={`seat-heading ${SEAT_CLASS[seat]}`}>
@@ -347,7 +333,6 @@ export function DealTable({ view, onPlay, legalCardKeys, busy, seatLabels=SEAT_L
   const slotFor = (seat: BridgeSeat) => view.currentTrick.find((p) => p.seat === seat);
   return (
     <div className={`deal-table cardview-${cardView}`}>
-      <div className="deal-table-bar"><CardViewToggle /></div>
       <SeatHeadingRow seat="N" active={view.activeSeat === "N"} label={seatLabels.N} />
       <HandRow seat="N" cards={view.hands.N} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} view={cardView} />
       <div className="table-mid">

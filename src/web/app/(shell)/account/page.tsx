@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { CardViewToggle } from "../learner-quiz/_shared";
 
 // Self-service profile edit + verification status + account deactivation
 // (a soft delete — see deactivateUser's own doc comment for why this
@@ -223,15 +222,6 @@ export default function AccountPage() {
                 </button>
               </div>
             )}
-
-            <div style={{ borderTop: "1px solid var(--rule)", margin: "var(--s5) 0 var(--s4)" }} />
-            <span className="lab" style={{ display: "block", marginBottom: "var(--s2)" }}>Card display</span>
-            <p className="small muted" style={{ marginTop: 0 }}>
-              How your hand is laid out on every deal board. <b>Fanned</b> shows every card in full;
-              <b> Stacked</b> overlaps them so a whole hand fits on a small screen — hover or tap a card to lift it.
-              You can also switch this from the board itself.
-            </p>
-            <div style={{ marginTop: "var(--s2)" }}><CardViewToggle /></div>
 
             {!isChild && (
               <>

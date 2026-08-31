@@ -27,9 +27,9 @@ function Cards({ cards, legal, onPlay, busy }: {
       {bySuit(cards).map((c) => {
         const playable = legal?.has(keyOf(c)) ?? false;
         return onPlay ? (
-          <button key={keyOf(c)} className={`rush-card${red(c) ? " red-suit" : ""}`} disabled={busy || !playable} onClick={() => onPlay(c)}>{label(c)}</button>
+          <button key={keyOf(c)} className={`rush-card${red(c) ? " red-suit" : " black-suit"}`} disabled={busy || !playable} onClick={() => onPlay(c)}>{label(c)}</button>
         ) : (
-          <span key={keyOf(c)} className={`rush-card is-static${red(c) ? " red-suit" : ""}`}>{label(c)}</span>
+          <span key={keyOf(c)} className={`rush-card is-static${red(c) ? " red-suit" : " black-suit"}`}>{label(c)}</span>
         );
       })}
     </div>
@@ -111,7 +111,7 @@ export default function PartnershipPracticePage() {
               <span className="lab">This trick</span>
               <div className="rush-cards">
                 {co.currentTrick.map((tc, i) => (
-                  <span key={i} className={`rush-card is-static${red(tc.card) ? " red-suit" : ""}`}>{tc.seat[0]} {label(tc.card)}</span>
+                  <span key={i} className={`rush-card is-static${red(tc.card) ? " red-suit" : " black-suit"}`}>{tc.seat[0]} {label(tc.card)}</span>
                 ))}
               </div>
             </div>
@@ -233,7 +233,7 @@ export default function PartnershipPracticePage() {
             <span className="lab">This trick</span>
             <div className="rush-cards">
               {p.currentTrick.map((tc, i) => (
-                <span key={i} className={`rush-card is-static${red(tc.card) ? " red-suit" : ""}`}>{tc.seat[0]} {label(tc.card)}</span>
+                <span key={i} className={`rush-card is-static${red(tc.card) ? " red-suit" : " black-suit"}`}>{tc.seat[0]} {label(tc.card)}</span>
               ))}
             </div>
           </div>

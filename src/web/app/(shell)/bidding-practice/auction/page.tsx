@@ -56,7 +56,7 @@ function DrillBiddingBox({ legalCallKeys, busy, onCall }: { legalCallKeys: strin
       <div className="bid-contracts">
         <span />
         {STRAINS.map((strain) => (
-          <b className={strain.key === "H" || strain.key === "D" ? "red-suit" : ""} key={strain.key}>{strain.label}</b>
+          <b className={strain.key === "H" || strain.key === "D" ? "red-suit" : "black-suit"} key={strain.key}>{strain.label}</b>
         ))}
         {([1, 2, 3, 4, 5, 6, 7] as const).flatMap((level) => [
           <strong key={`l${level}`}>{level}</strong>,
@@ -64,7 +64,7 @@ function DrillBiddingBox({ legalCallKeys, busy, onCall }: { legalCallKeys: strin
             const call: AuctionCall = { type: "bid", level, strain: strain.key };
             return (
               <button
-                className={strain.key === "H" || strain.key === "D" ? "red-suit" : ""}
+                className={strain.key === "H" || strain.key === "D" ? "red-suit" : "black-suit"}
                 key={biddingCallKey(call)}
                 disabled={busy || !legal.has(biddingCallKey(call))}
                 onClick={() => onCall(call)}
@@ -173,7 +173,7 @@ export default function AuctionDrillsPage() {
               <div className="bridge-hand">
                 <span className="lab">Your hand · {active.learnerSeat}</span>
                 {BIDDING_SUITS.map((suit) => (
-                  <div className={suit.key === "H" || suit.key === "D" ? "red-suit" : ""} key={suit.key}>
+                  <div className={suit.key === "H" || suit.key === "D" ? "red-suit" : "black-suit"} key={suit.key}>
                     <b>{suit.symbol}</b>
                     <span>{holdingLabel(run?.learnerHand?.[suit.key] ?? "")}</span>
                   </div>
