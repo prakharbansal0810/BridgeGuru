@@ -7,7 +7,7 @@ import { api, ApiError, type AuctionCall, type BridgeCard, type BridgeSeat, type
 import { LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { AnalysisPanel, DealTable, PlacementDimensions, ResultSummary, SeatLegend, type DealTableView, delay, pairOf } from "../_shared";
-import { AuctionView, BIDDING_SUITS, BiddingBox, holdingLabel } from "../../bidding-practice/_shared";
+import { BiddingBox, BiddingTable, biddingCallLabel } from "../../bidding-practice/_shared";
 
 // How long a defender's card sits before it appears — the whole point
 // being addressed here: without this, a defender's response to your card
@@ -50,14 +50,21 @@ function BiddingStage({ state, onUpdate }: { state: PlacementState; onUpdate: (n
       <p className="sub">This is a short diagnostic under the stated pilot system. Explanations are held until the assessment is complete.</p>
     </div>
     <div className="bidding-layout">
-      <main className="panel"><div className="panel-b">
-        <div className="spread"><span className="badge">{item.level}</span><span className="small dim">{item.title}</span></div>
-        <AuctionView item={item} />
-        <div className="bridge-hand"><span className="lab">Your hand · {item.learnerSeat}</span>{BIDDING_SUITS.map((suit) => <div className={suit.key === "H" || suit.key === "D" ? "red-suit" : "black-suit"} key={suit.key}><b>{suit.symbol}</b><span>{holdingLabel(item.hand[suit.key])}</span></div>)}</div>
-        <h2>{item.prompt}</h2>
-        <BiddingBox item={item} busy={busy} onCall={choose} />
-        {error && <p className="feedback">{error}</p>}
-      </div></main>
+      <main>
+        <BiddingTable
+          learnerSeat={item.learnerSeat}
+          dealer={item.auction.dealer}
+          vulnerability={item.auction.vulnerability}
+          auction={item.auction.calls.map((c) => ({ seat: c.seat, label: biddingCallLabel(c.call) }))}
+          hand={item.hand}
+          turnSeat={item.learnerSeat}
+          meta={`Bidding ${bidding.current} of ${bidding.total} · ${item.level} · ${item.title}`}
+        >
+          <h2>{item.prompt}</h2>
+          <BiddingBox item={item} busy={busy} onCall={choose} />
+          {error && <p className="feedback">{error}</p>}
+        </BiddingTable>
+      </main>
       <aside className="note"><h4>{bidding.system.name}</h4><p className="small">{bidding.system.summary}</p><p className="small dim">{bidding.system.disclaimer}</p></aside>
     </div>
   </>;

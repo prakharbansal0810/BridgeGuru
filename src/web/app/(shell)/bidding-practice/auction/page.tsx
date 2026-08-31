@@ -5,41 +5,14 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   api, type AuctionCall, type AuctionDrillRunResult, type AuctionDrillSummary,
-  type BiddingSystemSummary, type BridgeSeat,
+  type BiddingSystemSummary,
 } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { BIDDING_SUITS, biddingCallKey, biddingCallLabel, holdingLabel } from "../_shared";
+import { BiddingTable, biddingCallKey, biddingCallLabel } from "../_shared";
 
-const SEATS: BridgeSeat[] = ["N", "E", "S", "W"];
 const STRAINS: Array<{ key: "C" | "D" | "H" | "S" | "NT"; label: string }> = [
   { key: "C", label: "♣" }, { key: "D", label: "♦" }, { key: "H", label: "♥" }, { key: "S", label: "♠" }, { key: "NT", label: "NT" },
 ];
-
-function RunningAuction({ run }: { run: AuctionDrillRunResult }) {
-  const rows: Array<Partial<Record<BridgeSeat, string>>> = [];
-  let row: Partial<Record<BridgeSeat, string>> = {};
-  for (const entry of run.auction) {
-    row[entry.seat] = entry.call;
-    if (entry.seat === "W") { rows.push(row); row = {}; }
-  }
-  if (Object.keys(row).length) rows.push(row);
-  return (
-    <div className="auction-grid">
-      <div className="auction-head">
-        {SEATS.map((seat) => (
-          <b key={seat}>{seat}{run.dealer === seat ? " · dealer" : ""}{run.learnerSeat === seat ? " · you" : ""}</b>
-        ))}
-      </div>
-      {rows.length
-        ? rows.map((round, index) => (
-            <div className="auction-row" key={index}>
-              {SEATS.map((seat) => <span key={seat}>{round[seat] ?? "—"}</span>)}
-            </div>
-          ))
-        : <p className="small dim">The auction starts with the dealer.</p>}
-    </div>
-  );
-}
 
 function DrillBiddingBox({ legalCallKeys, busy, onCall }: { legalCallKeys: string[]; busy: boolean; onCall: (call: AuctionCall) => void }) {
   const legal = useMemo(() => new Set(legalCallKeys), [legalCallKeys]);
@@ -160,54 +133,56 @@ export default function AuctionDrillsPage() {
 
       {active && (
         <div className="bidding-layout">
-          <main className="panel">
-            <div className="panel-b">
-              <div className="spread">
-                <span className="badge">{active.title}</span>
-                <button className="btn btn-s" onClick={pickAnother}>← All drills</button>
-              </div>
-              <p className="small">{active.objective}</p>
-
-              {run && <RunningAuction run={run} />}
-
-              <div className="bridge-hand">
-                <span className="lab">Your hand · {active.learnerSeat}</span>
-                {BIDDING_SUITS.map((suit) => (
-                  <div className={suit.key === "H" || suit.key === "D" ? "red-suit" : "black-suit"} key={suit.key}>
-                    <b>{suit.symbol}</b>
-                    <span>{holdingLabel(run?.learnerHand?.[suit.key] ?? "")}</span>
-                  </div>
-                ))}
-              </div>
-
-              {error && <p className="feedback">{error}</p>}
-
-              {run?.status === "in_progress" && run.turn === active.learnerSeat && (
-                <>
-                  <h2>Your call.</h2>
-                  <DrillBiddingBox legalCallKeys={run.legalCallKeys} busy={busy} onCall={choose} />
-                </>
-              )}
-              {run?.status === "in_progress" && run.turn !== active.learnerSeat && (
-                <p className="small dim">Waiting on {run.turn}…</p>
-              )}
-
-              {run?.status === "complete" && (
-                <div className={run.par?.reached ? "note note-k" : "note"}>
-                  <span className="lab">Final contract</span>
-                  <h3>{run.contractLabel}</h3>
-                  <p>
-                    Par for this deal is <strong>{run.par?.label}</strong>.{" "}
-                    {run.par?.reached ? "You reached it. 🎯" : "You landed somewhere else."}
-                  </p>
-                  <p className="small">{run.par?.explanation}</p>
-                  <div className="spread">
-                    <button className="btn btn-p" onClick={restart}>Bid it again</button>
-                    <button className="btn btn-s" onClick={pickAnother}>Try another drill</button>
-                  </div>
-                </div>
-              )}
+          <main>
+            <div className="spread" style={{ marginBottom: "var(--s3)" }}>
+              <span className="badge">{active.title}</span>
+              <button className="btn btn-s" onClick={pickAnother}>← All drills</button>
             </div>
+
+            {run ? (
+              <BiddingTable
+                learnerSeat={run.learnerSeat}
+                dealer={run.dealer}
+                auction={run.auction.map((e) => ({ seat: e.seat, label: e.call }))}
+                hand={run.learnerHand}
+                turnSeat={run.status === "complete" ? null : run.turn}
+                meta={`${active.title} · you sit ${run.learnerSeat}`}
+              >
+                <p className="small">{active.objective}</p>
+                {error && <p className="feedback">{error}</p>}
+
+                {run.status === "in_progress" && run.turn === run.learnerSeat && (
+                  <>
+                    <h2>Your call.</h2>
+                    <DrillBiddingBox legalCallKeys={run.legalCallKeys} busy={busy} onCall={choose} />
+                  </>
+                )}
+                {run.status === "in_progress" && run.turn !== run.learnerSeat && (
+                  <p className="small dim">Waiting on the other seats…</p>
+                )}
+
+                {run.status === "complete" && (
+                  <div className={run.par?.reached ? "note note-k" : "note"}>
+                    <span className="lab">Final contract</span>
+                    <h3>{run.contractLabel}</h3>
+                    <p>
+                      Par for this deal is <strong>{run.par?.label}</strong>.{" "}
+                      {run.par?.reached ? "You reached it. 🎯" : "You landed somewhere else."}
+                    </p>
+                    <p className="small">{run.par?.explanation}</p>
+                    <div className="spread">
+                      <button className="btn btn-p" onClick={restart}>Bid it again</button>
+                      <button className="btn btn-s" onClick={pickAnother}>Try another drill</button>
+                    </div>
+                  </div>
+                )}
+              </BiddingTable>
+            ) : (
+              <>
+                <p className="small dim">Dealing the auction…</p>
+                {error && <p className="feedback">{error}</p>}
+              </>
+            )}
           </main>
 
           <aside className="note">

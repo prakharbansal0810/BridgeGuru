@@ -268,6 +268,42 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 @media(prefers-reduced-motion:reduce){.card-hand.is-stacked .playing-card:hover{transform:none}}
 .card-hand{display:flex;justify-content:center;gap:var(--s2);flex-wrap:wrap;max-width:760px;margin:0 auto}
 
+/* --- BiddingTable: the auction as a table (bidding practice + auction drills) --- */
+.bidtable{border:6px solid #49352a;border-radius:12px;background:#164f37;color:#fff;padding:clamp(14px,3vw,26px);box-shadow:var(--shadow-md)}
+.bidtable-top{display:flex;justify-content:space-between;gap:var(--s3);align-items:center;font:600 11px/1.3 var(--mono);letter-spacing:.04em;color:#cfe0d6;margin-bottom:var(--s4)}
+.bidtable-vul{flex:none;border:1px solid rgba(255,255,255,.3);border-radius:3px;padding:2px 7px;text-transform:uppercase;font-size:10px}
+.bidtable-compass{display:grid;grid-template-columns:1fr 1.1fr 1fr;grid-template-rows:auto auto auto;gap:10px;align-items:center;justify-items:center;max-width:520px;margin:0 auto}
+.bt-seat{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:100px}
+.bt-n{grid-column:2;grid-row:1}.bt-w{grid-column:1;grid-row:2}.bt-e{grid-column:3;grid-row:2}.bt-s{grid-column:2;grid-row:3}
+.bt-who{display:flex;align-items:center;gap:5px;font:600 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#a9c3b6}
+.bt-seat.is-you .bt-who{color:#fff}
+.bt-dealer{display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--gold,#B0842E);color:#1c1508;font:700 9px/1 var(--mono)}
+.bt-call{min-width:64px;text-align:center;padding:7px 10px;border:1px solid rgba(255,255,255,.28);border-radius:6px;background:rgba(255,255,255,.06);font:700 16px/1 var(--mono)}
+.bt-call.is-pass{color:#a9c3b6;font-weight:600}
+.bt-seat.is-you .bt-call{border-color:rgba(255,224,138,.6)}
+.bt-call.is-turn{border-style:dashed;border-color:#ffe08a;color:#ffe08a;background:rgba(255,224,138,.1);animation:bt-pulse 1.4s ease-in-out infinite}
+.bt-seat.is-vul .bt-call{box-shadow:0 0 0 1px var(--suit-red)}
+@keyframes bt-pulse{50%{box-shadow:0 0 0 4px rgba(255,224,138,.18)}}
+@media(prefers-reduced-motion:reduce){.bt-call.is-turn{animation:none}}
+.bt-history{grid-column:2;grid-row:2;justify-self:stretch;align-self:center;font-size:12px}
+.bt-history summary{cursor:pointer;text-align:center;color:#a9c3b6;font:600 10px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;list-style:none}
+.bt-history summary::-webkit-details-marker{display:none}
+.bt-history[open]{background:rgba(0,0,0,.22);border-radius:8px;padding:8px}
+.bt-history .auction-grid{margin-top:6px;border-color:rgba(255,255,255,.18)}
+.bt-history .auction-head,.bt-history .auction-row>*{border-color:rgba(255,255,255,.14)}
+.bt-history .auction-head{background:rgba(255,255,255,.06);color:#cfe0d6}
+.bidtable-hand{max-width:520px;margin:16px auto 0;background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:10px 14px;display:grid;gap:3px}
+.bidtable-hand .bt-hl{font:600 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#a9c3b6;margin-bottom:4px}
+.bt-suit{display:flex;gap:6px;align-items:baseline;font:700 17px/1.5 var(--mono)}
+.bt-suit>b{width:1.1rem;text-align:center}
+.bt-suit.red-suit,.bt-suit.red-suit>b{color:#ff5964}
+.bt-suit.black-suit,.bt-suit.black-suit>b{color:#fff}
+.bidtable-below{max-width:520px;margin:14px auto 0}
+.bidtable-below h2{font-size:1.05rem;text-align:center;margin:0 0 var(--s3)}
+.bidtable-below .bidding-box{background:rgba(255,255,255,.96);border-radius:8px;padding:10px;margin-top:0}
+.bidtable-below .note{background:var(--surface);color:var(--ink)}
+@media(max-width:560px){.bt-seat{min-width:72px}.bt-call{min-width:52px;font-size:14px;padding:6px 7px}}
+
 /* North's badge sits above its label (outermost, against the table's top
    edge, label closer to the hand) — South is the same pairing read in
    reverse, since its edge is the bottom: label first (near the hand),
