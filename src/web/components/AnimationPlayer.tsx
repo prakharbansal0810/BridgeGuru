@@ -21,8 +21,8 @@ function parseCardString(raw: string): { file: string; label: string } | null {
 
 function CardFace({ token, faded }: { token: string; faded?: boolean }) {
   const card = parseCardString(token);
-  if (!card) return <span className={`deal-chip${faded ? " faded" : ""}`}>{token}</span>;
-  return <img className={`deal-card${faded ? " faded" : ""}`} src={`/cards/${card.file}.svg`} alt={card.label} draggable={false} />;
+  if (!card) return <span className={`dealwalk-chip${faded ? " faded" : ""}`}>{token}</span>;
+  return <img className={`dealwalk-card${faded ? " faded" : ""}`} src={`/cards/${card.file}.svg`} alt={card.label} draggable={false} />;
 }
 
 /** Renders a call, colouring the ♥ / ♦ glyph red. */
@@ -57,12 +57,12 @@ function DealHand({ label, tokens, played, isDummy, isDeclarer }: { label: strin
       .sort((a, b) => tokenSortKey(a) - tokenSortKey(b)),
   }));
   return (
-    <div className={`deal-hand${isDummy ? " is-dummy" : ""}`}>
-      <span className="deal-hand-label">{label}{isDeclarer ? " · declarer" : isDummy ? " · dummy" : ""}</span>
+    <div className={`dealwalk-hand${isDummy ? " is-dummy" : ""}`}>
+      <span className="dealwalk-hand-label">{label}{isDeclarer ? " · declarer" : isDummy ? " · dummy" : ""}</span>
       {bySuit.map(({ suit, cards }) => (
-        <div className="deal-hand-suit" key={suit}>
+        <div className="dealwalk-hand-suit" key={suit}>
           {cards.length === 0
-            ? <span className="deal-void">{SUIT_GLYPH[suit]} —</span>
+            ? <span className="dealwalk-void">{SUIT_GLYPH[suit]} —</span>
             : cards.map((token) => <CardFace key={token} token={token} faded={played.has(token)} />)}
         </div>
       ))}
@@ -93,7 +93,7 @@ function DealPlayback({ deal }: { deal: AnimationDeal }) {
   }, [playing, safeIndex, tricks.length]);
 
   if (tricks.length === 0) {
-    return <div className="deal-playback"><p className="small dim">This deal has no play-through yet.</p></div>;
+    return <div className="dealwalk-playback"><p className="small dim">This deal has no play-through yet.</p></div>;
   }
 
   const playedByTrick = tricks.map((t) => t.map((c) => c.token));
@@ -111,40 +111,40 @@ function DealPlayback({ deal }: { deal: AnimationDeal }) {
   const verdict = diff === 0 ? "makes exactly" : diff > 0 ? `makes +${diff}` : `${-diff} down`;
 
   return (
-    <section className="animation-player deal-playback" aria-label="Deal walkthrough">
+    <section className="animation-player dealwalk-playback" aria-label="Deal walkthrough">
       <div className="animation-progress">
         {tricks.map((_, i) => (
           <button type="button" key={i} aria-label={`Trick ${i + 1}`} className={i === safeIndex ? "active" : i < safeIndex ? "seen" : ""} onClick={() => move(i)} />
         ))}
       </div>
-      <div className="deal-playback-body">
-        <p className="deal-contract">
+      <div className="dealwalk-playback-body">
+        <p className="dealwalk-contract">
           {deal.level}{strainLabel(deal.strain)} by {SEAT_NAME[deal.declarer]} · opening lead {SEAT_NAME[deal.openingLeader]} ·{" "}
           <b>trick {trickNumber} of {tricks.length}</b> · declarer has won {declarerTricks}
         </p>
-        <div className="deal-table">
-          <div className="deal-slot deal-slot-n"><DealHand label="North" tokens={deal.hands.N} played={playedThrough} isDummy={deal.declarer === "S"} isDeclarer={deal.declarer === "N"} /></div>
-          <div className="deal-slot deal-slot-w"><DealHand label="West" tokens={deal.hands.W} played={playedThrough} isDummy={deal.declarer === "E"} isDeclarer={deal.declarer === "W"} /></div>
-          <div className="deal-slot deal-trick" aria-label={`Trick ${trickNumber}`}>
+        <div className="dealwalk-table">
+          <div className="dealwalk-slot dealwalk-slot-n"><DealHand label="North" tokens={deal.hands.N} played={playedThrough} isDummy={deal.declarer === "S"} isDeclarer={deal.declarer === "N"} /></div>
+          <div className="dealwalk-slot dealwalk-slot-w"><DealHand label="West" tokens={deal.hands.W} played={playedThrough} isDummy={deal.declarer === "E"} isDeclarer={deal.declarer === "W"} /></div>
+          <div className="dealwalk-slot dealwalk-trick" aria-label={`Trick ${trickNumber}`}>
             {currentTrick.map(({ seat, token }) => (
-              <div className={`deal-trick-card deal-trick-${seat.toLowerCase()}${seat === trumpWinner ? " wins" : ""}`} key={seat}>
-                <span className="deal-trick-seat">{seat}</span>
+              <div className={`dealwalk-trick-card dealwalk-trick-${seat.toLowerCase()}${seat === trumpWinner ? " wins" : ""}`} key={seat}>
+                <span className="dealwalk-trick-seat">{seat}</span>
                 <CardFace token={token} />
               </div>
             ))}
           </div>
-          <div className="deal-slot deal-slot-e"><DealHand label="East" tokens={deal.hands.E} played={playedThrough} isDummy={deal.declarer === "W"} isDeclarer={deal.declarer === "E"} /></div>
-          <div className="deal-slot deal-slot-s"><DealHand label="South" tokens={deal.hands.S} played={playedThrough} isDummy={deal.declarer === "N"} isDeclarer={deal.declarer === "S"} /></div>
+          <div className="dealwalk-slot dealwalk-slot-e"><DealHand label="East" tokens={deal.hands.E} played={playedThrough} isDummy={deal.declarer === "W"} isDeclarer={deal.declarer === "E"} /></div>
+          <div className="dealwalk-slot dealwalk-slot-s"><DealHand label="South" tokens={deal.hands.S} played={playedThrough} isDummy={deal.declarer === "N"} isDeclarer={deal.declarer === "S"} /></div>
         </div>
         {checkpoint && (
           <div className="animation-prompt">
-            <p className="deal-checkpoint-q"><span className="lab">Checkpoint · after trick {checkpoint.afterTrick}</span>{checkpoint.question}</p>
+            <p className="dealwalk-checkpoint-q"><span className="lab">Checkpoint · after trick {checkpoint.afterTrick}</span>{checkpoint.question}</p>
             <button className="btn btn-q btn-sm" type="button" onClick={() => setRevealed((v) => !v)}>{revealed ? "Hide answer" : "Reveal answer"}</button>
             {revealed && <div className="animation-reveal"><p>{checkpoint.answer}</p></div>}
           </div>
         )}
         {safeIndex === tricks.length - 1 && (
-          <p className="deal-outcome">Declarer made <b>{deal.ddDeclarerTricks}</b> — {deal.level}{strainLabel(deal.strain)} {verdict} (double-dummy).</p>
+          <p className="dealwalk-outcome">Declarer made <b>{deal.ddDeclarerTricks}</b> — {deal.level}{strainLabel(deal.strain)} {verdict} (double-dummy).</p>
         )}
       </div>
       <div className="animation-controls">

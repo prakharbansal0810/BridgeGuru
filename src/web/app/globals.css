@@ -544,26 +544,26 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .deal-editor-checkpoint input,.deal-editor-checkpoint select{padding:6px;border:1px solid var(--rule);background:var(--surface-2);color:var(--ink)}
 
 /* --- Deal walkthrough player (learner-facing) --- */
-.deal-playback{width:100%;margin-top:var(--s3);border:1px solid var(--rule-strong);background:var(--surface)}
-.deal-playback-body{padding:var(--s3);display:grid;gap:var(--s3);justify-items:center}
-.deal-contract{font:var(--fs-small)/1.5 var(--sans);color:var(--ink-2);text-align:center}
-.deal-table{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto auto;gap:var(--s2);align-items:center;justify-items:center;width:100%;max-width:640px}
-.deal-slot-n{grid-column:2;grid-row:1}.deal-slot-w{grid-column:1;grid-row:2}.deal-trick{grid-column:2;grid-row:2}.deal-slot-e{grid-column:3;grid-row:2}.deal-slot-s{grid-column:2;grid-row:3}
-.deal-hand{display:grid;gap:2px;padding:6px;border:1px solid var(--rule);background:var(--surface-2);min-width:132px}
-.deal-hand.is-dummy{border-color:var(--accent)}
-.deal-hand-label{font:11px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
-.deal-hand-suit{display:flex;flex-wrap:wrap;gap:2px;min-height:22px}
-.deal-card{width:26px;height:auto;border-radius:2px;box-shadow:var(--shadow-sm)}
-.deal-card.faded{opacity:.22}
-.deal-chip{font:600 11px var(--mono);padding:1px 4px;border:1px solid var(--rule-strong);background:var(--surface)}
-.deal-void{font:600 11px var(--mono);color:var(--ink-3)}
-.deal-trick{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;min-width:120px;min-height:120px;place-content:center}
-.deal-trick-card{display:grid;justify-items:center;gap:2px}
-.deal-trick-card img{width:40px;height:auto;border-radius:3px;box-shadow:var(--shadow-sm)}
-.deal-trick-seat{font:700 10px var(--mono);color:var(--ink-3)}
-.deal-trick-card.wins img{outline:2px solid var(--good);outline-offset:1px}
-.deal-checkpoint-q{max-width:540px;text-align:left;font-size:var(--fs-small)}
-.deal-outcome{font:600 var(--fs-small) var(--sans);color:var(--ink)}
+.dealwalk-playback{width:100%;margin-top:var(--s3);border:1px solid var(--rule-strong);background:var(--surface)}
+.dealwalk-playback-body{padding:var(--s3);display:grid;gap:var(--s3);justify-items:center}
+.dealwalk-contract{font:var(--fs-small)/1.5 var(--sans);color:var(--ink-2);text-align:center}
+.dealwalk-table{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto auto;gap:var(--s2);align-items:center;justify-items:center;width:100%;max-width:640px}
+.dealwalk-slot-n{grid-column:2;grid-row:1}.dealwalk-slot-w{grid-column:1;grid-row:2}.dealwalk-trick{grid-column:2;grid-row:2}.dealwalk-slot-e{grid-column:3;grid-row:2}.dealwalk-slot-s{grid-column:2;grid-row:3}
+.dealwalk-hand{display:grid;gap:2px;padding:6px;border:1px solid var(--rule);background:var(--surface-2);min-width:132px}
+.dealwalk-hand.is-dummy{border-color:var(--accent)}
+.dealwalk-hand-label{font:11px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+.dealwalk-hand-suit{display:flex;flex-wrap:wrap;gap:2px;min-height:22px}
+.dealwalk-card{width:26px;height:auto;border-radius:2px;box-shadow:var(--shadow-sm)}
+.dealwalk-card.faded{opacity:.22}
+.dealwalk-chip{font:600 11px var(--mono);padding:1px 4px;border:1px solid var(--rule-strong);background:var(--surface)}
+.dealwalk-void{font:600 11px var(--mono);color:var(--ink-3)}
+.dealwalk-trick{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;min-width:120px;min-height:120px;place-content:center}
+.dealwalk-trick-card{display:grid;justify-items:center;gap:2px}
+.dealwalk-trick-card img{width:40px;height:auto;border-radius:3px;box-shadow:var(--shadow-sm)}
+.dealwalk-trick-seat{font:700 10px var(--mono);color:var(--ink-3)}
+.dealwalk-trick-card.wins img{outline:2px solid var(--good);outline-offset:1px}
+.dealwalk-checkpoint-q{max-width:540px;text-align:left;font-size:var(--fs-small)}
+.dealwalk-outcome{font:600 var(--fs-small) var(--sans);color:var(--ink)}
 @media(max-width:640px){.deal-editor-hands,.deal-editor-checkpoint{grid-template-columns:1fr}.card-palette-row{grid-template-columns:1.2rem repeat(13,1fr)}.card-palette-btn{font-size:10px}}
 
 /* --- Improvement engine: /improve --- */
