@@ -310,7 +310,7 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
    badge last (outermost, against the bottom edge). Same "badge outermost"
    rule the side rails use for East/West below. */
 .seat-heading{display:flex;flex-direction:column;align-items:center;gap:7px;color:#d9e7df}
-.seat-heading.s{flex-direction:column-reverse}
+.seat-heading.pos-bottom{flex-direction:column-reverse}
 .seat-label{font:12px var(--mono);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
 
 /* One avatar per seat — doubles as the compass marker (a bordered circle
@@ -335,8 +335,8 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
    where the four cards of the current trick land. */
 .table-mid{display:flex;align-items:center;justify-content:center;gap:var(--s5);width:100%}
 .side-rail{display:flex;align-items:center;gap:var(--s4);flex:none}
-.side-rail.west{flex-direction:row}
-.side-rail.east{flex-direction:row-reverse}
+.side-rail.side-left{flex-direction:row}
+.side-rail.side-right{flex-direction:row-reverse}
 
 /* The badge sits beside its label rather than stacked with it — West:
    badge left, label right; East: label left, badge right (outermost,
@@ -344,10 +344,10 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
    glued into the same run as the label text. The label itself stays
    vertical, running the length of the rail. */
 .side-id{display:flex;align-items:center;gap:var(--s2);flex:none}
-.side-rail.east .side-id{flex-direction:row-reverse}
+.side-rail.side-right .side-id{flex-direction:row-reverse}
 .side-id .side-label{font:12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#d9e7df;
   writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
-.side-rail.east .side-id .side-label{writing-mode:vertical-lr;transform:none}
+.side-rail.side-right .side-id .side-label{writing-mode:vertical-lr;transform:none}
 
 /* Purely decorative — thirteen minus however many that seat has actually
    played, so it visibly shrinks over the deal, but never shows what the
@@ -361,6 +361,14 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
   box-shadow:1px 3px 5px rgba(0,0,0,.25)}
 .facedown:first-child{margin-top:0}
 
+/* A hidden seat's *hand row* (partner in defence, opponents in a not-dealt-open
+   deal) — a horizontal run of overlapped card-backs where the open hand would
+   be, so every seat still reads as "has cards", just not visible ones. */
+.card-hand.is-facedown{gap:0}
+.facedown-card{width:clamp(30px,4vw,46px);aspect-ratio:5/7;margin-left:-12px;border-radius:6px;border:1px solid rgba(255,255,255,.35);
+  background:repeating-linear-gradient(135deg,#2b4a7a,#2b4a7a 4px,#24406a 4px,#24406a 8px);box-shadow:1px 2px 4px rgba(0,0,0,.25)}
+.facedown-card:first-child{margin-left:0}
+
 /* The trick arena — where all four hands' cards actually meet — gets the
    most room on the table by far, distinct from and larger than the
    general table padding. A visible square boundary (not just empty felt)
@@ -371,10 +379,10 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .trick-arena{position:relative;width:clamp(190px,26vw,320px);height:clamp(190px,26vw,320px);margin:var(--s3) auto;flex:none;
   border:2px solid rgba(255,255,255,.22);border-radius:8px;background:rgba(0,0,0,.08)}
 .trick-arena .arena-slot{position:absolute;display:flex;align-items:center;justify-content:center}
-.trick-arena .arena-slot.n{top:18px;left:50%;transform:translateX(-50%)}
-.trick-arena .arena-slot.s{bottom:18px;left:50%;transform:translateX(-50%)}
-.trick-arena .arena-slot.e{right:18px;top:50%;transform:translateY(-50%)}
-.trick-arena .arena-slot.w{left:18px;top:50%;transform:translateY(-50%)}
+.trick-arena .arena-slot.pos-top{top:18px;left:50%;transform:translateX(-50%)}
+.trick-arena .arena-slot.pos-bottom{bottom:18px;left:50%;transform:translateX(-50%)}
+.trick-arena .arena-slot.pos-right{right:18px;top:50%;transform:translateY(-50%)}
+.trick-arena .arena-slot.pos-left{left:18px;top:50%;transform:translateY(-50%)}
 .trick-centre-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#9dc2b0;font:12px var(--mono);letter-spacing:.04em;text-transform:uppercase;pointer-events:none;text-align:center}
 
 /* Real playing-card art (Byron Knoll's public-domain deck, see the credit
@@ -389,20 +397,21 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .playing-card{width:clamp(44px,6vw,74px);height:auto;aspect-ratio:5/7;border:1px solid #d8d5d0;cursor:pointer;padding:0}
 .playing-card:disabled{opacity:.48;cursor:not-allowed}.playing-card:not(:disabled):hover{transform:translateY(-5px);box-shadow:0 6px 6px rgba(0,0,0,.28)}
 .trick-card{width:72px;height:103px;border:4px solid;display:block}
-.arena-slot.n .trick-card{border-color:var(--seat-n)}.arena-slot.e .trick-card{border-color:var(--seat-e)}
-.arena-slot.s .trick-card{border-color:var(--seat-s)}.arena-slot.w .trick-card{border-color:var(--seat-w)}
+.arena-slot.seat-n .trick-card{border-color:var(--seat-n)}.arena-slot.seat-e .trick-card{border-color:var(--seat-e)}
+.arena-slot.seat-s .trick-card{border-color:var(--seat-s)}.arena-slot.seat-w .trick-card{border-color:var(--seat-w)}
 
-/* Cards travel in from their own side of the table into the arena —
-   distance scaled to match the arena's own size (it grew from 150px to
-   340px in an earlier round; these were never scaled up with it). */
-.arena-slot.n .trick-card{animation:slide-n .4s var(--ease) both}
-.arena-slot.s .trick-card{animation:slide-s .4s var(--ease) both}
-.arena-slot.e .trick-card{animation:slide-e .4s var(--ease) both}
-.arena-slot.w .trick-card{animation:slide-w .4s var(--ease) both}
-@keyframes slide-n{from{opacity:0;transform:translateY(-60px)}to{opacity:1;transform:translateY(0)}}
-@keyframes slide-s{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:translateY(0)}}
-@keyframes slide-e{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:translateX(0)}}
-@keyframes slide-w{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:translateX(0)}}
+/* Cards travel in from their own edge of the table into the arena — keyed to
+   the on-screen position (top/right/bottom/left), so the direction stays
+   correct whichever seat the viewer is sitting in. Distance scaled to the
+   arena's own size. */
+.arena-slot.pos-top .trick-card{animation:slide-top .4s var(--ease) both}
+.arena-slot.pos-bottom .trick-card{animation:slide-bottom .4s var(--ease) both}
+.arena-slot.pos-right .trick-card{animation:slide-right .4s var(--ease) both}
+.arena-slot.pos-left .trick-card{animation:slide-left .4s var(--ease) both}
+@keyframes slide-top{from{opacity:0;transform:translateY(-60px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slide-bottom{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slide-right{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slide-left{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:translateX(0)}}
 
 /* Once a trick is won, all four cards get swept the same direction — one
    of exactly two destinations, matching how a real table actually keeps
@@ -412,11 +421,11 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
    of the pair held the winning card doesn't change where the pile is —
    see the pairOf() mapping in deal/page.tsx that picks one of these two
    classes regardless of the actual winning seat. */
-.trick-arena.collecting-s .trick-card{animation:collect-s .55s var(--ease) forwards}
-.trick-arena.collecting-w .trick-card{animation:collect-w .55s var(--ease) forwards}
-@keyframes collect-s{to{opacity:0;transform:translateY(140px) scale(.5)}}
-@keyframes collect-w{to{opacity:0;transform:translateX(-140px) scale(.5)}}
-@media(prefers-reduced-motion:reduce){.trick-arena .trick-card,.trick-arena.collecting-s .trick-card,.trick-arena.collecting-w .trick-card,.seat-avatar.on-turn{animation:none}}
+.trick-arena.collecting-mine .trick-card{animation:collect-mine .55s var(--ease) forwards}
+.trick-arena.collecting-theirs .trick-card{animation:collect-theirs .55s var(--ease) forwards}
+@keyframes collect-mine{to{opacity:0;transform:translateY(140px) scale(.5)}}
+@keyframes collect-theirs{to{opacity:0;transform:translateX(-140px) scale(.5)}}
+@media(prefers-reduced-motion:reduce){.trick-arena .trick-card,.trick-arena.collecting-mine .trick-card,.trick-arena.collecting-theirs .trick-card,.seat-avatar.on-turn{animation:none}}
 
 /* Live play: the arena and the two partnership trick piles stack as one
    column so the piles read as belonging to the table, not a separate
@@ -432,8 +441,8 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
   background:repeating-linear-gradient(135deg,#2b4a7a,#2b4a7a 3px,#24406a 3px,#24406a 6px);box-shadow:1px 2px 3px rgba(0,0,0,.25)}
 .facedown-sm:first-child{margin-left:0}
 .trick-pile-count{font:11px var(--mono);letter-spacing:.03em;color:#d9e7df}
-.trick-pile.s .trick-pile-count{color:var(--seat-s)}
-.trick-pile.w .trick-pile-count{color:var(--seat-w)}
+.trick-pile.mine .trick-pile-count{color:var(--seat-s)}
+.trick-pile.theirs .trick-pile-count{color:var(--seat-w)}
 
 /* The trick a replayed position was actually won with gets a bright ring
    on its slot — "who took this one" at a glance, same idea as the live
@@ -531,22 +540,22 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
   .assessment-intro,.result-grid{grid-template-columns:1fr}
   .deal-table{padding:var(--s4) var(--s3);gap:var(--s3)}
   .table-mid{flex-direction:column;gap:var(--s3)}
-  .side-rail,.side-rail.east{flex-direction:row}
-  .side-id,.side-rail.east .side-id{flex-direction:row}
-  .side-id .side-label,.side-rail.east .side-id .side-label{writing-mode:horizontal-tb;transform:none;font-size:10px}
+  .side-rail,.side-rail.side-right{flex-direction:row}
+  .side-id,.side-rail.side-right .side-id{flex-direction:row}
+  .side-id .side-label,.side-rail.side-right .side-id .side-label{writing-mode:horizontal-tb;transform:none;font-size:10px}
   .seat-avatar{width:26px;height:26px;font-size:11px}
   .facedown{width:15px;height:21px;margin-top:-16px}
   .playing-card{width:42px}
   .trick-arena{width:150px;height:150px;margin:var(--s2) auto}
-  .trick-arena .arena-slot.n{top:6px}.trick-arena .arena-slot.s{bottom:6px}
-  .trick-arena .arena-slot.e{right:6px}.trick-arena .arena-slot.w{left:6px}
+  .trick-arena .arena-slot.pos-top{top:6px}.trick-arena .arena-slot.pos-bottom{bottom:6px}
+  .trick-arena .arena-slot.pos-right{right:6px}.trick-arena .arena-slot.pos-left{left:6px}
   .trick-card{width:38px;height:54px}
-  @keyframes slide-n{from{opacity:0;transform:translateY(-22px)}to{opacity:1;transform:translateY(0)}}
-  @keyframes slide-s{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
-  @keyframes slide-e{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:translateX(0)}}
-  @keyframes slide-w{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:translateX(0)}}
-  @keyframes collect-s{to{opacity:0;transform:translateY(50px) scale(.5)}}
-  @keyframes collect-w{to{opacity:0;transform:translateX(-50px) scale(.5)}}
+  @keyframes slide-top{from{opacity:0;transform:translateY(-22px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes slide-bottom{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes slide-right{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:translateX(0)}}
+  @keyframes slide-left{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:translateX(0)}}
+  @keyframes collect-mine{to{opacity:0;transform:translateY(50px) scale(.5)}}
+  @keyframes collect-theirs{to{opacity:0;transform:translateX(-50px) scale(.5)}}
   .trick-piles{gap:var(--s3)}
   .facedown-sm{width:16px;height:13px;margin-left:-9px}
 }

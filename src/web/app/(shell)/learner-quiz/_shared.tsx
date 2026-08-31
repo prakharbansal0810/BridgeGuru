@@ -143,6 +143,19 @@ export const SEAT_CLASS: Record<BridgeSeat, string> = { N: "n", E: "e", S: "s", 
 // held the winning card.
 export const pairOf = (winner: BridgeSeat): "S" | "W" => (winner === "N" || winner === "S" ? "S" : "W");
 
+// Clockwise seat order, and the perspective rotation the table uses: every
+// screen puts *its* viewer at the bottom and wraps the other three around
+// the same way a real table does. `visualPos` maps a real seat to where it
+// sits on screen given who's at the bottom. bottom "S" reproduces the
+// original fixed layout exactly (N top, W left, E right).
+export const SEATS_CW: readonly BridgeSeat[] = ["N", "E", "S", "W"];
+export const partnerOf = (s: BridgeSeat): BridgeSeat => SEATS_CW[(SEATS_CW.indexOf(s) + 2) % 4];
+export type TablePos = "top" | "right" | "bottom" | "left";
+export const visualPos = (seat: BridgeSeat, bottom: BridgeSeat): TablePos => {
+  const d = (SEATS_CW.indexOf(seat) - SEATS_CW.indexOf(bottom) + 4) % 4;
+  return (["bottom", "left", "top", "right"] as const)[d];
+};
+
 function callLabel(call: AuctionCall) {
   if (call.type === "pass") return "Pass";
   if (call.type === "double") return "Double";
@@ -205,10 +218,10 @@ export function CardButton({ card, enabled, onClick, suitStart }: { card: Bridge
   );
 }
 
-/** One of the four positions in the arena — just the card once it's played, sliding in from that seat's own side (or, in the replay, simply present). `winner` outlines the slot that took the trick. */
-export function ArenaSlot({ seat, play, winner, label=SEAT_LABEL[seat] }: { seat: BridgeSeat; play?: ArenaTrickCard; winner?: boolean; label?:string }) {
+/** One of the four positions in the arena — just the card once it's played, sliding in from that seat's own side (or, in the replay, simply present). `winner` outlines the slot that took the trick. `pos` is where this seat sits on screen for the current viewer (drives geometry + slide direction); `seat` still drives the card-frame colour. */
+export function ArenaSlot({ seat, pos, play, winner, label=SEAT_LABEL[seat] }: { seat: BridgeSeat; pos: TablePos; play?: ArenaTrickCard; winner?: boolean; label?:string }) {
   return (
-    <div className={`arena-slot ${SEAT_CLASS[seat]}${winner ? " winner" : ""}`}>
+    <div className={`arena-slot pos-${pos} seat-${SEAT_CLASS[seat]}${winner ? " winner" : ""}`}>
       {play && (
         <span className="trick-card" key={cardKey(play.card)}>
           <img src={cardImageSrc(play.card)} alt={`${SUIT_SYMBOL[play.card.suit]} ${RANK[play.card.rank] || play.card.rank}, played by ${label}`} draggable={false} />
@@ -234,16 +247,24 @@ export function SeatLegend({labels=SEAT_LABEL}:{labels?:Record<BridgeSeat,string
   );
 }
 
-/** Small "tricks won" badge for one partnership — a couple of fanned card-backs plus a running count, the same visual language as the side rail's facedown-stack. `pair` is "S" for North/South, "W" for East/West (matches pairOf's own convention). */
-export function TrickPile({ pair, count }: { pair: "S" | "W"; count: number }) {
-  const label = pair === "S" ? "N/S" : "E/W";
+/** Small "tricks won" badge for one partnership — a couple of fanned card-backs plus a running count, the same visual language as the side rail's facedown-stack. `side` is "mine" for the viewer's partnership (drawn in the viewer's seat colour) or "theirs" for the opponents; `label` is the "N/S" / "E/W" text. */
+export function TrickPile({ side, label, count }: { side: "mine" | "theirs"; label: string; count: number }) {
   return (
-    <div className={`trick-pile ${SEAT_CLASS[pair]}`}>
+    <div className={`trick-pile ${side}`}>
       <div className="trick-pile-cards" aria-hidden="true">
         <span className="facedown-sm" />
         {count > 0 && <span className="facedown-sm" />}
       </div>
       <span className="trick-pile-count">{label} {count}</span>
+    </div>
+  );
+}
+
+/** A hidden seat's hand — a plain row of card-backs, count shrinking as they play. Used for a seat whose cards the viewer isn't entitled to see (partner in defence, opponents when a full hand isn't dealt open). */
+function FaceDownHand({ count }: { count: number }) {
+  return (
+    <div className="card-hand is-facedown" aria-hidden="true">
+      {Array.from({ length: Math.max(0, count) }).map((_, i) => <span className="facedown-card" key={i} />)}
     </div>
   );
 }
@@ -278,39 +299,51 @@ export function StaticHand({cards,label}:{cards:BridgeCard[];label:string}){
   return <div><span className="small muted">{label}</span><HandRow seat="W" cards={cards} view={view}/></div>;
 }
 
-function SeatHeadingRow({ seat, active, label }: { seat: "N" | "S"; active: boolean; label:string }) {
+function SeatHeadingRow({ seat, pos, active, label }: { seat: BridgeSeat; pos: "top" | "bottom"; active: boolean; label:string }) {
   return (
-    <div className={`seat-heading ${SEAT_CLASS[seat]}`}>
+    <div className={`seat-heading pos-${pos}`}>
       <SeatAvatar seat={seat} active={active} />
       <span className="seat-label">{label}</span>
     </div>
   );
 }
 
-function SideRail({ seat, active, remaining, label }: { seat: "E" | "W"; active: boolean; remaining: number;label:string }) {
+function SideRail({ seat, side, active, remaining, label }: { seat: BridgeSeat; side: "left" | "right"; active: boolean; remaining: number;label:string }) {
   return (
-    <div className={`side-rail ${seat === "W" ? "west" : "east"}`}>
+    <div className={`side-rail side-${side}`}>
       <div className="side-id">
         <SeatAvatar seat={seat} active={active} />
         <span className="side-label">{label}</span>
       </div>
-      <div className="facedown-stack">{Array.from({ length: remaining }).map((_, i) => <span className="facedown" key={i} />)}</div>
+      <div className="facedown-stack">{Array.from({ length: Math.max(0, remaining) }).map((_, i) => <span className="facedown" key={i} />)}</div>
     </div>
   );
 }
 
 /** Everything `DealTable` needs to render one moment of a deal — live or historical. The caller computes this once per render; `DealTable` itself is a pure template with no game logic of its own. */
 export interface DealTableView {
-  hands: { N: BridgeCard[]; S: BridgeCard[] };
+  /** Whichever seats the viewer is entitled to see, keyed by real seat. A seat
+   *  present here shows an open hand at its screen position; a seat absent shows
+   *  face-down (its `remaining` count of card-backs). Declarer-side screens pass
+   *  `{ N, S }` exactly as before. */
+  hands: Partial<Record<BridgeSeat, BridgeCard[]>>;
   currentTrick: ArenaTrickCard[];
-  remaining: { E: number; W: number };
+  /** Card-backs left for each face-down seat, keyed by real seat. `{ E, W }` for
+   *  the declarer-side screens; any subset otherwise. */
+  remaining: Partial<Record<BridgeSeat, number>>;
   activeSeat: BridgeSeat | null;
-  /** Live-only: which pair's pile a just-completed trick is sweeping toward. */
+  /** Which seat sits at the bottom (the viewer). Defaults to `"S"`, which
+   *  reproduces the original fixed layout (N top, W left, E right). */
+  bottomSeat?: BridgeSeat;
+  /** Live-only: which pair's pile a just-completed trick is sweeping toward —
+   *  `pairOf(winner)`, i.e. `"S"` for the N/S pile, `"W"` for the E/W pile. */
   collecting?: "S" | "W" | null;
   /** The trick's winner, once known — draws the arena's "won by" label/glow. Live play leaves this unset (it uses the collect-sweep animation instead); the replay sets it once a trick's reveal finishes. */
   winner?: BridgeSeat | null;
   /** Shown centred in the arena while it's empty (before any card of the current/selected trick has appeared). */
   centreLabel?: string;
+  /** N/S-pair and E/W-pair trick counts — seat-absolute; `DealTable` decides which
+   *  pile is drawn as "yours" from `bottomSeat`. */
   nsWon: number;
   ewWon: number;
 }
@@ -330,31 +363,48 @@ export function DealTable({ view, onPlay, legalCardKeys, busy, seatLabels=SEAT_L
   seatLabels?:Record<BridgeSeat,string>;
 }) {
   const [cardView] = useCardView();
+  const bottom = view.bottomSeat ?? "S";
+  const top = partnerOf(bottom);
+  const leftSeat = SEATS_CW.find((s) => visualPos(s, bottom) === "left")!;
+  const rightSeat = SEATS_CW.find((s) => visualPos(s, bottom) === "right")!;
   const slotFor = (seat: BridgeSeat) => view.currentTrick.find((p) => p.seat === seat);
+  const remainingOf = (seat: BridgeSeat) => view.remaining[seat] ?? 0;
+
+  // Which trick pile is "yours": the pair that contains the seat at the bottom.
+  const myPair = pairOf(bottom); // "S" for N/S, "W" for E/W
+  const mineIsNS = myPair === "S";
+  const collectSide = view.collecting ? (view.collecting === myPair ? "mine" : "theirs") : null;
+
+  const handSlot = (seat: BridgeSeat) => {
+    const cards = view.hands[seat];
+    return cards
+      ? <HandRow seat={seat} cards={cards} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} view={cardView} />
+      : <FaceDownHand count={remainingOf(seat)} />;
+  };
+
   return (
     <div className={`deal-table cardview-${cardView}`}>
-      <SeatHeadingRow seat="N" active={view.activeSeat === "N"} label={seatLabels.N} />
-      <HandRow seat="N" cards={view.hands.N} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} view={cardView} />
+      <SeatHeadingRow seat={top} pos="top" active={view.activeSeat === top} label={seatLabels[top]} />
+      {handSlot(top)}
       <div className="table-mid">
-        <SideRail seat="W" active={view.activeSeat === "W"} remaining={view.remaining.W} label={seatLabels.W} />
+        <SideRail seat={leftSeat} side="left" active={view.activeSeat === leftSeat} remaining={remainingOf(leftSeat)} label={seatLabels[leftSeat]} />
         <div className="arena-column">
-          <div className={`trick-arena${view.collecting ? ` collecting-${SEAT_CLASS[view.collecting]}` : ""}`}>
-            <ArenaSlot seat="N" play={slotFor("N")} winner={!!view.winner && view.winner === "N"} label={seatLabels.N} />
-            <ArenaSlot seat="E" play={slotFor("E")} winner={!!view.winner && view.winner === "E"} label={seatLabels.E} />
-            <ArenaSlot seat="S" play={slotFor("S")} winner={!!view.winner && view.winner === "S"} label={seatLabels.S} />
-            <ArenaSlot seat="W" play={slotFor("W")} winner={!!view.winner && view.winner === "W"} label={seatLabels.W} />
+          <div className={`trick-arena${collectSide ? ` collecting-${collectSide}` : ""}`}>
+            {SEATS_CW.map((seat) => (
+              <ArenaSlot key={seat} seat={seat} pos={visualPos(seat, bottom)} play={slotFor(seat)} winner={!!view.winner && view.winner === seat} label={seatLabels[seat]} />
+            ))}
             {!view.currentTrick.length && view.centreLabel && <span className="trick-centre-label">{view.centreLabel}</span>}
             {!!view.currentTrick.length && view.winner && <span className="trick-centre-label">Won by {seatLabels[view.winner].split(" ")[0]}</span>}
           </div>
           <div className="trick-piles">
-            <TrickPile pair="S" count={view.nsWon} />
-            <TrickPile pair="W" count={view.ewWon} />
+            <TrickPile side={mineIsNS ? "mine" : "theirs"} label="N/S" count={view.nsWon} />
+            <TrickPile side={mineIsNS ? "theirs" : "mine"} label="E/W" count={view.ewWon} />
           </div>
         </div>
-        <SideRail seat="E" active={view.activeSeat === "E"} remaining={view.remaining.E} label={seatLabels.E} />
+        <SideRail seat={rightSeat} side="right" active={view.activeSeat === rightSeat} remaining={remainingOf(rightSeat)} label={seatLabels[rightSeat]} />
       </div>
-      <HandRow seat="S" cards={view.hands.S} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} view={cardView} />
-      <SeatHeadingRow seat="S" active={view.activeSeat === "S"} label={seatLabels.S} />
+      {handSlot(bottom)}
+      <SeatHeadingRow seat={bottom} pos="bottom" active={view.activeSeat === bottom} label={seatLabels[bottom]} />
     </div>
   );
 }
