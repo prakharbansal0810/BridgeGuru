@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BothSidesState, type BridgeCard, type BridgeSeat, type DefenceDealSummary, type DefenceRunState, type DefenceRungSummary, type GeneratedDefenceDrillSummary, type SignalCheckpoint } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { DealTable, SeatLegend, pairOf, usePacedDeal, type DealTableView } from "../learner-quiz/_shared";
+import { DealTable, ReplayAnalysis, SeatLegend, pairOf, usePacedDeal, type DealTableView } from "../learner-quiz/_shared";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
@@ -397,6 +397,18 @@ export default function DefencePage() {
                   <button className="btn btn-s" onClick={() => { setState(null); setError(null); }}>Try another deal</button>
                 </div>
               </div>
+            )}
+
+            {complete && state.hands && state.postMortem && (
+              <div className="panel" style={{ marginTop: "var(--s4)" }}><div className="panel-b">
+                <span className="lab">Walk through this deal</span>
+                <ReplayAnalysis
+                  tricks={state.tricks}
+                  analysis={{ plays: state.postMortem, totalTricksLost: state.postMortem.reduce((n, p) => n + p.tricksLost, 0) }}
+                  contract={state.contract}
+                  hands={state.hands}
+                />
+              </div></div>
             )}
           </div>
         </main>

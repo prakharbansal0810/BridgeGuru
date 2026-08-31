@@ -257,6 +257,8 @@ export interface DefenceRunState {
   cardsPlayed: number;
   // present only when status === "complete"
   postMortem?: TrickPlayAnalysis[];
+  /** All four original 13-card hands — for the "walk through this deal" replay. */
+  hands?: Record<BridgeSeat, BridgeCard[]>;
   yourTricksLost?: number;
   yourMistakes?: number;
   defenderTricks?: number;
@@ -432,6 +434,12 @@ export interface DailyResult {
   playersToday: number;
   streak: number;
   shareText: string;
+}
+export interface DailyDealAnalysis {
+  contract: string;
+  tricks: Array<{ leader: BridgeSeat; cards: Array<{ seat: BridgeSeat; card: BridgeCard }>; winner?: BridgeSeat }>;
+  hands: Record<BridgeSeat, BridgeCard[]>;
+  analysis: DealAnalysis;
 }
 export interface GuestDailyState extends DailyPlayState {
   date: string;

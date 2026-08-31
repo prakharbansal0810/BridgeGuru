@@ -6,7 +6,8 @@ import { dailyDealLimiter, dailyGuestLimiter } from "../rateLimit";
 import { applyPlay, IllegalPlayError, initPlayState, isHandComplete, legalMoves, type PlayState } from "../bridge/playEngine";
 import { chooseAutomatedCard } from "../bridge/defenseBot";
 import { solveBoard } from "../bridge/doubleDummy";
-import { cardKey, makeDeck, SEATS, SUITS, type Card, type Contract, type Deal, type Seat, type Suit, type TrickCard } from "../bridge/types";
+import { analyzeDeal, type DealAnalysis } from "../bridge/analysis";
+import { cardKey, makeDeck, SEATS, SUITS, type Card, type Contract, type Deal, type Seat, type Suit, type Trick, type TrickCard } from "../bridge/types";
 
 // The deal of the day. One hand, seeded by the calendar date, that everyone
 // plays as declarer — your tricks vs. double-dummy par, and vs. everyone else
@@ -265,6 +266,26 @@ export async function getDailyResult(userId: string): Promise<DailyResult> {
     streak > 1 ? `🔥 ${streak}-day streak` : "",
   ].filter(Boolean).join("\n");
   return { date, contract: contractLabel(deal), tricksMade: row.tricksMade, parTricks: row.parTricks, target, outcome, beatPct, playersToday: players, streak, shareText: finalShare };
+}
+
+export interface DailyDealAnalysis {
+  contract: string;
+  tricks: Trick[];
+  hands: Record<Seat, Card[]>;
+  analysis: DealAnalysis;
+}
+
+/** "Walk through this deal": the finished daily hand, all four hands, and the
+ *  double-dummy grade of every declarer/dummy decision — feeds ReplayAnalysis. */
+export async function getDailyAnalysis(userId: string): Promise<DailyDealAnalysis> {
+  const date = todayKey();
+  const deal = dealForDate(date);
+  const row = await prisma.dailyDealAttempt.findUnique({ where: { userId_dealDate: { userId, dealDate: date } } });
+  if (!row || row.status !== "complete") throw new HttpError(409, "Finish today's deal first");
+  const state = restore(deal, row.playLog as unknown as TrickCard[]);
+  // The daily deal is always South's to declare — grade the N/S decisions.
+  const analysis = await analyzeDeal(deal, state.tricks, { seats: ["N", "S"] });
+  return { contract: contractLabel(deal), tricks: state.tricks, hands: deal.hands, analysis };
 }
 
 // ---- shared result phrasing ------------------------------------------------

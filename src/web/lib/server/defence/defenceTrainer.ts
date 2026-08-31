@@ -347,6 +347,9 @@ function publicState(row: Row, partnerSignal: DriveResult["partnerSignal"]) {
   return {
     ...base,
     postMortem: analysis.plays,
+    // All four original hands, so the client can render the same "walk through
+    // this deal" trick-by-trick replay the placement result uses.
+    hands: deal.hands,
     yourTricksLost: yourPlays.reduce((sum, p) => sum + p.tricksLost, 0),
     yourMistakes: yourPlays.filter((p) => !p.wasOptimal).length,
     defenderTricks: row.defenderTricks,

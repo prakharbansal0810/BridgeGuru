@@ -69,7 +69,23 @@ describe("deal of the day", () => {
     const after = await request().get("/daily").set("Cookie", learner.cookie);
     expect(after.body.streak).toBe(1);
     expect(after.body.attempt.status).toBe("complete");
+
+    // "Walk through this deal" — all four hands + the graded N/S decisions
+    const walk = await request().get("/daily/analysis").set("Cookie", learner.cookie);
+    expect(walk.status).toBe(200);
+    expect(walk.body.tricks).toHaveLength(13);
+    expect(Object.keys(walk.body.hands).sort()).toEqual(["E", "N", "S", "W"]);
+    expect(walk.body.hands.S).toHaveLength(13);
+    expect(Array.isArray(walk.body.analysis.plays)).toBe(true);
+    expect(typeof walk.body.analysis.totalTricksLost).toBe("number");
   }, 60000);
+
+  it("409s the walk-through before the deal is finished", async () => {
+    const learner = await signup("daily-walk-early@example.in");
+    dailyDealLimiter.resetKey(learner.userId);
+    await request().post("/daily").set("Cookie", learner.cookie);
+    expect((await request().get("/daily/analysis").set("Cookie", learner.cookie)).status).toBe(409);
+  });
 
   it("allows only one attempt per day and 409s replay", async () => {
     const learner = await signup("daily-once@example.in");

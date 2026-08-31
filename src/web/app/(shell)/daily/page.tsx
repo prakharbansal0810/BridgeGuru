@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type BridgeCard, type BridgeSeat, type DailyLanding, type DailyPlayState, type DailyResult, type GuestDailyState } from "@/lib/api";
+import { api, type BridgeSeat, type BridgeCard, type DailyDealAnalysis, type DailyLanding, type DailyPlayState, type DailyResult, type GuestDailyState } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { DealTable, SeatLegend, pairOf, usePacedDeal, type DealTableView, type PacedReveal } from "../learner-quiz/_shared";
+import { DealTable, ReplayAnalysis, SeatLegend, pairOf, usePacedDeal, type DealTableView, type PacedReveal } from "../learner-quiz/_shared";
 
 const SEAT_LABELS = { N: "North · Dummy", E: "East · Bot", S: "South · You", W: "West · Bot" } as const;
 
@@ -72,6 +72,39 @@ function PlayView({
 }
 
 // ---- authed result ----
+function WalkThrough() {
+  const [data, setData] = useState<DailyDealAnalysis | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (data) {
+    return (
+      <section className="panel panel-b">
+        <span className="lab">Walk through this deal</span>
+        <ReplayAnalysis tricks={data.tricks} analysis={data.analysis} contract={data.contract} hands={data.hands as Record<BridgeSeat, BridgeCard[]>} />
+      </section>
+    );
+  }
+  return (
+    <section className="panel panel-b">
+      <span className="lab">Walk through this deal</span>
+      <p className="small muted" style={{ marginTop: "var(--s2)" }}>Step through the hand trick by trick and see the double-dummy-best play at every point.</p>
+      {error && <p className="feedback">{error}</p>}
+      <button
+        className="btn btn-p"
+        style={{ marginTop: "var(--s3)" }}
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          setError(null);
+          api.dailyAnalysis().then(setData, (e) => setError(e instanceof Error ? e.message : "Couldn't load the walk-through.")).finally(() => setBusy(false));
+        }}
+      >
+        {busy ? "Loading…" : "Walk through this deal"}
+      </button>
+    </section>
+  );
+}
+
 function ResultCard({ r, onCopy, copied }: { r: DailyResult; onCopy: () => void; copied: boolean }) {
   const atPar = r.tricksMade >= r.parTricks;
   const verdict =
@@ -96,6 +129,7 @@ function ResultCard({ r, onCopy, copied }: { r: DailyResult; onCopy: () => void;
         <p className="small dim"><span className="daily-key on" /> your tricks &nbsp;<span className="daily-key par" /> par you didn&apos;t reach</p>
         <p className={`daily-verdict ${atPar ? "ok" : ""}`}>{verdict}</p>
       </section>
+      <WalkThrough />
       <section className="panel panel-b">
         <span className="lab">Share your result</span>
         <pre className="daily-share">{r.shareText}</pre>

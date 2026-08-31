@@ -839,11 +839,11 @@ export function AnalysisPanel({ tricks, load, contract, hands, assessmentId }: {
   return (
     <div className="panel" style={{ marginTop: "var(--s4)" }}>
       <div className="panel-b">
-        <span className="lab">Trick-by-trick analysis</span>
+        <span className="lab">Walk through this deal</span>
         {status === "idle" && (
           <>
-            <p className="small muted" style={{ marginTop: "var(--s2)" }}>Replay the deal card by card and see the double-dummy-optimal play at every point you were on play.</p>
-            <button className="btn btn-p" style={{ marginTop: "var(--s3)" }} onClick={run}>See what you could have played</button>
+            <p className="small muted" style={{ marginTop: "var(--s2)" }}>Step through the hand trick by trick and see the double-dummy-best play at every point you were on lead.</p>
+            <button className="btn btn-p" style={{ marginTop: "var(--s3)" }} onClick={run}>Walk through this deal</button>
           </>
         )}
         {status === "loading" && <LoadingProgress />}
