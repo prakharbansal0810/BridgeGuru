@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { request } from "./helpers/testRequest";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
-import { puzzleCreateLimiter, puzzleSolveLimiter, signupIpLimiter, instructorCockpitLimiter } from "@/lib/server/rateLimit";
-import { prisma } from "@/lib/server/db";
+import { puzzleCreateLimiter, puzzleSolveLimiter, signupIpLimiter } from "@/lib/server/rateLimit";
 
 async function signup(email: string, role: "learner" | "instructor" = "learner") {
   signupIpLimiter.resetKey("direct");
@@ -81,26 +80,4 @@ describe("shareable puzzles", () => {
     expect((await request().get("/puzzles").set("Cookie", b.cookie)).body.puzzles).toHaveLength(0);
     expect((await request().get("/puzzles").set("Cookie", a.cookie)).body.puzzles).toHaveLength(1);
   }, 90000);
-});
-
-describe("class dashboard", () => {
-  it("gates non-instructors and lists active students with rollups", async () => {
-    const learner = await signup("class-learner@example.in");
-    expect((await request().get("/instructors/me/class").set("Cookie", learner.cookie)).status).toBe(403);
-
-    const instructor = await signup("class-instructor@example.in", "instructor");
-    instructorCockpitLimiter.resetKey(instructor.userId);
-    const empty = await request().get("/instructors/me/class").set("Cookie", instructor.cookie);
-    expect(empty.status).toBe(200);
-    expect(empty.body.students).toEqual([]);
-    expect(empty.body.totalPrinciples).toBeGreaterThan(0);
-
-    await prisma.instructorProfile.create({ data: { userId: instructor.userId, city: "Chennai", timezone: "IST", languages: "English", credential: "T", bio: "Teaches.", levels: ["improver"], scheduleFrom: new Date("2026-08-01"), scheduleTo: new Date("2027-02-01"), slots: [{ day: "Mon", start: 18, end: 19, fmt: "1to1", cap: 1, enrolled: 1 }], rates: [{ region: "IN", one: 1000, grp: 0 }] } });
-    await prisma.booking.create({ data: { learnerId: learner.userId, instructorId: instructor.userId, slotIndices: [0], format: "1to1", perWeek: 1, termMonths: 1, totalSessions: 4, paymentMethod: "T", region: "IN", startDate: new Date("2026-08-24"), status: "active" } });
-
-    instructorCockpitLimiter.resetKey(instructor.userId);
-    const board = await request().get("/instructors/me/class").set("Cookie", instructor.cookie);
-    expect(board.body.students).toHaveLength(1);
-    expect(board.body.students[0]).toMatchObject({ learnerId: learner.userId, principlesStarted: 0, rushBest: 0, drillsSent: 0 });
-  });
 });

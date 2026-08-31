@@ -5,10 +5,13 @@ import { instructorCockpitLimiter } from "../rateLimit";
 import { getWeaknessProfile, type WeaknessProfile } from "./weaknessProfile";
 import { skeletonsForTheme } from "../bridge/dealGen";
 import { assignCoachDrill } from "../practice/cardPlayPractice";
+import { PRINCIPLES } from "../curriculum/principles";
 
-// The instructor cockpit: one screen where a coach sees each active student's
-// weakness profile and sends a targeted, generated drill (with a note the
-// student reads inside the replay) in two clicks. [Graph][Corpus]
+// The "Students" screen: one place a coach sees every active student — an
+// at-a-glance roster (curriculum progress, reviews due, speed-drill best,
+// last activity) plus, on the selected student, their weakness profile and
+// a two-click "send a targeted drill". Merges what used to be two screens,
+// the class dashboard and the cockpit. [Graph][Corpus][Distribution]
 
 async function activeLearnerIds(instructorId: string): Promise<Set<string>> {
   const bookings = await prisma.booking.findMany({
@@ -27,11 +30,21 @@ async function requireStudent(instructorId: string, learnerId: string): Promise<
 export interface CockpitStudent {
   learnerId: string;
   name: string;
+  /** Curriculum: principles started, and how many are "known" (interval ≥ 21d). */
+  principlesStarted: number;
+  principlesKnown: number;
+  /** Principle reviews that are due right now. */
+  reviewsDue: number;
+  /** Best speed-drill (rush) score across finished runs; 0 if none. */
+  rushBest: number;
   /** Coach drills this instructor has sent, and how many are done. */
   drillsSent: number;
   drillsCompleted: number;
+  /** Most recent review or speed-drill activity, ISO; null if never active. */
+  lastActive: string | null;
 }
 export interface CockpitRoster {
+  totalPrinciples: number;
   students: CockpitStudent[];
 }
 
@@ -45,24 +58,49 @@ export async function getInstructorCockpit(instructorId: string): Promise<Cockpi
   });
   const byLearner = new Map<string, string>();
   for (const b of bookings) if (!byLearner.has(b.learnerId)) byLearner.set(b.learnerId, b.learner.displayName);
+  const ids = [...byLearner.keys()];
+  if (ids.length === 0) return { totalPrinciples: PRINCIPLES.length, students: [] };
 
-  const drills = await prisma.cardPlayPracticeAssignment.groupBy({
-    by: ["learnerId", "status"],
-    where: { instructorId, origin: "coach_drill" },
-    _count: { _all: true },
-  });
+  const now = new Date();
+  const [drills, reviews, rushRows] = await Promise.all([
+    prisma.cardPlayPracticeAssignment.groupBy({
+      by: ["learnerId", "status"],
+      where: { instructorId, origin: "coach_drill", learnerId: { in: ids } },
+      _count: { _all: true },
+    }),
+    prisma.principleReview.findMany({
+      where: { userId: { in: ids } },
+      select: { userId: true, intervalDays: true, dueAt: true, lastReviewedAt: true },
+    }),
+    prisma.rushSession.findMany({
+      where: { userId: { in: ids }, status: "finished" },
+      select: { userId: true, score: true, finishedAt: true },
+    }),
+  ]);
 
-  const students: CockpitStudent[] = [...byLearner.entries()].map(([learnerId, name]) => {
-    const mine = drills.filter((d) => d.learnerId === learnerId);
+  const students: CockpitStudent[] = ids.map((learnerId) => {
+    const myDrills = drills.filter((d) => d.learnerId === learnerId);
+    const myReviews = reviews.filter((r) => r.userId === learnerId);
+    const myRush = rushRows.filter((r) => r.userId === learnerId);
+    const activity = [
+      ...myReviews.map((r) => r.lastReviewedAt.getTime()),
+      ...myRush.map((r) => r.finishedAt?.getTime() ?? 0),
+    ].filter(Boolean);
     return {
       learnerId,
-      name,
-      drillsSent: mine.reduce((n, d) => n + d._count._all, 0),
-      drillsCompleted: mine.filter((d) => d.status === "completed").reduce((n, d) => n + d._count._all, 0),
+      name: byLearner.get(learnerId)!,
+      principlesStarted: myReviews.length,
+      principlesKnown: myReviews.filter((r) => r.intervalDays >= 21).length,
+      reviewsDue: myReviews.filter((r) => r.dueAt <= now).length,
+      rushBest: myRush.length ? Math.max(...myRush.map((r) => r.score)) : 0,
+      drillsSent: myDrills.reduce((n, d) => n + d._count._all, 0),
+      drillsCompleted: myDrills.filter((d) => d.status === "completed").reduce((n, d) => n + d._count._all, 0),
+      lastActive: activity.length ? new Date(Math.max(...activity)).toISOString() : null,
     };
   });
-  students.sort((a, b) => a.name.localeCompare(b.name));
-  return { students };
+  // Who needs attention first: most reviews due, then least recently active.
+  students.sort((a, b) => b.reviewsDue - a.reviewsDue || (a.lastActive ?? "").localeCompare(b.lastActive ?? ""));
+  return { totalPrinciples: PRINCIPLES.length, students };
 }
 
 export interface CockpitLearnerDetail {

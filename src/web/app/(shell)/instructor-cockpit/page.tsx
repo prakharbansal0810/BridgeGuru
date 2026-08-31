@@ -9,6 +9,15 @@ import { useSession } from "@/lib/session";
 
 const PILLAR_LABEL: Record<"declarer" | "defence", string> = { declarer: "Declarer play", defence: "Defence" };
 
+function ago(iso: string | null): string {
+  if (!iso) return "no activity";
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  if (days <= 0) return "active today";
+  if (days === 1) return "yesterday";
+  if (days < 14) return `${days}d ago`;
+  return `${Math.floor(days / 7)}w ago`;
+}
+
 function AssignRow({
   slug,
   label,
@@ -99,6 +108,16 @@ export default function InstructorCockpitPage() {
   useEffect(() => { if (hasRole("instructor")) void loadRoster(); }, [hasRole, loadRoster]);
   useEffect(() => { if (selected) void fetchDetail(selected); }, [selected, fetchDetail]);
 
+  // Open straight to one student via ?student=<id> (e.g. a link from elsewhere) —
+  // a one-shot read of the URL on mount, same pattern as the other pages that
+  // seed state from the query string.
+  useEffect(() => {
+    if (!hasRole("instructor")) return;
+    const id = new URLSearchParams(window.location.search).get("student");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (id) pick(id);
+  }, [hasRole, pick]);
+
   const send = useCallback(async (theme: string, note: string) => {
     if (!selected) return;
     await api.sendCockpitDrill(selected, theme, note.trim() || undefined);
@@ -113,13 +132,13 @@ export default function InstructorCockpitPage() {
   return (
     <>
       <div className="phead">
-        <span className="lab">Teaching cockpit</span>
-        <h1>What each student needs next</h1>
+        <span className="lab">Students</span>
+        <h1>Your students, at a glance</h1>
         <p className="sub">
-          Every student&apos;s own error pattern, scored against double-dummy. Pick a weakness, add a note, and a
-          fresh targeted hand lands in their game — you both see how it goes.
+          Curriculum progress, reviews due, speed-drill best and last activity for every active student. Open one
+          for the full weakness profile — pick a weakness, add a note, and a fresh targeted hand lands in their game.
         </p>
-        <Link className="btn btn-q btn-sm" href="/instructor-dashboard" style={{ marginTop: "var(--s3)" }}>← Teaching workspace</Link>
+        <Link className="btn btn-q btn-sm" href="/instructor-dashboard" style={{ marginTop: "var(--s3)" }}>← Overview</Link>
       </div>
 
       {roster.students.length === 0 ? (
@@ -137,9 +156,13 @@ export default function InstructorCockpitPage() {
                 onClick={() => pick(s.learnerId)}
               >
                 <strong>{s.name}</strong>
-                <span className="small dim">
-                  {s.drillsSent > 0 ? `${s.drillsCompleted}/${s.drillsSent} drills done` : "no drills sent"}
+                <span className="cockpit-student-stats small dim">
+                  <span>{s.principlesKnown}/{roster.totalPrinciples} known</span>
+                  {s.reviewsDue > 0 && <span className="cockpit-due">{s.reviewsDue} due</span>}
+                  {s.rushBest > 0 && <span>speed {s.rushBest}</span>}
+                  {s.drillsSent > 0 && <span>{s.drillsCompleted}/{s.drillsSent} drills</span>}
                 </span>
+                <span className="small dim">{ago(s.lastActive)}</span>
               </button>
             ))}
           </nav>

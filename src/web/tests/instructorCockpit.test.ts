@@ -31,13 +31,32 @@ describe("instructor cockpit", () => {
     expect((await request().get("/instructors/me/cockpit").set("Cookie", learner.cookie)).status).toBe(403);
   });
 
-  it("lists active students and their weakness profile", async () => {
+  it("returns an empty roster with the principle total before any student books", async () => {
+    const instructor = await signup("cockpit-empty@example.in", "instructor");
+    instructorCockpitLimiter.resetKey(instructor.userId);
+    const roster = await request().get("/instructors/me/cockpit").set("Cookie", instructor.cookie);
+    expect(roster.status).toBe(200);
+    expect(roster.body.students).toEqual([]);
+    expect(roster.body.totalPrinciples).toBeGreaterThan(0);
+  });
+
+  it("lists active students with at-a-glance rollups and their weakness profile", async () => {
     const { instructor, learner } = await coachAndStudent();
 
     const roster = await request().get("/instructors/me/cockpit").set("Cookie", instructor.cookie);
     expect(roster.status).toBe(200);
     expect(roster.body.students).toHaveLength(1);
-    expect(roster.body.students[0]).toMatchObject({ learnerId: learner.userId, drillsSent: 0, drillsCompleted: 0 });
+    expect(roster.body.totalPrinciples).toBeGreaterThan(0);
+    expect(roster.body.students[0]).toMatchObject({
+      learnerId: learner.userId,
+      principlesStarted: 0,
+      principlesKnown: 0,
+      reviewsDue: 0,
+      rushBest: 0,
+      drillsSent: 0,
+      drillsCompleted: 0,
+      lastActive: null,
+    });
 
     const detail = await request().get(`/instructors/me/cockpit/${learner.userId}`).set("Cookie", instructor.cookie);
     expect(detail.status).toBe(200);

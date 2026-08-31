@@ -1,5 +1,5 @@
 import { get, post } from "./client";
-import type { BridgeCard, BridgeSeat, ClassDashboard, MyPuzzle, PublicPuzzle } from "./types";
+import type { BridgeCard, BridgeSeat, MyPuzzle, PublicPuzzle } from "./types";
 
 type PlayLog = { seat: BridgeSeat; card: BridgeCard }[];
 
@@ -12,6 +12,4 @@ export const puzzleApi = {
   puzzle: (slug: string) => get<PublicPuzzle>(`/puzzles/${slug}`),
   solvePuzzle: (slug: string, card: BridgeCard) =>
     post<{ correct: boolean; bestCards: string[]; tricksLost: number }>(`/puzzles/${slug}/solve`, { card }),
-  // instructor
-  classDashboard: () => get<ClassDashboard>("/instructors/me/class"),
 };

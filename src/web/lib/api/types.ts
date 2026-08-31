@@ -476,14 +476,20 @@ export interface HandAnalysis {
   };
 }
 
-// --- Instructor cockpit: a coach's students + assign-a-drill ---
+// --- "Students": a coach's roster (at-a-glance signals) + per-student weakness
+//     profile + assign-a-drill. Was two screens (class dashboard + cockpit). ---
 export interface CockpitStudent {
   learnerId: string;
   name: string;
+  principlesStarted: number;
+  principlesKnown: number;
+  reviewsDue: number;
+  rushBest: number;
   drillsSent: number;
   drillsCompleted: number;
+  lastActive: string | null;
 }
-export interface CockpitRoster { students: CockpitStudent[] }
+export interface CockpitRoster { totalPrinciples: number; students: CockpitStudent[] }
 export interface CockpitLearnerDetail {
   learnerId: string;
   name: string;
@@ -1079,21 +1085,6 @@ export interface MyPuzzle {
   solveCount: number;
   solvedCount: number;
   createdAt: string;
-}
-export interface ClassStudent {
-  learnerId: string;
-  name: string;
-  principlesStarted: number;
-  principlesKnown: number;
-  reviewsDue: number;
-  rushBest: number;
-  drillsSent: number;
-  drillsDone: number;
-  lastActive: string | null;
-}
-export interface ClassDashboard {
-  totalPrinciples: number;
-  students: ClassStudent[];
 }
 
 // --- Rush modes (feat/p0-differentiation item 11) ---
