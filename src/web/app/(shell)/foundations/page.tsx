@@ -59,7 +59,8 @@ function ConceptQuiz({ concept, onPassed }: { concept: FoundationConcept; onPass
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const allAnswered = quiz.every((_, i) => answers[i] !== undefined);
+  const answeredCount = quiz.filter((_, i) => answers[i] !== undefined).length;
+  const allAnswered = answeredCount === quiz.length;
   const submit = async () => {
     setBusy(true); setErr(null);
     try {
@@ -69,15 +70,28 @@ function ConceptQuiz({ concept, onPassed }: { concept: FoundationConcept; onPass
     } catch (e) { setErr(e instanceof Error ? e.message : "Couldn't grade that."); }
     finally { setBusy(false); }
   };
+  // "Try again" keeps the answers you got right and clears the ones you missed,
+  // so you only re-decide what you actually need to.
+  const retry = () => {
+    if (result) {
+      setAnswers((a) => {
+        const kept: Record<number, number> = {};
+        result.results.forEach((r, i) => { if (r.correct && a[i] !== undefined) kept[i] = a[i]; });
+        return kept;
+      });
+    }
+    setResult(null);
+  };
 
   return (
     <section className="knowledge-check foundation-quiz">
-      <span className="lab">Check your understanding · {quiz.length} question{quiz.length === 1 ? "" : "s"}</span>
+      <span className="lab">Check your understanding · {quiz.length} question{quiz.length === 1 ? "" : "s"} · answered {answeredCount}/{quiz.length}</span>
       {quiz.map((q, i) => {
         const picked = answers[i];
         const graded = result?.results[i];
+        const unanswered = !result && picked === undefined;
         return (
-          <div key={i} className="foundation-quiz-q">
+          <div key={i} className={`foundation-quiz-q${unanswered ? " is-unanswered" : ""}`}>
             <p className="foundation-quiz-question"><b>{i + 1}.</b> {q.question}</p>
             <div className="check-options">
               {q.options.map((opt, oi) => (
@@ -113,12 +127,15 @@ function ConceptQuiz({ concept, onPassed }: { concept: FoundationConcept; onPass
               ? "This concept is marked complete. Review any you missed above."
               : `You need ${result.passMark} of ${result.total}. Re-read the sections above and try again.`}
           </p>
-          {!result.passed && <button className="btn btn-q btn-sm" onClick={() => setResult(null)}>Try again</button>}
+          {!result.passed && <button className="btn btn-q btn-sm" onClick={retry}>Try again — keeps your correct answers</button>}
         </div>
       ) : (
-        <button className="btn btn-p" disabled={!allAnswered || busy} onClick={submit}>
-          {busy ? "Checking…" : "Submit answers"}
-        </button>
+        <>
+          <button className="btn btn-p" disabled={!allAnswered || busy} onClick={submit}>
+            {busy ? "Checking…" : allAnswered ? "Submit answers" : `Answer all ${quiz.length} to check`}
+          </button>
+          {!allAnswered && answeredCount > 0 && <p className="small dim">Unanswered questions are outlined above.</p>}
+        </>
       )}
     </section>
   );
