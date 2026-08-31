@@ -173,7 +173,7 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
         <span className="small"><b>{reveal ? "Defenders are playing" : state.turn === "N" ? "Your turn from dummy" : state.turn === "S" ? "Your turn from South" : "Defenders are playing"}</b></span>
       </div>
       <SeatLegend />
-      <DealTable view={view} onPlay={play} legalCardKeys={legal} busy={busy} />
+      <DealTable view={view} onPlay={(seat, card) => play(seat as "N" | "S", card)} legalCardKeys={legal} busy={busy} />
       {error && <p className="feedback">{error}</p>}
       <p className="small dim placement-hint">Think before each card: count your immediate winners, identify the suit that can produce more tricks, then protect your entries.</p>
       <p className="small dim card-credit">Card artwork: <a href="https://github.com/notpeter/Vector-Playing-Cards" target="_blank" rel="noopener noreferrer">Byron Knoll, public domain</a>.</p>

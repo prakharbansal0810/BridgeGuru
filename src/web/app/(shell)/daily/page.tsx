@@ -65,7 +65,7 @@ function PlayView({
         <span className="small"><b>Par is {state.parTricks}</b> · {reveal ? "West / East playing" : state.turn ? `your turn (${state.turn === "N" ? "dummy" : "South"})` : "bots playing"}</span>
       </div>
       <SeatLegend labels={SEAT_LABELS} />
-      <DealTable view={view} onPlay={onPlay} legalCardKeys={new Set(state.legalCardKeys)} busy={busy} seatLabels={SEAT_LABELS} />
+      <DealTable view={view} onPlay={(seat, card) => onPlay(seat as "N" | "S", card)} legalCardKeys={new Set(state.legalCardKeys)} busy={busy} seatLabels={SEAT_LABELS} />
       <p className="small dim">Play South and dummy. East–West are played by the table bot.</p>
     </>
   );

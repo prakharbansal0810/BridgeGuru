@@ -272,7 +272,7 @@ function FaceDownHand({ count }: { count: number }) {
 /** One hand's row of cards. Interactive (clickable CardButtons, following `busy`/`legalCardKeys`) when `onPlay` is given — live play; otherwise a plain, read-only display of exactly what's passed in `cards` (the caller is responsible for having already removed anything played — see ReplayTrick). */
 function HandRow({ seat, cards, onPlay, legalCardKeys, busy, activeSeat, view = "fanned" }: {
   seat: BridgeSeat; cards: BridgeCard[];
-  onPlay?: (seat: "N" | "S", card: BridgeCard) => void; legalCardKeys?: Set<string>; busy?: boolean; activeSeat?: BridgeSeat | null;
+  onPlay?: (seat: BridgeSeat, card: BridgeCard) => void; legalCardKeys?: Set<string>; busy?: boolean; activeSeat?: BridgeSeat | null;
   view?: CardView;
 }) {
   const sorted = sortForDisplay(cards);
@@ -282,7 +282,7 @@ function HandRow({ seat, cards, onPlay, legalCardKeys, busy, activeSeat, view = 
         const key = cardKey(card);
         const suitStart = i > 0 && card.suit !== sorted[i - 1].suit;
         if (onPlay) {
-          return <CardButton key={key} card={card} suitStart={suitStart} enabled={!busy && activeSeat === seat && !!legalCardKeys?.has(key)} onClick={() => onPlay(seat as "N" | "S", card)} />;
+          return <CardButton key={key} card={card} suitStart={suitStart} enabled={!busy && activeSeat === seat && !!legalCardKeys?.has(key)} onClick={() => onPlay(seat, card)} />;
         }
         return (
           <span key={key} data-suit-start={suitStart ? "" : undefined} className="playing-card static">
@@ -316,6 +316,29 @@ function SideRail({ seat, side, active, remaining, label }: { seat: BridgeSeat; 
         <span className="side-label">{label}</span>
       </div>
       <div className="facedown-stack">{Array.from({ length: Math.max(0, remaining) }).map((_, i) => <span className="facedown" key={i} />)}</div>
+    </div>
+  );
+}
+
+/** A seat whose cards the viewer *can* see but that sits at a side position —
+ *  i.e. the dummy when you're defending (true-compass: dummy is on declarer's
+ *  left, not opposite you). Read-only: you never play these from here. Cards
+ *  overlap vertically, high card of each suit on top. */
+function SideHand({ seat, side, cards, active, label }: { seat: BridgeSeat; side: "left" | "right"; active: boolean; cards: BridgeCard[]; label: string }) {
+  const sorted = sortForDisplay(cards);
+  return (
+    <div className={`side-hand side-${side}`}>
+      <div className="side-id">
+        <SeatAvatar seat={seat} active={active} />
+        <span className="side-label">{label}</span>
+      </div>
+      <div className="side-hand-cards">
+        {sorted.map((card, i) => (
+          <span key={cardKey(card)} data-suit-start={i > 0 && card.suit !== sorted[i - 1].suit ? "" : undefined} className="playing-card static">
+            <img src={cardImageSrc(card)} alt={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`} draggable={false} />
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -357,9 +380,14 @@ export interface DealTableView {
  * at a time — a genuine shared template, not two views that merely look
  * alike, so a table change made here is a table change everywhere.
  */
-export function DealTable({ view, onPlay, legalCardKeys, busy, seatLabels=SEAT_LABEL }: {
+export function DealTable({ view, onPlay, interactiveSeats, legalCardKeys, busy, seatLabels=SEAT_LABEL }: {
   view: DealTableView;
-  onPlay?: (seat: "N" | "S", card: BridgeCard) => void; legalCardKeys?: Set<string>; busy?: boolean;
+  /** Called with the real seat of the clicked card. Interactive hand rows are
+   *  `interactiveSeats` if given, otherwise every open hand — screens where the
+   *  viewer controls both their hand and dummy leave this unset; co-op play,
+   *  where a real partner owns the other hand, passes just `[yourSeat]`. */
+  onPlay?: (seat: BridgeSeat, card: BridgeCard) => void; interactiveSeats?: BridgeSeat[];
+  legalCardKeys?: Set<string>; busy?: boolean;
   seatLabels?:Record<BridgeSeat,string>;
 }) {
   const [cardView] = useCardView();
@@ -377,17 +405,22 @@ export function DealTable({ view, onPlay, legalCardKeys, busy, seatLabels=SEAT_L
 
   const handSlot = (seat: BridgeSeat) => {
     const cards = view.hands[seat];
+    const rowOnPlay = !interactiveSeats || interactiveSeats.includes(seat) ? onPlay : undefined;
     return cards
-      ? <HandRow seat={seat} cards={cards} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} view={cardView} />
+      ? <HandRow seat={seat} cards={cards} onPlay={rowOnPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} view={cardView} />
       : <FaceDownHand count={remainingOf(seat)} />;
   };
+  const sideSlot = (seat: BridgeSeat, side: "left" | "right") =>
+    view.hands[seat]
+      ? <SideHand seat={seat} side={side} cards={view.hands[seat]!} active={view.activeSeat === seat} label={seatLabels[seat]} />
+      : <SideRail seat={seat} side={side} active={view.activeSeat === seat} remaining={remainingOf(seat)} label={seatLabels[seat]} />;
 
   return (
     <div className={`deal-table cardview-${cardView}`}>
       <SeatHeadingRow seat={top} pos="top" active={view.activeSeat === top} label={seatLabels[top]} />
       {handSlot(top)}
       <div className="table-mid">
-        <SideRail seat={leftSeat} side="left" active={view.activeSeat === leftSeat} remaining={remainingOf(leftSeat)} label={seatLabels[leftSeat]} />
+        {sideSlot(leftSeat, "left")}
         <div className="arena-column">
           <div className={`trick-arena${collectSide ? ` collecting-${collectSide}` : ""}`}>
             {SEATS_CW.map((seat) => (
@@ -401,7 +434,7 @@ export function DealTable({ view, onPlay, legalCardKeys, busy, seatLabels=SEAT_L
             <TrickPile side={mineIsNS ? "theirs" : "mine"} label="E/W" count={view.ewWon} />
           </div>
         </div>
-        <SideRail seat={rightSeat} side="right" active={view.activeSeat === rightSeat} remaining={remainingOf(rightSeat)} label={seatLabels[rightSeat]} />
+        {sideSlot(rightSeat, "right")}
       </div>
       {handSlot(bottom)}
       <SeatHeadingRow seat={bottom} pos="bottom" active={view.activeSeat === bottom} label={seatLabels[bottom]} />
@@ -647,7 +680,7 @@ function RewindRetry({ assessmentId, fromTrick, original, onExit }: {
     nsWon, ewWon,
   };
   const legal = new Set(branch.legalCardKeys);
-  const play = (seat: "N" | "S", card: BridgeCard) => {
+  const play = (seat: BridgeSeat, card: BridgeCard) => {
     if (busy) return;
     restart([...moves, { hand: seat === "N" ? "dummy" : "declarer", card }]);
   };

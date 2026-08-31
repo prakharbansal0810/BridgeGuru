@@ -338,6 +338,20 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .side-rail.side-left{flex-direction:row}
 .side-rail.side-right{flex-direction:row-reverse}
 
+/* A *visible* side hand — the dummy, when you're defending: true-compass says
+   it sits on declarer's left/right, not opposite you. Same identity block as
+   the face-down rail, but its cards fan downward, overlapped so the top pip of
+   each shows, high card of every suit foremost. Read-only — you never play
+   from here. */
+.side-hand{display:flex;align-items:center;gap:var(--s3);flex:none}
+.side-hand.side-left{flex-direction:row}
+.side-hand.side-right{flex-direction:row-reverse}
+.side-hand.side-right .side-id{flex-direction:row-reverse}
+.side-hand-cards{display:flex;flex-direction:column;align-items:center}
+.side-hand-cards .playing-card{width:clamp(40px,5vw,58px);margin-top:-58px}
+.side-hand-cards .playing-card:first-child{margin-top:0}
+.side-hand-cards .playing-card[data-suit-start]{margin-top:-30px}
+
 /* The badge sits beside its label rather than stacked with it — West:
    badge left, label right; East: label left, badge right (outermost,
    against the table's edge) — so the badge reads as its own marker, not
