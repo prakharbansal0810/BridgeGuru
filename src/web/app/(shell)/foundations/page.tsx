@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, type FoundationConcept, type FoundationInteraction, type FoundationQuizResult } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { Suited } from "@/components/Suited";
+import { FOUNDATION_GLOSSARY, GLOSSARY_TERM_COUNT } from "@/lib/foundationGlossary";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const cardFile = (card: { suit: string; rank: number }) =>
@@ -49,6 +50,35 @@ function InteractionCheck({ interaction, chosen, feedback, onPick }: {
       )}
       {feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}<Suited>{feedback.explanation}</Suited></p>}
     </section>
+  );
+}
+
+// Section zero: a plain-language reference for the Bridge lexicon. Not graded,
+// not tracked — always available from the top of the module list.
+function GlossaryPanel() {
+  return (
+    <article className="foundation-lesson panel"><div className="panel-b foundation-glossary">
+      <div className="spread"><span className="badge">Reference</span><span className="small dim">{GLOSSARY_TERM_COUNT} terms</span></div>
+      <h2>Key terms</h2>
+      <p className="foundation-summary">Every word you will meet across the essentials, in plain language. Skim it now, then come back whenever a term is unfamiliar — nothing here is tested.</p>
+      {FOUNDATION_GLOSSARY.map((grp) => (
+        <section key={grp.group} className="glossary-group">
+          <h3>{grp.group}</h3>
+          {grp.blurb && <p className="small dim">{grp.blurb}</p>}
+          <dl>
+            {grp.terms.map((t) => (
+              <div key={t.term} className="glossary-entry">
+                <dt><Suited>{t.term}</Suited></dt>
+                <dd>
+                  <Suited>{t.definition}</Suited>
+                  {t.see?.length ? <span className="glossary-see"> See also: {t.see.join(", ")}.</span> : null}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div></article>
   );
 }
 
@@ -146,6 +176,7 @@ export default function FoundationsPage() {
   const { hasRole } = useSession();
   const [concepts, setConcepts] = useState<FoundationConcept[]>([]);
   const [active, setActive] = useState(0);
+  const [showGlossary, setShowGlossary] = useState(false);
   const [completed, setCompleted] = useState<string[]>([]);
   const [choice, setChoice] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{ correct: boolean; explanation: string } | null>(null);
@@ -166,7 +197,8 @@ export default function FoundationsPage() {
   const progress = concepts.length ? Math.round((completed.length / concepts.length) * 100) : 0;
   const progressLabel = useMemo(() => completed.length === concepts.length && concepts.length ? "Foundations complete" : `${completed.length} of ${concepts.length} essentials complete`, [completed, concepts.length]);
 
-  function selectModule(index: number) { setActive(index); setChoice(null); setFeedback(null); }
+  function selectModule(index: number) { setActive(index); setShowGlossary(false); setChoice(null); setFeedback(null); }
+  function openGlossary() { setShowGlossary(true); setChoice(null); setFeedback(null); }
   async function answer(index: number) {
     if (!lesson) return;
     setChoice(index); setError(null);
@@ -191,8 +223,10 @@ export default function FoundationsPage() {
     </div>
     <div className="foundations-layout">
       <nav className="foundation-nav" aria-label="Foundation modules">
-        {concepts.map((item, index) => <button key={item.versionId} className={index === active ? "foundation-nav-item active" : "foundation-nav-item"} onClick={() => selectModule(index)} aria-current={index === active ? "step" : undefined}><span className="foundation-index">{completed.includes(item.versionId) ? "✓" : String(index + 1).padStart(2, "0")}</span><span><b>{item.title}</b><small>{item.durationMinutes} min · {item.level}</small></span></button>)}
+        <button className={showGlossary ? "foundation-nav-item active" : "foundation-nav-item"} onClick={openGlossary} aria-current={showGlossary ? "step" : undefined}><span className="foundation-index">00</span><span><b>Key terms</b><small>the words used in Bridge</small></span></button>
+        {concepts.map((item, index) => { const on = !showGlossary && index === active; return <button key={item.versionId} className={on ? "foundation-nav-item active" : "foundation-nav-item"} onClick={() => selectModule(index)} aria-current={on ? "step" : undefined}><span className="foundation-index">{completed.includes(item.versionId) ? "✓" : String(index + 1).padStart(2, "0")}</span><span><b>{item.title}</b><small>{item.durationMinutes} min · {item.level}</small></span></button>; })}
       </nav>
+      {showGlossary ? <GlossaryPanel /> : (
       <article className="foundation-lesson panel"><div className="panel-b">
         <div className="spread"><span className="badge">Reviewed · {lesson.versionId}</span><span className="small dim">{lesson.durationMinutes} min</span></div>
         {!!prerequisiteTitles.length && <p className="small dim">Builds on: {prerequisiteTitles.join(", ")}</p>}
@@ -223,6 +257,7 @@ export default function FoundationsPage() {
         {error && <p className="feedback">{error}</p>}
         <div className="foundation-actions"><button className="btn btn-q" disabled={active === 0} onClick={() => selectModule(active - 1)}>Previous</button>{lesson.nextConceptVersionIds.length ? <button className="btn btn-p" disabled={!isComplete} onClick={() => { const next=concepts.findIndex((concept)=>concept.versionId===lesson.nextConceptVersionIds[0]); if(next>=0)selectModule(next); }}>Next essential &rarr;</button> : <Link className="btn btn-p" href="/learner-quiz">Find my level &rarr;</Link>}</div>
       </div></article>
+      )}
     </div>
   </>;
 }

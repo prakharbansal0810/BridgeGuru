@@ -200,6 +200,15 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .foundation-snippet{border-left:3px solid var(--rule-strong); padding-left:var(--s4)}
 .foundation-snippet h3{font-size:16px; margin:0 0 var(--s2)}
 .foundation-snippet p{margin:0 0 var(--s2); color:var(--ink-2); max-width:66ch; line-height:1.6}
+.foundation-glossary .glossary-group{margin-top:var(--s5)}
+.foundation-glossary .glossary-group h3{font-size:16px; margin:0 0 var(--s1); padding-bottom:var(--s1); border-bottom:1px solid var(--rule)}
+.foundation-glossary .glossary-group > p.small{margin:0 0 var(--s3)}
+.foundation-glossary dl{margin:0; display:grid; gap:var(--s3)}
+.glossary-entry{display:grid; grid-template-columns:190px minmax(0,1fr); gap:var(--s4); align-items:baseline}
+.glossary-entry dt{font-weight:700; font-size:14px; color:var(--ink)}
+.glossary-entry dd{margin:0; color:var(--ink-2); line-height:1.6; max-width:64ch}
+.glossary-see{color:var(--ink-3); font-style:italic}
+@media(max-width:640px){.glossary-entry{grid-template-columns:1fr; gap:var(--s1)}}
 .foundation-quiz{display:grid; gap:var(--s4)}
 .foundation-quiz-q{display:grid; gap:var(--s2)}
 .foundation-quiz-q.is-unanswered{border-left:3px solid var(--warn); padding-left:var(--s3); margin-left:calc(-1 * var(--s3))}
