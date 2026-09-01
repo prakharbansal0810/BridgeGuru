@@ -166,13 +166,14 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .suit-row{display:flex; gap:var(--s3); font-size:26px}
 .red-suit{color:var(--suit-red)}
 .black-suit{color:var(--suit-black)}
-.home-section{padding:var(--s1) 0 0}.section-heading{display:flex; justify-content:space-between; gap:var(--s5); align-items:end; margin-bottom:var(--s1)}
-.section-heading h2{font-size:clamp(22px,2.4vw,28px); margin-top:var(--s1)}.section-heading > p{max-width:38ch}
+.home-section{padding:var(--s3) 0 0}.section-heading{display:flex; justify-content:space-between; gap:var(--s5); align-items:end; margin-bottom:var(--s4)}
+.section-heading h2{font-size:clamp(22px,2.4vw,28px); margin-top:var(--s2)}.section-heading > p{max-width:40ch; line-height:1.6}
 .journey-grid{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-top:1px solid var(--ink); border-bottom:1px solid var(--rule)}
 .journey-card{padding:var(--s2) var(--s4); min-height:96px}.journey-card + .journey-card{border-left:1px solid var(--rule)}
 .journey-number{display:block; font-family:var(--mono); color:var(--accent); margin-bottom:var(--s2)}
 .journey-card h3{font-size:15px; margin-bottom:var(--s1)}.home-split{display:grid; grid-template-columns:1fr 1fr; gap:var(--s3)}
-.home-audience{display:flex; flex-direction:column; gap:var(--s2); min-height:0}.home-audience h2{font-size:21px}.home-audience .btn{margin-top:auto; align-self:flex-start}
+.home-split .panel{display:flex}
+.home-audience{display:flex; flex-direction:column; gap:var(--s2); height:100%}.home-audience h2{font-size:21px}.home-split .home-audience .btn{margin-top:auto; align-self:flex-start}
 
 /* ---------- foundations learning experience ---------- */
 .foundations-head{display:flex; align-items:end; justify-content:space-between; gap:var(--s5)}

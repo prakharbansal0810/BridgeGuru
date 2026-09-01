@@ -41,7 +41,7 @@ export default function Home() {
       </section>
 
       <section className="home-section home-split">
-        <div className="panel"><div className="panel-b home-audience"><span className="lab">For learners</span><h2>A path built around your game</h2><p className="muted">Start with the essentials, find your level, then work on exactly what&apos;s holding you back.</p><Link className="btn btn-p" href="/register/learner">Create a learner account &rarr;</Link></div></div>
+        <div className="panel"><div className="panel-b home-audience"><span className="lab">For learners</span><h2>A path built around your game</h2><p className="muted">Start with the essentials, find your level, then work on exactly what&apos;s holding you back. Every session ends with a clear next step, and an expert instructor is one tap away whenever you want one.</p><p className="home-instructor-value">Your pace. Your goals. Your progress. Your game.</p><Link className="btn btn-p" href="/register/learner">Create a learner account &rarr;</Link></div></div>
         <div className="panel"><div className="panel-b home-audience"><span className="lab">For instructors</span><h2>Know what every student needs next.</h2><p className="muted">See each student&apos;s strengths and gaps. Assign targeted practice instantly. Spend less time preparing and more time teaching.</p><p className="home-instructor-value">Your students. Your expertise. Your content. Your income.</p><Link className="btn btn-q" href="/register/instructor">Start Teaching &rarr;</Link></div></div>
       </section>
     </>
