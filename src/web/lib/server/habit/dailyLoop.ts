@@ -117,7 +117,7 @@ export async function getDailyLoop(userId: string): Promise<DailyLoop> {
     {
       key: "curriculum",
       label: "Daily review",
-      href: "/curriculum",
+      href: "/review",
       doneToday: curriculumDone,
       detail: dueCount === 0
         ? reviewedToday > 0 ? `${reviewedToday} reviewed today.` : "Nothing due — all caught up."
