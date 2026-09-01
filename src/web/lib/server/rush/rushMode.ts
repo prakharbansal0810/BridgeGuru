@@ -23,7 +23,6 @@ import { SKELETONS, ddBestCard, generateRatedDeal, type Skeleton } from "../brid
 export type RushMode = "declarer" | "defence";
 const SECS_PER_CARD = 9;
 const MIN_DEAL_SECONDS = 15;
-const GRACE_SECONDS = 8; // clock is client-side; allow slack against startedAt
 // A fresh drill hands off somewhere in this trick range — "it can be the last
 // trick, or the 8th or 10th, given a situation" — never from the top.
 const START_TRICK_MIN = 7;
@@ -389,10 +388,16 @@ export async function playRushCard(userId: string, sessionId: string, card: Card
   const state = restore(deal, active.playLog);
   if (isHandComplete(state)) throw new HttpError(409, "That deal is already finished");
 
-  const overBudget = (Date.now() - new Date(active.startedAt).getTime()) / 1000 > active.secondsBudget + GRACE_SECONDS;
+  // `card: null` is the client's own per-deal timer hitting zero — trusted
+  // outright (this is a solo practice drill, not a graded exam; the worst a
+  // learner gets from calling it early is skipping their own grading). A
+  // server-side re-check against `startedAt` would just as often disagree
+  // with the client's clock by a second or two and leave the timer stuck
+  // showing 0:00 with nothing happening.
+  const timedOut = card === null;
   const decisions = [...active.decisions];
 
-  if (card && !overBudget) {
+  if (!timedOut) {
     if (!learnerSet.has(state.turn)) throw new HttpError(409, "It isn't your turn");
     const key = cardKey(card);
     const legal = legalMoves(state.remainingHands[state.turn], state.currentTrick);
@@ -408,10 +413,10 @@ export async function playRushCard(userId: string, sessionId: string, card: Card
     applyPlay(state, deal, seat, card);
     decisions.push({ seat, cardKey: key, correct: bestCardKeys.includes(key), bestCardKeys, trick });
   }
-  // Time ran out with no card, or you just played into a trick a bot still
-  // needs to complete: either way, auto-play whatever's left for this deal.
+  // Auto-play whatever's left: bots up to your next turn normally, or —
+  // time's up — everyone, straight through to the end of the deal.
   await driveBots(deal, state, learnerSet);
-  if (overBudget) {
+  if (timedOut) {
     while (!isHandComplete(state)) applyPlay(state, deal, state.turn, await ddBestCard(deal, state));
   }
 
@@ -424,6 +429,12 @@ export async function playRushCard(userId: string, sessionId: string, card: Card
     })) as SessionRow;
     return stateView(updated, null);
   }
+
+  // The deal just finished — its last cards (yours, plus whatever bots
+  // played after) still need to reveal client-side before the review
+  // screen appears, so build its final table view now, from the in-memory
+  // state, rather than leaving `deal` null the instant `activeDeal` clears.
+  const finishedDeal = dealView({ ...active, playLog, decisions });
 
   const learnerPair = pairOf(active.learnerSeats[0]);
   const tricksWon = state.tricks.filter((t) => pairOf(t.winner!) === learnerPair).length;
@@ -456,7 +467,7 @@ export async function playRushCard(userId: string, sessionId: string, card: Card
       bestStreak: Math.max(row.bestStreak, longestCorrectRun(decisions)),
     },
   })) as SessionRow;
-  return stateView(updated, result);
+  return { ...stateView(updated, result), deal: finishedDeal };
 }
 
 export async function nextRushDeal(userId: string, sessionId: string): Promise<RushState> {

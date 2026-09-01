@@ -60,6 +60,11 @@ describe("rush modes", () => {
         }
         expect(typeof result.tricksWon).toBe("number");
         expect(typeof result.parTricks).toBe("number");
+        // The completing play still carries the finished table (so the
+        // client can reveal the last cards) alongside the review — not null.
+        expect(state.deal).toBeTruthy();
+        expect(state.deal.turn).toBeNull();
+        expect(state.deal.cardsToPlay).toBe(0);
         dealsSeen += 1;
         if (dealsSeen >= 2) break;
         rushLimiter.resetKey(userId);
