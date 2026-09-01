@@ -517,9 +517,86 @@ now lead with **diagnosis → targeted practice → measurable improvement** ("K
 where you're losing. Know how to improve.") instead of "guided learning
 platform" / a booking-marketplace framing; instructors are framed as support and
 as "teach here", not "hire here". Rationale and the full copy table are in
-[`../strategy/roadmap.md`](../strategy/roadmap.md) §1. Open follow-ups there:
-a guest / anonymous "try it" path (both hero CTAs currently require sign-in), and
-swapping the "Play Today's Deal" CTA from `/defence` to a real `/daily` deal.
+[`../strategy/roadmap.md`](../strategy/roadmap.md) §1. Open follow-up there:
+a guest / anonymous "try it" path (both hero CTAs currently require sign-in). The
+"Play Today's Deal" CTA now points at `/daily` (done).
+
+### One shared bridge table across every deal-play screen (2026-08-31) — [`../decisions/ADR-017-one-shared-bridge-table.md`](../decisions/ADR-017-one-shared-bridge-table.md)
+
+- **`DealTable` is perspective-aware.** `bottomSeat` (default `"S"`) rotates the
+  four seats around the compass; `hands` / `remaining` are `Partial<Record<Seat>>`
+  so a seat can render open or face-down. Arena / heading / rail CSS moved from
+  seat-letter classes to `pos-*` + `seat-*`.
+- **Every play screen migrated onto it**, one gated commit each, byte-identical
+  for existing callers: the defence trainer (**true compass** — West at the
+  bottom, dummy on the left after the lead), Both-Sides, partnership solo and
+  co-op (`coop_defence` / `coop_declarer`), and `/analyse` (its static list
+  becomes the `ReplayAnalysis` stepper when a pasted board has a full 52-card
+  play — the one server change, an optional `puzzleSource` on `analyseHand`).
+- **"Walk through this deal"** on `/daily`, `/defence` and the Decision Lab —
+  the read-only trick-by-trick stepper on any finished hand. New
+  `GET /api/daily/analysis` (409 before completion).
+- **Card rendering unified** — logo-matched suit colours + alternating ♠♥♦♣
+  order everywhere; the Fanned/Stacked toggle is one account-menu control
+  (default Stacked, old per-screen control deleted); paced 2–3s bot-card
+  reveal; dummy never shown before the opening lead; deal-walkthrough animation
+  CSS namespaced off the shared table.
+- No Prisma changes; no API-payload changes except the one optional `/analyse`
+  field. `/counting` and `/rush` keep their minimal renderers by design.
+
+### Navigation grouped by the learning loop; one instructor "Students" screen; assignable puzzle maker (2026-08-31) — [`../decisions/ADR-018-navigation-and-instructor-students.md`](../decisions/ADR-018-navigation-and-instructor-students.md)
+
+- **`NavDef` is `{ label, sections }`.** The learner rail is grouped
+  Learn / Practise / With a coach / Partnership / Progress; labels reviewed for
+  clarity ("Rush" → "Speed drill", "Counting" → "Counting drill"). `/puzzles`
+  and `/class` left the rail.
+- **Instructor "Students"** — `Teaching cockpit` and `Class` merged;
+  `/class` redirects to `/instructor-cockpit`; `classDashboard.ts` + route +
+  client types deleted; the cockpit roster absorbed the class query (principles
+  known, reviews due, rush best, last active) and is titled "Students" with a
+  `?student=` deep link.
+- **Puzzle maker is a cross-role, assignable action** — available to learners
+  and instructors; an instructor can assign a puzzle to an **active** student
+  (`validateAssignee`, 403 otherwise). Migration `20260831010000_puzzle_assignment`
+  adds `Puzzle.assignedToId` + `assigneeSolvedAt`; `listMyPuzzles` returns
+  `{ puzzles, assigned }`; surfaced on `/analyse` (Make a puzzle panel),
+  `/my-lessons`, `/puzzles` and the instructor student detail.
+
+### A complete beginner Foundations arc; bidding practice grades only the first answer (2026-08-31) — [`../decisions/ADR-019-foundations-beginner-arc-and-practice-grading.md`](../decisions/ADR-019-foundations-beginner-arc-and-practice-grading.md)
+
+- **Foundations 19 → 25.** Six new beginner concepts — `trumps`,
+  `dummy-and-play`, `hand-strength`, `bidding-as-language`, `first-bids`,
+  `full-deal-walkthrough` — each with the full reviewed shape plus 2–3 snippets
+  and a five-question quiz; two carry an interaction. The first fourteen concepts
+  are now the "play a whole hand" arc **in dependency order** (auction flow
+  before dummy; games/slams before point count; competitive `duplicate-scoring`
+  moved to the end). Prereq / next links derive from array position.
+- **`systems-conventions` widened** to name the system families (natural —
+  SAYC / 2-over-1 / Acol — vs strong-club — Precision) and why the choice
+  matters; +1 snippet, +2 quiz questions, explanation kept inside the lesson
+  builder's agenda-phase length budget.
+- **Bidding practice** — the box stays live after a call; **only the first
+  attempt per item is graded** (later attempts recorded `context: "retry"`, new
+  enum, migration `20260831000000_bidding_retry_context`, excluded from
+  progress); a **5-second Undo** hard-deletes a misclicked attempt
+  (`DELETE /api/bidding-practice/attempts/[id]`, owner-scoped, 30s window).
+- The six new concepts and the expanded `systems-conventions` are in
+  `/admin/content-review` but **not yet instructor-signed-off** — content-review
+  set is now **25 foundations + 25 depth sets** (see `release-audit.md`).
+
+### Housekeeping (2026-09-01)
+
+- The eight HTML artifacts (product vision, feature guide, pilot playbook,
+  investor deck, the Bridge Moat brief, and the rail / bidding-table / UX
+  design work) are versioned under [`../artifacts/`](../artifacts/) with a
+  README; previously scratch files / shared web artifacts only.
+- Landing-page spacing polish (hero, "How it works", the two audience cards).
+- Local build cruft removed; root `.gitignore` hardened. No tracked-file
+  impact.
+
+**595 Vitest tests / 74 files.** typecheck / typecheck:test / lint (0 errors) /
+production build green. Branch `feat/p0-differentiation`, unmerged — 108 commits
+ahead of `origin/main`.
 
 ## P1 operating status
 
