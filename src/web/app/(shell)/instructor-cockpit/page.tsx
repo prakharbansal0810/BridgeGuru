@@ -127,7 +127,7 @@ export default function InstructorCockpitPage() {
 
   if (!hasRole("instructor")) return null;
   if (error) return <ErrorPanel error={error} />;
-  if (!roster) return <p className="small dim">Loading your students…</p>;
+  if (!roster) return <p className="cockpit-placeholder">Loading your students…</p>;
 
   return (
     <>
@@ -169,11 +169,11 @@ export default function InstructorCockpitPage() {
 
           <section className="cockpit-detail">
             {!selected ? (
-              <p className="small dim">Pick a student to see their weaknesses.</p>
+              <p className="cockpit-placeholder">Pick a student on the left to see their weaknesses.</p>
             ) : detailErr ? (
               <ErrorPanel error={detailErr} />
             ) : !detail ? (
-              <p className="small dim">Measuring their game…</p>
+              <p className="cockpit-placeholder">Measuring their game…</p>
             ) : (
               <>
                 <div className="cockpit-detail-head">
