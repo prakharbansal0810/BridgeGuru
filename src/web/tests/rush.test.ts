@@ -55,6 +55,12 @@ describe("rush modes", () => {
         expect(Array.isArray(result.decisions)).toBe(true);
         for (const d of result.decisions) {
           expect(typeof d.correct).toBe("boolean");
+          expect(typeof d.mattered).toBe("boolean");
+          expect(d.lostTricks).toBeGreaterThanOrEqual(0);
+          // A card that gave nothing away must read as one of the best; a
+          // "no real choice" trick never counts as a lost trick.
+          if (d.lostTricks === 0) expect(d.bestCardKeys).toContain(d.cardKey);
+          if (!d.mattered) expect(d.lostTricks).toBe(0);
           expect(Array.isArray(d.bestCardKeys)).toBe(true);
           expect(d.bestCardKeys.length).toBeGreaterThan(0);
         }

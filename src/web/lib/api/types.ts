@@ -1136,6 +1136,11 @@ export interface RushDecision {
   correct: boolean;
   bestCardKeys: string[];
   trick: number;
+  /** False when every legal card scored the same double-dummy — no real
+   *  choice, so "best" means nothing here. */
+  mattered: boolean;
+  /** Tricks this exact card gave away vs. the best legal one (0 if best). */
+  lostTricks: number;
 }
 
 export interface RushDealView {

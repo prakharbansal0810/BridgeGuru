@@ -134,9 +134,18 @@ async function pickPositionForBand(mode: RushMode, band: number, exclude: string
 interface DecisionLog {
   seat: Seat;
   cardKey: string;
+  /** You played a card that keeps the maximum double-dummy trick count
+   *  (true even when every legal card does — see `mattered`). */
   correct: boolean;
   bestCardKeys: string[];
   trick: number;
+  /** There was a real choice here: at least one legal card was worse. When
+   *  false, every legal card scores the same double-dummy and "best" is
+   *  meaningless — the drill shouldn't claim you nailed it or blew it. */
+  mattered: boolean;
+  /** Tricks this exact card gave away versus the best legal card (0 if you
+   *  played one of the best). */
+  lostTricks: number;
 }
 
 /** The deal-drill in progress, persisted on the session between plays. */
@@ -337,11 +346,10 @@ function stateView(row: SessionRow, dealResult: DealResult | null): RushState {
 /** Band for the next deal, from how the last few went — same "ramps with you"
  *  feel as the old puzzle-storm level, now measured deal to deal. */
 function nextBand(deals: DealResult[]): number {
-  const recent = deals.slice(-3);
-  const attempted = recent.reduce((n, d) => n + d.decisions.length, 0);
-  if (!attempted) return 1;
-  const correct = recent.reduce((n, d) => n + d.decisions.filter((x) => x.correct).length, 0);
-  return bandFromScore(1 + (correct / attempted) * 4);
+  const recent = deals.slice(-3).flatMap((d) => d.decisions.filter((x) => x.mattered));
+  if (!recent.length) return 1;
+  const correct = recent.filter((x) => x.lostTricks === 0).length;
+  return bandFromScore(1 + (correct / recent.length) * 4);
 }
 
 function longestCorrectRun(decisions: DecisionLog[]): number {
@@ -414,15 +422,29 @@ export async function playRushCard(userId: string, sessionId: string, card: Card
     const legal = legalMoves(state.remainingHands[state.turn], state.currentTrick);
     if (!legal.some((c) => cardKey(c) === key)) throw new HttpError(400, "That card isn't legal here");
 
-    const leader = state.currentTrick.length ? state.currentTrick[0].seat : state.turn;
-    const cands = await solveBoard(state.remainingHands, deal.contract.strain, leader, state.currentTrick);
-    const best = Math.max(...cands.map((c) => c.tricksRemaining));
-    const bestCardKeys = cands.filter((c) => c.tricksRemaining === best).map((c) => cardKey(c.card));
-    const trick = state.tricks.length + 1;
     const seat = state.turn;
+    const trick = state.tricks.length + 1;
 
-    applyPlay(state, deal, seat, card);
-    decisions.push({ seat, cardKey: key, correct: bestCardKeys.includes(key), bestCardKeys, trick });
+    if (legal.length <= 1) {
+      // Only one card you could play — not a decision, don't grade or log it.
+      applyPlay(state, deal, seat, card);
+    } else {
+      const leader = state.currentTrick.length ? state.currentTrick[0].seat : state.turn;
+      const cands = await solveBoard(state.remainingHands, deal.contract.strain, leader, state.currentTrick);
+      const scores = cands.map((c) => c.tricksRemaining);
+      const best = Math.max(...scores);
+      const worst = Math.min(...scores);
+      const bestCardKeys = cands.filter((c) => c.tricksRemaining === best).map((c) => cardKey(c.card));
+      const played = cands.find((c) => cardKey(c.card) === key)?.tricksRemaining ?? best;
+
+      applyPlay(state, deal, seat, card);
+      decisions.push({
+        seat, cardKey: key, bestCardKeys, trick,
+        correct: bestCardKeys.includes(key),
+        mattered: best !== worst,
+        lostTricks: Math.max(0, best - played),
+      });
+    }
   }
   // Auto-play whatever's left: bots up to your next turn normally, or —
   // time's up — everyone, straight through to the end of the deal.
@@ -449,8 +471,13 @@ export async function playRushCard(userId: string, sessionId: string, card: Card
 
   const learnerPair = pairOf(active.learnerSeats[0]);
   const tricksWon = state.tricks.filter((t) => pairOf(t.winner!) === learnerPair).length;
-  const correctCount = decisions.filter((d) => d.correct).length;
-  const points = decisions.reduce((n, d) => n + (d.correct ? 10 + active.band * 2 : 0), 0) + (tricksWon >= active.parTricks ? 15 : 0);
+  // Only decisions that had a real choice count toward the "% right" and the
+  // streak; a forced or no-difference card is neither a hit nor a miss.
+  const realDecisions = decisions.filter((d) => d.mattered);
+  const correctCount = realDecisions.filter((d) => d.lostTricks === 0).length;
+  const points =
+    decisions.reduce((n, d) => n + (d.lostTricks === 0 ? (d.mattered ? 10 + active.band * 2 : 2) : 0), 0) +
+    (tricksWon >= active.parTricks ? 15 : 0);
 
   const result: DealResult = {
     positionId: active.positionId,
@@ -476,9 +503,9 @@ export async function playRushCard(userId: string, sessionId: string, card: Card
       deals: deals as unknown as Prisma.InputJsonValue,
       score: row.score + points,
       correct: row.correct + correctCount,
-      attempted: row.attempted + decisions.length,
+      attempted: row.attempted + realDecisions.length,
       dealsPlayed: row.dealsPlayed + 1,
-      bestStreak: Math.max(row.bestStreak, longestCorrectRun(decisions)),
+      bestStreak: Math.max(row.bestStreak, longestCorrectRun(realDecisions.map((d) => ({ ...d, correct: d.lostTricks === 0 })))),
     },
   })) as SessionRow;
   return { ...stateView(updated, result), deal: finishedDeal };

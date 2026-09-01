@@ -125,10 +125,16 @@ function RushBoard({ deal, reveal, pending, onPlay, busy }: {
 
 function verdict(r: RushDealResult): string {
   const diff = r.tricksWon - r.parTricks;
-  if (!r.decisions.length) return "Nothing to decide from here — the cards were already forced.";
-  if (diff > 0) return `${r.tricksWon} tricks — ${diff} more than the par from where you took over.`;
-  if (diff === 0) return `${r.tricksWon} tricks — matched the double-dummy par from where you took over.`;
-  return `${r.tricksWon} tricks — ${-diff} short of the par from where you took over (${r.parTricks}).`;
+  if (!r.decisions.some((d) => d.mattered)) {
+    return "Every card from here was forced or made no difference — nothing to get wrong.";
+  }
+  const real = r.decisions.filter((d) => d.mattered);
+  const clean = real.every((d) => d.lostTricks === 0);
+  if (diff > 0) return `${r.tricksWon} tricks — ${diff} more than par. ${clean ? "Every real choice was right." : ""}`.trim();
+  if (diff === 0) return clean
+    ? `${r.tricksWon} tricks — matched par, and you found every card.`
+    : `${r.tricksWon} tricks — matched par overall, but a card or two was loose.`;
+  return `${r.tricksWon} tricks — ${-diff} short of par (${r.parTricks}). The ✗ tricks below are where it went.`;
 }
 
 function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop }: {
@@ -140,7 +146,12 @@ function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop
   const yourSideNS = result.learnerSeats[0] === "N" || result.learnerSeats[0] === "S";
   const yourSideLabel = yourSideNS ? "N/S" : "E/W";
   const handoff = result.handoffTrick ?? 1;
-  const decisionByTrick = new Map(result.decisions.map((d) => [d.trick, d]));
+  // A trick can hold two of your decisions in declarer mode (you play a
+  // hand, then dummy later in the same trick), so key to a list.
+  const decisionsByTrick = new Map<number, typeof result.decisions>();
+  for (const d of result.decisions) {
+    decisionsByTrick.set(d.trick, [...(decisionsByTrick.get(d.trick) ?? []), d]);
+  }
   const wonByYourSide = (w?: BridgeSeat) => !!w && (w === "N" || w === "S") === yourSideNS;
   const allTricks = (result.tricks ?? []).map((t, i) => ({ t, n: i + 1 }));
 
@@ -174,12 +185,18 @@ function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop
           <div className="rush-review">
             <span className="rush-recap-lab">Every trick — before you came in, and after</span>
             {allTricks.map(({ t, n }) => {
-              const d = decisionByTrick.get(n);
+              const ds = decisionsByTrick.get(n) ?? [];
+              // If any of your cards this trick was a real choice, show those;
+              // otherwise a single "no difference" note.
+              const real = ds.filter((d) => d.mattered);
+              const shown = real.length ? real : ds.slice(0, 1);
+              const worst = Math.max(0, ...real.map((d) => d.lostTricks));
               const pre = n < handoff;
+              const tone = ds.length === 0 ? "" : worst > 0 ? " bad" : real.length ? " ok" : " flat";
               return (
                 <Fragment key={n}>
                   {n === handoff && handoff > 1 && <div className="rush-handoff-mark">↓ you took over here ↓</div>}
-                  <div className={`rush-trick-row${pre ? " pre" : ""}${d ? (d.correct ? " ok" : " bad") : ""}`}>
+                  <div className={`rush-trick-row${pre ? " pre" : ""}${tone}`}>
                     <span className="rush-trick-n">Trick {n}</span>
                     <span className="rush-trick-cards">
                       {t.cards.map((c, i) => (
@@ -194,9 +211,18 @@ function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop
                     <span className={`rush-trick-won${wonByYourSide(t.winner) ? " mine" : ""}`}>
                       {t.winner ? `${SEAT_FULL[t.winner]} won` : ""}
                     </span>
-                    {d && (
+                    {shown.length > 0 && (
                       <span className="rush-trick-mark">
-                        {d.correct ? "✓ best" : `✗ best ${d.bestCardKeys.map(cardLabel).join(" / ")}`}
+                        {shown.map((d, k) => (
+                          <span key={k} className="rush-mark-part">
+                            {shown.length > 1 ? `${d.seat}: ` : ""}
+                            {!d.mattered
+                              ? "any card, same result"
+                              : d.lostTricks === 0
+                                ? "✓ best card"
+                                : `✗ best ${d.bestCardKeys.map(cardLabel).join(" / ")} (−${d.lostTricks})`}
+                          </span>
+                        ))}
                       </span>
                     )}
                   </div>
@@ -207,11 +233,15 @@ function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop
         ) : result.decisions.length > 0 ? (
           <div className="rush-review">
             {result.decisions.map((d, i) => (
-              <div key={i} className={`rush-trick-row ${d.correct ? "ok" : "bad"}`}>
+              <div key={i} className={`rush-trick-row ${!d.mattered ? "flat" : d.lostTricks === 0 ? "ok" : "bad"}`}>
                 <span className="rush-trick-n">Trick {d.trick}</span>
                 <span className="rush-trick-cards">{SEAT_FULL[d.seat]}&nbsp;{cardLabel(d.cardKey)}</span>
                 <span className="rush-trick-mark">
-                  {d.correct ? "✓ best" : `✗ best ${d.bestCardKeys.map(cardLabel).join(" / ")}`}
+                  {!d.mattered
+                    ? "any card — same result"
+                    : d.lostTricks === 0
+                      ? "✓ best card"
+                      : `✗ best ${d.bestCardKeys.map(cardLabel).join(" / ")} — cost ${d.lostTricks} trick${d.lostTricks === 1 ? "" : "s"}`}
                 </span>
               </div>
             ))}

@@ -1263,6 +1263,8 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .rush-trick-row.pre{opacity:.6}
 .rush-trick-row.ok{background:var(--good-wash);opacity:1}
 .rush-trick-row.bad{background:var(--accent-wash);opacity:1}
+.rush-trick-row.flat{background:var(--surface-2);opacity:1}
+.rush-trick-row.flat .rush-trick-mark{color:var(--ink-3)}
 .rush-trick-n{grid-area:n;color:var(--ink-2);white-space:nowrap}
 .rush-trick-cards{grid-area:cards;display:flex;flex-wrap:wrap;gap:.3rem .55rem;font-variant-numeric:tabular-nums}
 .rush-trick-card{color:var(--ink-2)}
@@ -1271,6 +1273,7 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .rush-trick-won{grid-area:won;text-align:right;white-space:nowrap;color:var(--ink-2)}
 .rush-trick-won.mine{color:var(--good);font-weight:600}
 .rush-trick-mark{grid-area:mark;justify-self:start;font-weight:600;white-space:nowrap;font-size:calc(var(--fs-small) - .5px)}
+.rush-mark-part{display:block}
 .rush-trick-row.ok .rush-trick-mark{color:var(--good)}
 .rush-trick-row.bad .rush-trick-mark{color:var(--accent)}
 .rush-handoff-mark{text-align:center;font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;
