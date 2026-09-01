@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BridgeCard, type BridgeSeat, type RushDealResult, type RushDealView, type RushLanding, type RushMode, type RushState } from "@/lib/api";
 import { useSession } from "@/lib/session";
@@ -24,13 +24,15 @@ const isRed = (s: string) => s === "H" || s === "D";
 const Pip = ({ s }: { s: string }) => <span className={isRed(s) ? "red-suit" : undefined}>{SUIT_SYMBOL[s] ?? s}</span>;
 /** One played card, e.g. S <♣>5 — seat prefix, coloured pip, rank. */
 const CardBit = ({ c }: { c: BridgeCard }) => <><Pip s={c.suit} />{RANK_LABEL[c.rank] ?? c.rank}</>;
-/** A seat's holding grouped by suit, high to low: "♠ K J 4  ♥ Q 9  ♦ —  ♣ A 8 3". */
+/** A seat's holding, only the suits it actually holds: "♠ K J 4   ♥ Q 9   ♣ A 8 3". */
 function HandLine({ cards }: { cards: BridgeCard[] }) {
+  const present = SUIT_ORDER.filter((s) => cards.some((c) => c.suit === s));
+  if (!present.length) return <span className="rush-recap-suit rush-recap-void">nothing left</span>;
   return (
     <>
-      {SUIT_ORDER.map((s) => {
+      {present.map((s) => {
         const ranks = cards.filter((c) => c.suit === s).sort((a, b) => b.rank - a.rank).map((c) => RANK_LABEL[c.rank] ?? c.rank);
-        return <span key={s} className="rush-recap-suit"><Pip s={s} /> {ranks.length ? ranks.join(" ") : "—"}</span>;
+        return <span key={s} className="rush-recap-suit"><Pip s={s} /> {ranks.join(" ")}</span>;
       })}
     </>
   );
@@ -135,12 +137,12 @@ function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop
 }) {
   const mineSeats = new Set(result.learnerSeats);
   const oppTricks = 13 - result.tricksWon;
-  const yourSideLabel = result.learnerSeats[0] === "N" || result.learnerSeats[0] === "S" ? "N/S" : "E/W";
+  const yourSideNS = result.learnerSeats[0] === "N" || result.learnerSeats[0] === "S";
+  const yourSideLabel = yourSideNS ? "N/S" : "E/W";
+  const handoff = result.handoffTrick ?? 1;
   const decisionByTrick = new Map(result.decisions.map((d) => [d.trick, d]));
-  // The tricks you were actually in for — from the hand-off to the end.
-  const recapTricks = (result.tricks ?? [])
-    .map((t, i) => ({ t, n: i + 1 }))
-    .filter(({ n }) => n >= (result.handoffTrick ?? 1));
+  const wonByYourSide = (w?: BridgeSeat) => !!w && (w === "N" || w === "S") === yourSideNS;
+  const allTricks = (result.tricks ?? []).map((t, i) => ({ t, n: i + 1 }));
 
   return (
     <>
@@ -168,30 +170,37 @@ function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop
           </div>
         )}
 
-        {recapTricks.length > 0 ? (
+        {allTricks.length > 0 ? (
           <div className="rush-review">
-            <span className="rush-recap-lab">Trick by trick</span>
-            {recapTricks.map(({ t, n }) => {
+            <span className="rush-recap-lab">Every trick — before you came in, and after</span>
+            {allTricks.map(({ t, n }) => {
               const d = decisionByTrick.get(n);
+              const pre = n < handoff;
               return (
-                <div key={n} className={`rush-trick-row${d ? (d.correct ? " ok" : " bad") : ""}`}>
-                  <span className="rush-trick-n">Trick {n}</span>
-                  <span className="rush-trick-cards">
-                    {t.cards.map((c, i) => (
-                      <span
-                        key={i}
-                        className={`rush-trick-card${mineSeats.has(c.seat) ? " mine" : ""}${t.winner === c.seat ? " won" : ""}`}
-                      >
-                        {c.seat}&nbsp;<CardBit c={c.card} />
+                <Fragment key={n}>
+                  {n === handoff && handoff > 1 && <div className="rush-handoff-mark">↓ you took over here ↓</div>}
+                  <div className={`rush-trick-row${pre ? " pre" : ""}${d ? (d.correct ? " ok" : " bad") : ""}`}>
+                    <span className="rush-trick-n">Trick {n}</span>
+                    <span className="rush-trick-cards">
+                      {t.cards.map((c, i) => (
+                        <span
+                          key={i}
+                          className={`rush-trick-card${mineSeats.has(c.seat) ? " mine" : ""}${t.winner === c.seat ? " won" : ""}`}
+                        >
+                          {c.seat}&nbsp;<CardBit c={c.card} />
+                        </span>
+                      ))}
+                    </span>
+                    <span className={`rush-trick-won${wonByYourSide(t.winner) ? " mine" : ""}`}>
+                      {t.winner ? `${SEAT_FULL[t.winner]} won` : ""}
+                    </span>
+                    {d && (
+                      <span className="rush-trick-mark">
+                        {d.correct ? "✓ best" : `✗ best ${d.bestCardKeys.map(cardLabel).join(" / ")}`}
                       </span>
-                    ))}
-                  </span>
-                  <span className="rush-trick-mark">
-                    {d
-                      ? d.correct ? "✓ best" : `✗ best ${d.bestCardKeys.map(cardLabel).join(" / ")}`
-                      : t.winner ? `${SEAT_FULL[t.winner]} won` : ""}
-                  </span>
-                </div>
+                    )}
+                  </div>
+                </Fragment>
               );
             })}
           </div>

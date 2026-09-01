@@ -1255,22 +1255,28 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .rush-recap-seat{color:var(--ink-2)}
 .rush-recap-cards{display:flex;flex-wrap:wrap;gap:.15rem .9rem;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .rush-recap-suit{white-space:nowrap}
+.rush-recap-void{color:var(--ink-3);font-style:italic}
 .rush-review{width:100%;max-width:34rem;display:grid;gap:2px;text-align:left;margin-top:var(--s3)}
-.rush-trick-row{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s3);align-items:center;
+.rush-trick-row{display:grid;grid-template-columns:auto 1fr auto;
+  grid-template-areas:"n cards won" "mark mark mark";column-gap:var(--s3);row-gap:2px;align-items:center;
   padding:.4rem var(--s3);border-radius:var(--r1);font-size:var(--fs-small)}
-.rush-trick-row.ok{background:var(--good-wash)}
-.rush-trick-row.bad{background:var(--accent-wash)}
-.rush-trick-n{color:var(--ink-2);white-space:nowrap}
-.rush-trick-cards{display:flex;flex-wrap:wrap;gap:.3rem .5rem;font-variant-numeric:tabular-nums}
+.rush-trick-row.pre{opacity:.6}
+.rush-trick-row.ok{background:var(--good-wash);opacity:1}
+.rush-trick-row.bad{background:var(--accent-wash);opacity:1}
+.rush-trick-n{grid-area:n;color:var(--ink-2);white-space:nowrap}
+.rush-trick-cards{grid-area:cards;display:flex;flex-wrap:wrap;gap:.3rem .55rem;font-variant-numeric:tabular-nums}
 .rush-trick-card{color:var(--ink-2)}
 .rush-trick-card.mine{color:var(--ink);font-weight:700}
 .rush-trick-card.won{text-decoration:underline;text-underline-offset:2px}
-.rush-trick-mark{text-align:right;font-weight:600;white-space:nowrap}
+.rush-trick-won{grid-area:won;text-align:right;white-space:nowrap;color:var(--ink-2)}
+.rush-trick-won.mine{color:var(--good);font-weight:600}
+.rush-trick-mark{grid-area:mark;justify-self:start;font-weight:600;white-space:nowrap;font-size:calc(var(--fs-small) - .5px)}
 .rush-trick-row.ok .rush-trick-mark{color:var(--good)}
 .rush-trick-row.bad .rush-trick-mark{color:var(--accent)}
+.rush-handoff-mark{text-align:center;font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;
+  color:var(--accent);padding:.5rem 0 .3rem}
 @media(max-width:520px){
-  .rush-trick-row{grid-template-columns:auto 1fr;grid-template-areas:"n mark" "cards cards";row-gap:3px}
-  .rush-trick-n{grid-area:n}.rush-trick-mark{grid-area:mark}.rush-trick-cards{grid-area:cards}
+  .rush-trick-row{grid-template-columns:auto 1fr;grid-template-areas:"n won" "cards cards" "mark mark"}
   .rush-recap-hand{grid-template-columns:4.5rem 1fr}
 }
 
