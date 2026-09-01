@@ -3,138 +3,116 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type BridgeCard, type BridgeSeat, type RushLanding, type RushMode, type RushPositionView, type RushState } from "@/lib/api";
+import { api, type BridgeCard, type BridgeSeat, type RushDealResult, type RushDealView, type RushLanding, type RushMode, type RushState } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { DealTable, SeatLegend, type DealTableView } from "../learner-quiz/_shared";
+import { DealTable, SeatLegend, usePacedDeal, type DealTableView, type PacedReveal } from "../learner-quiz/_shared";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
+const SEAT_FULL: Record<BridgeSeat, string> = { N: "North", E: "East", S: "South", W: "West" };
 const MODE_LABEL: Record<RushMode, string> = { declarer: "Declarer speed drill", defence: "Defence speed drill" };
-const SEATS: BridgeSeat[] = ["N", "E", "S", "W"];
-const TRICK_REVEAL_MS = 420; // incoming trick (cards played before your turn)
-const HOLD_REVEAL_MS = 650;  // the cards played after you, once you've played
-const HOLD_PAUSE_MS = 1000;  // how long the finished trick sits before the next position
 
-type ArenaCard = { seat: BridgeSeat; card: BridgeCard };
-type Held = {
-  position: RushPositionView;
-  /** Full trick in play order: cards before you, your card, cards after you. */
-  trick: ArenaCard[];
-  winner: BridgeSeat;
-  /** false until the server has told us how the trick actually finished. */
-  resolved: boolean;
-};
+/** "S13" → "♠A". */
+function cardLabel(key: string): string {
+  const suit = key[0];
+  const rank = Number(key.slice(1));
+  return `${SUIT_SYMBOL[suit] ?? suit}${RANK_LABEL[rank] ?? rank}`;
+}
 
-/** One rush position → one moment on the shared table (you at the bottom). */
-function rushView(
-  p: RushPositionView,
-  opts: { shown?: number; held?: Held; heldRevealed?: number } = {},
-): DealTableView {
-  const { shown = 0, held, heldRevealed = 0 } = opts;
-  const yourIdx = p.currentTrick.length; // your card's slot in the completed trick
-  const trick: ArenaCard[] = held
-    ? held.trick.slice(0, Math.min(held.trick.length, yourIdx + 1 + heldRevealed))
-    : p.currentTrick.slice(0, shown);
-  // Only claim a winner once the server has told us the real finished trick.
-  const allShown = !!held && held.resolved && trick.length === held.trick.length;
+function seatLabelsFor(deal: RushDealView): Record<BridgeSeat, string> {
+  const mine = new Set(deal.learnerSeats);
+  const roleOf = (seat: BridgeSeat) =>
+    seat === deal.dummySeat ? "Dummy" : seat === deal.declarer ? "Declarer" : "Defender";
+  const label = (seat: BridgeSeat) => `${SEAT_FULL[seat]} · ${roleOf(seat)}${mine.has(seat) ? " (you)" : " (bot)"}`;
+  return { N: label("N"), E: label("E"), S: label("S"), W: label("W") };
+}
 
-  // Any card sitting on the table is no longer in a hand we can see.
-  const onTable = new Set(trick.map((t) => `${t.card.suit}${t.card.rank}`));
-  const drop = (cards: BridgeCard[]) => cards.filter((c) => !onTable.has(`${c.suit}${c.rank}`));
-  const hands: DealTableView["hands"] = { [p.seat]: held ? drop(p.yourHand) : p.yourHand };
-  if (p.dummy && p.dummy.seat !== p.seat) hands[p.dummy.seat] = held ? drop(p.dummy.cards) : p.dummy.cards;
-
-  const inTrick = new Set(trick.map((t) => t.seat));
-  const remaining: DealTableView["remaining"] = {};
-  for (const s of SEATS) {
-    if (!hands[s]) remaining[s] = Math.max(0, 13 - p.tricksPlayed - (inTrick.has(s) ? 1 : 0));
-  }
+/** One rush deal, at whatever moment (live or mid-reveal) → the shared table. */
+function buildView(deal: RushDealView, reveal: PacedReveal | null): DealTableView {
+  const dispTricks = reveal ? reveal.tricks : deal.tricks;
+  const dispCurrent = reveal ? reveal.currentTrick : deal.currentTrick;
+  const nsWon = reveal ? dispTricks.filter((t) => t.winner === "N" || t.winner === "S").length : deal.nsWon;
+  const ewWon = reveal ? dispTricks.length - nsWon : deal.ewWon;
+  // Hide any card that's mid-flight in the reveal from its owner's hand row.
+  const inFlight = new Set(reveal ? reveal.currentTrick.slice(deal.currentTrick.length).map((p) => `${p.card.suit}${p.card.rank}`) : []);
+  const hands: DealTableView["hands"] = {};
+  (Object.keys(deal.hands) as BridgeSeat[]).forEach((seat) => {
+    hands[seat] = (deal.hands[seat] ?? []).filter((c) => !inFlight.has(`${c.suit}${c.rank}`));
+  });
   return {
     hands,
-    currentTrick: trick,
-    remaining,
-    activeSeat: held ? null : p.seat,
-    bottomSeat: p.seat,
-    winner: allShown ? held!.winner : undefined,
-    nsWon: 0,
-    ewWon: 0,
-    centreLabel: !held && p.currentTrick.length === 0 ? "Your lead" : undefined,
+    currentTrick: dispCurrent,
+    remaining: deal.remaining,
+    activeSeat: reveal ? reveal.activeSeat : deal.turn,
+    collecting: reveal?.collecting ?? null,
+    bottomSeat: deal.bottomSeat,
+    centreLabel: dispCurrent.length || dispTricks.length >= 13 ? undefined : `Trick ${dispTricks.length + 1}`,
+    nsWon,
+    ewWon,
   };
 }
 
-/**
- * The shared table for one rush position. Keyed by position id (and by the hold
- * phase), so each phase starts its reveal from zero.
- *  - normal: the cards played before your turn deal in one at a time;
- *  - held (after you play): your card + the cards the other seats played to
- *    finish the trick reveal one at a time, then a "won by" glow, then `onDone`.
- */
-function RushBoard({ position, legal, onPlay, busy, held, onDone }: {
-  position: RushPositionView;
-  legal: Set<string>;
-  onPlay: (c: BridgeCard) => void;
-  busy: boolean;
-  held?: Held | null;
-  onDone?: () => void;
+function RushBoard({ deal, reveal, onPlay, busy }: {
+  deal: RushDealView; reveal: PacedReveal | null; onPlay: (seat: BridgeSeat, card: BridgeCard) => void; busy: boolean;
 }) {
-  const reduced = useMemo(
-    () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
-    [],
-  );
-  const incomingLen = position.currentTrick.length;
-  const postCount = held ? held.trick.length - incomingLen - 1 : 0; // cards after yours
-
-  const [shown, setShown] = useState(reduced ? incomingLen : 0);
-  const [revealed, setRevealed] = useState(reduced ? postCount : 0);
-
-  // Deal in the cards played *before* your turn (only when not holding).
-  useEffect(() => {
-    if (held || reduced || incomingLen === 0) return;
-    let n = 0;
-    const iv = window.setInterval(() => {
-      n += 1;
-      setShown(n);
-      if (n >= incomingLen) window.clearInterval(iv);
-    }, TRICK_REVEAL_MS);
-    return () => window.clearInterval(iv);
-  }, [held, reduced, incomingLen]);
-
-  // Once the server has resolved the trick, reveal the cards played after you,
-  // then hold the finished trick a beat, then hand back to the page.
-  useEffect(() => {
-    if (!held || !held.resolved) return;
-    if (reduced || postCount <= 0) {
-      const t = window.setTimeout(() => onDone?.(), HOLD_PAUSE_MS + (reduced ? 400 : 0));
-      return () => window.clearTimeout(t);
-    }
-    let n = 0;
-    let done: number | undefined;
-    const iv = window.setInterval(() => {
-      n += 1;
-      setRevealed(n);
-      if (n >= postCount) {
-        window.clearInterval(iv);
-        done = window.setTimeout(() => onDone?.(), HOLD_PAUSE_MS);
-      }
-    }, HOLD_REVEAL_MS);
-    return () => { window.clearInterval(iv); if (done) window.clearTimeout(done); };
-  }, [held, reduced, postCount, onDone]);
-
-  const effRevealed = reduced && held?.resolved ? postCount : revealed;
-  const view = held
-    ? rushView(position, { held, heldRevealed: effRevealed })
-    : rushView(position, { shown: reduced ? incomingLen : shown });
-
+  const seatLabels = useMemo(() => seatLabelsFor(deal), [deal]);
+  const view = useMemo(() => buildView(deal, reveal), [deal, reveal]);
   return (
     <>
-      <SeatLegend />
+      <SeatLegend labels={seatLabels} />
       <DealTable
         view={view}
-        onPlay={held ? undefined : (_, c) => onPlay(c)}
-        interactiveSeats={[position.seat]}
-        legalCardKeys={legal}
-        busy={busy || !!held}
+        onPlay={onPlay}
+        interactiveSeats={deal.learnerSeats}
+        legalCardKeys={new Set(deal.legalCardKeys)}
+        busy={busy}
+        seatLabels={seatLabels}
       />
+    </>
+  );
+}
+
+function verdict(r: RushDealResult): string {
+  const diff = r.tricksWon - r.parTricks;
+  if (!r.decisions.length) return "Nothing to decide from here — the cards were already forced.";
+  if (diff > 0) return `${r.tricksWon} tricks — ${diff} more than the par from where you took over.`;
+  if (diff === 0) return `${r.tricksWon} tricks — matched the double-dummy par from where you took over.`;
+  return `${r.tricksWon} tricks — ${-diff} short of the par from where you took over (${r.parTricks}).`;
+}
+
+function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop }: {
+  result: RushDealResult; mode: RushMode; score: number; dealsPlayed: number; busy: boolean;
+  onNext: () => void; onStop: () => void;
+}) {
+  return (
+    <>
+      <div className="phead">
+        <span className="lab">Deal {result.dealNumber} · {MODE_LABEL[mode]}</span>
+        <h1>{result.contract}</h1>
+      </div>
+      <section className="panel panel-b rush-result">
+        <div className="rush-result-score">+{result.points}</div>
+        <p>{verdict(result)}</p>
+        {result.decisions.length > 0 && (
+          <div className="rush-review">
+            {result.decisions.map((d, i) => (
+              <div key={i} className={`rush-review-row ${d.correct ? "ok" : "bad"}`}>
+                <span className="rush-review-trick">Trick {d.trick}</span>
+                <span className="rush-review-seat">{SEAT_FULL[d.seat]}</span>
+                <span className="rush-review-card">{cardLabel(d.cardKey)}</span>
+                <span className="rush-review-mark">
+                  {d.correct ? "✓ best card" : `✗ best: ${d.bestCardKeys.map(cardLabel).join(" / ")}`}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="small dim">Session so far: {score} pts · {dealsPlayed} deal{dealsPlayed === 1 ? "" : "s"}</p>
+        <div className="btn-row">
+          <button className="btn btn-p" disabled={busy} onClick={onNext}>{busy ? "Dealing…" : "Next deal →"}</button>
+          <button className="btn btn-s" disabled={busy} onClick={onStop}>Stop</button>
+        </div>
+      </section>
     </>
   );
 }
@@ -144,127 +122,97 @@ export default function RushPage() {
   const { hasRole, loading } = useSession();
   const [landing, setLanding] = useState<RushLanding | null>(null);
   const [run, setRun] = useState<RushState | null>(null);
-  const [flash, setFlash] = useState<RushState["lastAnswer"] | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-  const [clock, setClock] = useState(0);
-  // The position + card being held on screen right after you play, so you can
-  // see your card (and the trick complete) before the next one loads.
-  const [held, setHeld] = useState<Held | null>(null);
-  const finishing = useRef(false);
+  const [startBusy, setStartBusy] = useState(false);
+  const [stepBusy, setStepBusy] = useState(false); // next-deal / stop
+  const [dealClock, setDealClock] = useState(0);
+  const paced = usePacedDeal();
+  const busy = startBusy || stepBusy || paced.busy;
+  const timedOut = useRef(false);
 
   const loadLanding = useCallback(() => api.rushLanding().then(setLanding, setError), []);
   useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
   useEffect(() => { if (hasRole("learner")) void loadLanding(); }, [hasRole, loadLanding]);
 
-  // Client countdown. `clock` is seeded from the server's secondsLeft wherever
-  // `run` is set (start / answer / finish); this effect only ticks it down.
-  useEffect(() => {
-    if (!run || run.status !== "in_progress") return;
-    const t = window.setInterval(() => setClock((c) => Math.max(0, c - 1)), 1000);
-    return () => window.clearInterval(t);
-  }, [run]);
-
-  const finish = useCallback((id: string) => {
-    if (finishing.current) return;
-    finishing.current = true;
-    api.finishRush(id).then((s) => { setRun(s); setClock(0); void loadLanding(); }, setError).finally(() => { finishing.current = false; });
-  }, [loadLanding]);
-
-  useEffect(() => {
-    if (run && run.status === "in_progress" && clock === 0) finish(run.sessionId);
-  }, [clock, run, finish]);
-
-  const start = useCallback((mode: RushMode) => {
-    setBusy(true);
-    setError(null);
-    setFlash(null);
-    api.startRush(mode).then((s) => { setRun(s); setClock(s.secondsLeft); }, setError).finally(() => setBusy(false));
+  // Set state from a server response; `freshDeal` seeds the per-deal clock —
+  // true only when this response is the *start* of a deal (start / next
+  // deal), never mid-deal (a card played into the same deal keeps the clock
+  // running) — a plain assignment inside the caller's own callback, not a
+  // synchronous setState-in-effect.
+  const applyState = useCallback((s: RushState, freshDeal: boolean) => {
+    setRun(s);
+    if (freshDeal && s.deal && s.deal.turn) {
+      setDealClock(s.deal.secondsBudget);
+      timedOut.current = false;
+    }
   }, []);
 
-  const answer = useCallback((c: BridgeCard) => {
-    if (!run || busy || held || !run.position) return;
-    const pos = run.position;
-    setBusy(true);
-    // Freeze the board immediately with your card on the table; fill in how the
-    // trick actually finished once the server answers.
-    setHeld({
-      position: pos,
-      trick: [...pos.currentTrick, { seat: pos.seat, card: c }],
-      winner: pos.seat,
-      resolved: false,
-    });
-    api.answerRush(run.sessionId, c).then((s) => {
-      setFlash(s.lastAnswer);
-      setRun(s);
-      setClock(s.secondsLeft);
-      setHeld((h) => (h && s.lastAnswer
-        ? { ...h, trick: s.lastAnswer.trick, winner: s.lastAnswer.trickWinner, resolved: true }
-        : h));
-    }, (e) => { setError(e); setHeld(null); }).finally(() => setBusy(false));
-  }, [run, busy, held]);
+  const inLiveDeal = !!run && run.status === "in_progress" && !!run.deal && run.deal.turn !== null && !run.dealResult;
 
-  const endHold = useCallback(() => { setHeld(null); setFlash(null); }, []);
+  // Tick the per-deal clock while a deal is live and nothing's mid-reveal.
+  useEffect(() => {
+    if (!inLiveDeal || paced.busy) return;
+    const t = window.setInterval(() => setDealClock((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearInterval(t);
+  }, [inLiveDeal, paced.busy]);
+
+  const submit = useCallback((card: BridgeCard | null) => {
+    if (!run?.deal || paced.busy) return;
+    setError(null);
+    const deal = run.deal;
+    void paced.runMove(
+      { tricks: deal.tricks, currentTrick: deal.currentTrick },
+      () => api.playRushCard(run.sessionId, card).then((s) => ({ tricks: s.deal!.tricks, currentTrick: s.deal!.currentTrick, full: s })),
+      (next) => applyState(next.full, false),
+      setError,
+    );
+  }, [run, paced, applyState]);
+
+  // The clock hitting zero ends the deal right there — same path as a card,
+  // just with none to play. Guarded so it only fires once per deal.
+  useEffect(() => {
+    if (inLiveDeal && !paced.busy && dealClock === 0 && !timedOut.current) {
+      timedOut.current = true;
+      submit(null);
+    }
+  }, [dealClock, inLiveDeal, paced.busy, submit]);
+
+  const playCard = useCallback((_seat: BridgeSeat, card: BridgeCard) => submit(card), [submit]);
+
+  const start = useCallback((mode: RushMode) => {
+    setStartBusy(true);
+    setError(null);
+    api.startRush(mode).then((s) => applyState(s, true), setError).finally(() => setStartBusy(false));
+  }, [applyState]);
+
+  const nextDeal = useCallback(() => {
+    if (!run) return;
+    setStepBusy(true);
+    setError(null);
+    api.nextRushDeal(run.sessionId).then((s) => applyState(s, true), setError).finally(() => setStepBusy(false));
+  }, [run, applyState]);
+
+  const stop = useCallback(() => {
+    if (!run) return;
+    setStepBusy(true);
+    api.finishRush(run.sessionId).then((s) => { applyState(s, false); void loadLanding(); }, setError).finally(() => setStepBusy(false));
+  }, [run, applyState, loadLanding]);
 
   if (!hasRole("learner")) return null;
 
-  // --- in a run ---
-  if (run && run.status === "in_progress" && run.position) {
-    // While the "you just played" hold is up, keep rendering the position you
-    // acted on (trick resolving on the table) — not the next one.
-    const p = held ? held.position : run.position;
-    const legal = held ? new Set<string>() : new Set(p.legalCardKeys);
-    return (
-      <>
-        <div className="rush-hud">
-          <span className={`rush-clock${clock <= 15 ? " is-low" : ""}`}>{Math.floor(clock / 60)}:{String(clock % 60).padStart(2, "0")}</span>
-          <span className="rush-hud-stat"><b>{run.score}</b> pts</span>
-          <span className="rush-hud-stat"><b>{run.streak}</b> streak</span>
-          <span className="rush-hud-stat">level <b>{run.level}</b></span>
-          <button className="btn btn-s btn-sm" onClick={() => finish(run.sessionId)}>Stop</button>
-        </div>
-
-        <section className={`panel panel-b rush-board${flash ? (flash.correct ? " is-right" : " is-wrong") : ""}`}>
-          <div className="spread">
-            <span className="badge">{p.contract}</span>
-            <span className="small dim">difficulty {p.band}/5 · {MODE_LABEL[run.mode]}</span>
-          </div>
-          <p className="small"><strong>{p.prompt}</strong></p>
-
-          <RushBoard
-            key={held ? `held-${held.position.positionId}` : p.positionId}
-            position={p}
-            legal={legal}
-            onPlay={answer}
-            busy={busy || !!held}
-            held={held}
-            onDone={endHold}
-          />
-
-          {flash && (
-            <p className={`rush-flash ${flash.correct ? "ok" : "bad"}`}>
-              {flash.correct ? `✓ +${flash.pointsAwarded}` : `✗ best: ${flash.bestCards.map((k) => SUIT_SYMBOL[k[0]] + (RANK_LABEL[+k.slice(1)] ?? k.slice(1))).join(" / ")}`}
-            </p>
-          )}
-          {error != null && <ErrorPanel error={error} />}
-        </section>
-      </>
-    );
-  }
-
-  // --- result ---
+  // --- session finished ---
   if (run && run.status === "finished") {
     const rating = landing?.ratings.find((r) => r.mode === run.mode);
     return (
       <>
         <div className="phead">
           <span className="lab">{MODE_LABEL[run.mode]}</span>
-          <h1>Time!</h1>
+          <h1>Session done</h1>
         </div>
         <section className="panel panel-b rush-result">
           <div className="rush-result-score">{run.score}</div>
           <p>
-            {run.correct} right of {run.attempted} · best streak {run.bestStreak}
+            {run.dealsPlayed} deal{run.dealsPlayed === 1 ? "" : "s"} · {run.correct} of {run.attempted} cards right
             {rating ? <> · rush rating <b>{rating.rating}</b> ({rating.band})</> : null}
           </p>
           <div className="btn-row">
@@ -276,15 +224,58 @@ export default function RushPage() {
     );
   }
 
+  // --- between deals: the just-finished deal's review, waiting for "Next deal" ---
+  if (run && run.status === "in_progress" && run.dealResult) {
+    return (
+      <DealResultView
+        result={run.dealResult}
+        mode={run.mode}
+        score={run.score}
+        dealsPlayed={run.dealsPlayed}
+        busy={busy}
+        onNext={nextDeal}
+        onStop={stop}
+      />
+    );
+  }
+
+  // --- a deal in progress ---
+  if (run && run.status === "in_progress" && run.deal) {
+    const deal = run.deal;
+    return (
+      <>
+        <div className="rush-hud">
+          <span className={`rush-clock${dealClock <= 8 ? " is-low" : ""}`}>{Math.floor(dealClock / 60)}:{String(dealClock % 60).padStart(2, "0")}</span>
+          <span className="rush-hud-stat"><b>{run.score}</b> pts</span>
+          <span className="rush-hud-stat"><b>{run.dealsPlayed}</b> deals</span>
+          <span className="rush-hud-stat">band <b>{deal.band}</b>/5</span>
+          <button className="btn btn-s btn-sm" disabled={busy} onClick={stop}>Stop</button>
+        </div>
+
+        {/* Keyed by deal number: a brand-new deal fully remounts this panel
+            (fresh entrance animation, no stale state) — a new drill is
+            unmistakably a new drill, not a continuation. */}
+        <section key={`deal-${deal.dealNumber}`} className="panel panel-b rush-board rush-deal-in">
+          <div className="spread">
+            <span className="badge">{deal.contract}</span>
+            <span className="small dim">Deal {deal.dealNumber} · {deal.cardsToPlay} card{deal.cardsToPlay === 1 ? "" : "s"} to play</span>
+          </div>
+          <RushBoard deal={deal} reveal={paced.reveal} onPlay={playCard} busy={busy} />
+          {error != null && <ErrorPanel error={error} />}
+        </section>
+      </>
+    );
+  }
+
   // --- landing ---
   return (
     <>
       <div className="phead">
         <span className="lab">Speed drill</span>
-        <h1>Three minutes. One decision at a time.</h1>
+        <h1>Jump into a deal already underway.</h1>
         <p className="sub">
-          Fast-fire card problems that get harder every time you&rsquo;re right. Declarer or defence — beat the
-          clock, build a streak, and grow a rating.
+          Take over a hand somewhere past the middle — the 7th to 12th trick — and play it out. We&rsquo;ll show you
+          right or wrong, and the best card, once the deal&rsquo;s done. Declarer or defence, deal after deal.
         </p>
       </div>
 
@@ -304,12 +295,14 @@ export default function RushPage() {
                   <span className="small dim">{r.runs > 0 ? r.band : "no runs yet"}</span>
                 </div>
                 <p className="small dim">
-                  {r.runs > 0 ? `best ${r.bestScore} pts · ${r.runs} run${r.runs === 1 ? "" : "s"}` : "Your first run sets the baseline."}
+                  {r.runs > 0
+                    ? `${Math.round(r.accuracy * 100)}% right · ${r.dealsPlayed} deal${r.dealsPlayed === 1 ? "" : "s"} played`
+                    : "Your first run sets the baseline."}
                 </p>
                 <button className="btn btn-p" disabled={busy} onClick={() => start(mode)}>
-                  {busy ? "Setting up…" : "Start rush"}
+                  {startBusy ? "Dealing…" : "Start rush"}
                 </button>
-                {pool < 4 && <p className="small dim">Positions warm up as you play — the first run may take a moment to set up.</p>}
+                {pool < 4 && <p className="small dim">Deals warm up as you play — the first run may take a moment to set up.</p>}
               </section>
             );
           })}

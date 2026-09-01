@@ -1231,15 +1231,28 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .rush-hud-stat{font-size:var(--fs-small);color:var(--ink-2)}
 .rush-hud-stat b{font-size:1rem;color:var(--ink);font-variant-numeric:tabular-nums}
 .rush-hud .btn{margin-left:auto}
-.rush-board{transition:background .15s}
-.rush-board.is-right{background:var(--good-wash)}
-.rush-board.is-wrong{background:var(--accent-wash)}
 .rush-board .deal-table{margin-top:var(--s2)}
-.rush-flash{font:700 1.1rem var(--mono);margin:.4rem 0 0}
-.rush-flash.ok{color:var(--good)}
-.rush-flash.bad{color:var(--accent)}
+/* A fresh deal-drill pops in — the clearest possible "this is a new hand,
+   not a continuation" signal, on top of the deal-number/contract line changing. */
+.rush-deal-in{animation:rush-deal-in .32s ease-out}
+@keyframes rush-deal-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.rush-deal-in{animation:none}}
 .rush-result{text-align:center;display:grid;gap:var(--s3);justify-items:center}
 .rush-result-score{font:800 3rem var(--mono);font-variant-numeric:tabular-nums}
+.rush-review{width:100%;max-width:32rem;display:grid;gap:2px;text-align:left;margin-top:var(--s2)}
+.rush-review-row{display:grid;grid-template-columns:auto auto auto 1fr;gap:var(--s3);align-items:center;
+  padding:.45rem var(--s3);border-radius:var(--r1);font-size:var(--fs-small)}
+.rush-review-row.ok{background:var(--good-wash)}
+.rush-review-row.bad{background:var(--accent-wash)}
+.rush-review-trick{color:var(--ink-2)}
+.rush-review-seat{color:var(--ink-2)}
+.rush-review-card{font-weight:700;font-variant-numeric:tabular-nums}
+.rush-review-mark{text-align:right;font-weight:600}
+.rush-review-row.ok .rush-review-mark{color:var(--good)}
+.rush-review-row.bad .rush-review-mark{color:var(--accent)}
+@media(max-width:520px){.rush-review-row{grid-template-columns:auto 1fr;grid-template-areas:"trick seat" "card mark";row-gap:2px}
+  .rush-review-trick{grid-area:trick}.rush-review-seat{grid-area:seat;text-align:right}
+  .rush-review-card{grid-area:card}.rush-review-mark{grid-area:mark}}
 
 /* --- Creator & classroom toolkit: /puzzles, /class, /puzzle/:slug --- */
 .puzcreate-list{list-style:none;margin:var(--s3) 0 0;padding:0;display:grid;gap:var(--s2)}

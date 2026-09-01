@@ -1,32 +1,50 @@
 import "server-only";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { HttpError } from "../http";
 import { rushLimiter } from "../rateLimit";
-import { applyPlay, initPlayState, legalMoves, type PlayState } from "../bridge/playEngine";
-import type { Trick } from "../bridge/types";
+import { applyPlay, initPlayState, isHandComplete, legalMoves, type PlayState } from "../bridge/playEngine";
 import { solveBoard } from "../bridge/doubleDummy";
-import { cardKey, type Card, type Deal, type Seat, type Suit, type TrickCard } from "../bridge/types";
-import { SKELETONS, generateRatedDeal, driveToDecision, type Skeleton } from "../bridge/dealGen";
+import { cardKey, SEATS, type Card, type Deal, type Seat, type Suit, type Trick, type TrickCard } from "../bridge/types";
+import { SKELETONS, ddBestCard, generateRatedDeal, type Skeleton } from "../bridge/dealGen";
 
-// Rush: a 3-minute sprint of one-decision positions that gets harder as you
-// go. Two modes — declarer (you're on lead to the key play) and defence
-// (you sit West). Positions are generated from the deal skeletons + solver,
-// which is slow, so they are cached in RushPosition and reused: this is a
-// reflex drill, not a fresh-deal drill. Scoring rewards speed and the
-// difficulty band; a rush rating is the best of your recent runs.
+// Rush: a whole deal, played from a mid-deal point to the end, one deal-drill
+// at a time — declarer (you hold declarer + dummy, the real-bridge way every
+// other live-play screen does it) or defence (you sit West; everyone else is
+// a bot). Deals are cached as a double-dummy-optimal play line for the whole
+// board (RushPosition.fullLine) so serving a fresh drill is instant: pick a
+// random point along that line, hand off to you there, no live solving until
+// you actually act. Each deal has its own timer sized to how much play is
+// left; the session itself has none — you play deals back to back until you
+// hit Stop. A deal's full card-by-card review (right/wrong + the double-dummy
+// best card) is shown once it's over, and the next deal only starts when you
+// ask for it.
 
 export type RushMode = "declarer" | "defence";
-export const RUSH_SECONDS = 180;
-const GRACE_SECONDS = 20; // clock is client-side; allow slack against startedAt
+const SECS_PER_CARD = 9;
+const MIN_DEAL_SECONDS = 15;
+const GRACE_SECONDS = 8; // clock is client-side; allow slack against startedAt
+// A fresh drill hands off somewhere in this trick range — "it can be the last
+// trick, or the 8th or 10th, given a situation" — never from the top.
+const START_TRICK_MIN = 7;
+const START_TRICK_MAX = 12;
+
 const SEAT_NAME: Record<Seat, string> = { N: "North", E: "East", S: "South", W: "West" };
 const SUIT_GLYPH: Record<Suit | "NT", string> = { S: "♠", H: "♥", D: "♦", C: "♣", NT: "NT" };
+const partnerOf = (s: Seat): Seat => SEATS[(SEATS.indexOf(s) + 2) % 4];
+const pairOf = (s: Seat): "NS" | "EW" => (s === "N" || s === "S" ? "NS" : "EW");
 
 const skeletonsFor = (mode: RushMode): Skeleton[] =>
   SKELETONS.filter((s) => (mode === "defence" ? s.learnerSeat === "W" : s.learnerSeat === "S" || s.learnerSeat === "N"));
 
 function bandFromScore(score: number): number {
-  return Math.max(1, Math.min(5, score));
+  return Math.max(1, Math.min(5, Math.round(score)));
+}
+
+function restore(deal: Deal, playLog: TrickCard[]): PlayState {
+  const state = initPlayState(deal);
+  for (const p of playLog) applyPlay(state, deal, p.seat, p.card);
+  return state;
 }
 
 // ---- position generation (slow; amortised into the cache) -----------------
@@ -36,11 +54,19 @@ interface BuiltPosition {
   band: number;
   themeSlug: string;
   dealData: Deal;
-  playLog: TrickCard[];
   seat: Seat;
-  decisionSuit: string;
-  bestCardKeys: string[];
-  worstLossTricks: number;
+  fullLine: TrickCard[];
+}
+
+/** Play a deal double-dummy from trick one to the very end, every seat. Slow
+ *  (13 solves) — only ever run once per cached position, at build time. */
+async function fullDDLine(deal: Deal): Promise<TrickCard[]> {
+  const state = initPlayState(deal);
+  let guard = 0;
+  while (!isHandComplete(state) && guard++ < 52) {
+    applyPlay(state, deal, state.turn, await ddBestCard(deal, state));
+  }
+  return state.tricks.flatMap((t) => t.cards);
 }
 
 async function buildOnePosition(mode: RushMode, seed: number): Promise<BuiltPosition | null> {
@@ -48,29 +74,14 @@ async function buildOnePosition(mode: RushMode, seed: number): Promise<BuiltPosi
   if (!pool.length) return null;
   const skeleton = pool[seed % pool.length];
   const rated = await generateRatedDeal(skeleton, seed * 7 + 13, { maxSeeds: 6 });
-  const setup = await driveToDecision(rated.deal, skeleton);
-  if (!setup) return null;
-
-  // Solve the decision position to get every optimal card + the worst loss.
-  const state = initPlayState(rated.deal);
-  for (const p of setup.playLog) applyPlay(state, rated.deal, p.seat, p.card);
-  const leader = state.currentTrick.length ? state.currentTrick[0].seat : state.turn;
-  const cands = await solveBoard(state.remainingHands, rated.deal.contract.strain, leader, state.currentTrick);
-  if (cands.length < 2) return null;
-  const best = Math.max(...cands.map((c) => c.tricksRemaining));
-  const worst = Math.min(...cands.map((c) => c.tricksRemaining));
-  const bestCardKeys = cands.filter((c) => c.tricksRemaining === best).map((c) => cardKey(c.card));
-
+  const fullLine = await fullDDLine(rated.deal);
   return {
     mode,
     band: bandFromScore(rated.difficulty.score),
     themeSlug: skeleton.themeSlug,
     dealData: rated.deal,
-    playLog: setup.playLog,
-    seat: setup.decisionSeat,
-    decisionSuit: setup.decisionSuit,
-    bestCardKeys,
-    worstLossTricks: Math.max(1, best - worst),
+    seat: skeleton.learnerSeat,
+    fullLine,
   };
 }
 
@@ -93,11 +104,8 @@ export async function ensureRushPool(mode: RushMode, want = 12, maxNew = 4): Pro
         band: built.band,
         themeSlug: built.themeSlug,
         dealData: built.dealData as unknown as Prisma.InputJsonValue,
-        playLog: built.playLog as unknown as Prisma.InputJsonValue,
         seat: built.seat,
-        decisionSuit: built.decisionSuit,
-        bestCardKeys: built.bestCardKeys as unknown as Prisma.InputJsonValue,
-        worstLossTricks: built.worstLossTricks,
+        fullLine: built.fullLine as unknown as Prisma.InputJsonValue,
       },
     });
     made += 1;
@@ -105,63 +113,9 @@ export async function ensureRushPool(mode: RushMode, want = 12, maxNew = 4): Pro
   return have + made;
 }
 
-// ---- serving a position (fast) -------------------------------------------
+// ---- serving a deal-drill (fast) -------------------------------------------
 
-type PositionRow = {
-  id: string; mode: string; band: number; themeSlug: string;
-  dealData: unknown; playLog: unknown; seat: string; decisionSuit: string;
-  bestCardKeys: unknown; worstLossTricks: number;
-};
-
-export interface RushPositionView {
-  positionId: string;
-  band: number;
-  contract: string;
-  seat: Seat;
-  seatLabel: string;
-  role: "declarer" | "dummy" | "defender";
-  yourHand: Card[];
-  dummy: { seat: Seat; cards: Card[] } | null;
-  currentTrick: TrickCard[];
-  tricksPlayed: number;
-  legalCardKeys: string[];
-  decisionSuit: string;
-  prompt: string;
-}
-
-function restore(deal: Deal, playLog: TrickCard[]): PlayState {
-  const state = initPlayState(deal);
-  for (const p of playLog) applyPlay(state, deal, p.seat, p.card);
-  return state;
-}
-
-function positionView(row: PositionRow): RushPositionView {
-  const deal = row.dealData as Deal;
-  const playLog = row.playLog as TrickCard[];
-  const seat = row.seat as Seat;
-  const state = restore(deal, playLog);
-  const role: RushPositionView["role"] =
-    seat === deal.contract.declarer ? "declarer" : seat === deal.dummy ? "dummy" : "defender";
-  const dummyVisible = role !== "dummy"; // if learner *is* dummy we still show declarer's own hand as "yours"
-  return {
-    positionId: row.id,
-    band: row.band,
-    contract: `${deal.contract.level}${SUIT_GLYPH[deal.contract.strain]} by ${SEAT_NAME[deal.contract.declarer]}`,
-    seat,
-    seatLabel: SEAT_NAME[seat],
-    role,
-    yourHand: state.remainingHands[seat],
-    dummy: dummyVisible ? { seat: deal.dummy, cards: state.remainingHands[deal.dummy] } : null,
-    currentTrick: state.currentTrick,
-    tricksPlayed: state.tricks.length,
-    legalCardKeys: legalMoves(state.remainingHands[seat], state.currentTrick).map(cardKey),
-    decisionSuit: row.decisionSuit,
-    prompt:
-      role === "defender"
-        ? `You're West. Play the card that gives the defence the most tricks.`
-        : `You're declarer. Play the card that brings home the most tricks.`,
-  };
-}
+type PositionRow = { id: string; mode: string; band: number; themeSlug: string; dealData: unknown; seat: string; fullLine: unknown };
 
 async function pickPositionForBand(mode: RushMode, band: number, exclude: string[]): Promise<PositionRow | null> {
   // Prefer the exact band, then widen outwards; never repeat within a session
@@ -178,93 +132,215 @@ async function pickPositionForBand(mode: RushMode, band: number, exclude: string
   return any.length ? (any[Math.floor(Math.random() * any.length)] as PositionRow) : null;
 }
 
-// ---- session ------------------------------------------------------------
+interface DecisionLog {
+  seat: Seat;
+  cardKey: string;
+  correct: boolean;
+  bestCardKeys: string[];
+  trick: number;
+}
 
-type SessionRow = {
-  id: string; userId: string; mode: string; score: number; correct: number;
-  attempted: number; bestStreak: number; level: number;
-  positionIds: unknown; answers: unknown; status: string; startedAt: Date; finishedAt: Date | null;
-};
-type AnswerLog = { positionId: string; cardKey: string; correct: boolean; band: number; points: number; ms: number };
+/** The deal-drill in progress, persisted on the session between plays. */
+interface ActiveDeal {
+  positionId: string;
+  dealNumber: number;
+  band: number;
+  contract: string;
+  dealData: Deal;
+  /** Declarer mode: [declarer, dummy]. Defence mode: [West]. */
+  learnerSeats: Seat[];
+  /** Every card played so far this deal — the setup hand-off plus whatever's
+   *  been played live since. */
+  playLog: TrickCard[];
+  decisions: DecisionLog[];
+  startedAt: string;
+  secondsBudget: number;
+  /** Tricks your side can force from the hand-off point with perfect play,
+   *  counting what it had already won by then — the deal's target. */
+  parTricks: number;
+}
+
+export interface DealResult {
+  positionId: string;
+  dealNumber: number;
+  band: number;
+  contract: string;
+  learnerSeats: Seat[];
+  decisions: DecisionLog[];
+  tricksWon: number;
+  parTricks: number;
+  points: number;
+  finishedAt: string;
+}
+
+export interface RushDealView {
+  positionId: string;
+  dealNumber: number;
+  band: number;
+  contract: string;
+  declarer: Seat;
+  dummySeat: Seat;
+  bottomSeat: Seat;
+  learnerSeats: Seat[];
+  /** Only your seat(s) + the exposed dummy — never a bot's hidden hand. */
+  hands: Partial<Record<Seat, Card[]>>;
+  remaining: Partial<Record<Seat, number>>;
+  tricks: Trick[];
+  currentTrick: TrickCard[];
+  legalCardKeys: string[];
+  turn: Seat | null;
+  cardsToPlay: number;
+  startedAt: string;
+  secondsBudget: number;
+  nsWon: number;
+  ewWon: number;
+}
 
 export interface RushState {
   sessionId: string;
   mode: RushMode;
   status: "in_progress" | "finished";
-  secondsTotal: number;
-  secondsLeft: number;
   score: number;
   correct: number;
   attempted: number;
-  streak: number;
+  dealsPlayed: number;
   bestStreak: number;
-  level: number;
-  position: RushPositionView | null;
-  lastAnswer: {
-    correct: boolean;
-    bestCards: string[];
-    pointsAwarded: number;
-    /** Your card + whatever the other seats played to finish that trick, in
-     *  play order, so the client can show the trick complete before moving on. */
-    trick: TrickCard[];
-    trickWinner: Seat;
-  } | null;
+  /** The deal on the table right now — null between deals (see `dealResult`)
+   *  or once the session is finished. */
+  deal: RushDealView | null;
+  /** Set once a deal finishes: its full card-by-card review, right there
+   *  until you ask for the next deal (`nextRushDeal`). */
+  dealResult: DealResult | null;
 }
 
-/** Play `card` from the decision seat, then auto-play sensible legal cards for
- *  the seats that act after them, and return the finished trick. Cosmetic only
- *  — the drill grades the one card; this just lets the learner watch the trick
- *  resolve. */
-function completeTrick(deal: Deal, playLog: TrickCard[], seat: Seat, card: Card): Trick {
-  const state = restore(deal, playLog);
-  applyPlay(state, deal, seat, card);
+function learnerSeatsFor(mode: RushMode, seat: Seat): Seat[] {
+  return mode === "declarer" ? [seat, partnerOf(seat)] : [seat];
+}
+
+/** Hand a fresh cached position off to the learner at a random mid-deal
+ *  point. Instant — `fullLine` is already double-dummy-optimal, so this is
+ *  just slicing it plus one solve for the par target. */
+async function buildActiveDeal(posRow: PositionRow, mode: RushMode, dealNumber: number): Promise<ActiveDeal> {
+  const deal = posRow.dealData as Deal;
+  const fullLine = posRow.fullLine as TrickCard[];
+  const seat = posRow.seat as Seat;
+  const learnerSeats = learnerSeatsFor(mode, seat);
+  const learnerSet = new Set(learnerSeats);
+
+  const startTrick = START_TRICK_MIN + Math.floor(Math.random() * (START_TRICK_MAX - START_TRICK_MIN + 1));
+  let idx = Math.min(52, (startTrick - 1) * 4);
+  while (idx < 52 && !learnerSet.has(fullLine[idx].seat)) idx++;
+  const setup = fullLine.slice(0, idx);
+
+  const state = restore(deal, setup);
+  const complete = isHandComplete(state);
+  const learnerPair = pairOf(seat);
+  let parTricks = state.tricks.filter((t) => pairOf(t.winner!) === learnerPair).length;
+  let cardsLeft = 0;
+  if (!complete) {
+    // `state.turn` is guaranteed to be a learner seat here (idx was advanced
+    // to exactly that) — the solve is from your side's perspective already.
+    const leader = state.currentTrick.length ? state.currentTrick[0].seat : state.turn;
+    const cands = await solveBoard(state.remainingHands, deal.contract.strain, leader, state.currentTrick);
+    parTricks += Math.max(...cands.map((c) => c.tricksRemaining));
+    cardsLeft = 13 - state.tricks.length;
+  }
+
+  return {
+    positionId: posRow.id,
+    dealNumber,
+    band: posRow.band,
+    contract: `${deal.contract.level}${SUIT_GLYPH[deal.contract.strain]} by ${SEAT_NAME[deal.contract.declarer]}`,
+    dealData: deal,
+    learnerSeats,
+    playLog: setup,
+    decisions: [],
+    startedAt: new Date().toISOString(),
+    secondsBudget: Math.max(MIN_DEAL_SECONDS, Math.round(cardsLeft * SECS_PER_CARD)),
+    parTricks,
+  };
+}
+
+async function driveBots(deal: Deal, state: PlayState, learnerSet: Set<Seat>): Promise<void> {
   let guard = 0;
-  while (state.currentTrick.length > 0 && guard++ < 4) {
-    const turn = state.turn;
-    const opts = legalMoves(state.remainingHands[turn], state.currentTrick);
-    const pick = [...opts].sort((a, b) => a.rank - b.rank)[0]; // follow low / discard low
-    applyPlay(state, deal, turn, pick);
+  while (!isHandComplete(state) && !learnerSet.has(state.turn) && guard++ < 40) {
+    applyPlay(state, deal, state.turn, await ddBestCard(deal, state));
   }
-  return state.tricks[state.tricks.length - 1];
 }
 
-function secondsLeft(row: SessionRow): number {
-  const elapsed = (Date.now() - row.startedAt.getTime()) / 1000;
-  return Math.max(0, Math.round(RUSH_SECONDS - elapsed));
-}
-function expired(row: SessionRow): boolean {
-  return (Date.now() - row.startedAt.getTime()) / 1000 > RUSH_SECONDS + GRACE_SECONDS;
+function dealView(active: ActiveDeal): RushDealView {
+  const state = restore(active.dealData, active.playLog);
+  const learnerSet = new Set(active.learnerSeats);
+  const dummySeat = active.dealData.dummy;
+  const hands: Partial<Record<Seat, Card[]>> = {};
+  for (const s of active.learnerSeats) hands[s] = state.remainingHands[s];
+  if (!hands[dummySeat]) hands[dummySeat] = state.remainingHands[dummySeat]; // dummy is exposed by trick 7+
+  const remaining: Partial<Record<Seat, number>> = {};
+  for (const s of SEATS) if (!hands[s]) remaining[s] = state.remainingHands[s].length;
+  const nsWon = state.tricks.filter((t) => t.winner === "N" || t.winner === "S").length;
+  const turn = isHandComplete(state) ? null : state.turn;
+  return {
+    positionId: active.positionId,
+    dealNumber: active.dealNumber,
+    band: active.band,
+    contract: active.contract,
+    declarer: active.dealData.contract.declarer,
+    dummySeat,
+    bottomSeat: active.learnerSeats[0],
+    learnerSeats: active.learnerSeats,
+    hands,
+    remaining,
+    tricks: state.tricks,
+    currentTrick: state.currentTrick,
+    legalCardKeys: turn && learnerSet.has(turn) ? legalMoves(state.remainingHands[turn], state.currentTrick).map(cardKey) : [],
+    turn,
+    cardsToPlay: 13 - state.tricks.length,
+    startedAt: active.startedAt,
+    secondsBudget: active.secondsBudget,
+    nsWon,
+    ewWon: state.tricks.length - nsWon,
+  };
 }
 
-async function currentStreak(answers: AnswerLog[]): Promise<number> {
-  let s = 0;
-  for (let i = answers.length - 1; i >= 0; i--) {
-    if (answers[i].correct) s += 1;
-    else break;
-  }
-  return s;
-}
+type SessionRow = {
+  id: string; userId: string; mode: string; score: number; correct: number; attempted: number;
+  dealsPlayed: number; bestStreak: number; activeDeal: unknown; deals: unknown; status: string;
+  startedAt: Date; finishedAt: Date | null;
+};
 
-function stateView(row: SessionRow, position: RushPositionView | null, lastAnswer: RushState["lastAnswer"]): RushState {
-  const answers = (row.answers ?? []) as AnswerLog[];
-  let streak = 0;
-  for (let i = answers.length - 1; i >= 0; i--) { if (answers[i].correct) streak += 1; else break; }
+function stateView(row: SessionRow, dealResult: DealResult | null): RushState {
+  const active = row.activeDeal as ActiveDeal | null;
   return {
     sessionId: row.id,
     mode: row.mode as RushMode,
     status: row.status === "finished" ? "finished" : "in_progress",
-    secondsTotal: RUSH_SECONDS,
-    secondsLeft: row.status === "finished" ? 0 : secondsLeft(row),
     score: row.score,
     correct: row.correct,
     attempted: row.attempted,
-    streak,
+    dealsPlayed: row.dealsPlayed,
     bestStreak: row.bestStreak,
-    level: row.level,
-    position: row.status === "finished" ? null : position,
-    lastAnswer,
+    deal: active && row.status !== "finished" ? dealView(active) : null,
+    dealResult,
   };
 }
+
+/** Band for the next deal, from how the last few went — same "ramps with you"
+ *  feel as the old puzzle-storm level, now measured deal to deal. */
+function nextBand(deals: DealResult[]): number {
+  const recent = deals.slice(-3);
+  const attempted = recent.reduce((n, d) => n + d.decisions.length, 0);
+  if (!attempted) return 1;
+  const correct = recent.reduce((n, d) => n + d.decisions.filter((x) => x.correct).length, 0);
+  return bandFromScore(1 + (correct / attempted) * 4);
+}
+
+function longestCorrectRun(decisions: DecisionLog[]): number {
+  let best = 0, cur = 0;
+  for (const d of decisions) { cur = d.correct ? cur + 1 : 0; if (cur > best) best = cur; }
+  return best;
+}
+
+// ---- session ----------------------------------------------------------------
 
 export async function startRush(userId: string, mode: RushMode): Promise<RushState> {
   if (!rushLimiter.check(userId).allowed) throw new HttpError(429, "Slow down — too many rush actions.");
@@ -275,108 +351,144 @@ export async function startRush(userId: string, mode: RushMode): Promise<RushSta
 
   const first = await pickPositionForBand(mode, 1, []);
   if (!first) throw new HttpError(503, "Rush positions are still warming up — try again in a moment.");
+  const active = await buildActiveDeal(first, mode, 1);
 
-  const row = await prisma.rushSession.create({
-    data: { userId, mode, level: 1, positionIds: [first.id] as unknown as Prisma.InputJsonValue },
-  });
-  return stateView(row as SessionRow, positionView(first), null);
+  const row = (await prisma.rushSession.create({
+    data: { userId, mode, activeDeal: active as unknown as Prisma.InputJsonValue },
+  })) as SessionRow;
+  return stateView(row, null);
 }
 
 export async function getRush(userId: string, sessionId: string): Promise<RushState> {
   const row = (await prisma.rushSession.findFirst({ where: { id: sessionId, userId } })) as SessionRow | null;
   if (!row) throw new HttpError(404, "Rush session not found");
-  if (row.status === "finished") return stateView(row, null, null);
-  const ids = (row.positionIds ?? []) as string[];
-  const currentId = ids[ids.length - 1];
-  const pos = currentId ? ((await prisma.rushPosition.findUnique({ where: { id: currentId } })) as PositionRow | null) : null;
-  return stateView(row, pos ? positionView(pos) : null, null);
+  const deals = (row.deals ?? []) as DealResult[];
+  const dealResult = !row.activeDeal && row.status === "in_progress" && deals.length ? deals[deals.length - 1] : null;
+  return stateView(row, dealResult);
 }
 
-export async function answerRush(userId: string, sessionId: string, card: Card): Promise<RushState> {
+/**
+ * Play one card from the deal in progress, or — if `card` is null, the
+ * client's per-deal timer having hit zero — end the deal right there. Grades
+ * your card double-dummy, plays it, then auto-plays every non-learner seat
+ * (`ddBestCard`, always cheap here: the drill only ever starts at trick 7+)
+ * up to your next turn or the end of the deal. On the last card, files the
+ * finished deal's review + score and clears the active deal — the caller
+ * must call `nextRushDeal` to start another.
+ */
+export async function playRushCard(userId: string, sessionId: string, card: Card | null): Promise<RushState> {
   if (!rushLimiter.check(userId).allowed) throw new HttpError(429, "Slow down — too many rush actions.");
   const row = (await prisma.rushSession.findFirst({ where: { id: sessionId, userId } })) as SessionRow | null;
   if (!row) throw new HttpError(404, "Rush session not found");
   if (row.status !== "in_progress") throw new HttpError(409, "This rush is already finished");
+  const active = row.activeDeal as ActiveDeal | null;
+  if (!active) throw new HttpError(409, "Start the next deal first");
 
-  const ids = [...((row.positionIds ?? []) as string[])];
-  const answers = [...((row.answers ?? []) as AnswerLog[])];
-  const currentId = ids[ids.length - 1];
-  const posRow = (await prisma.rushPosition.findUnique({ where: { id: currentId } })) as PositionRow | null;
-  if (!posRow) throw new HttpError(410, "That rush position is gone");
+  const deal = active.dealData;
+  const learnerSet = new Set(active.learnerSeats);
+  const state = restore(deal, active.playLog);
+  if (isHandComplete(state)) throw new HttpError(409, "That deal is already finished");
 
-  if (expired(row)) {
-    const finished = await finishRush(userId, sessionId);
-    return finished;
+  const overBudget = (Date.now() - new Date(active.startedAt).getTime()) / 1000 > active.secondsBudget + GRACE_SECONDS;
+  const decisions = [...active.decisions];
+
+  if (card && !overBudget) {
+    if (!learnerSet.has(state.turn)) throw new HttpError(409, "It isn't your turn");
+    const key = cardKey(card);
+    const legal = legalMoves(state.remainingHands[state.turn], state.currentTrick);
+    if (!legal.some((c) => cardKey(c) === key)) throw new HttpError(400, "That card isn't legal here");
+
+    const leader = state.currentTrick.length ? state.currentTrick[0].seat : state.turn;
+    const cands = await solveBoard(state.remainingHands, deal.contract.strain, leader, state.currentTrick);
+    const best = Math.max(...cands.map((c) => c.tricksRemaining));
+    const bestCardKeys = cands.filter((c) => c.tricksRemaining === best).map((c) => cardKey(c.card));
+    const trick = state.tricks.length + 1;
+    const seat = state.turn;
+
+    applyPlay(state, deal, seat, card);
+    decisions.push({ seat, cardKey: key, correct: bestCardKeys.includes(key), bestCardKeys, trick });
+  }
+  // Time ran out with no card, or you just played into a trick a bot still
+  // needs to complete: either way, auto-play whatever's left for this deal.
+  await driveBots(deal, state, learnerSet);
+  if (overBudget) {
+    while (!isHandComplete(state)) applyPlay(state, deal, state.turn, await ddBestCard(deal, state));
   }
 
-  const best = (posRow.bestCardKeys ?? []) as string[];
-  const key = cardKey(card);
-  // Validate the card was legal from the position.
-  const view = positionView(posRow);
-  if (!view.legalCardKeys.includes(key)) throw new HttpError(400, "That card isn't legal here");
+  const playLog = [...state.tricks.flatMap((t) => t.cards), ...state.currentTrick];
 
-  const correct = best.includes(key);
-  const points = correct ? 10 + posRow.band * 2 + posRow.worstLossTricks * 3 : 0;
-  answers.push({ positionId: currentId, cardKey: key, correct, band: posRow.band, points, ms: 0 });
-
-  // Finish the trick the learner just played into, to show it resolving.
-  const finishedTrick = completeTrick(
-    posRow.dealData as Deal,
-    posRow.playLog as TrickCard[],
-    view.seat,
-    card,
-  );
-
-  const streak = await currentStreak(answers);
-  const level = correct
-    ? Math.min(5, 1 + Math.floor(streak / 3))
-    : Math.max(1, row.level - 1);
-
-  // Serve the next position (unless time is up).
-  const timeLeft = secondsLeft(row);
-  let nextView: RushPositionView | null = null;
-  if (timeLeft > 0) {
-    await ensureRushPool(row.mode as RushMode, row.mode === "defence" ? 10 : 16, 2);
-    const next = await pickPositionForBand(row.mode as RushMode, level, ids);
-    if (next) {
-      ids.push(next.id);
-      nextView = positionView(next);
-    }
+  if (!isHandComplete(state)) {
+    const updated = (await prisma.rushSession.update({
+      where: { id: row.id },
+      data: { activeDeal: { ...active, playLog, decisions } as unknown as Prisma.InputJsonValue },
+    })) as SessionRow;
+    return stateView(updated, null);
   }
+
+  const learnerPair = pairOf(active.learnerSeats[0]);
+  const tricksWon = state.tricks.filter((t) => pairOf(t.winner!) === learnerPair).length;
+  const correctCount = decisions.filter((d) => d.correct).length;
+  const points = decisions.reduce((n, d) => n + (d.correct ? 10 + active.band * 2 : 0), 0) + (tricksWon >= active.parTricks ? 15 : 0);
+
+  const result: DealResult = {
+    positionId: active.positionId,
+    dealNumber: active.dealNumber,
+    band: active.band,
+    contract: active.contract,
+    learnerSeats: active.learnerSeats,
+    decisions,
+    tricksWon,
+    parTricks: active.parTricks,
+    points,
+    finishedAt: new Date().toISOString(),
+  };
+  const deals = [...((row.deals ?? []) as DealResult[]), result];
 
   const updated = (await prisma.rushSession.update({
     where: { id: row.id },
     data: {
+      activeDeal: Prisma.DbNull,
+      deals: deals as unknown as Prisma.InputJsonValue,
       score: row.score + points,
-      correct: row.correct + (correct ? 1 : 0),
-      attempted: row.attempted + 1,
-      bestStreak: Math.max(row.bestStreak, streak),
-      level,
-      positionIds: ids as unknown as Prisma.InputJsonValue,
-      answers: answers as unknown as Prisma.InputJsonValue,
-      status: timeLeft > 0 && nextView ? "in_progress" : "finished",
-      finishedAt: timeLeft > 0 && nextView ? null : new Date(),
+      correct: row.correct + correctCount,
+      attempted: row.attempted + decisions.length,
+      dealsPlayed: row.dealsPlayed + 1,
+      bestStreak: Math.max(row.bestStreak, longestCorrectRun(decisions)),
     },
   })) as SessionRow;
+  return stateView(updated, result);
+}
 
-  return stateView(updated, nextView, {
-    correct,
-    bestCards: best,
-    pointsAwarded: points,
-    trick: finishedTrick.cards,
-    trickWinner: finishedTrick.winner ?? finishedTrick.cards[0].seat,
-  });
+export async function nextRushDeal(userId: string, sessionId: string): Promise<RushState> {
+  if (!rushLimiter.check(userId).allowed) throw new HttpError(429, "Slow down — too many rush actions.");
+  const row = (await prisma.rushSession.findFirst({ where: { id: sessionId, userId } })) as SessionRow | null;
+  if (!row) throw new HttpError(404, "Rush session not found");
+  if (row.status !== "in_progress") throw new HttpError(409, "This rush is already finished");
+  if (row.activeDeal) throw new HttpError(409, "Finish the deal on the table first");
+
+  const mode = row.mode as RushMode;
+  const deals = (row.deals ?? []) as DealResult[];
+  await ensureRushPool(mode, mode === "defence" ? 10 : 16, 2);
+  const posRow = await pickPositionForBand(mode, nextBand(deals), deals.map((d) => d.positionId));
+  if (!posRow) throw new HttpError(503, "Rush positions are still warming up — try again in a moment.");
+  const active = await buildActiveDeal(posRow, mode, row.dealsPlayed + 1);
+
+  const updated = (await prisma.rushSession.update({
+    where: { id: row.id },
+    data: { activeDeal: active as unknown as Prisma.InputJsonValue },
+  })) as SessionRow;
+  return stateView(updated, null);
 }
 
 export async function finishRush(userId: string, sessionId: string): Promise<RushState> {
   const row = (await prisma.rushSession.findFirst({ where: { id: sessionId, userId } })) as SessionRow | null;
   if (!row) throw new HttpError(404, "Rush session not found");
-  if (row.status === "finished") return stateView(row, null, null);
+  if (row.status === "finished") return stateView(row, null);
   const updated = (await prisma.rushSession.update({
     where: { id: row.id },
-    data: { status: "finished", finishedAt: new Date() },
+    data: { status: "finished", finishedAt: new Date(), activeDeal: Prisma.DbNull },
   })) as SessionRow;
-  return stateView(updated, null, null);
+  return stateView(updated, null);
 }
 
 // ---- rush rating + landing --------------------------------------------------
@@ -385,9 +497,9 @@ export interface RushRating {
   mode: RushMode;
   rating: number;
   band: string;
-  bestScore: number;
   runs: number;
-  recentScores: number[];
+  dealsPlayed: number;
+  accuracy: number;
 }
 function rushBand(r: number): string {
   if (r < 900) return "Warming up";
@@ -398,23 +510,25 @@ function rushBand(r: number): string {
 }
 async function ratingFor(userId: string, mode: RushMode): Promise<RushRating> {
   const rows = await prisma.rushSession.findMany({
-    where: { userId, mode, status: "finished" },
+    where: { userId, mode, status: "finished", dealsPlayed: { gt: 0 } },
     orderBy: { finishedAt: "desc" },
     take: 10,
-    select: { score: true },
+    select: { score: true, correct: true, attempted: true, dealsPlayed: true },
   });
-  const scores = rows.map((r) => r.score);
-  const best = scores.length ? Math.max(...scores) : 0;
-  const avgTop3 = scores.slice(0, 3);
-  const basis = avgTop3.length ? avgTop3.reduce((a, b) => a + b, 0) / avgTop3.length : 0;
-  const rating = Math.round(1000 + (basis - 40) * 6);
+  const attempted = rows.reduce((n, r) => n + r.attempted, 0);
+  const correct = rows.reduce((n, r) => n + r.correct, 0);
+  const dealsPlayed = rows.reduce((n, r) => n + r.dealsPlayed, 0);
+  const score = rows.reduce((n, r) => n + r.score, 0);
+  const accuracy = attempted ? correct / attempted : 0;
+  const avgPerDeal = dealsPlayed ? score / dealsPlayed : 0;
+  const rating = Math.round(1000 + (accuracy * 100 - 60) * 5 + (avgPerDeal - 15) * 2);
   return {
     mode,
     rating: Math.max(700, Math.min(1600, rating)),
     band: rushBand(rating),
-    bestScore: best,
     runs: await prisma.rushSession.count({ where: { userId, mode, status: "finished" } }),
-    recentScores: scores.slice(0, 5),
+    dealsPlayed,
+    accuracy: Math.round(accuracy * 100) / 100,
   };
 }
 

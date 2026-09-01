@@ -1125,56 +1125,80 @@ export interface MyPuzzlesResponse {
   assigned: AssignedPuzzle[];
 }
 
-// --- Rush modes (feat/p0-differentiation item 11) ---
+// --- Rush modes / speed drill (feat/p0-differentiation item 11; redesigned
+// to whole-deal play from a mid-deal point instead of isolated positions) ---
 
 export type RushMode = "declarer" | "defence";
 
-export interface RushPositionView {
+export interface RushDecision {
+  seat: BridgeSeat;
+  cardKey: string;
+  correct: boolean;
+  bestCardKeys: string[];
+  trick: number;
+}
+
+export interface RushDealView {
   positionId: string;
+  dealNumber: number;
   band: number;
   contract: string;
-  seat: BridgeSeat;
-  seatLabel: string;
-  role: "declarer" | "dummy" | "defender";
-  yourHand: BridgeCard[];
-  dummy: { seat: BridgeSeat; cards: BridgeCard[] } | null;
+  declarer: BridgeSeat;
+  dummySeat: BridgeSeat;
+  bottomSeat: BridgeSeat;
+  /** Declarer mode: [declarer, dummy] — you play both, the real-bridge way.
+   *  Defence mode: [West] — you alone. */
+  learnerSeats: BridgeSeat[];
+  hands: Partial<Record<BridgeSeat, BridgeCard[]>>;
+  remaining: Partial<Record<BridgeSeat, number>>;
+  tricks: Array<{ leader: BridgeSeat; cards: Array<{ seat: BridgeSeat; card: BridgeCard }>; winner?: BridgeSeat }>;
   currentTrick: Array<{ seat: BridgeSeat; card: BridgeCard }>;
-  tricksPlayed: number;
   legalCardKeys: string[];
-  decisionSuit: string;
-  prompt: string;
+  turn: BridgeSeat | null;
+  cardsToPlay: number;
+  startedAt: string;
+  secondsBudget: number;
+  nsWon: number;
+  ewWon: number;
+}
+
+export interface RushDealResult {
+  positionId: string;
+  dealNumber: number;
+  band: number;
+  contract: string;
+  learnerSeats: BridgeSeat[];
+  /** Every card you played this deal, in order — right/wrong + the
+   *  double-dummy best card, shown once the deal is over. */
+  decisions: RushDecision[];
+  tricksWon: number;
+  parTricks: number;
+  points: number;
+  finishedAt: string;
 }
 
 export interface RushState {
   sessionId: string;
   mode: RushMode;
   status: "in_progress" | "finished";
-  secondsTotal: number;
-  secondsLeft: number;
   score: number;
   correct: number;
   attempted: number;
-  streak: number;
+  dealsPlayed: number;
   bestStreak: number;
-  level: number;
-  position: RushPositionView | null;
-  lastAnswer: {
-    correct: boolean;
-    bestCards: string[];
-    pointsAwarded: number;
-    /** Your card + the cards the other seats played to finish that trick, in play order. */
-    trick: Array<{ seat: BridgeSeat; card: BridgeCard }>;
-    trickWinner: BridgeSeat;
-  } | null;
+  /** The deal on the table right now — null between deals (see `dealResult`) or once finished. */
+  deal: RushDealView | null;
+  /** Set once a deal ends, until you start the next one. */
+  dealResult: RushDealResult | null;
 }
 
 export interface RushRating {
   mode: RushMode;
   rating: number;
   band: string;
-  bestScore: number;
   runs: number;
-  recentScores: number[];
+  dealsPlayed: number;
+  accuracy: number;
 }
 export interface RushLanding {
   ratings: RushRating[];

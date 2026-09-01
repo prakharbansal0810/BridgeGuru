@@ -586,25 +586,28 @@ model Puzzle {
 // sessions — a reflex drill, not a fresh-deal drill. `bestCardKeys` are the
 // double-dummy-optimal plays; `worstLossTricks` is what the worst legal card
 // costs, used to weight the score.
+// A cached deal for the rush speed drill: a full double-dummy-optimal play
+// line for the whole board (`fullLine`), generated once (slow — the solver
+// walks all 13 tricks) and reused across many sessions. Serving a drill picks
+// a random point along `fullLine` and hands off to the learner from there —
+// see `buildActiveDeal` in rushMode.ts. Pure cache, safe to regenerate.
 model RushPosition {
-  id              String   @id @default(uuid())
-  mode            String   // declarer | defence
-  band            Int      // 1..5 difficulty
-  themeSlug       String
-  dealData        Json
-  playLog         Json     // TrickCard[] pre-played to the decision
-  seat            String   // learner seat
-  decisionSuit    String
-  bestCardKeys    Json     // string[]
-  worstLossTricks Int      @default(1)
-  createdAt       DateTime @default(now())
+  id        String   @id @default(uuid())
+  mode      String   // declarer | defence
+  band      Int      // 1..5 difficulty
+  themeSlug String
+  dealData  Json
+  seat      String   // learner seat: the declarer (declarer mode) or West (defence mode)
+  fullLine  Json     // TrickCard[52], double-dummy-optimal for every seat
+  createdAt DateTime @default(now())
 
   @@index([mode, band])
 }
 
-// One 3-minute rush run. The clock is client-side; the server checks elapsed
-// against `startedAt` with slack. `positionIds` / `answers` are the ordered
-// served positions and their gradings.
+// One rush run: a learner plays deal-drills back to back (Stop ends it, no
+// overall clock — each deal has its own timer sized to how much play is
+// left). `activeDeal` is the in-progress deal-drill; `deals` accumulates the
+// finished ones for the result review and the rating.
 model RushSession {
   id          String    @id @default(uuid())
   userId      String
@@ -613,10 +616,10 @@ model RushSession {
   score       Int       @default(0)
   correct     Int       @default(0)
   attempted   Int       @default(0)
+  dealsPlayed Int       @default(0)
   bestStreak  Int       @default(0)
-  level       Int       @default(1)
-  positionIds Json      @default("[]")
-  answers     Json      @default("[]")
+  activeDeal  Json?
+  deals       Json      @default("[]")
   status      String    @default("in_progress")
   startedAt   DateTime  @default(now())
   finishedAt  DateTime?

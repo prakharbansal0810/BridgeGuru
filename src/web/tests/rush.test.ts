@@ -32,63 +32,90 @@ describe("rush modes", () => {
     expect(res.body.poolReady).toHaveProperty("declarer");
   });
 
-  it("runs a declarer rush: start → answer legal cards → finish → rating recorded", async () => {
+  it("runs a declarer rush: start → play a deal to the end → review → next deal → finish → rating recorded", async () => {
     const { cookie, userId } = await signup("rush-run@example.in");
 
     const started = await request().post("/rush").set("Cookie", cookie).send({ mode: "declarer" });
     expect(started.status).toBe(200);
     expect(started.body.status).toBe("in_progress");
-    expect(started.body.secondsTotal).toBe(180);
-    expect(started.body.secondsLeft).toBeGreaterThan(150);
-    expect(started.body.position).toBeTruthy();
-    expect(started.body.position.legalCardKeys.length).toBeGreaterThan(0);
-    expect(started.body.position.yourHand.length).toBeGreaterThan(0);
+    expect(started.body.deal).toBeTruthy();
+    // Declarer mode: you hold declarer + dummy, the real-bridge way.
+    expect(started.body.deal.learnerSeats).toHaveLength(2);
+    expect(started.body.deal.legalCardKeys.length).toBeGreaterThan(0);
+    // Never starts from trick one — it's a mid-deal hand-off.
+    expect(started.body.deal.cardsToPlay).toBeLessThanOrEqual(7);
 
     const sessionId = started.body.sessionId as string;
     let state = started.body;
-    // Answer a handful of positions with a legal card each.
-    for (let i = 0; i < 4 && state.status === "in_progress" && state.position; i++) {
-      const legal = new Set(state.position.legalCardKeys as string[]);
-      const card = (state.position.yourHand as Array<{ suit: string; rank: number }>).find((c) => legal.has(`${c.suit}${c.rank}`));
+    let dealsSeen = 0;
+
+    for (let step = 0; step < 60 && dealsSeen < 2; step++) {
+      if (state.dealResult) {
+        const result = state.dealResult;
+        expect(Array.isArray(result.decisions)).toBe(true);
+        for (const d of result.decisions) {
+          expect(typeof d.correct).toBe("boolean");
+          expect(Array.isArray(d.bestCardKeys)).toBe(true);
+          expect(d.bestCardKeys.length).toBeGreaterThan(0);
+        }
+        expect(typeof result.tricksWon).toBe("number");
+        expect(typeof result.parTricks).toBe("number");
+        dealsSeen += 1;
+        if (dealsSeen >= 2) break;
+        rushLimiter.resetKey(userId);
+        const next = await request().post(`/rush/${sessionId}/next`).set("Cookie", cookie);
+        expect(next.status).toBe(200);
+        state = next.body;
+        expect(state.deal).toBeTruthy();
+        expect(state.dealResult).toBeNull();
+        expect(state.deal.dealNumber).toBe(2);
+        continue;
+      }
+
+      expect(state.deal).toBeTruthy();
+      const deal = state.deal;
+      const legal = new Set(deal.legalCardKeys as string[]);
+      const hand = (deal.hands[deal.turn] as Array<{ suit: string; rank: number }>) ?? [];
+      const card = hand.find((c) => legal.has(`${c.suit}${c.rank}`));
       expect(card).toBeTruthy();
       rushLimiter.resetKey(userId);
-      state = (await request().post(`/rush/${sessionId}/answer`).set("Cookie", cookie).send({ card })).body;
-      expect(state.attempted).toBe(i + 1);
-      expect(state.lastAnswer).toBeTruthy();
-      expect(Array.isArray(state.lastAnswer.bestCards)).toBe(true);
-      // The finished trick comes back so the client can show it resolve:
-      // four cards in play order, ending with a winner among them.
-      expect(state.lastAnswer.trick).toHaveLength(4);
-      expect(state.lastAnswer.trick.some((t: { card: { suit: string; rank: number } }) => t.card.suit === card!.suit && t.card.rank === card!.rank)).toBe(true);
-      expect(["N", "E", "S", "W"]).toContain(state.lastAnswer.trickWinner);
-      expect(state.lastAnswer.trick.map((t: { seat: string }) => t.seat)).toContain(state.lastAnswer.trickWinner);
+      const played = await request().post(`/rush/${sessionId}/play`).set("Cookie", cookie).send({ card });
+      expect(played.status).toBe(200);
+      state = played.body;
     }
+    expect(dealsSeen).toBe(2);
 
     rushLimiter.resetKey(userId);
     const done = await request().post(`/rush/${sessionId}/finish`).set("Cookie", cookie);
     expect(done.body.status).toBe("finished");
-    expect(done.body.position).toBeNull();
+    expect(done.body.deal).toBeNull();
 
     const landing = await request().get("/rush").set("Cookie", cookie);
     const declarer = landing.body.ratings.find((r: { mode: string }) => r.mode === "declarer");
     expect(declarer.runs).toBe(1);
+    expect(declarer.dealsPlayed).toBe(2);
     expect(declarer.rating).toBeGreaterThan(0);
   }, 120000);
 
-  it("rejects an illegal card and a finished-session answer", async () => {
+  it("rejects an illegal card, a card before the next deal starts, and a finished-session play", async () => {
     const { cookie, userId } = await signup("rush-illegal@example.in");
     const started = (await request().post("/rush").set("Cookie", cookie).send({ mode: "declarer" })).body;
-    const sessionId = started.body?.sessionId ?? started.sessionId;
+    const sessionId = started.sessionId as string;
 
     rushLimiter.resetKey(userId);
-    const bad = await request().post(`/rush/${sessionId}/answer`).set("Cookie", cookie).send({ card: { suit: "S", rank: 2 } });
-    // Either 400 (illegal) or 200 if ♠2 happened to be legal — but a finished session must 409.
+    const bad = await request().post(`/rush/${sessionId}/play`).set("Cookie", cookie).send({ card: { suit: "S", rank: 2 } });
+    // Either 400 (illegal) or 200 if ♠2 happened to be legal.
     expect([200, 400]).toContain(bad.status);
+
+    // "next deal" while one is still on the table is rejected.
+    rushLimiter.resetKey(userId);
+    const tooSoon = await request().post(`/rush/${sessionId}/next`).set("Cookie", cookie);
+    expect(tooSoon.status).toBe(409);
 
     rushLimiter.resetKey(userId);
     await request().post(`/rush/${sessionId}/finish`).set("Cookie", cookie);
     rushLimiter.resetKey(userId);
-    const afterFinish = await request().post(`/rush/${sessionId}/answer`).set("Cookie", cookie).send({ card: { suit: "S", rank: 2 } });
+    const afterFinish = await request().post(`/rush/${sessionId}/play`).set("Cookie", cookie).send({ card: { suit: "S", rank: 2 } });
     expect(afterFinish.status).toBe(409);
   }, 120000);
 });
