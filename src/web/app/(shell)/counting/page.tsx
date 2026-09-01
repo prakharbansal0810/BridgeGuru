@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type BridgeCard, type BridgeSeat, type CountingBoard, type CountingLanding, type CountingSessionState } from "@/lib/api";
+import { api, type BridgeCard, type BridgeSeat, type CountingBoard, type CountingLanding, type CountingMode, type CountingSessionState } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const RANK: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
 const SEAT_NAME: Record<BridgeSeat, string> = { N: "North", E: "East", S: "South", W: "West" };
 const card = (c: BridgeCard) => `${SUIT_SYMBOL[c.suit]}${RANK[c.rank] ?? c.rank}`;
+const CARD_MS = 2000;
 
 function HandRows({ cards }: { cards: BridgeCard[] }) {
   return (
@@ -28,7 +29,86 @@ function HandRows({ cards }: { cards: BridgeCard[] }) {
   );
 }
 
-function Board({ board }: { board: CountingBoard }) {
+function TrickList({ tricks, withSeats }: { tricks: CountingBoard["tricks"]; withSeats?: boolean }) {
+  return (
+    <ol>
+      {tricks.map((t, i) => (
+        <li key={i}>
+          <span className="count-trick-no">{i + 1}</span>
+          {t.cards.map((p, j) => (
+            <span key={j} className={`count-trick-card${p.card.suit === "H" || p.card.suit === "D" ? " red" : ""}${p.seat === t.winner ? " won" : ""}`}>
+              {withSeats ? `${p.seat} ` : ""}{card(p.card)}
+            </span>
+          ))}
+          <span className="count-trick-won">{t.winner ? SEAT_NAME[t.winner] : ""}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Memory mode: play the segment's cards out one every CARD_MS, then call onDone. */
+function TrickPlayback({ tricks, fromTrickNo, onDone }: { tricks: CountingBoard["tricks"]; fromTrickNo: number; onDone: () => void }) {
+  const flat = useMemo(
+    () => tricks.flatMap((t, ti) => t.cards.map((c) => ({ ...c, trickIdx: ti, winner: t.winner }))),
+    [tricks],
+  );
+  const reduced = useMemo(
+    () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+    [],
+  );
+  const [shown, setShown] = useState(0);
+  // Reduced motion: no per-card animation — everything is visible, held, then done.
+  const visible = reduced ? flat.length : shown;
+
+  // Fresh instance per play (parent keys this by replay count and question), so
+  // `shown` starts at 0 and this effect runs exactly once.
+  useEffect(() => {
+    if (flat.length === 0) { onDone(); return; }
+    if (reduced) {
+      const h = window.setTimeout(onDone, Math.max(3000, flat.length * 600));
+      return () => window.clearTimeout(h);
+    }
+    let i = 0;
+    const iv = window.setInterval(() => {
+      i += 1;
+      setShown(i);
+      if (i >= flat.length) {
+        window.clearInterval(iv);
+        window.setTimeout(onDone, 800);
+      }
+    }, CARD_MS);
+    return () => window.clearInterval(iv);
+  }, [flat, reduced, onDone]);
+
+  return (
+    <div className="count-tricks count-playback" aria-live="polite">
+      <span className="lab">Watch — trick{tricks.length === 1 ? "" : "s"} {fromTrickNo}{tricks.length > 1 ? `–${fromTrickNo + tricks.length - 1}` : ""}</span>
+      <ol>
+        {tricks.map((t, ti) => (
+          <li key={ti}>
+            <span className="count-trick-no">{fromTrickNo + ti}</span>
+            {t.cards.map((p, j) => {
+              const flatIdx = flat.findIndex((f) => f.trickIdx === ti && f.seat === p.seat);
+              const isShown = flatIdx < visible;
+              return (
+                <span
+                  key={j}
+                  className={`count-trick-card count-pb-card${isShown ? " is-shown" : ""}${flatIdx === visible - 1 ? " is-current" : ""}${p.card.suit === "H" || p.card.suit === "D" ? " red" : ""}${isShown && p.seat === t.winner ? " won" : ""}`}
+                >
+                  {p.seat} {card(p.card)}
+                </span>
+              );
+            })}
+          </li>
+        ))}
+      </ol>
+      {!reduced && shown < flat.length && <p className="small dim">{shown} / {flat.length} cards</p>}
+    </div>
+  );
+}
+
+function Board({ board, showTricks = true }: { board: CountingBoard; showTricks?: boolean }) {
   return (
     <div className="count-board">
       <div className="count-board-hands">
@@ -41,22 +121,10 @@ function Board({ board }: { board: CountingBoard }) {
           <HandRows cards={board.yourHand} />
         </div>
       </div>
-      {board.tricks.length > 0 && (
+      {showTricks && board.tricks.length > 0 && (
         <div className="count-tricks">
           <span className="lab">Tricks played</span>
-          <ol>
-            {board.tricks.map((t, i) => (
-              <li key={i}>
-                <span className="count-trick-no">{i + 1}</span>
-                {t.cards.map((p, j) => (
-                  <span key={j} className={`count-trick-card${p.card.suit === "H" || p.card.suit === "D" ? " red" : ""}${p.seat === t.winner ? " won" : ""}`}>
-                    {card(p.card)}
-                  </span>
-                ))}
-                <span className="count-trick-won">{t.winner ? `${SEAT_NAME[t.winner]}` : ""}</span>
-              </li>
-            ))}
-          </ol>
+          <TrickList tricks={board.tricks} />
         </div>
       )}
     </div>
@@ -75,39 +143,64 @@ function NumberPad({ onPick, disabled }: { onPick: (n: number) => void; disabled
   );
 }
 
+const MODE_BLURB: Record<CountingMode, string> = {
+  review: "Every played trick stays on screen — tally from the record.",
+  memory: "The new tricks play out once, then vanish. Answer from memory. It ramps as you improve.",
+};
+
 export default function CountingPage() {
   const router = useRouter();
   const { hasRole, loading } = useSession();
   const [landing, setLanding] = useState<CountingLanding | null>(null);
   const [session, setSession] = useState<CountingSessionState | null>(null);
+  const [mode, setMode] = useState<CountingMode>("review");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [lastAnswered, setLastAnswered] = useState<number | null>(null);
   // Snapshot of the question being graded, so the board + prompt stay put while
   // the feedback shows (the session's `current` has already advanced).
-  const [gradedView, setGradedView] = useState<{ prompt: string; board: CountingBoard } | null>(null);
+  const [gradedView, setGradedView] = useState<{ prompt: string; board: CountingBoard; fromTrickNo: number } | null>(null);
+  // Memory mode: has the current segment finished playing?
+  const [watched, setWatched] = useState(false);
+  const [replayKey, setReplayKey] = useState(0);
 
   const loadLanding = useCallback(() => api.countingLanding().then(setLanding, setError), []);
   useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
   useEffect(() => { if (hasRole("learner")) void loadLanding(); }, [hasRole, loadLanding]);
 
-  const start = useCallback(() => {
+  const start = useCallback((m: CountingMode) => {
     setBusy(true);
     setError(null);
     setLastAnswered(null);
     setGradedView(null);
-    api.startCountingSession().then(setSession, setError).finally(() => setBusy(false));
+    setWatched(false);
+    setReplayKey(0);
+    api.startCountingSession(m).then(setSession, setError).finally(() => setBusy(false));
   }, []);
+
+  // Reset the "watched" gate whenever a new memory question loads.
+  const currentIndex = session?.current?.index ?? null;
+  const isMemory = session?.mode === "memory";
+  const prevIndexRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (currentIndex !== prevIndexRef.current) {
+      prevIndexRef.current = currentIndex;
+      setWatched(!isMemory);
+      setReplayKey(0);
+    }
+  }, [currentIndex, isMemory]);
+
   const answer = useCallback((value: number) => {
     if (!session || busy || !session.current) return;
     setBusy(true);
     setError(null);
     setLastAnswered(value);
-    setGradedView({ prompt: session.current.prompt, board: session.current.board });
+    setGradedView({ prompt: session.current.prompt, board: session.current.board, fromTrickNo: session.current.segmentFromTrickNo });
     api.answerCountingQuestion(session.id, value).then(setSession, setError).finally(() => setBusy(false));
   }, [session, busy]);
   const nextQuestion = useCallback(() => { setLastAnswered(null); setGradedView(null); }, []);
   const finish = useCallback(() => { setSession(null); setLastAnswered(null); setGradedView(null); void loadLanding(); }, [loadLanding]);
+  const onWatched = useCallback(() => setWatched(true), []);
 
   const justAnswered = useMemo(
     () => (lastAnswered === null || !session ? null : session.history[session.history.length - 1] ?? null),
@@ -136,9 +229,27 @@ export default function CountingPage() {
               <div className="count-stat"><b>{landing.streak}</b><span>day streak</span></div>
               <div className="count-stat"><b>{landing.bestScore ?? "—"}{landing.bestScore !== null ? "/8" : ""}</b><span>best score</span></div>
               <div className="count-stat"><b>{landing.todayCount}</b><span>done today</span></div>
-              <button className="btn btn-p" disabled={busy} onClick={start}>
+            </section>
+            <section className="panel panel-b count-mode">
+              <span className="lab">Choose how you count</span>
+              <div className="count-mode-pick" role="group" aria-label="Drill mode">
+                {(["review", "memory"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`count-mode-btn${mode === m ? " is-on" : ""}`}
+                    aria-pressed={mode === m}
+                    onClick={() => setMode(m)}
+                  >
+                    <b>{m === "review" ? "See the record" : "From memory"}</b>
+                    <span className="small dim">{MODE_BLURB[m]}</span>
+                  </button>
+                ))}
+              </div>
+              <button className="btn btn-p" disabled={busy} onClick={() => start(landing.active ? "review" : mode)}>
                 {busy ? "Dealing…" : landing.active ? "Resume drill →" : "Start drill →"}
               </button>
+              {landing.active && <p className="small dim">You have a drill in progress — resume it first.</p>}
             </section>
             {landing.recent.length > 0 && (
               <section className="panel panel-b">
@@ -146,7 +257,7 @@ export default function CountingPage() {
                 <ul className="count-recent">
                   {landing.recent.map((r) => (
                     <li key={r.id}>
-                      <span>{new Date(r.completedAt).toLocaleDateString()}</span>
+                      <span>{new Date(r.completedAt).toLocaleDateString()} <span className="small dim">· {r.mode === "memory" ? "from memory" : "with record"}</span></span>
                       <span className="small dim">{r.score} / {r.total}</span>
                     </li>
                   ))}
@@ -164,7 +275,7 @@ export default function CountingPage() {
     return (
       <>
         <div className="phead">
-          <span className="lab">Counting drill complete</span>
+          <span className="lab">Counting drill complete{session.mode === "memory" ? " · from memory" : ""}</span>
           <h1>{session.score} / {session.total}</h1>
           <p className="sub">{session.score === session.total ? "Every count spot on. That's the hard part of card play." : "Keep at it daily — counting is a habit, not a talent."}</p>
         </div>
@@ -194,7 +305,7 @@ export default function CountingPage() {
           </ol>
         </section>
         <div className="btn-row" style={{ marginTop: "var(--s4)" }}>
-          <button className="btn btn-p" disabled={busy} onClick={start}>{busy ? "Dealing…" : "Another drill →"}</button>
+          <button className="btn btn-p" disabled={busy} onClick={() => start(session.mode)}>{busy ? "Dealing…" : "Another drill →"}</button>
           <button className="btn btn-q" onClick={finish}>Back to counting</button>
         </div>
       </>
@@ -202,12 +313,15 @@ export default function CountingPage() {
   }
 
   // ---- in a question (or showing feedback on the one just answered) ----
-  const view = justAnswered && gradedView ? gradedView : session.current!;
+  const graded = justAnswered && gradedView;
+  const view = graded ? gradedView : { prompt: session.current!.prompt, board: session.current!.board, fromTrickNo: session.current!.segmentFromTrickNo };
   const questionNo = justAnswered ? session.answered : session.answered + 1;
+  const memoryQuestion = session.mode === "memory" && !graded;
+
   return (
     <>
       <div className="phead">
-        <span className="lab">Counting drill · question {questionNo} of {session.total}</span>
+        <span className="lab">Counting drill · question {questionNo} of {session.total}{session.mode === "memory" ? " · from memory" : ""}</span>
         <h1>Count the hand</h1>
       </div>
 
@@ -216,7 +330,22 @@ export default function CountingPage() {
         <span className="small muted">Trick {view.board.trickNumber} · {session.score} right so far</span>
       </div>
 
-      <Board board={view.board} />
+      {/* memory mode never shows the static trick list on the board — the
+          playback (during the question) and "what just played" (after) own it. */}
+      <Board board={view.board} showTricks={session.mode !== "memory"} />
+
+      {memoryQuestion && (
+        !watched ? (
+          <section className="panel panel-b">
+            <TrickPlayback key={replayKey} tricks={session.current!.board.tricks} fromTrickNo={session.current!.segmentFromTrickNo} onDone={onWatched} />
+          </section>
+        ) : (
+          <section className="panel panel-b count-watched">
+            <p className="small dim">The tricks have played. Answer from what you were tracking.</p>
+            <button className="btn btn-q btn-sm" onClick={() => { setWatched(false); setReplayKey((k) => k + 1); }}>↻ Watch again</button>
+          </section>
+        )
+      )}
 
       <section className="panel panel-b count-question">
         <h2>{view.prompt}</h2>
@@ -226,8 +355,16 @@ export default function CountingPage() {
               <h4>{justAnswered.correct ? "✓ Correct" : `Not quite — the answer is ${justAnswered.correctAnswer}`}</h4>
               <p className="small">{justAnswered.explanation}</p>
             </div>
+            {session.mode === "memory" && view.board.tricks.length > 0 && (
+              <div className="count-tricks">
+                <span className="lab">What just played</span>
+                <TrickList tricks={view.board.tricks} withSeats />
+              </div>
+            )}
             <button className="btn btn-p" onClick={nextQuestion}>Next question →</button>
           </>
+        ) : memoryQuestion && !watched ? (
+          <p className="small dim">Watch the tricks above, then the number pad appears.</p>
         ) : (
           <NumberPad onPick={answer} disabled={busy} />
         )}
