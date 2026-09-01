@@ -1175,6 +1175,10 @@ export interface RushDealResult {
   parTricks: number;
   points: number;
   finishedAt: string;
+  /** Recap of the situation you were handed and how it played out. */
+  handoffTrick: number;
+  handoffHands: Record<BridgeSeat, BridgeCard[]>;
+  tricks: Array<{ leader: BridgeSeat; cards: Array<{ seat: BridgeSeat; card: BridgeCard }>; winner?: BridgeSeat }>;
 }
 
 export interface RushState {

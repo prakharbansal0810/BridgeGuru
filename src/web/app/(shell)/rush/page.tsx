@@ -18,6 +18,23 @@ function cardLabel(key: string): string {
   const rank = Number(key.slice(1));
   return `${SUIT_SYMBOL[suit] ?? suit}${RANK_LABEL[rank] ?? rank}`;
 }
+const SUIT_ORDER = ["S", "H", "D", "C"] as const;
+const isRed = (s: string) => s === "H" || s === "D";
+/** The suit pip, red for hearts/diamonds like everywhere else in the app. */
+const Pip = ({ s }: { s: string }) => <span className={isRed(s) ? "red-suit" : undefined}>{SUIT_SYMBOL[s] ?? s}</span>;
+/** One played card, e.g. S <♣>5 — seat prefix, coloured pip, rank. */
+const CardBit = ({ c }: { c: BridgeCard }) => <><Pip s={c.suit} />{RANK_LABEL[c.rank] ?? c.rank}</>;
+/** A seat's holding grouped by suit, high to low: "♠ K J 4  ♥ Q 9  ♦ —  ♣ A 8 3". */
+function HandLine({ cards }: { cards: BridgeCard[] }) {
+  return (
+    <>
+      {SUIT_ORDER.map((s) => {
+        const ranks = cards.filter((c) => c.suit === s).sort((a, b) => b.rank - a.rank).map((c) => RANK_LABEL[c.rank] ?? c.rank);
+        return <span key={s} className="rush-recap-suit"><Pip s={s} /> {ranks.length ? ranks.join(" ") : "—"}</span>;
+      })}
+    </>
+  );
+}
 
 function seatLabelsFor(deal: RushDealView): Record<BridgeSeat, string> {
   const mine = new Set(deal.learnerSeats);
@@ -27,23 +44,41 @@ function seatLabelsFor(deal: RushDealView): Record<BridgeSeat, string> {
   return { N: label("N"), E: label("E"), S: label("S"), W: label("W") };
 }
 
-/** One rush deal, at whatever moment (live or mid-reveal) → the shared table. */
-function buildView(deal: RushDealView, reveal: PacedReveal | null): DealTableView {
+/** A card you've clicked that the server hasn't confirmed yet — shown on the
+ *  table (and out of your hand) at once so play feels immediate. */
+type PendingPlay = { seat: BridgeSeat; card: BridgeCard };
+
+/** One rush deal, at whatever moment (live, your card in flight, or mid-reveal)
+ *  → the shared table. */
+function buildView(deal: RushDealView, reveal: PacedReveal | null, pending: PendingPlay | null): DealTableView {
   const dispTricks = reveal ? reveal.tricks : deal.tricks;
-  const dispCurrent = reveal ? reveal.currentTrick : deal.currentTrick;
+  const dispCurrent = reveal
+    ? reveal.currentTrick
+    : pending
+      ? [...deal.currentTrick, pending]
+      : deal.currentTrick;
   const nsWon = reveal ? dispTricks.filter((t) => t.winner === "N" || t.winner === "S").length : deal.nsWon;
   const ewWon = reveal ? dispTricks.length - nsWon : deal.ewWon;
-  // Hide any card that's mid-flight in the reveal from its owner's hand row.
-  const inFlight = new Set(reveal ? reveal.currentTrick.slice(deal.currentTrick.length).map((p) => `${p.card.suit}${p.card.rank}`) : []);
+
+  // Every card on the table — in a finished trick, in the trick in progress,
+  // or your just-clicked card before the server replies — is out of its
+  // owner's hand and off their face-down count, straight away.
+  const plays = [...dispTricks.flatMap((t) => t.cards), ...dispCurrent];
+  const onTable = new Set(plays.map((p) => `${p.card.suit}${p.card.rank}`));
   const hands: DealTableView["hands"] = {};
   (Object.keys(deal.hands) as BridgeSeat[]).forEach((seat) => {
-    hands[seat] = (deal.hands[seat] ?? []).filter((c) => !inFlight.has(`${c.suit}${c.rank}`));
+    hands[seat] = (deal.hands[seat] ?? []).filter((c) => !onTable.has(`${c.suit}${c.rank}`));
   });
+  const remaining: DealTableView["remaining"] = {};
+  (["N", "E", "S", "W"] as BridgeSeat[]).forEach((seat) => {
+    if (!hands[seat]) remaining[seat] = 13 - plays.filter((p) => p.seat === seat).length;
+  });
+
   return {
     hands,
     currentTrick: dispCurrent,
-    remaining: deal.remaining,
-    activeSeat: reveal ? reveal.activeSeat : deal.turn,
+    remaining,
+    activeSeat: reveal ? reveal.activeSeat : pending ? null : deal.turn,
     collecting: reveal?.collecting ?? null,
     bottomSeat: deal.bottomSeat,
     centreLabel: dispCurrent.length || dispTricks.length >= 13 ? undefined : `Trick ${dispTricks.length + 1}`,
@@ -52,13 +87,27 @@ function buildView(deal: RushDealView, reveal: PacedReveal | null): DealTableVie
   };
 }
 
-function RushBoard({ deal, reveal, onPlay, busy }: {
-  deal: RushDealView; reveal: PacedReveal | null; onPlay: (seat: BridgeSeat, card: BridgeCard) => void; busy: boolean;
+function RushBoard({ deal, reveal, pending, onPlay, busy }: {
+  deal: RushDealView; reveal: PacedReveal | null; pending: PendingPlay | null;
+  onPlay: (seat: BridgeSeat, card: BridgeCard) => void; busy: boolean;
 }) {
   const seatLabels = useMemo(() => seatLabelsFor(deal), [deal]);
-  const view = useMemo(() => buildView(deal, reveal), [deal, reveal]);
+  const view = useMemo(() => buildView(deal, reveal, pending), [deal, reveal, pending]);
+  const turn = view.activeSeat;
+  const mine = !!turn && deal.learnerSeats.includes(turn);
+  const twoHands = deal.learnerSeats.length === 2;
+  const turnText = pending
+    ? "Playing your card…"
+    : !turn
+      ? "Resolving the trick…"
+      : mine
+        ? twoHands
+          ? `Your turn — ${turn === deal.dummySeat ? "play from dummy" : "play your hand"}`
+          : "Your turn"
+        : `${SEAT_FULL[turn]} to play…`;
   return (
     <>
+      <p className={`rush-turn${mine && !pending ? " is-you" : " is-wait"}`}>{turnText}</p>
       <SeatLegend labels={seatLabels} />
       <DealTable
         view={view}
@@ -84,6 +133,15 @@ function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop
   result: RushDealResult; mode: RushMode; score: number; dealsPlayed: number; busy: boolean;
   onNext: () => void; onStop: () => void;
 }) {
+  const mineSeats = new Set(result.learnerSeats);
+  const oppTricks = 13 - result.tricksWon;
+  const yourSideLabel = result.learnerSeats[0] === "N" || result.learnerSeats[0] === "S" ? "N/S" : "E/W";
+  const decisionByTrick = new Map(result.decisions.map((d) => [d.trick, d]));
+  // The tricks you were actually in for — from the hand-off to the end.
+  const recapTricks = (result.tricks ?? [])
+    .map((t, i) => ({ t, n: i + 1 }))
+    .filter(({ n }) => n >= (result.handoffTrick ?? 1));
+
   return (
     <>
       <div className="phead">
@@ -93,20 +151,64 @@ function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop
       <section className="panel panel-b rush-result">
         <div className="rush-result-score">+{result.points}</div>
         <p>{verdict(result)}</p>
-        {result.decisions.length > 0 && (
-          <div className="rush-review">
-            {result.decisions.map((d, i) => (
-              <div key={i} className={`rush-review-row ${d.correct ? "ok" : "bad"}`}>
-                <span className="rush-review-trick">Trick {d.trick}</span>
-                <span className="rush-review-seat">{SEAT_FULL[d.seat]}</span>
-                <span className="rush-review-card">{cardLabel(d.cardKey)}</span>
-                <span className="rush-review-mark">
-                  {d.correct ? "✓ best card" : `✗ best: ${d.bestCardKeys.map(cardLabel).join(" / ")}`}
-                </span>
+        <p className="small dim">
+          You took over at trick {result.handoffTrick ?? "?"}. Final: {yourSideLabel} (your side) {result.tricksWon},
+          {" "}the other side {oppTricks} · par from there was {result.parTricks}.
+        </p>
+
+        {result.handoffHands && (
+          <div className="rush-recap-hands">
+            <span className="rush-recap-lab">The hands when you came in</span>
+            {(["N", "E", "S", "W"] as BridgeSeat[]).map((seat) => (
+              <div key={seat} className={`rush-recap-hand${mineSeats.has(seat) ? " is-you" : ""}`}>
+                <span className="rush-recap-seat">{SEAT_FULL[seat]}{mineSeats.has(seat) ? " (you)" : ""}</span>
+                <span className="rush-recap-cards"><HandLine cards={result.handoffHands[seat] ?? []} /></span>
               </div>
             ))}
           </div>
         )}
+
+        {recapTricks.length > 0 ? (
+          <div className="rush-review">
+            <span className="rush-recap-lab">Trick by trick</span>
+            {recapTricks.map(({ t, n }) => {
+              const d = decisionByTrick.get(n);
+              return (
+                <div key={n} className={`rush-trick-row${d ? (d.correct ? " ok" : " bad") : ""}`}>
+                  <span className="rush-trick-n">Trick {n}</span>
+                  <span className="rush-trick-cards">
+                    {t.cards.map((c, i) => (
+                      <span
+                        key={i}
+                        className={`rush-trick-card${mineSeats.has(c.seat) ? " mine" : ""}${t.winner === c.seat ? " won" : ""}`}
+                      >
+                        {c.seat}&nbsp;<CardBit c={c.card} />
+                      </span>
+                    ))}
+                  </span>
+                  <span className="rush-trick-mark">
+                    {d
+                      ? d.correct ? "✓ best" : `✗ best ${d.bestCardKeys.map(cardLabel).join(" / ")}`
+                      : t.winner ? `${SEAT_FULL[t.winner]} won` : ""}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : result.decisions.length > 0 ? (
+          <div className="rush-review">
+            {result.decisions.map((d, i) => (
+              <div key={i} className={`rush-trick-row ${d.correct ? "ok" : "bad"}`}>
+                <span className="rush-trick-n">Trick {d.trick}</span>
+                <span className="rush-trick-cards">{SEAT_FULL[d.seat]}&nbsp;{cardLabel(d.cardKey)}</span>
+                <span className="rush-trick-mark">
+                  {d.correct ? "✓ best" : `✗ best ${d.bestCardKeys.map(cardLabel).join(" / ")}`}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
         <p className="small dim">Session so far: {score} pts · {dealsPlayed} deal{dealsPlayed === 1 ? "" : "s"}</p>
         <div className="btn-row">
           <button className="btn btn-p" disabled={busy} onClick={onNext}>{busy ? "Dealing…" : "Next deal →"}</button>
@@ -126,6 +228,7 @@ export default function RushPage() {
   const [startBusy, setStartBusy] = useState(false);
   const [stepBusy, setStepBusy] = useState(false); // next-deal / stop
   const [dealClock, setDealClock] = useState(0);
+  const [pendingPlay, setPendingPlay] = useState<PendingPlay | null>(null);
   const paced = usePacedDeal();
   const busy = startBusy || stepBusy || paced.busy;
   const timedOut = useRef(false);
@@ -141,9 +244,12 @@ export default function RushPage() {
   // synchronous setState-in-effect.
   const applyState = useCallback((s: RushState, freshDeal: boolean) => {
     setRun(s);
-    if (freshDeal && s.deal && s.deal.turn) {
-      setDealClock(s.deal.secondsBudget);
-      timedOut.current = false;
+    if (freshDeal) {
+      setPendingPlay(null);
+      if (s.deal && s.deal.turn) {
+        setDealClock(s.deal.secondsBudget);
+        timedOut.current = false;
+      }
     }
   }, []);
 
@@ -157,16 +263,19 @@ export default function RushPage() {
   }, [inLiveDeal, paced.busy]);
 
   const submit = useCallback((card: BridgeCard | null) => {
-    if (!run?.deal || paced.busy) return;
+    if (!run?.deal || paced.busy || (card && pendingPlay)) return;
     setError(null);
     const deal = run.deal;
+    // Show your card on the table (and out of your hand) at once — don't wait
+    // for the round-trip.
+    if (card && deal.turn) setPendingPlay({ seat: deal.turn, card });
     void paced.runMove(
       { tricks: deal.tricks, currentTrick: deal.currentTrick },
       () => api.playRushCard(run.sessionId, card).then((s) => ({ tricks: s.deal!.tricks, currentTrick: s.deal!.currentTrick, full: s })),
-      (next) => applyState(next.full, false),
-      setError,
+      (next) => { setPendingPlay(null); applyState(next.full, false); },
+      (e) => { setPendingPlay(null); setError(e); },
     );
-  }, [run, paced, applyState]);
+  }, [run, paced, applyState, pendingPlay]);
 
   // The clock hitting zero ends the deal right there — same path as a card,
   // just with none to play. Guarded so it only fires once per deal.
@@ -260,7 +369,7 @@ export default function RushPage() {
             <span className="badge">{deal.contract}</span>
             <span className="small dim">Deal {deal.dealNumber} · {deal.cardsToPlay} card{deal.cardsToPlay === 1 ? "" : "s"} to play</span>
           </div>
-          <RushBoard deal={deal} reveal={paced.reveal} onPlay={playCard} busy={busy} />
+          <RushBoard deal={deal} reveal={paced.reveal} pending={pendingPlay} onPlay={playCard} busy={busy} />
           {error != null && <ErrorPanel error={error} />}
         </section>
       </>

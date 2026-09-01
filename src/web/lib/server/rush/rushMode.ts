@@ -157,6 +157,10 @@ interface ActiveDeal {
   /** Tricks your side can force from the hand-off point with perfect play,
    *  counting what it had already won by then — the deal's target. */
   parTricks: number;
+  /** The trick you took over on, and every seat's cards as they stood then —
+   *  the "here's the situation" recap for the result screen. */
+  handoffTrick: number;
+  handoffHands: Record<Seat, Card[]>;
 }
 
 export interface DealResult {
@@ -170,6 +174,11 @@ export interface DealResult {
   parTricks: number;
   points: number;
   finishedAt: string;
+  /** Full recap: where you came in, the hands at that point, and every
+   *  trick (all four cards + winner) played through to the end. */
+  handoffTrick: number;
+  handoffHands: Record<Seat, Card[]>;
+  tricks: Trick[];
 }
 
 export interface RushDealView {
@@ -257,6 +266,8 @@ async function buildActiveDeal(posRow: PositionRow, mode: RushMode, dealNumber: 
     startedAt: new Date().toISOString(),
     secondsBudget: Math.max(MIN_DEAL_SECONDS, Math.round(cardsLeft * SECS_PER_CARD)),
     parTricks,
+    handoffTrick: Math.min(13, state.tricks.length + 1),
+    handoffHands: structuredClone(state.remainingHands),
   };
 }
 
@@ -452,6 +463,9 @@ export async function playRushCard(userId: string, sessionId: string, card: Card
     parTricks: active.parTricks,
     points,
     finishedAt: new Date().toISOString(),
+    handoffTrick: active.handoffTrick,
+    handoffHands: active.handoffHands,
+    tricks: state.tricks,
   };
   const deals = [...((row.deals ?? []) as DealResult[]), result];
 

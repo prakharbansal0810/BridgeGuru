@@ -60,6 +60,12 @@ describe("rush modes", () => {
         }
         expect(typeof result.tricksWon).toBe("number");
         expect(typeof result.parTricks).toBe("number");
+        // Full situation recap: where you came in, the hands then, every trick.
+        expect(result.handoffTrick).toBeGreaterThanOrEqual(1);
+        expect(result.handoffTrick).toBeLessThanOrEqual(13);
+        expect(Object.keys(result.handoffHands).sort()).toEqual(["E", "N", "S", "W"]);
+        expect(result.tricks).toHaveLength(13);
+        expect(result.tricks.every((t: { cards: unknown[]; winner?: string }) => t.cards.length === 4 && !!t.winner)).toBe(true);
         // The completing play still carries the finished table (so the
         // client can reveal the last cards) alongside the review — not null.
         expect(state.deal).toBeTruthy();

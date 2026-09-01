@@ -1232,6 +1232,14 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .rush-hud-stat b{font-size:1rem;color:var(--ink);font-variant-numeric:tabular-nums}
 .rush-hud .btn{margin-left:auto}
 .rush-board .deal-table{margin-top:var(--s2)}
+/* Whose turn it is — spelled out, not just a ring on an avatar. */
+.rush-turn{margin:.35rem 0 .1rem;font:700 1.05rem var(--mono);letter-spacing:.01em;text-align:center}
+.rush-turn.is-you{color:var(--accent)}
+.rush-turn.is-wait{color:var(--ink-2);font-weight:600}
+/* ...and a bolder ring on the seat that has to play (rush only). */
+.rush-board .seat-avatar.on-turn{box-shadow:0 0 0 4px var(--accent);animation:rush-turn-pulse 1.15s ease-in-out infinite}
+@keyframes rush-turn-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@media(prefers-reduced-motion:reduce){.rush-board .seat-avatar.on-turn{animation:none}}
 /* A fresh deal-drill pops in — the clearest possible "this is a new hand,
    not a continuation" signal, on top of the deal-number/contract line changing. */
 .rush-deal-in{animation:rush-deal-in .32s ease-out}
@@ -1239,20 +1247,32 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 @media(prefers-reduced-motion:reduce){.rush-deal-in{animation:none}}
 .rush-result{text-align:center;display:grid;gap:var(--s3);justify-items:center}
 .rush-result-score{font:800 3rem var(--mono);font-variant-numeric:tabular-nums}
-.rush-review{width:100%;max-width:32rem;display:grid;gap:2px;text-align:left;margin-top:var(--s2)}
-.rush-review-row{display:grid;grid-template-columns:auto auto auto 1fr;gap:var(--s3);align-items:center;
-  padding:.45rem var(--s3);border-radius:var(--r1);font-size:var(--fs-small)}
-.rush-review-row.ok{background:var(--good-wash)}
-.rush-review-row.bad{background:var(--accent-wash)}
-.rush-review-trick{color:var(--ink-2)}
-.rush-review-seat{color:var(--ink-2)}
-.rush-review-card{font-weight:700;font-variant-numeric:tabular-nums}
-.rush-review-mark{text-align:right;font-weight:600}
-.rush-review-row.ok .rush-review-mark{color:var(--good)}
-.rush-review-row.bad .rush-review-mark{color:var(--accent)}
-@media(max-width:520px){.rush-review-row{grid-template-columns:auto 1fr;grid-template-areas:"trick seat" "card mark";row-gap:2px}
-  .rush-review-trick{grid-area:trick}.rush-review-seat{grid-area:seat;text-align:right}
-  .rush-review-card{grid-area:card}.rush-review-mark{grid-area:mark}}
+.rush-recap-lab{font:12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:2px}
+.rush-recap-hands{width:100%;max-width:34rem;display:grid;gap:2px;text-align:left;margin-top:var(--s2)}
+.rush-recap-hand{display:grid;grid-template-columns:5.5rem 1fr;gap:var(--s2);align-items:baseline;
+  padding:.3rem var(--s3);border-radius:var(--r1);font-size:var(--fs-small)}
+.rush-recap-hand.is-you{background:var(--surface-2)}
+.rush-recap-seat{color:var(--ink-2)}
+.rush-recap-cards{display:flex;flex-wrap:wrap;gap:.15rem .9rem;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.rush-recap-suit{white-space:nowrap}
+.rush-review{width:100%;max-width:34rem;display:grid;gap:2px;text-align:left;margin-top:var(--s3)}
+.rush-trick-row{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s3);align-items:center;
+  padding:.4rem var(--s3);border-radius:var(--r1);font-size:var(--fs-small)}
+.rush-trick-row.ok{background:var(--good-wash)}
+.rush-trick-row.bad{background:var(--accent-wash)}
+.rush-trick-n{color:var(--ink-2);white-space:nowrap}
+.rush-trick-cards{display:flex;flex-wrap:wrap;gap:.3rem .5rem;font-variant-numeric:tabular-nums}
+.rush-trick-card{color:var(--ink-2)}
+.rush-trick-card.mine{color:var(--ink);font-weight:700}
+.rush-trick-card.won{text-decoration:underline;text-underline-offset:2px}
+.rush-trick-mark{text-align:right;font-weight:600;white-space:nowrap}
+.rush-trick-row.ok .rush-trick-mark{color:var(--good)}
+.rush-trick-row.bad .rush-trick-mark{color:var(--accent)}
+@media(max-width:520px){
+  .rush-trick-row{grid-template-columns:auto 1fr;grid-template-areas:"n mark" "cards cards";row-gap:3px}
+  .rush-trick-n{grid-area:n}.rush-trick-mark{grid-area:mark}.rush-trick-cards{grid-area:cards}
+  .rush-recap-hand{grid-template-columns:4.5rem 1fr}
+}
 
 /* --- Creator & classroom toolkit: /puzzles, /class, /puzzle/:slug --- */
 .puzcreate-list{list-style:none;margin:var(--s3) 0 0;padding:0;display:grid;gap:var(--s2)}
