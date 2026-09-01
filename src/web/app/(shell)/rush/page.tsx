@@ -12,28 +12,49 @@ const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J",
 const MODE_LABEL: Record<RushMode, string> = { declarer: "Declarer speed drill", defence: "Defence speed drill" };
 const SEATS: BridgeSeat[] = ["N", "E", "S", "W"];
 const TRICK_REVEAL_MS = 420;
+/** How long your card (and the completed trick) stays on the table after you
+ *  play, before the next position loads. */
+const PLAYED_HOLD_MS = 1000;
+
+const SUIT_OF: Record<string, string> = { "♠": "S", "♥": "H", "♦": "D", "♣": "C" };
+function contractTrump(contract: string): string | null {
+  if (/NT/i.test(contract)) return null;
+  const m = contract.match(/[♠♥♦♣]/);
+  return m ? SUIT_OF[m[0]] : null;
+}
+function trickWinnerSeat(cards: ArenaCard[], trump: string | null): BridgeSeat | null {
+  if (cards.length === 0) return null;
+  const led = cards[0].card.suit;
+  const score = (c: ArenaCard) => (c.card.suit === trump ? 200 : c.card.suit === led ? 100 : 0) + c.card.rank;
+  return cards.reduce((w, c) => (score(c) > score(w) ? c : w)).seat;
+}
+type ArenaCard = { seat: BridgeSeat; card: BridgeCard };
 
 /** One rush position → one moment on the shared table (you at the bottom).
  *  `shownTrickCards` limits how many of the already-played trick cards are on
- *  the table, so a fresh position's trick can animate in one card at a time. */
-function rushView(p: RushPositionView, shownTrickCards: number): DealTableView {
-  const hands: DealTableView["hands"] = { [p.seat]: p.yourHand };
+ *  the table (a fresh position's trick deals in one at a time). `playedCard`,
+ *  when set, adds your just-played card and freezes the whole trick on screen. */
+function rushView(p: RushPositionView, shownTrickCards: number, playedCard?: BridgeCard): DealTableView {
+  const hands: DealTableView["hands"] = { [p.seat]: playedCard ? p.yourHand.filter((c) => !(c.suit === playedCard.suit && c.rank === playedCard.rank)) : p.yourHand };
   if (p.dummy && p.dummy.seat !== p.seat) hands[p.dummy.seat] = p.dummy.cards;
-  const shown = p.currentTrick.slice(0, shownTrickCards);
-  const inTrick = new Set(shown.map((t) => t.seat));
+  const trick: ArenaCard[] = playedCard
+    ? [...p.currentTrick, { seat: p.seat, card: playedCard }]
+    : p.currentTrick.slice(0, shownTrickCards);
+  const inTrick = new Set(trick.map((t) => t.seat));
   const remaining: DealTableView["remaining"] = {};
   for (const s of SEATS) {
     if (!hands[s]) remaining[s] = Math.max(0, 13 - p.tricksPlayed - (inTrick.has(s) ? 1 : 0));
   }
   return {
     hands,
-    currentTrick: shown,
+    currentTrick: trick,
     remaining,
-    activeSeat: p.seat,
+    activeSeat: playedCard ? null : p.seat,
     bottomSeat: p.seat,
+    winner: playedCard && trick.length === 4 ? trickWinnerSeat(trick, contractTrump(p.contract)) : undefined,
     nsWon: 0,
     ewWon: 0,
-    centreLabel: p.currentTrick.length === 0 ? "Your lead" : undefined,
+    centreLabel: !playedCard && p.currentTrick.length === 0 ? "Your lead" : undefined,
   };
 }
 
@@ -43,11 +64,13 @@ function rushView(p: RushPositionView, shownTrickCards: number): DealTableView {
  * a time (TRICK_REVEAL_MS apart) so you can see who played what, but your hand
  * stays live the whole time — an expert can just play.
  */
-function RushBoard({ position, legal, onPlay, busy }: {
+function RushBoard({ position, legal, onPlay, busy, playedCard }: {
   position: RushPositionView;
   legal: Set<string>;
   onPlay: (c: BridgeCard) => void;
   busy: boolean;
+  /** Set while the "you just played" hold is on screen — freezes the trick. */
+  playedCard?: BridgeCard;
 }) {
   const trickLen = position.currentTrick.length;
   const reduced = useMemo(
@@ -71,7 +94,7 @@ function RushBoard({ position, legal, onPlay, busy }: {
     <>
       <SeatLegend />
       <DealTable
-        view={rushView(position, shown)}
+        view={rushView(position, shown, playedCard)}
         onPlay={(_, c) => onPlay(c)}
         interactiveSeats={[position.seat]}
         legalCardKeys={legal}
@@ -90,6 +113,9 @@ export default function RushPage() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [clock, setClock] = useState(0);
+  // The position + card being held on screen right after you play, so you can
+  // see your card (and the trick complete) before the next one loads.
+  const [held, setHeld] = useState<{ position: RushPositionView; card: BridgeCard } | null>(null);
   const finishing = useRef(false);
 
   const loadLanding = useCallback(() => api.rushLanding().then(setLanding, setError), []);
@@ -122,22 +148,26 @@ export default function RushPage() {
   }, []);
 
   const answer = useCallback((c: BridgeCard) => {
-    if (!run || busy) return;
+    if (!run || busy || held || !run.position) return;
     setBusy(true);
+    setHeld({ position: run.position, card: c });
     api.answerRush(run.sessionId, c).then((s) => {
       setFlash(s.lastAnswer);
       setRun(s);
       setClock(s.secondsLeft);
-      window.setTimeout(() => setFlash(null), 700);
-    }, setError).finally(() => setBusy(false));
-  }, [run, busy]);
+      // Keep your card on the table a beat, then swap to the next position.
+      window.setTimeout(() => { setHeld(null); setFlash(null); }, PLAYED_HOLD_MS);
+    }, (e) => { setError(e); setHeld(null); }).finally(() => setBusy(false));
+  }, [run, busy, held]);
 
   if (!hasRole("learner")) return null;
 
   // --- in a run ---
   if (run && run.status === "in_progress" && run.position) {
-    const p = run.position;
-    const legal = new Set(p.legalCardKeys);
+    // While the "you just played" hold is up, keep rendering the position you
+    // acted on (with your card frozen on the table) — not the next one.
+    const p = held ? held.position : run.position;
+    const legal = held ? new Set<string>() : new Set(p.legalCardKeys);
     return (
       <>
         <div className="rush-hud">
@@ -155,7 +185,14 @@ export default function RushPage() {
           </div>
           <p className="small"><strong>{p.prompt}</strong></p>
 
-          <RushBoard key={p.positionId} position={p} legal={legal} onPlay={answer} busy={busy} />
+          <RushBoard
+            key={held ? `held-${held.position.positionId}` : p.positionId}
+            position={p}
+            legal={legal}
+            onPlay={answer}
+            busy={busy || !!held}
+            playedCard={held?.card}
+          />
 
           {flash && (
             <p className={`rush-flash ${flash.correct ? "ok" : "bad"}`}>
