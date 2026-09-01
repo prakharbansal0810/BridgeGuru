@@ -3,6 +3,9 @@ import type { InstructorLessonAssignment, LearnerLessonAssignment, LessonDocumen
 
 export const lessonsApi={
   lessonDrafts:()=>get<{drafts:LessonDraft[]}>("/instructor-lessons").then(r=>r.drafts),
+  lessonBuilder:()=>get<{drafts:LessonDraft[];aiEnabled:boolean}>("/instructor-lessons"),
+  polishLesson:(id:string,brief:string)=>post<LessonDraft>(`/instructor-lessons/${id}/polish`,{brief}),
+  importLesson:(document:LessonDocument)=>post<LessonDraft>("/instructor-lessons/import",{document}),
   practiceDealCatalog:()=>get<{deals:PracticeDealSummary[]}>("/instructor-lessons/practice-deals").then(r=>r.deals),
   createLessonDraft:(input:{level:"beginner"|"improver"|"competitive";objective:string;durationMinutes:number})=>post<LessonDraft>("/instructor-lessons",input),
   lessonDraft:(id:string)=>get<LessonDraft>(`/instructor-lessons/${id}`),

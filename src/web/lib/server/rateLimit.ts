@@ -93,6 +93,10 @@ export const classNotesLimiter = new RateLimiter(60 * 60 * 1000, 240); // 1 hour
 // double-dummy solve plus a 52-card optimal play-out — genuinely CPU-heavy).
 export const dealPlayLimiter = new RateLimiter(60 * 60 * 1000, 40); // 1 hour, 40 builds per instructor
 
+// Keyed by userId. LLM content polish (ADR-020) — a real paid model call per
+// hit, so tighter than the deal builder.
+export const aiPolishLimiter = new RateLimiter(60 * 60 * 1000, 20); // 1 hour, 20 polish calls per instructor
+
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike
  * Express, which had direct socket access) only see what's on the request

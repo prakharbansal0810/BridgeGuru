@@ -194,10 +194,23 @@ export async function listUsers(query?: string) {
       emailVerifiedAt: true,
       phoneVerifiedAt: true,
       roles: { select: { role: true } },
+      // Present only for approved instructors; used by the AI-content toggle
+      // on the Manage Accounts screen (ADR-020).
+      instructorProfile: { select: { aiContentEnabled: true } },
     },
     orderBy: { createdAt: "desc" },
     take: 200, // an admin search box, not a paginated table — plenty for this project's scale
   });
+}
+
+/**
+ * Turn the LLM content-polish tools on or off for one instructor (ADR-020).
+ * @throws HttpError 404 if the user has no instructor profile (not an
+ *   approved instructor) — the toggle only makes sense for them.
+ */
+export async function setInstructorAiAccess(userId: string, enabled: boolean) {
+  const result = await prisma.instructorProfile.updateMany({ where: { userId }, data: { aiContentEnabled: enabled } });
+  if (!result.count) throw new HttpError(404, "That user isn't an approved instructor");
 }
 
 /**

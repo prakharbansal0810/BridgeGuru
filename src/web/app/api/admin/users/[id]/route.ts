@@ -2,18 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withRoute } from "@/lib/server/http";
 import { requireRole } from "@/lib/server/session";
-import { markUserVerified, setUserStatus } from "@/lib/server/admin/service";
+import { markUserVerified, setInstructorAiAccess, setUserStatus } from "@/lib/server/admin/service";
 
-// Both fields are optional, but at least one must be present — a body
-// carrying neither is a mistake worth surfacing as a 400 rather than
+// Every field is optional, but at least one must be present — a body
+// carrying none is a mistake worth surfacing as a 400 rather than
 // answering 204 for having done nothing.
 const patchSchema = z
   .object({
     status: z.enum(["active", "suspended", "deactivated"]).optional(),
     verified: z.literal(true).optional(),
+    aiContentEnabled: z.boolean().optional(),
   })
-  .refine((b) => b.status !== undefined || b.verified !== undefined, {
-    message: "Provide `status` and/or `verified`",
+  .refine((b) => b.status !== undefined || b.verified !== undefined || b.aiContentEnabled !== undefined, {
+    message: "Provide `status`, `verified`, and/or `aiContentEnabled`",
   });
 
 // PATCH /api/admin/users/:id — account administration.
@@ -37,6 +38,7 @@ export const PATCH = withRoute<{ id: string }>(async (req: NextRequest, ctx) => 
 
   if (body.status) await setUserStatus(id, body.status);
   if (body.verified) await markUserVerified(id);
+  if (body.aiContentEnabled !== undefined) await setInstructorAiAccess(id, body.aiContentEnabled);
 
   return new NextResponse(null, { status: 204 });
 });

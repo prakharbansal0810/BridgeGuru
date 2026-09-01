@@ -5,6 +5,7 @@ import { HttpError } from "../http";
 import { findReviewedConcepts, REVIEWED_CONCEPTS, type ContentLevel } from "./foundations";
 import { BRAND_NAME } from "@/lib/brand";
 import { validateInstructorAnimationAttachments, type AnimationDocument } from "./animationStudio";
+import { polishLessonDocument, reviewedConceptByVersion, type PolishUsage } from "./aiPolish";
 import { PRACTICE_DEALS, practiceDealByVersion } from "./practiceDeals";
 import { practiceJourneyByVersion } from "./practiceJourneys";
 
@@ -119,3 +120,47 @@ export async function listLessonDrafts(instructorId:string){const rows=await pri
 export async function getLessonDraft(instructorId:string,id:string){const row=await prisma.lessonDraft.findFirst({where:{id,instructorId},include:{revisions:true}});if(!row)throw new HttpError(404,"Lesson draft not found");return publicDraft(row);}
 export async function reviseLessonDraft(instructorId:string,id:string,document:LessonDocument,note?:string){validateGrounding(document);await validateInstructorAnimationAttachments(instructorId,document.sections);const row=await prisma.lessonDraft.findFirst({where:{id,instructorId},include:{revisions:{orderBy:{revisionNumber:"desc"},take:1}}});if(!row)throw new HttpError(404,"Lesson draft not found");const updated=await prisma.lessonDraft.update({where:{id},data:{title:document.title,objective:document.objective,durationMinutes:document.durationMinutes,conceptVersionIds:document.sections.map(s=>s.conceptVersionId),status:"edited",revisions:{create:{revisionNumber:(row.revisions[0]?.revisionNumber||0)+1,document:document as unknown as Prisma.InputJsonValue,note:note?.trim()||null}}},include:{revisions:true}});return publicDraft(updated);}
 export async function recordLessonOutcome(instructorId:string,id:string,outcome:"used"|"lightly_adapted"|"substantially_rewritten"|"rejected"){const result=await prisma.lessonDraft.updateMany({where:{id,instructorId},data:{outcome,status:outcome==="rejected"?"rejected":"taught"}});if(!result.count)throw new HttpError(404,"Lesson draft not found");return getLessonDraft(instructorId,id);}
+
+async function recordAiUsage(instructorId: string, kind: string, subjectId: string, conceptVersionId: string, usage: PolishUsage) {
+  await prisma.aiContentUsage.create({
+    data: { instructorId, kind, subjectId, conceptVersionId, model: usage.model, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens },
+  });
+}
+
+/** AI polish (ADR-020) — hand the LLM the brief + current lesson + its concepts'
+ *  facts, get the prose reshaped, persist as an ordinary new revision
+ *  (reviseLessonDraft re-runs validateGrounding). One AiContentUsage row per
+ *  success. Caller must have checked assertAiContentAccess. */
+export async function polishLessonDraft(instructorId: string, id: string, brief: string) {
+  const draft = await prisma.lessonDraft.findFirst({ where: { id, instructorId }, include: { revisions: { orderBy: { revisionNumber: "desc" }, take: 1 } } });
+  if (!draft) throw new HttpError(404, "Lesson draft not found");
+  const current = draft.revisions[0]?.document as unknown as LessonDocument;
+  const concepts = [...new Set(current.sections.map((s) => s.conceptVersionId))]
+    .map((v) => reviewedConceptByVersion.get(v))
+    .filter((c): c is NonNullable<typeof c> => !!c);
+  if (!concepts.length) throw new HttpError(409, "This lesson's reviewed concepts are no longer available.");
+
+  const { document, usage } = await polishLessonDocument(current, concepts, brief);
+  const briefLine = brief.trim().split("\n")[0].slice(0, 120);
+  const result = await reviseLessonDraft(instructorId, id, document, `AI polish · ${briefLine}`);
+  await recordAiUsage(instructorId, "lesson_polish", id, current.sections[0]?.conceptVersionId ?? "", usage);
+  return result;
+}
+
+/** Create a lesson draft from an externally-authored / exported document.
+ *  validateGrounding is the gate; instructor reviews and marks ready as normal. */
+export async function createLessonDraftFromDocument(instructorId: string, document: LessonDocument) {
+  validateGrounding(document);
+  await validateInstructorAnimationAttachments(instructorId, document.sections);
+  const level = (["beginner", "improver", "competitive"].includes(document.learnerLevel) ? document.learnerLevel : "beginner") as ContentLevel;
+  const draft = await prisma.lessonDraft.create({
+    data: {
+      instructorId, title: document.title.trim(), learnerLevel: level, objective: document.objective.trim(), durationMinutes: document.durationMinutes,
+      conceptVersionIds: document.sections.map((s) => s.conceptVersionId),
+      revisions: { create: { revisionNumber: 1, document: document as unknown as Prisma.InputJsonValue, note: "Imported JSON" } },
+    },
+    include: { revisions: true },
+  });
+  await recordAiUsage(instructorId, "lesson_import", draft.id, document.sections[0]?.conceptVersionId ?? "", { model: "import", inputTokens: 0, outputTokens: 0 });
+  return publicDraft(draft);
+}

@@ -10,12 +10,15 @@ export const GET = withRoute(async (req: NextRequest) => {
   await requireRole(req, "admin");
   const query = req.nextUrl.searchParams.get("q") ?? undefined;
   const rows = await listUsers(query);
-  const users = rows.map(({ emailVerifiedAt, phoneVerifiedAt, ...u }) => ({
+  const users = rows.map(({ emailVerifiedAt, phoneVerifiedAt, instructorProfile, ...u }) => ({
     ...u,
     roles: u.roles.map((r) => r.role),
     // Collapsed to one flag: the gate (assertVerified) only cares that
     // *some* channel is verified, not which.
     verified: emailVerifiedAt !== null || phoneVerifiedAt !== null,
+    // null when the account isn't an approved instructor — the AI toggle
+    // is only shown for those (ADR-020).
+    aiContentEnabled: instructorProfile ? instructorProfile.aiContentEnabled : null,
   }));
   return NextResponse.json({ users });
 });

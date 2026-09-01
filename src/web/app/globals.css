@@ -646,6 +646,15 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .card-palette-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
 .card-palette-btn.red{color:#c0392b}.card-palette-btn:disabled{opacity:.28;cursor:default}
 .scene-card-palette{margin-top:var(--s2)}.scene-card-palette summary{cursor:pointer;font:600 var(--fs-small) var(--sans);color:var(--accent)}
+/* AI-polish helper panel + brief input (ADR-020) */
+.brief-help{margin-top:var(--s3)}
+.brief-help summary{cursor:pointer;font:600 var(--fs-small) var(--sans);color:var(--accent)}
+.brief-fields{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;gap:4px;font-size:var(--fs-small)}
+.brief-sample{margin-top:var(--s2);display:grid;gap:var(--s2);justify-items:start}
+.brief-sample pre{width:100%;margin:0;padding:var(--s2) var(--s3);background:var(--surface-2);border:1px solid var(--rule);border-radius:3px;font:var(--fs-small)/1.5 var(--mono);white-space:pre-wrap}
+.polish-box{display:grid;gap:var(--s2);margin:var(--s3) 0}
+.polish-box textarea{width:100%;min-height:8rem;line-height:1.5}
+.polish-box .btn{justify-self:start}
 
 .deal-editor{display:grid;gap:var(--s3);margin-top:var(--s2)}
 .deal-editor-seatbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}

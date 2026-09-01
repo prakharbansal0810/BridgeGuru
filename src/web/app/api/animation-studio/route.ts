@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withRoute } from "@/lib/server/http";
 import { requireRole } from "@/lib/server/session";
 import { createAnimationDraft, listAnimationDrafts } from "@/lib/server/content/animationStudio";
+import { instructorAiEnabled } from "@/lib/server/content/aiPolish";
 
 const createSchema = z.object({
   conceptVersionId: z.string().trim().min(1).max(120),
@@ -11,7 +12,8 @@ const createSchema = z.object({
 
 export const GET = withRoute(async (req: NextRequest) => {
   const session = await requireRole(req, "instructor");
-  return NextResponse.json({ drafts: await listAnimationDrafts(session.user.id) });
+  const [drafts, aiEnabled] = await Promise.all([listAnimationDrafts(session.user.id), instructorAiEnabled(session.user.id)]);
+  return NextResponse.json({ drafts, aiEnabled });
 });
 
 export const POST = withRoute(async (req: NextRequest) => {

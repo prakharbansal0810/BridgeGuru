@@ -43,6 +43,30 @@ beforeEach(async () => {
   verifyLimiter.resetKey("direct");
 });
 
+describe("admin toggles instructor AI-content access (ADR-020)", () => {
+  it("flips aiContentEnabled on an instructor and surfaces it in the user list; refuses a non-instructor", async () => {
+    const adminCookie = await signupAdmin();
+    signupIpLimiter.resetKey("direct");
+    const learner = await signupTester("ai-toggle-learner@example.in");
+    signupIpLimiter.resetKey("direct");
+    const instr = await request().post("/auth/signup").send({ email: "ai-toggle-instr@example.in", password: "password1", displayName: "Coach", role: "instructor" });
+    const instrId = instr.body.user.id as string;
+    await prisma.instructorProfile.create({ data: { userId: instrId, city: "Chennai", timezone: "IST", languages: "English", credential: "T", bio: "Teaches.", levels: ["improver"], scheduleFrom: new Date("2026-08-01"), scheduleTo: new Date("2027-02-01") } });
+
+    const on = await request().patch(`/admin/users/${instrId}`).set("cookie", adminCookie).send({ aiContentEnabled: true });
+    expect(on.status).toBe(204);
+    expect((await prisma.instructorProfile.findUniqueOrThrow({ where: { userId: instrId } })).aiContentEnabled).toBe(true);
+
+    const list = await request().get("/admin/users").query({ q: "ai-toggle-instr" }).set("cookie", adminCookie);
+    expect(list.body.users[0].aiContentEnabled).toBe(true);
+
+    // A learner has no instructor profile — the toggle 404s.
+    expect((await request().patch(`/admin/users/${learner.userId}`).set("cookie", adminCookie).send({ aiContentEnabled: true })).status).toBe(404);
+    const learnerRow = (await request().get("/admin/users").query({ q: "ai-toggle-learner" }).set("cookie", adminCookie)).body.users[0];
+    expect(learnerRow.aiContentEnabled).toBeNull();
+  });
+});
+
 describe("admin marks a user verified", () => {
   it("stamps emailVerifiedAt and reports the user as verified", async () => {
     const adminCookie = await signupAdmin();

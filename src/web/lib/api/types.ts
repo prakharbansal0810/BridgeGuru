@@ -756,6 +756,8 @@ export interface AdminUser {
   roles: Role[];
   /** Whether any contact channel is verified — i.e. past the assertVerified gate. */
   verified: boolean;
+  /** LLM content-polish access (ADR-020). `null` when the account isn't an approved instructor. */
+  aiContentEnabled: boolean | null;
 }
 
 // POST /instructors/:id/bookings and POST /hosts/:id/bookings both return

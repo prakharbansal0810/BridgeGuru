@@ -132,6 +132,7 @@ model User {
   assignedPuzzles                Puzzle[]          @relation("PuzzleAssignee")
   ladderScores                   LadderScore[]
   classNotes                     ClassNote[]
+  aiContentUsage                 AiContentUsage[]
 
   @@map("users")
 }
@@ -1004,12 +1005,37 @@ model InstructorProfile {
   rates            Json     @default("[]") // [{region,one,grp}]
 
   verificationStatus VerificationStatus @default(verified) // row only exists post-approval; see above
+  // Admin-granted access to the LLM content-polish tools in the animation
+  // studio / lesson builder (ADR-020). Off by default; an admin flips it on
+  // the Manage Accounts screen. The longer-term intent is a paid, time-boxed
+  // grant — for the pilot this boolean *is* the grant.
+  aiContentEnabled   Boolean            @default(false)
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
   bookings Booking[]
 
   @@map("instructor_profiles")
+}
+
+// One successful AI content-authoring action (ADR-020) — polish or JSON
+// import of an animation / lesson. Append-only by convention: written once
+// per action, never updated. Feeds a future usage-billing step; no money
+// moves during pilot mode.
+model AiContentUsage {
+  id               String   @id @default(uuid())
+  instructorId     String
+  instructor       User     @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  kind             String   // animation_polish | lesson_polish | animation_import | lesson_import
+  subjectId        String   // the AnimationDraft / LessonDraft id
+  conceptVersionId String
+  model            String
+  inputTokens      Int      @default(0)
+  outputTokens     Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  @@index([instructorId, createdAt])
+  @@map("ai_content_usage")
 }
 
 model HostProfile {

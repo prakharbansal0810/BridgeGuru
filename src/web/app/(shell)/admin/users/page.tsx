@@ -66,6 +66,20 @@ export default function AdminUsersPage() {
     }
   }
 
+  async function toggleAi(u: AdminUser) {
+    const next = !u.aiContentEnabled;
+    setRowBusy((m) => ({ ...m, [u.id]: true }));
+    setRowError((m) => ({ ...m, [u.id]: "" }));
+    try {
+      await api.setInstructorAiAccess(u.id, next);
+      setUsers((prev) => prev?.map((x) => (x.id === u.id ? { ...x, aiContentEnabled: next } : x)) ?? null);
+    } catch (err) {
+      setRowError((m) => ({ ...m, [u.id]: err instanceof Error ? err.message : "Something went wrong." }));
+    } finally {
+      setRowBusy((m) => ({ ...m, [u.id]: false }));
+    }
+  }
+
   if (!isAdmin) return null;
   if (error) return <ErrorPanel error={error} />;
 
@@ -119,6 +133,14 @@ export default function AdminUsersPage() {
                       booking. This vouches for them directly — see ADR-004. */}
                   <button className="btn btn-q btn-sm" disabled={rowBusy[u.id]} onClick={() => verifyUser(u)}>
                     Mark verified
+                  </button>
+                </div>
+              )}
+              {u.aiContentEnabled !== null && (
+                <div className="row" style={{ gap: 6, marginTop: 6, alignItems: "center" }}>
+                  <span className="small dim">AI content: <b>{u.aiContentEnabled ? "on" : "off"}</b></span>
+                  <button className="btn btn-q btn-sm" disabled={rowBusy[u.id]} onClick={() => toggleAi(u)}>
+                    {u.aiContentEnabled ? "Turn off" : "Turn on"}
                   </button>
                 </div>
               )}

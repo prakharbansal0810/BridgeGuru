@@ -6,6 +6,7 @@ import { prisma } from "../db";
 import { HttpError } from "../http";
 import { REVIEWED_CONCEPTS, type ReviewedConcept } from "./foundations";
 import { validateAnimationDeal, type AnimationDeal } from "./dealStudio";
+import { polishAnimationDocument, type PolishUsage } from "./aiPolish";
 
 export type { AnimationDeal } from "./dealStudio";
 
@@ -160,6 +161,52 @@ export async function setAnimationStatus(instructorId: string, id: string, statu
   const result = await prisma.animationDraft.updateMany({ where: { id, instructorId }, data: { status } });
   if (!result.count) throw new HttpError(404, "Animation draft not found");
   return getAnimationDraft(instructorId, id);
+}
+
+async function recordAiUsage(instructorId: string, kind: string, subjectId: string, conceptVersionId: string, usage: PolishUsage) {
+  await prisma.aiContentUsage.create({
+    data: { instructorId, kind, subjectId, conceptVersionId, model: usage.model, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens },
+  });
+}
+
+/**
+ * AI polish (ADR-020): hand the LLM the instructor's brief + the current
+ * document + the reviewed concept's facts, get the *prose* reshaped, then
+ * persist it as an ordinary new revision (reviseAnimationDraft re-runs
+ * validateAnimationDocument and resets status to "draft" for review). One
+ * AiContentUsage row per success. Caller must have checked assertAiContentAccess.
+ */
+export async function polishAnimationDraft(instructorId: string, id: string, brief: string) {
+  const draft = await prisma.animationDraft.findFirst({ where: { id, instructorId }, include: { revisions: { orderBy: { revisionNumber: "desc" }, take: 1 } } });
+  if (!draft) throw new HttpError(404, "Animation draft not found");
+  const concept = conceptsByVersion.get(draft.conceptVersionId);
+  if (!concept) throw new HttpError(409, "This animation's reviewed concept is no longer available.");
+  const current = draft.revisions[0]?.document as unknown as AnimationDocument;
+
+  const { document, usage } = await polishAnimationDocument(current, concept, brief);
+  const briefLine = brief.trim().split("\n")[0].slice(0, 120);
+  const result = await reviseAnimationDraft(instructorId, id, document, `AI polish · ${briefLine}`);
+  await recordAiUsage(instructorId, "animation_polish", id, draft.conceptVersionId, usage);
+  return result;
+}
+
+/** Create a draft from an externally-authored / exported animation document.
+ *  validateAnimationDocument (no expected version — must cite *a* reviewed
+ *  concept) is the gate; the instructor reviews and marks ready as normal. */
+export async function createAnimationDraftFromDocument(instructorId: string, document: AnimationDocument) {
+  validateAnimationDocument(document);
+  const draft = await prisma.animationDraft.create({
+    data: {
+      instructorId,
+      conceptVersionId: document.conceptVersionId,
+      title: document.title.trim(),
+      teachingAngle: document.teachingAngle.trim(),
+      revisions: { create: { revisionNumber: 1, document: document as unknown as Prisma.InputJsonValue, note: "Imported JSON" } },
+    },
+    include: { revisions: true },
+  });
+  await recordAiUsage(instructorId, "animation_import", draft.id, document.conceptVersionId, { model: "import", inputTokens: 0, outputTokens: 0 });
+  return publicDraft(draft);
 }
 
 export async function validateInstructorAnimationAttachments(instructorId: string, sections: Array<{ conceptVersionId: string; animation?: { draftId: string; revisionId: string; revisionNumber: number; document: AnimationDocument } }>) {

@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimationPlayer } from "@/components/AnimationPlayer";
 import { CardPalette } from "@/components/CardPalette";
+import { BriefHelp } from "@/components/BriefHelp";
 import { api, type AnimationDeal, type AnimationDocument, type AnimationDraft, type AnimationScene, type BridgeSeat, type DealStrain, type FoundationConcept } from "@/lib/api";
 import { fullDeckTokens, normalizeCardToken, SUIT_GLYPH, tokenSortKey } from "@/lib/cardText";
+import { SAMPLE_ANIMATION_BRIEF } from "@/lib/contentBrief";
+import { downloadJson, fileSlug } from "@/lib/download";
 import { useSession } from "@/lib/session";
 
 const SCENE_TYPES: AnimationScene["type"][] = ["title", "table", "cards", "auction", "explain", "prompt", "deal"];
@@ -130,11 +133,16 @@ export default function AnimationStudioPage() {
   const [document, setDocument] = useState<AnimationDocument | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [polishBrief, setPolishBrief] = useState("");
+  const [showPolish, setShowPolish] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    const [foundations, animationDrafts] = await Promise.all([api.foundations(), api.animationDrafts()]);
+    const [foundations, studio] = await Promise.all([api.foundations(), api.animationStudio()]);
     setConcepts(foundations.concepts);
-    setDrafts(animationDrafts);
+    setDrafts(studio.drafts);
+    setAiEnabled(studio.aiEnabled);
   }, []);
   useEffect(() => { if (!loading && !hasRole("instructor")) router.replace("/register/instructor"); }, [hasRole, loading, router]);
   useEffect(() => { if (!hasRole("instructor")) return; const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [hasRole, load]);
@@ -188,6 +196,29 @@ export default function AnimationStudioPage() {
     catch (error) { setMessage(error instanceof Error ? error.message : "Unable to save the animation."); }
     finally { setBusy(false); }
   }
+  async function polish() {
+    if (!selected || polishBrief.trim().length < 20) return;
+    setBusy(true); setMessage(null);
+    try {
+      const saved = await api.polishAnimation(selected.id, polishBrief.trim());
+      setSelected(saved); setDocument(saved.revision.document); await load();
+      setShowPolish(false); setPolishBrief("");
+      setMessage(`AI polish applied as revision ${saved.revision.revisionNumber} — review every scene before marking it ready.`);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "AI polish failed. Your draft is unchanged."); }
+    finally { setBusy(false); }
+  }
+  async function importJson(file: File) {
+    setBusy(true); setMessage(null);
+    try {
+      const parsed = JSON.parse(await file.text());
+      const draft = await api.importAnimation(parsed);
+      setSelected(draft); setDocument(draft.revision.document); await load();
+      setMessage("Imported as a new draft — review it and mark it ready when it's right.");
+    } catch (error) {
+      setMessage(error instanceof SyntaxError ? "That file isn't valid JSON." : error instanceof Error ? error.message : "Couldn't import that file.");
+    } finally { setBusy(false); }
+  }
+
   async function toggleReady() {
     if (!selected || !document) return;
     setBusy(true); setMessage(null);
@@ -207,11 +238,25 @@ export default function AnimationStudioPage() {
     <div className="phead"><span className="lab">Instructor workspace</span><h1>Animation studio</h1><p className="sub">Turn reviewed Bridge foundations into short, editable scene sequences. Your teaching angle, annotations and revisions belong only to you until you attach a ready revision to a learner lesson.</p></div>
     <div className="animation-studio">
       <aside className="lesson-sidebar">
-        <section className="panel"><div className="panel-b"><span className="lab">Generate a starting point</span><label className="field"><span className="lab">Reviewed concept</span><select value={conceptVersionId} onChange={(event) => setConceptVersionId(event.target.value)}>{concepts.map((concept) => <option value={concept.versionId} key={concept.versionId}>{concept.title} · {concept.level}</option>)}</select></label><label className="field"><span className="lab">My teaching angle</span><textarea rows={5} value={teachingAngle} maxLength={500} onChange={(event) => setTeachingAngle(event.target.value)} /></label><button className="btn btn-p" disabled={busy || teachingAngle.trim().length < 3} onClick={create}>{busy ? "Working…" : "Generate editable animation →"}</button><p className="small dim" style={{ marginTop: "var(--s3)" }}>Generation is deterministic and grounded. It creates structured scenes—not an opaque video—so you can change every word and callout.</p></div></section>
+        <section className="panel"><div className="panel-b"><span className="lab">Generate a starting point</span><label className="field"><span className="lab">Reviewed concept</span><select value={conceptVersionId} onChange={(event) => setConceptVersionId(event.target.value)}>{concepts.map((concept) => <option value={concept.versionId} key={concept.versionId}>{concept.title} · {concept.level}</option>)}</select></label><label className="field"><span className="lab">My teaching angle</span><textarea rows={5} value={teachingAngle} maxLength={500} onChange={(event) => setTeachingAngle(event.target.value)} /></label><button className="btn btn-p" disabled={busy || teachingAngle.trim().length < 3} onClick={create}>{busy ? "Working…" : "Generate editable animation →"}</button><p className="small dim" style={{ marginTop: "var(--s3)" }}>Generation is deterministic and grounded — structured scenes, not an opaque video, so you can change every word and callout.{aiEnabled ? " Once you have a draft, “Polish with AI” reshapes the wording to your brief; the bridge facts and card data stay put." : ""}</p>{aiEnabled && <BriefHelp sample={SAMPLE_ANIMATION_BRIEF} />}</div></section>
         <section className="draft-list"><span className="lab">My animations</span>{drafts === null ? <p className="small dim">Loading…</p> : drafts.length === 0 ? <p className="small dim">Your private animation drafts will appear here.</p> : drafts.map((draft) => <button className={selected?.id === draft.id ? "draft-row active" : "draft-row"} key={draft.id} onClick={() => open(draft)}><b>{draft.title}</b><span>revision {draft.revision.revisionNumber} · {draft.conceptVersionId}</span><small>{draft.status}</small></button>)}</section>
       </aside>
       <main>{!selected || !document ? <div className="lesson-empty"><span className="lab">Instructor-authored, source-grounded</span><h2>Create a teaching snippet you can make your own</h2><p className="muted">Start from one reviewed concept. BridgeGuru supplies a safe scene structure; you decide the analogy, emphasis, pacing and learner prompts.</p></div> : <div className="animation-editor">
-        <div className="lesson-toolbar"><div><span className="lab">Revision {selected.revision.revisionNumber} · {selected.status}</span><input className="lesson-title" value={document.title} maxLength={160} onChange={(event) => setDocument({ ...document, title: event.target.value })} /></div><div className="btn-row"><button className="btn btn-q" disabled={busy} onClick={save}>Save revision</button><button className="btn btn-p" disabled={busy} onClick={toggleReady}>{selected.status === "ready" ? "Return to draft" : "Mark ready for lessons"}</button></div></div>
+        <div className="lesson-toolbar"><div><span className="lab">Revision {selected.revision.revisionNumber} · {selected.status}</span><input className="lesson-title" value={document.title} maxLength={160} onChange={(event) => setDocument({ ...document, title: event.target.value })} /></div><div className="btn-row">
+          {aiEnabled && <button className="btn btn-q" disabled={busy} onClick={() => setShowPolish((v) => !v)}>{showPolish ? "Cancel" : "Polish with AI"}</button>}
+          <button className="btn btn-q" disabled={busy} onClick={() => downloadJson(`animation-${fileSlug(document.title)}`, document)}>Download JSON</button>
+          <button className="btn btn-q" disabled={busy} onClick={() => fileInputRef.current?.click()}>Import JSON</button>
+          <button className="btn btn-q" disabled={busy} onClick={save}>Save revision</button>
+          <button className="btn btn-p" disabled={busy} onClick={toggleReady}>{selected.status === "ready" ? "Return to draft" : "Mark ready for lessons"}</button>
+        </div></div>
+        <input ref={fileInputRef} type="file" accept="application/json,.json" style={{ display: "none" }} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importJson(f); }} />
+        {showPolish && aiEnabled && (
+          <div className="note note-k polish-box">
+            <label className="lab" htmlFor="polish-brief">Your brief — the LLM reshapes the wording to fit it</label>
+            <textarea id="polish-brief" className="field" rows={6} maxLength={2000} value={polishBrief} placeholder={SAMPLE_ANIMATION_BRIEF} onChange={(e) => setPolishBrief(e.target.value)} />
+            <button className="btn btn-p btn-sm" disabled={busy || polishBrief.trim().length < 20} onClick={polish}>{busy ? "Polishing…" : "Polish with AI →"}</button>
+          </div>
+        )}
         <div className="note"><b>Private ownership:</b> another instructor can use the same reviewed source, but cannot read, edit or inherit this animation. A lesson pins the exact ready revision you choose.</div>
         <AnimationPlayer key={selected.id} document={document} />
         <label className="field"><span className="lab">Teaching angle</span><textarea rows={3} maxLength={500} value={document.teachingAngle} onChange={(event) => setDocument({ ...document, teachingAngle: event.target.value })} /></label>

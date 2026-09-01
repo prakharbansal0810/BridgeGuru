@@ -597,6 +597,33 @@ a guest / anonymous "try it" path (both hero CTAs currently require sign-in). Th
 **595 Vitest tests / 74 files.** typecheck / typecheck:test / lint (0 errors) /
 production build green.
 
+### AI-assisted content authoring for instructors (2026-09-02) — [`../decisions/ADR-020-ai-assisted-content-authoring.md`](../decisions/ADR-020-ai-assisted-content-authoring.md)
+
+- **Grounded polish, not free generation.** New `lib/server/content/aiPolish.ts`
+  hands the LLM (`claude-haiku-4-5`, plain `fetch`, `503` without
+  `ANTHROPIC_API_KEY`) the current animation / lesson document, the reviewed
+  concept's facts and the instructor's brief, and takes back only rewritten
+  prose. Machine guardrail: every `cards`/`table`/`auction`/`deal` scene is
+  spliced back from the instructor's own document by `id` (deep-equal → `502`);
+  `validateAnimationDocument` / `validateGrounding` runs again on save. Human
+  guardrail: the result is an ordinary new revision, `status` reset to `draft`,
+  reviewed before "Mark ready". `POST /api/{animation-studio,instructor-lessons}/:id/polish`,
+  `aiPolishLimiter` 20/hr.
+- **Admin-granted access.** `InstructorProfile.aiContentEnabled` (default off),
+  toggled on the Manage Accounts screen (`PATCH /api/admin/users/:id`).
+- **Usage metered, not charged.** Append-only `AiContentUsage` ledger (one row
+  per polish / import). No money moves in pilot mode; a time-boxed paid grant is
+  the documented follow-up.
+- **JSON import / export.** "Download JSON" (client blob, `lib/download.ts` —
+  first file I/O in the codebase) and "Import JSON" on both editors; an import
+  becomes a fresh draft through the same grounding gate.
+- Migration `20260902000000_ai_content`. Shared Zod schemas extracted to
+  `lib/server/content/{animation,lesson}DocumentSchema.ts`.
+
+**608 Vitest tests / 75 files** (+`aiPolish.test.ts`, + lesson polish/import + admin
+toggle cases). typecheck / typecheck:test / lint (0 errors) / build green. Branch
+`feat/p0-differentiation`, unmerged.
+
 ### Merged and released (2026-09-01)
 
 `feat/p0-differentiation` (ADR-005…019) merged to `main` via PR

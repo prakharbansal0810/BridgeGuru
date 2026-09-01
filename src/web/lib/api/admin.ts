@@ -31,6 +31,8 @@ export const adminApi = {
     patch<null>(`/admin/users/${id}`, { status }),
   /** Vouch for an account's contact channel without an email round-trip — see ADR-004. */
   markUserVerified: (id: string) => patch<null>(`/admin/users/${id}`, { verified: true }),
+  /** Turn the LLM content-polish tools on/off for one instructor — see ADR-020. */
+  setInstructorAiAccess: (id: string, enabled: boolean) => patch<null>(`/admin/users/${id}`, { aiContentEnabled: enabled }),
   listReports: (status: ReportStatus = "open") =>
     get<{ reports: MessageReport[] }>(`/admin/reports?status=${status}`).then((r) => r.reports),
   resolveReport: (id: string, status: "reviewed" | "dismissed") =>
