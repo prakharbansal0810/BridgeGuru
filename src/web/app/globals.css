@@ -769,8 +769,9 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 /* Lift the muted secondary text on this page — the default --ink-3 reads as
    barely-there on the dark surface. */
 .cockpit-layout .small.dim,.cockpit-detail .small.dim,.cockpit-detail>p{color:var(--ink-2)}
-.cockpit-placeholder{color:var(--ink-2);font-size:var(--fs-body);text-align:center;
-  padding:var(--s6) var(--s4);border:1px dashed var(--rule-strong);border-radius:var(--r2)}
+.cockpit-placeholder{color:var(--ink-2);font-size:var(--fs-body);text-align:left}
+.cockpit-placeholder::after{content:"";display:block;margin-top:var(--s3);min-height:14rem;
+  border:1px dashed var(--rule-strong);border-radius:3px}
 .cockpit-detail{min-width:0}
 .cockpit-detail-head{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);margin-bottom:var(--s4)}
 .cockpit-detail-head h2{margin:0}

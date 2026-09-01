@@ -216,7 +216,9 @@ export default function AnimationStudioPage() {
         <AnimationPlayer key={selected.id} document={document} />
         <label className="field"><span className="lab">Teaching angle</span><textarea rows={3} maxLength={500} value={document.teachingAngle} onChange={(event) => setDocument({ ...document, teachingAngle: event.target.value })} /></label>
         {document.scenes.map((scene, index) => {
-          const showItems = scene.type === "cards" || scene.type === "table";
+          const showItems = scene.type === "cards" || scene.type === "table" || scene.type === "auction";
+          const showCardPalette = scene.type === "cards" || scene.type === "table";
+          const isPrompt = scene.type === "prompt";
           return <section className="animation-scene-editor" key={scene.id}>
             <header>
               <div><span className="lab">Scene {index + 1}</span><b>{scene.type}</b></div>
@@ -231,14 +233,25 @@ export default function AnimationStudioPage() {
               {scene.type !== "deal" && <label><span className="lab">Seconds</span><input type="number" min={2} max={20} value={scene.durationSeconds} onChange={(event) => updateScene(index, { durationSeconds: Number(event.target.value) })} /></label>}
               <label className="wide"><span className="lab">Heading</span><input value={scene.heading} maxLength={160} onChange={(event) => updateScene(index, { heading: event.target.value })} /></label>
               {showItems && <label className="wide">
-                <span className="lab">Visual items · one per line <span className="dim small">— cards render as faces; type ♠K or hk</span></span>
+                <span className="lab">
+                  {scene.type === "auction" ? "Auction calls · one per line" : "Visual items · one per line"}
+                  <span className="dim small"> — {scene.type === "auction" ? "e.g. 1NT, then Pass, 2♣, 2♥…" : "cards render as faces; type ♠K or hk"}</span>
+                </span>
                 <textarea
                   value={scene.items.join("\n")}
                   onChange={(event) => updateScene(index, { items: event.target.value.split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 13) })}
-                  onBlur={(event) => updateScene(index, { items: event.target.value.split("\n").map((line) => normalizeCardToken(line) ?? line.trim()).filter(Boolean).slice(0, 13) })}
+                  onBlur={(event) => updateScene(index, { items: event.target.value.split("\n").map((line) => (showCardPalette ? normalizeCardToken(line) ?? line.trim() : line.trim())).filter(Boolean).slice(0, 13) })}
                 />
-                <details className="scene-card-palette"><summary>Insert a card</summary><CardPalette onPick={(token) => updateScene(index, { items: [...scene.items, token].slice(0, 13) })} /></details>
+                {showCardPalette && <details className="scene-card-palette"><summary>Insert a card</summary><CardPalette onPick={(token) => updateScene(index, { items: [...scene.items, token].slice(0, 13) })} /></details>}
               </label>}
+              {isPrompt && <>
+                <label className="wide"><span className="lab">Teaching point <span className="dim small">— the bold line shown when the learner reveals the answer</span></span>
+                  <input value={scene.items[0] ?? ""} maxLength={200} placeholder="e.g. Duck the first round to keep the ace as an entry."
+                    onChange={(event) => updateScene(index, { items: [event.target.value, scene.items[1] ?? ""] })} /></label>
+                <label className="wide"><span className="lab">Explanation <span className="dim small">— the sentence shown underneath it</span></span>
+                  <textarea value={scene.items[1] ?? ""} maxLength={600} placeholder="Why that is the right play, in one or two sentences."
+                    onChange={(event) => updateScene(index, { items: [scene.items[0] ?? "", event.target.value] })} /></label>
+              </>}
               {scene.type === "deal" && <div className="wide"><DealSceneEditor deal={scene.deal ?? emptyDeal()} onChange={(deal) => updateScene(index, { deal })} /></div>}
               <label className="wide"><span className="lab">Learner explanation</span><textarea value={scene.body} maxLength={1000} onChange={(event) => updateScene(index, { body: event.target.value })} /></label>
               <label className="wide"><span className="lab">My learner-visible callout</span><textarea value={scene.annotation} maxLength={1000} onChange={(event) => updateScene(index, { annotation: event.target.value })} /></label>
