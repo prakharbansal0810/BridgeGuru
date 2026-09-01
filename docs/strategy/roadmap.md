@@ -246,18 +246,16 @@ Ideas raised while walking the product during the Foundations polish
 (Sep 2026). **Not scope yet** — each has a recommendation; promote to an ADR
 or an Open TODO only after deciding. Kept here so they are not lost.
 
-- **Counting drill — a "from memory" mode.** Today `/counting` shows every
-  quitted trick in a scrollable list, so the learner tallies from a written
-  record. Add a second mode, chosen at drill start (**"See the record"** /
-  **"From memory"**): animate the tricks up to each freeze, then hide the
-  record and ask the question — training the running count in the head, which
-  is the skill that actually matters (this is the "master skill nobody trains"
-  framing of item 2). Keep both modes; the review mode is the on-ramp.
-  Infrastructure mostly exists (`countingTrainer` already stores the full
-  play log; `usePacedDeal` / `PacedReveal` exist). *Open design calls, worth a
-  short spec first:* pace / speed control, replay allowance (once vs. "watch
-  again"), how many tricks before the first question, mobile playback.
-  *Size:* ~1 focused day. **Recommendation: write a one-page spec, then build.**
+- ~~**Counting drill — a "from memory" mode.**~~ **Shipped (Sep 2026).**
+  `/counting` gets a mode chosen at drill start: *"See the record"* (unchanged)
+  or *"From memory"* — the new tricks since the last question animate one card
+  every 2 s, then vanish; the learner answers from memory, with unlimited
+  *"↻ Watch again"*, and a *"what just played"* static recap after each answer.
+  The freeze schedule ramps with the learner (levels 1–3 from the last five
+  finished memory drills' accuracy); the animation shows only the *new* segment
+  between freezes so the running count genuinely lives in the head;
+  `prefers-reduced-motion` skips the per-card reveal.
+  `CountingSession.mode`, migration `20260901000000_counting_mode`.
 
 - **Adaptive daily plan — orchestrate, don't rebuild the deck.** "Daily
   review" (`/curriculum`) is spaced repetition of a **fixed** 58-principle
