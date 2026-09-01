@@ -3,37 +3,34 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type BridgeCard, type RushLanding, type RushMode, type RushState } from "@/lib/api";
+import { api, type BridgeCard, type BridgeSeat, type RushLanding, type RushMode, type RushPositionView, type RushState } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { DealTable, SeatLegend, type DealTableView } from "../learner-quiz/_shared";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
-const keyOf = (c: BridgeCard) => `${c.suit}${c.rank}`;
-const label = (c: BridgeCard) => `${SUIT_SYMBOL[c.suit]}${RANK_LABEL[c.rank] ?? c.rank}`;
-const red = (c: BridgeCard) => c.suit === "H" || c.suit === "D";
-const bySuit = (cards: BridgeCard[]) => {
-  const order = { S: 0, H: 1, C: 2, D: 3 } as const;
-  return [...cards].sort((a, b) => order[a.suit] - order[b.suit] || b.rank - a.rank);
-};
 const MODE_LABEL: Record<RushMode, string> = { declarer: "Declarer speed drill", defence: "Defence speed drill" };
+const SEATS: BridgeSeat[] = ["N", "E", "S", "W"];
 
-function Cards({ cards, legal, onPlay, busy }: {
-  cards: BridgeCard[]; legal?: Set<string>; onPlay?: (c: BridgeCard) => void; busy?: boolean;
-}) {
-  return (
-    <div className="rush-cards">
-      {bySuit(cards).map((c) => {
-        const playable = legal?.has(keyOf(c)) ?? false;
-        return onPlay ? (
-          <button key={keyOf(c)} className={`rush-card${red(c) ? " red-suit" : " black-suit"}`} disabled={busy || !playable} onClick={() => onPlay(c)}>
-            {label(c)}
-          </button>
-        ) : (
-          <span key={keyOf(c)} className={`rush-card is-static${red(c) ? " red-suit" : " black-suit"}`}>{label(c)}</span>
-        );
-      })}
-    </div>
-  );
+/** One rush position → one moment on the shared table (you at the bottom). */
+function rushView(p: RushPositionView): DealTableView {
+  const hands: DealTableView["hands"] = { [p.seat]: p.yourHand };
+  if (p.dummy && p.dummy.seat !== p.seat) hands[p.dummy.seat] = p.dummy.cards;
+  const inTrick = new Set(p.currentTrick.map((t) => t.seat));
+  const remaining: DealTableView["remaining"] = {};
+  for (const s of SEATS) {
+    if (!hands[s]) remaining[s] = Math.max(0, 13 - p.tricksPlayed - (inTrick.has(s) ? 1 : 0));
+  }
+  return {
+    hands,
+    currentTrick: p.currentTrick,
+    remaining,
+    activeSeat: p.seat,
+    bottomSeat: p.seat,
+    nsWon: 0,
+    ewWon: 0,
+    centreLabel: p.currentTrick.length === 0 ? "Your lead" : undefined,
+  };
 }
 
 export default function RushPage() {
@@ -110,26 +107,14 @@ export default function RushPage() {
           </div>
           <p className="small"><strong>{p.prompt}</strong></p>
 
-          {p.dummy && (
-            <div className="rush-hand">
-              <span className="lab">Dummy · {p.dummy.seat === "N" ? "North" : p.dummy.seat === "S" ? "South" : p.dummy.seat}</span>
-              <Cards cards={p.dummy.cards} />
-            </div>
-          )}
-          {p.currentTrick.length > 0 && (
-            <div className="rush-hand">
-              <span className="lab">This trick</span>
-              <div className="rush-cards">
-                {p.currentTrick.map((tc, i) => (
-                  <span key={i} className={`rush-card is-static${red(tc.card) ? " red-suit" : " black-suit"}`}>{tc.seat[0]} {label(tc.card)}</span>
-                ))}
-              </div>
-            </div>
-          )}
-          <div className="rush-hand">
-            <span className="lab">You · {p.seatLabel}</span>
-            <Cards cards={p.yourHand} legal={legal} onPlay={answer} busy={busy} />
-          </div>
+          <SeatLegend />
+          <DealTable
+            view={rushView(p)}
+            onPlay={(_, c) => answer(c)}
+            interactiveSeats={[p.seat]}
+            legalCardKeys={legal}
+            busy={busy}
+          />
 
           {flash && (
             <p className={`rush-flash ${flash.correct ? "ok" : "bad"}`}>
