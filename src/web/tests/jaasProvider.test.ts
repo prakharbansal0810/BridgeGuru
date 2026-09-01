@@ -8,6 +8,7 @@ beforeEach(() => {
   delete process.env.JAAS_APP_ID;
   delete process.env.JAAS_API_KEY_ID;
   delete process.env.JAAS_PRIVATE_KEY;
+  delete process.env.VIDEO_JITSI_DOMAIN;
 });
 
 afterEach(() => {
@@ -15,17 +16,29 @@ afterEach(() => {
 });
 
 describe("mintVideoAccess", () => {
-  it("falls back to meet.jit.si with no jwt when JaaS isn't configured", () => {
+  it("falls back to meet.jit.si (public_demo) with no jwt when nothing is configured", () => {
     const result = mintVideoAccess("room123", "Alice", true);
-    expect(result).toEqual({ domain: "meet.jit.si", roomName: "room123", jwt: null });
+    expect(result).toEqual({ domain: "meet.jit.si", roomName: "room123", jwt: null, mode: "public_demo" });
   });
 
-  it("falls back even if only some of the three env vars are set", () => {
+  it("uses a self-hosted Jitsi domain (no time cap) when VIDEO_JITSI_DOMAIN is set", () => {
+    process.env.VIDEO_JITSI_DOMAIN = "https://meet.example.org/";
+    const result = mintVideoAccess("room123", "Alice", true);
+    expect(result).toEqual({ domain: "meet.example.org", roomName: "room123", jwt: null, mode: "self_hosted" });
+  });
+
+  it("VIDEO_JITSI_DOMAIN of meet.jit.si is still treated as the public demo", () => {
+    process.env.VIDEO_JITSI_DOMAIN = "meet.jit.si";
+    expect(mintVideoAccess("room123", "Alice", true).mode).toBe("public_demo");
+  });
+
+  it("falls back even if only some of the three JaaS env vars are set", () => {
     process.env.JAAS_APP_ID = "vpaas-magic-cookie-test";
     // JAAS_API_KEY_ID and JAAS_PRIVATE_KEY deliberately left unset.
     const result = mintVideoAccess("room123", "Alice", true);
     expect(result.domain).toBe("meet.jit.si");
     expect(result.jwt).toBeNull();
+    expect(result.mode).toBe("public_demo");
   });
 
   it("mints a verifiable RS256 JWT with the right claims once JaaS is fully configured", () => {

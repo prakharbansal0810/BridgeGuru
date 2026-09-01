@@ -1,1 +1,15 @@
+# Repo-root ignores. The app has its own, more detailed list in src/web/.gitignore.
+
+# OS / editor cruft
 .DS_Store
+*.swp
+
+# Dependencies (each package has its own node_modules)
+node_modules/
+
+# Build tool caches that can appear at the root if a tool is run from here
+.vite/
+*.tsbuildinfo
+
+# Logs
+*.log

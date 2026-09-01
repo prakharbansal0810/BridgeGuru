@@ -7,7 +7,7 @@ import { api, ApiError, type AuctionCall, type BridgeCard, type BridgeSeat, type
 import { LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { AnalysisPanel, DealTable, PlacementDimensions, ResultSummary, SeatLegend, type DealTableView, delay, pairOf } from "../_shared";
-import { AuctionView, BIDDING_SUITS, BiddingBox } from "../../bidding-practice/_shared";
+import { BiddingBox, BiddingTable, biddingCallLabel } from "../../bidding-practice/_shared";
 
 // How long a defender's card sits before it appears — the whole point
 // being addressed here: without this, a defender's response to your card
@@ -50,14 +50,21 @@ function BiddingStage({ state, onUpdate }: { state: PlacementState; onUpdate: (n
       <p className="sub">This is a short diagnostic under the stated pilot system. Explanations are held until the assessment is complete.</p>
     </div>
     <div className="bidding-layout">
-      <main className="panel"><div className="panel-b">
-        <div className="spread"><span className="badge">{item.level}</span><span className="small dim">{item.title}</span></div>
-        <AuctionView item={item} />
-        <div className="bridge-hand"><span className="lab">Your hand · {item.learnerSeat}</span>{BIDDING_SUITS.map((suit) => <div className={suit.key === "H" || suit.key === "D" ? "red-suit" : ""} key={suit.key}><b>{suit.symbol}</b><span>{item.hand[suit.key] || "—"}</span></div>)}</div>
-        <h2>{item.prompt}</h2>
-        <BiddingBox item={item} busy={busy} onCall={choose} />
-        {error && <p className="feedback">{error}</p>}
-      </div></main>
+      <main>
+        <BiddingTable
+          learnerSeat={item.learnerSeat}
+          dealer={item.auction.dealer}
+          vulnerability={item.auction.vulnerability}
+          auction={item.auction.calls.map((c) => ({ seat: c.seat, label: biddingCallLabel(c.call) }))}
+          hand={item.hand}
+          turnSeat={item.learnerSeat}
+          meta={`Bidding ${bidding.current} of ${bidding.total} · ${item.level} · ${item.title}`}
+        >
+          <h2>{item.prompt}</h2>
+          <BiddingBox item={item} busy={busy} onCall={choose} />
+          {error && <p className="feedback">{error}</p>}
+        </BiddingTable>
+      </main>
       <aside className="note"><h4>{bidding.system.name}</h4><p className="small">{bidding.system.summary}</p><p className="small dim">{bidding.system.disclaimer}</p></aside>
     </div>
   </>;
@@ -166,7 +173,7 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
         <span className="small"><b>{reveal ? "Defenders are playing" : state.turn === "N" ? "Your turn from dummy" : state.turn === "S" ? "Your turn from South" : "Defenders are playing"}</b></span>
       </div>
       <SeatLegend />
-      <DealTable view={view} onPlay={play} legalCardKeys={legal} busy={busy} />
+      <DealTable view={view} onPlay={(seat, card) => play(seat as "N" | "S", card)} legalCardKeys={legal} busy={busy} />
       {error && <p className="feedback">{error}</p>}
       <p className="small dim placement-hint">Think before each card: count your immediate winners, identify the suit that can produce more tricks, then protect your entries.</p>
       <p className="small dim card-credit">Card artwork: <a href="https://github.com/notpeter/Vector-Playing-Cards" target="_blank" rel="noopener noreferrer">Byron Knoll, public domain</a>.</p>
@@ -179,7 +186,7 @@ function ResultStage({ state }: { state: PlacementState }) {
     <PlacementDimensions state={state} />
     <ResultSummary state={state} />
     {/* Once completed, PlacementState.hands always carries all four seats (see toPublicState) — the type stays Partial because it's also used mid-deal, when only N/S are known. */}
-    {state.tricks && <AnalysisPanel tricks={state.tricks} load={api.dealAnalysis} contract={state.contract} hands={state.hands as Record<BridgeSeat, BridgeCard[]>} />}
+    {state.tricks && <AnalysisPanel tricks={state.tricks} load={api.dealAnalysis} contract={state.contract} hands={state.hands as Record<BridgeSeat, BridgeCard[]>} assessmentId={state.assessmentId} />}
     <div className="btn-row" style={{ marginTop: "var(--s4)" }}>
       <Link href="/learner-dashboard" className="btn btn-q">Back to my learning</Link>
       <Link href="/learner-quiz/history" className="btn btn-q">View past assessments</Link>

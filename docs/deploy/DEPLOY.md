@@ -194,9 +194,14 @@ All of these are read by the `web` service; set them in `.env.prod`
 | `SESSION_COOKIE_NAME`, `SESSION_TTL_DAYS`, `SESSION_IDLE_TIMEOUT_DAYS` | Optional | Falls back to the compose file's own defaults (`bg_session`, 30, 7). |
 | `SENDGRID_API_KEY` + `SENDGRID_FROM_EMAIL` | Optional | Emails (verification, transactional — see `lib/server/notify/transactional.ts`) log to stdout instead of sending. **Set both for a real deployment** — nobody can verify their account otherwise. |
 | `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` + `TWILIO_FROM_NUMBER` | Optional | SMS falls back to the same log-only stub. Only needed if you want phone-based signup/verification to actually deliver. |
-| `JAAS_APP_ID` + `JAAS_API_KEY_ID` + `JAAS_PRIVATE_KEY` | Optional | Video calls fall back to plain `meet.jit.si`, which disconnects embedded calls after 5 minutes (see `lib/server/video/jaasProvider.ts`). **Set all three for a real deployment** — that cap makes the core product (a class) unusable past 5 minutes otherwise. |
+| `JAAS_APP_ID` + `JAAS_API_KEY_ID` + `JAAS_PRIVATE_KEY` | Optional (option 1) | JaaS (8x8) video — JWT-authed, **no time cap**. Set all three. Free tier at https://jaas.8x8.vc/. |
+| `VIDEO_JITSI_DOMAIN` | Optional (option 2) | A self-hosted Jitsi instance's host (`meet.yourdomain.org`) — also **no time cap**. Used only when the `JAAS_*` trio is unset. |
+| *(none of the above)* | option 3 | Falls back to the public `meet.jit.si` demo server, which **drops embedded calls after ~5 minutes** (its own anti-abuse policy — no client option removes it; see `lib/server/video/jaasProvider.ts`). The join page shows a warning and a one-click **Rejoin**. Acceptable for a demo, **not for a real pilot** — a class is unusable past 5 minutes. |
 | `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` | Optional | Payments fall back to the mock provider (no real money moves — see `lib/server/payments/paymentProvider.ts`'s header comment for exactly what real-Razorpay coverage exists today). |
 | `DOMAIN` | **Required** (Caddy) | The `caddy` service refuses to start without it (§4c). |
+| `CRON_SECRET` | Optional | Only gates the manual/external `POST /api/cron/:job` trigger (§9) — the jobs themselves run in-process by default regardless. Unset ⇒ that endpoint 401s. |
+| `CRON_IN_PROCESS` | Optional | `0` turns off the in-process job scheduler (§9); anything else (default) leaves it on. |
+| `CRON_REMINDER_HOUR_UTC` | Optional | Hour (0–23 UTC) the daily-loop reminder fires. Default `17`. |
 | `LOG_LEVEL` | Optional | Defaults to `info`. |
 
 The three "optional but you'll want it in prod" rows (SendGrid, JaaS,
@@ -261,3 +266,71 @@ docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod
 Take a backup (§7) before pulling a change that includes a Prisma
 migration — `prisma migrate deploy` doesn't roll back on its own if a
 later step in the same deploy fails.
+
+## 9. Scheduled jobs (daily-loop reminder + weekly-ladder sweep)
+
+Two jobs:
+
+| Job | Cadence | What it does |
+|---|---|---|
+| Daily-loop reminder | once a day, at/after `CRON_REMINDER_HOUR_UTC` (default 17:00 UTC) | emails every recently-active learner who still has something undone in today's loop (no-op for anyone already done) |
+| Weekly-ladder sweep | hourly | recomputes the materialised `ladder_scores` rows for everyone active this week so the `/today` leaderboard isn't stale for people who haven't opened it |
+
+**They run in-process by default** — `instrumentation.ts` ticks the
+scheduler every 5 minutes, and each job claims a `cron_runs` row per period
+(`INSERT` on a unique `(job, runKey)`), so racing replicas or ticks run it
+at most once. Nothing to configure; the reminder still only *sends* if a
+real email provider (`SENDGRID_API_KEY`, §6) is set — otherwise it hits the
+console-log stub.
+
+Set `CRON_IN_PROCESS=0` to turn the in-process scheduler off (e.g. if you'd
+rather an external k8s CronJob own the timing). The same jobs are also a
+manual/external trigger:
+
+| Job | Endpoint |
+|---|---|
+| Daily-loop reminder | `POST /api/cron/daily-reminders` |
+| Weekly-ladder sweep | `POST /api/cron/ladder-sweep` |
+
+The endpoint requires `Authorization: Bearer $CRON_SECRET`; with
+`CRON_SECRET` unset it always 401s (it forces past the once-per-period lock,
+so an operator can always trigger a run). To drive the schedule externally,
+set `CRON_SECRET` (`openssl rand -hex 32`) and `CRON_IN_PROCESS=0`, then:
+
+**crontab on the box:**
+```cron
+0 17 * * *  curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://YOURDOMAIN/api/cron/daily-reminders
+0 *  * * *  curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://YOURDOMAIN/api/cron/ladder-sweep
+```
+
+**k8s CronJob (homelab / Argo):**
+```yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: bridgeguru-daily-reminders }
+spec:
+  schedule: "0 17 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: curl
+              image: curlimages/curl:8.10.1
+              args:
+                - -fsS
+                - -X
+                - POST
+                - -H
+                - "Authorization: Bearer $(CRON_SECRET)"
+                - https://YOURDOMAIN/api/cron/daily-reminders
+              env:
+                - name: CRON_SECRET
+                  valueFrom: { secretKeyRef: { name: bridgeguru-secrets, key: CRON_SECRET } }
+```
+(duplicate with `schedule: "0 * * * *"` and `.../ladder-sweep` for the sweep.)
+
+The reminder email only actually sends if a real email provider
+(`SENDGRID_API_KEY`) is configured — otherwise it hits the console-log stub
+(see §6 and `lib/server/notify/`).

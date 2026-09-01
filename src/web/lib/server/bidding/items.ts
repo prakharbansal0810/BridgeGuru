@@ -54,8 +54,10 @@ export const REVIEWED_BIDDING_ITEMS: readonly ReviewedBiddingItem[] = [
 ] as const;
 
 // A deliberately short diagnostic, not a claim to measure a learner's
-// complete bidding ability. Pinning exact item versions on an assessment
-// keeps historic results interpretable after the practice library evolves.
+// complete bidding ability. Placement always asks exactly four calls, but
+// draws them fresh from the pools below so a retake exercises different
+// judgements. The exact chosen versions are pinned onto each assessment row,
+// keeping a historic result interpretable after the library evolves.
 export const PLACEMENT_BIDDING_ITEM_VERSION_IDS = [
   "open-five-card-major-v1",
   "raise-major-fit-v1",
@@ -63,6 +65,47 @@ export const PLACEMENT_BIDDING_ITEM_VERSION_IDS = [
   "notrump-game-v1",
 ] as const;
 
+const PLACEMENT_POOL_CORE = [
+  "open-five-card-major-v1", "pass-below-opening-v1", "raise-major-fit-v1",
+  "respond-one-notrump-v1", "one-notrump-opening-v1", "open-longer-minor-v1",
+  "pass-after-opening-v1", "respond-new-major-v1",
+] as const;
+
+const PLACEMENT_POOL_STRETCH = [
+  "notrump-game-v1", "major-game-raise-v1", "prefer-major-fit-v1", "balanced-rebid-game-v1",
+  "stayman-inquiry-v1", "jacoby-transfer-hearts-v1", "simple-overcall-v1", "takeout-double-shape-v1",
+] as const;
+
+export type PlacementDifficulty = "foundation" | "developing" | "advanced";
+
+/** Deterministic Fisher–Yates from a numeric seed, so a given seed always
+ *  yields the same sample — the chosen versions are then persisted anyway. */
+function seededSample<T>(pool: readonly T[], count: number, seed: number): T[] {
+  const arr = pool.slice();
+  let s = (seed >>> 0) || 1;
+  for (let i = arr.length - 1; i > 0; i--) {
+    s = Math.imul(s ^ (s >>> 15), s | 1) >>> 0;
+    const j = s % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr.slice(0, count);
+}
+
+/** Four reviewed bidding items for one placement attempt: more "stretch"
+ *  items as the difficulty rises, the remainder from the core pool. */
+export function selectPlacementBiddingItems(difficulty: PlacementDifficulty, seed: number): string[] {
+  const stretch = difficulty === "foundation" ? 1 : difficulty === "developing" ? 2 : 3;
+  return [
+    ...seededSample(PLACEMENT_POOL_CORE, 4 - stretch, seed),
+    ...seededSample(PLACEMENT_POOL_STRETCH, stretch, (seed ^ 0x9e3779b9) >>> 0),
+  ];
+}
+
 export function biddingItemByVersion(versionId: string): ReviewedBiddingItem | undefined {
   return REVIEWED_BIDDING_ITEMS.find((item) => item.versionId === versionId);
+}
+
+// Fail fast at module load if a pool ever references an unknown reviewed item.
+for (const versionId of [...PLACEMENT_POOL_CORE, ...PLACEMENT_POOL_STRETCH]) {
+  if (!biddingItemByVersion(versionId)) throw new Error(`Placement bidding pool references unknown reviewed item ${versionId}`);
 }

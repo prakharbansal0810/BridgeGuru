@@ -30,6 +30,12 @@ export function evaluateDecisionPoint(deal: Deal, tricks: Trick[], complete = fa
     }
     return complete ? "not_reached" : "pending";
   }
+  if (point.type === "opening_lead") {
+    const first = tricks[0];
+    if (!first) return complete ? "not_reached" : "pending";
+    const lead = first.cards[0];
+    return lead?.seat === point.seat && lead.card.suit === point.suit && lead.card.rank === point.rank ? "correct" : "incorrect";
+  }
   const suit = point.suit;
   for (const trick of tricks) {
     const ledCard = trick.cards[0];

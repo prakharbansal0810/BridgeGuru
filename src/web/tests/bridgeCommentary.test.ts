@@ -167,7 +167,8 @@ describe("explainMistake", () => {
     };
     const text = explainMistake(deal, trickLog, play);
     expect(text).toContain("Discarding ♣5");
-    expect(text).toContain("open for East/West to run");
+    expect(text).toContain("against East/West's 12");
+    expect(text).toContain("open for them to run");
     expect(text).toContain("♠5");
   });
 

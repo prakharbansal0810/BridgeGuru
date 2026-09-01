@@ -1,7 +1,7 @@
 # BridgeGuru MVP Release Audit
 
 **Status:** Living release record
-**Updated:** 2026-08-23
+**Updated:** 2026-09-01
 
 ## Release discipline
 
@@ -85,9 +85,46 @@ Follow-up to an independent codebase and Bridge-domain review. Scope: broaden th
 
 - `bc9c376` / `v0.0.20`: both `BridgeGuru CI` (including the two new `npm audit` and `prisma validate` steps, confirmed running against the real CI Postgres service rather than only verified locally) and `release-and-publish` completed successfully. `v0.0.20` resolves exactly to `bc9c376`. As with every prior release, this confirms the versioned image was published to GHCR — it does not by itself confirm the external Argo CD environment has rolled it out or that the live application is serving this code.
 
+## The `feat/p0-differentiation` branch is unreleased
+
+Everything from ADR-005 through **ADR-019** lives on `feat/p0-differentiation`,
+108 commits ahead of `origin/main` and not yet merged. `main` (and every release
+so far) is still the pilot-mode MVP at `v0.0.23`. Shipping the branch needs, in
+order: a pull request so `BridgeGuru CI` runs against the whole diff, the human
+content review below, and then a merge (which auto-cuts a release). The branch's
+own gates are green locally — **595 Vitest tests / 74 files**, typecheck /
+typecheck:test / lint (0 errors) / production build.
+
 ## Open release risks
 
-1. Human Bridge correctness review is not replaceable by automated tests.
-2. The six lint warnings are pre-existing image-optimization/test-helper warnings, not errors; they should be removed in an operational-hardening slice.
-3. Browser coverage now protects the post-session handoff, but the longer placement-to-instructor-review journey and targeted visual regression remain outstanding.
-4. Backup restore and rollback need a real production-environment rehearsal.
+1. Human Bridge correctness review is not replaceable by automated tests. The
+   pending set is now: the **25 reviewed foundation concepts** and **25 depth
+   sets** (the six newest — `trumps`, `dummy-and-play`, `hand-strength`,
+   `bidding-as-language`, `first-bids`, `full-deal-walkthrough` — and the
+   widened `systems-conventions`, all new & unreviewed, [ADR-019]), the
+   **25-entry card-play weakness taxonomy** (`mistakeThemes.ts`) and its
+   auto-detection rules, the **deal-generation skeleton library** (`dealGen.ts`),
+   the **20 bidding items**, the **24 curriculum principles**, the **defence
+   corpus**, and the **16 system-card questions** — all tracked at
+   `/admin/content-review`, pending sign-off by two trusted instructors before
+   launch.
+2. Lint reports **0 errors and ~10 warnings** (image-optimization on card-face
+   `<img>`s, one unused test-helper var). Warnings, not errors; clear them in an
+   operational-hardening slice.
+3. Browser coverage still only protects the post-session handoff. The longer
+   placement → lesson assignment → decision practice → instructor review journey,
+   and targeted mobile visual regression for the rotated `DealTable` layouts
+   ([ADR-017]), remain outstanding.
+4. Backup restore and production rollback need a real deployed-environment
+   rehearsal — never run against the homelab Argo CD target.
+5. No real email/SMS provider on the deployment (`SENDGRID_API_KEY`); the pilot
+   works around it with admin-vouched verification ([ADR-004]).
+6. No global CSP — deferred because `/join-class` loads an external Jitsi
+   script; a scoped CSP is an unstarted task.
+7. The registration fee is written as a `Payment` row and the UI says "active"
+   but nothing gates on it; only *booking* payments are a real barrier
+   ([ADR-004]).
+
+[ADR-004]: ../decisions/ADR-004-pilot-mode.md
+[ADR-017]: ../decisions/ADR-017-one-shared-bridge-table.md
+[ADR-019]: ../decisions/ADR-019-foundations-beginner-arc-and-practice-grading.md

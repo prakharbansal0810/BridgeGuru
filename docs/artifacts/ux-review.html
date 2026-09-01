@@ -1,0 +1,372 @@
+<title>BridgeGuru UX Review &amp; Change Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<style>
+  :root{
+    --paper:#FBFAF7; --ink:#171512; --ink-2:#4A463F; --ink-3:#807A6F;
+    --rule:#E4E0D7; --rule-2:#D3CDBF;
+    --green:#1F6F4A; --green-wash:#EDF3EE; --green-deep:#154D34;
+    --claret:#AE3641; --claret-wash:#F7ECEE;
+    --gold:#B0842E; --gold-wash:#F7F1E3;
+    --card:#FFFFFF; --shadow:0 1px 2px rgba(20,18,14,.05),0 10px 26px -18px rgba(20,18,14,.2);
+    --maxw:860px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --paper:#14150F; --ink:#ECE9E1; --ink-2:#B7B2A6; --ink-3:#8C8578;
+      --rule:#2C2C24; --rule-2:#3A3A30;
+      --green:#5FB98A; --green-wash:#17251D; --green-deep:#8FD3AE;
+      --claret:#E4808A; --claret-wash:#241416;
+      --gold:#D8AE5E; --gold-wash:#241E10;
+      --card:#1C1D16; --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px -18px rgba(0,0,0,.55);
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#14150F; --ink:#ECE9E1; --ink-2:#B7B2A6; --ink-3:#8C8578;
+    --rule:#2C2C24; --rule-2:#3A3A30;
+    --green:#5FB98A; --green-wash:#17251D; --green-deep:#8FD3AE;
+    --claret:#E4808A; --claret-wash:#241416;
+    --gold:#D8AE5E; --gold-wash:#241E10;
+    --card:#1C1D16; --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px -18px rgba(0,0,0,.55);
+  }
+
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 "Newsreader",Georgia,serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+  main{padding:56px 0 110px}
+  h1,h2,h3,h4{font-family:"Fraunces",Georgia,serif;font-weight:500;line-height:1.15;margin:0;text-wrap:balance}
+  h1{font-size:clamp(2.1rem,5vw,3rem);letter-spacing:-.01em}
+  h2{font-size:clamp(1.5rem,3.2vw,1.95rem);margin:0 0 .4em;letter-spacing:-.005em}
+  h3{font-size:1.15rem;font-weight:600;margin:0 0 .3em}
+  h4{font-size:.95rem;font-weight:600}
+  p{margin:0 0 1em}
+  a{color:var(--green)}
+  code,.mono{font-family:"IBM Plex Mono",monospace;font-size:.86em}
+  strong{font-weight:600}
+  .lead{font-size:1.12rem;color:var(--ink-2)}
+  .eyebrow{font:500 12px/1 "IBM Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);margin:0 0 14px;display:flex;gap:.7em;align-items:center}
+  .eyebrow::after{content:"";flex:1;height:1px;background:var(--rule)}
+
+  header.doc{border-bottom:2px solid var(--ink);padding-bottom:24px}
+  .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .brand .name{font-family:"Fraunces",serif;font-weight:600;font-size:1.35rem}
+  .brand .tag{font:500 11px/1 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
+
+  nav.toc{margin:22px 0 0;font:500 12.5px/1.8 "IBM Plex Mono",monospace}
+  nav.toc a{color:var(--ink-2);text-decoration:none;margin-right:16px;white-space:nowrap}
+  nav.toc a:hover{color:var(--ink)}
+
+  section{margin-top:52px;scroll-margin-top:16px}
+
+  .tag{display:inline-block;font:500 10px/1.4 "IBM Plex Mono",monospace;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:3px;border:1px solid var(--rule-2);white-space:nowrap}
+  .tag.fix{color:var(--green-deep);background:var(--green-wash);border-color:var(--green)}
+  .tag.decision{color:var(--claret);background:var(--claret-wash);border-color:var(--claret)}
+  .tag.design{color:var(--gold);background:var(--gold-wash);border-color:var(--gold)}
+  .tag.s{opacity:.75}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.94rem}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--rule);vertical-align:top}
+  th{font:500 11px/1.3 "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+  td.n{font-family:"IBM Plex Mono",monospace;color:var(--ink-3);white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+
+  .item{border:1px solid var(--rule);border-radius:6px;background:var(--card);padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+  .item h3{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .item h3 .num{font-family:"IBM Plex Mono",monospace;color:var(--green);font-size:.95rem}
+  .item .call{margin-top:10px;padding:10px 14px;border-left:3px solid var(--green);background:var(--green-wash);border-radius:3px;font-size:.95rem}
+  .item .call.watch{border-left-color:var(--claret);background:var(--claret-wash)}
+  .item .call b{font-family:"IBM Plex Mono",monospace;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--green-deep);display:block;margin-bottom:3px}
+  .item .call.watch b{color:var(--claret)}
+  .item ul{margin:.4em 0;padding-left:1.15em}
+  .item li{margin-bottom:4px;color:var(--ink-2)}
+  .meta{font:500 11px/1.5 "IBM Plex Mono",monospace;color:var(--ink-3);margin-top:8px}
+
+  .decisionbox{border:1px solid var(--claret);border-radius:6px;background:var(--claret-wash);padding:18px 20px;margin:16px 0}
+  .decisionbox ol{margin:.4em 0 0;padding-left:1.3em}
+  .decisionbox li{margin-bottom:12px;color:var(--ink)}
+  .decisionbox li .rec{display:block;color:var(--ink-2);font-size:.92rem;margin-top:2px}
+
+  .wave{border:1px solid var(--rule-2);border-radius:6px;overflow:hidden;margin-top:14px}
+  .wave-row{display:grid;grid-template-columns:120px 1fr;border-top:1px solid var(--rule-2)}
+  .wave-row:first-child{border-top:0}
+  .wave-when{background:var(--green-wash);color:var(--green-deep);padding:14px;font:500 12px/1.4 "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.04em;border-right:1px solid var(--rule-2)}
+  .wave-what{padding:14px}
+  .wave-what ul{margin:0;padding-left:1.1em}
+  .wave-what li{font-size:.95rem;color:var(--ink-2);margin-bottom:4px}
+
+  .foot{margin-top:70px;padding-top:18px;border-top:2px solid var(--ink);font:400 13px/1.6 "IBM Plex Mono",monospace;color:var(--ink-3)}
+</style>
+
+<main class="wrap">
+  <header class="doc">
+    <div class="brand"><span class="name">BridgeGuru</span><span class="tag">UX Review</span></div>
+    <p class="lead" style="margin:16px 0 0">
+      A grounded review of your eight observations, a feature-by-feature UX pass, and a
+      navigation redesign — with a recommended call on each and the decisions I need from
+      you before building.
+    </p>
+    <nav class="toc">
+      <a href="#legend">Legend</a>
+      <a href="#eight">1 · Your eight observations</a>
+      <a href="#features">2 · Feature-by-feature</a>
+      <a href="#nav">3 · Navigation</a>
+      <a href="#seq">4 · Sequencing</a>
+      <a href="#decide">5 · Decisions needed</a>
+    </nav>
+  </header>
+
+  <section id="legend">
+    <p class="eyebrow">How to read this</p>
+    <p>Every recommendation is tagged:</p>
+    <p style="display:flex;gap:10px;flex-wrap:wrap">
+      <span class="tag fix">Fix</span> a clear defect or obvious improvement — I can just do it.
+      &nbsp;<span class="tag design">Design</span> needs a small design choice from you, then build.
+      &nbsp;<span class="tag decision">Decision</span> changes product scope or structure — align first.
+    </p>
+    <p class="meta">Effort: S ≈ hours · M ≈ half-day to a day · L ≈ multi-day, may need an ADR.</p>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section id="eight">
+    <p class="eyebrow">Part 1 — your eight observations, assessed</p>
+    <h2>What I found, and what I'd do</h2>
+
+    <div class="item">
+      <h3><span class="num">1</span> Suit colours &amp; alternating arrangement <span class="tag fix">Fix</span> <span class="tag design">Design</span> <span class="tag s">M</span></h3>
+      <p><b>Now:</b> red suits are drawn in the brand crimson token (<code>--accent</code>, <code>#C42127</code>), not a true red; black suits inherit the text colour, which already flips to near-white in dark mode. Hands are ordered <b>♠ ♥ ♦ ♣</b> everywhere — that puts <b>♥ and ♦ (both red) next to each other</b>. Card <em>faces</em> on the board are fixed SVG images (white ground, real red/black) and don't adapt to theme, which is the correct "real card" look.</p>
+      <ul>
+        <li>Add <code>--suit-red</code> / <code>--suit-black</code> tokens. Light: a truer red (~<code>#CC2A2E</code>) and near-black. Dark: a lighter red (~<code>#F0555C</code>) and near-white. One <code>.suit</code> helper, applied everywhere a suit glyph appears as text (bidding hand, quiz options, analyse, foundations, animation callouts, counting, rush).</li>
+        <li>Change the display order to <b>♠ ♥ ♣ ♦</b> (black-red-black-red) in every hand, quiz and holding view. The bidding-box <em>bid grid</em> stays in rank order (♣ ♦ ♥ ♠ NT) — that's a bid ladder, not a hand.</li>
+        <li>Card face SVGs: leave as-is (real cards are white). Optional later: a dark-mode card back / muted frame.</li>
+      </ul>
+      <p class="call"><b>My call</b> Do it. One design input: confirm ♠ ♥ ♣ ♦ as the house hand order (the other common alternating order is ♣ ♥ ♠ ♦).</p>
+    </div>
+
+    <div class="item">
+      <h3><span class="num">2</span> Deal board too big for a 13″ laptop + card view toggle <span class="tag fix">Fix</span> <span class="tag design">Design</span> <span class="tag s">M</span></h3>
+      <p><b>Now:</b> board cards are 78×112&nbsp;px, only shrinking to 42×60 below 475&nbsp;px. On a 13″ laptop the content column is ~760–960&nbsp;px, so a 13-card hand wraps to two rows and the board + side rails + arena run past a single screen.</p>
+      <ul>
+        <li>Fluid card sizing with <code>clamp()</code> keyed to the container, plus a compact board mode that fits ~900&nbsp;px height without scrolling.</li>
+        <li>A per-user toggle, remembered: <b>Fanned</b> (every card fully visible, as now) vs <b>Stacked</b> (cards overlapped by suit, ~22&nbsp;px sliver each, tap/hover to lift). Default: Stacked on the play screens, Fanned when it's your turn or on wide screens.</li>
+      </ul>
+      <p class="call"><b>My call</b> Do it. Design input: is the toggle global (a setting) or per-screen? I'd make it a remembered global preference with a small control on the board itself.</p>
+    </div>
+
+    <div class="item">
+      <h3><span class="num">3</span> One consistent deal-play experience everywhere <span class="tag decision">Decision</span> <span class="tag s">L</span></h3>
+      <p><b>Now:</b> there are <b>four</b> different ways a bridge table is drawn. The shared <code>DealTable</code> component powers placement, deal-of-the-day, practice and instructor review. <b>Defence</b>, <b>co-op partnership practice</b> and <b>Both-Sides</b> each have their own hand-rolled renderer; <b>counting</b>, <b>rush</b> and <b>analyse</b> render hands as plain text.</p>
+      <ul>
+        <li>Make <code>DealTable</code> the single table component. Extend it to cover: a defender's seat (West at the bottom), a hidden dummy, exposed dummy, two human seats (co-op), and read-only replay. Migrate defence, co-op and Both-Sides onto it; give counting / rush / analyse the same card visuals even where the interaction differs.</li>
+        <li>The pacing hook (just shipped) and the card-view toggle (#2) then apply everywhere for free.</li>
+      </ul>
+      <p class="call"><b>My call</b> Worth doing and it de-risks #1, #2, #6 and #7 — but it's a real refactor across ~5 screens and should get an ADR. Confirm you want this unification now vs. after the pilot.</p>
+    </div>
+
+    <div class="item">
+      <h3><span class="num">4</span> Bidding box always visible · 5-second undo · retry from anywhere <span class="tag fix">Fix</span> <span class="tag design">Design</span> <span class="tag s">M</span></h3>
+      <p><b>Now:</b> in <em>Bidding practice</em> the box is shown until you submit a call, then it's replaced by the result + a "Next" button — you can't see the box or change your mind. <em>Auction drills</em> already keep the box up through the whole auction and have "Bid it again" (from scratch only).</p>
+      <ul>
+        <li>Keep the bidding box visible alongside the result. After any call, show an <b>Undo</b> affordance for ~5&nbsp;s (a small countdown), reverting the last call with no penalty recorded.</li>
+        <li>Auction drills: allow <b>step back one call</b> at any point (not just full restart), and a "resume from here" so you can explore a branch. Restart-from-scratch stays.</li>
+        <li>Because this is <em>learning</em>: a retried/undone item is marked "practised, not scored" so it doesn't distort the pilot's decision-quality numbers — the first answer is the graded one.</li>
+      </ul>
+      <p class="call"><b>My call</b> Do it. Design input: should an undone-then-changed answer be graded on the <em>final</em> call or the <em>first</em>? I recommend: first call is graded, later attempts are practice-only and labelled as such.</p>
+    </div>
+
+    <div class="item">
+      <h3><span class="num">5</span> Quiz answers colour green/red on pick; Check reveals the rationale <span class="tag fix">Fix</span> <span class="tag s">M</span></h3>
+      <p><b>Now:</b> the foundations quiz is <b>batch-graded</b> — you answer every question, press "Submit answers", and only then do options colour and explanations appear. Interaction checks (pick a card / seat / number) do grade on the spot.</p>
+      <ul>
+        <li>Grade each question the moment it's answered: the chosen box turns green (correct) or red (wrong); if wrong, the correct box is outlined green.</li>
+        <li>A per-question <b>"Why?"</b> button reveals the explanation — the Check button becomes a rationale toggle, not a gate.</li>
+        <li>Concept completion still needs ≥ 70% across the set; "Try again" re-runs the missed ones.</li>
+      </ul>
+      <p class="call"><b>My call</b> Do it — applies to the foundations quiz and any other batch-graded quiz. Consistent with how interaction checks already behave.</p>
+    </div>
+
+    <div class="item">
+      <h3><span class="num">6</span> Dummy must be hidden until the opening lead <span class="tag fix">Fix</span> <span class="tag decision">Decision</span> <span class="tag s">S</span></h3>
+      <p><b>Checked every surface.</b> The current declarer flows are <em>already correct</em>: placement, deal-of-the-day and standard practice all <b>auto-play the opening lead server-side before the client ever sees the deal</b>, so dummy appears only after West has led. Guided-defence practice gates the dummy on "opening lead has happened" explicitly. So this is not a live leak today.</p>
+      <ul>
+        <li>Make it an explicit, tested invariant in <code>DealTable</code>: the dummy seat renders face-down until <code>tricks.length > 0 || currentTrick.length > 0</code> (an opening lead exists), regardless of caller.</li>
+        <li>It becomes a real risk in observation&nbsp;7 (auction → play): after the auction, the play view must withhold dummy until the opening lead. Bake the guard in now so #7 can't regress it.</li>
+      </ul>
+      <p class="call watch"><b>Watch</b> Not broken now, but the guard is cheap insurance and a prerequisite for #7. I'll add it as part of #3 / #7.</p>
+    </div>
+
+    <div class="item">
+      <h3><span class="num">7</span> Turn bidding practice, auction drills &amp; quizzes into real play sessions <span class="tag decision">Decision</span> <span class="tag s">L</span></h3>
+      <p><b>Now:</b> "Find my level" already does this — a bidding stage, then the same deal played out as declarer with a double-dummy replay. Bidding practice and auction drills stop at the call; quizzes stop at the answer. The "complete hand journey" attached to instructor lessons is the only place a bid flows into card play outside placement.</p>
+      <ul>
+        <li><b>Bidding practice / auction drills →</b> after the auction, deal the same hand and play it out (declarer if your side won the contract; defence otherwise), then the trick-by-trick double-dummy post-mortem — identical to placement's DealStage.</li>
+        <li><b>Card-play quizzes →</b> a "quiz" that's really a card decision becomes a one-decision drill on a real table (this already exists as the generated drills; route the quiz items through it).</li>
+        <li>Keep a <b>fast mode</b>: not every rep needs the full hand. A "bid only" / "play it out" choice, or full-hand every Nth item.</li>
+      </ul>
+      <p class="call watch"><b>Decision</b> This is the biggest change and the most on-strategy (bridge is one connected decision, not isolated drills). Needs an ADR and depends on #3. Confirm scope: <em>every</em> bidding item playable, or a curated subset first?</p>
+    </div>
+
+    <div class="item">
+      <h3><span class="num">8</span> Feature &amp; navigation UX analysis <span class="tag decision">Decision</span></h3>
+      <p>Delivered below — Part 2 (feature-by-feature) and Part 3 (navigation, including the login/register and bidding/auction consolidations you named).</p>
+    </div>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section id="features">
+    <p class="eyebrow">Part 2 — feature-by-feature UX pass</p>
+    <h2>Where each surface helps, where it rubs</h2>
+
+    <h3 style="margin-top:24px">Learn</h3>
+    <table>
+      <thead><tr><th>Feature</th><th>Friction</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td class="n">/foundations</td><td>Batch-graded quiz (obs. 5). No "resume where I left off" marker on the concept list. Dense single-line concept list.</td><td>Inline grading; a "continue" pointer; group concepts by stage with progress per stage.</td></tr>
+        <tr><td class="n">/learner-quiz<br>(Find my level)</td><td>The model everything else should copy. Only rub: the bidding stage and the deal stage feel like two different screens.</td><td>Unify the chrome so bid → play reads as one session (feeds #7).</td></tr>
+        <tr><td class="n">/curriculum</td><td>Good. "Reviews due" not surfaced anywhere else (dashboard, /today).</td><td>Surface due-count on the dashboard and in /today.</td></tr>
+        <tr><td class="n">/bidding-practice</td><td>Box disappears after a call (obs. 4). No card play (obs. 7). Separate nav item from auction drills.</td><td>Persistent box + undo; play-it-out stage; merge with auction drills under one "Bidding" area.</td></tr>
+        <tr><td class="n">/bidding-practice<br>/auction</td><td>Restart is scratch-only (obs. 4). No card play (obs. 7).</td><td>Step-back + resume; play-it-out stage.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Diagnose &amp; improve</h3>
+    <table>
+      <tbody>
+        <tr><td class="n">/improve<br>(My game)</td><td>Strong. The weakness list can be long and undifferentiated; the rating's "why" is one line.</td><td>Collapse weaknesses under pillars; expandable rating breakdown.</td></tr>
+        <tr><td class="n">/progress</td><td>Overlaps /improve conceptually — two "where am I" screens for a learner.</td><td>Decide the split: /progress = the guided path &amp; instructor context; /improve = self-driven weakness work. State it in the page copy, or merge.</td></tr>
+        <tr><td class="n">/analyse</td><td>Text-only hands; different visual language from every play screen.</td><td>Render with DealTable visuals (#3); "replay this hand" button into the stepper.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Practise &amp; play</h3>
+    <table>
+      <tbody>
+        <tr><td class="n">/daily</td><td>Board too big (obs. 2). Fixed just now: pacing, and a CSS collision that distorted the hand.</td><td>#2 sizing + toggle.</td></tr>
+        <tr><td class="n">/practice/[id]</td><td>Board size. One-decision drills vs full hands look identical until you're in them.</td><td>#2; a clearer "one decision" vs "full hand" badge up front.</td></tr>
+        <tr><td class="n">/defence</td><td>Custom table renderer — inconsistent with every other play screen (obs. 3). Signal call-out placement varies.</td><td>Migrate to DealTable (#3).</td></tr>
+        <tr><td class="n">/counting · /rush</td><td>Hands shown as text (♠ A K …), not cards. Rush's clock vs the paced reveal need reconciling.</td><td>Card visuals for the frozen position; rush stays instant (no pacing) by design — document that.</td></tr>
+        <tr><td class="n">/partnership<br>/practice/[id]</td><td>Custom renderer; co-op turn-gating UI differs from solo play.</td><td>DealTable with a two-human-seat mode (#3).</td></tr>
+        <tr><td class="n">/puzzles</td><td>Fine. Creator flow (make a link) is buried below the solve list.</td><td>Split "Solve" and "Create" into tabs.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Connect &amp; learn with a coach</h3>
+    <table>
+      <tbody>
+        <tr><td class="n">/find-instructor<br>/find-partner</td><td>Two near-identical directory screens; a learner may want both.</td><td>Keep separate but share the card component and filters; cross-link.</td></tr>
+        <tr><td class="n">/my-lessons</td><td>Good. The assigned-revision pin is invisible to the learner (they don't know it won't change under them).</td><td>A one-line "your instructor pinned this version on {date}" note.</td></tr>
+        <tr><td class="n">/class-notes</td><td>Reached only from a session card; no standalone list for the learner.</td><td>Add "Class notes" to the learner rail linking the rolled-up list.</td></tr>
+        <tr><td class="n">Instructor:<br>lesson builder</td><td>Very dense single screen; reorder/duplicate ergonomics called out in ADR-006 as still thin.</td><td>Section collapse; drag-reorder; duplicate-section.</td></tr>
+        <tr><td class="n">Instructor:<br>cockpit vs class vs dashboard</td><td>Three instructor "overview" screens (bookings, cockpit, class). Overlap in what they show.</td><td>Define: dashboard = schedule &amp; attendance; cockpit = per-student weakness &amp; drills; class = roster engagement. Or merge cockpit+class.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Cross-cutting</h3>
+    <ul class="item" style="list-style:none;box-shadow:none">
+      <li><b>Suit colour &amp; order</b> — inconsistent across bidding, quiz, analyse, board (obs. 1).</li>
+      <li><b>Card rendering</b> — four implementations (obs. 3).</li>
+      <li><b>"Watch it happen" pacing</b> — now consistent on the DealTable screens + defence; rush is deliberately instant.</li>
+      <li><b>Empty / loading / error states</b> — mostly a plain "Loading…" line; a few screens have proper empty states. Worth a consistent pattern.</li>
+      <li><b>Mobile</b> — the learner rail collapses to a "Menu" button; the play board is the main small-screen risk (#2 addresses it).</li>
+    </ul>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section id="nav">
+    <p class="eyebrow">Part 3 — navigation</p>
+    <h2>The learner rail is ~20 flat items. Group it.</h2>
+    <p>ADR-014 already flagged this. Proposed structure — four groups, each collapsible, plus the two consolidations you named:</p>
+    <table>
+      <thead><tr><th>Group</th><th>Contains</th></tr></thead>
+      <tbody>
+        <tr><td><b>Learn</b></td><td>Foundations · Curriculum · <b>Bidding</b> (practice + auction drills as tabs on one page) · My lessons</td></tr>
+        <tr><td><b>Play</b></td><td>Deal of the day · Your day · Defence trainer · Counting trainer · Rush · Puzzles</td></tr>
+        <tr><td><b>Improve</b></td><td>My game · My progress · Find my level · Analyse a hand</td></tr>
+        <tr><td><b>Connect</b></td><td>My partnership · Find an instructor · Find a partner · Class notes · Messages</td></tr>
+      </tbody>
+    </table>
+    <div class="item" style="margin-top:20px">
+      <h4>Login / Register</h4>
+      <p style="margin:0">You're right — no reason for two. <code>/auth</code> and <code>/register</code> become one screen with a "Sign in ⁄ Create account" toggle; the visitor rail shows a single <b>Sign in</b>. The role-specific register flows (<code>/register/learner</code>, <code>/register/instructor</code>…) stay as the second step after "Create account".</p>
+    </div>
+    <div class="item">
+      <h4>Bidding practice + Auction drills</h4>
+      <p style="margin:0">Merge into one <b>Bidding</b> page with two tabs — "Single decisions" and "Full auctions" — sharing the bidding box, the system card and (after #7) the play-it-out stage. One rail item instead of two.</p>
+    </div>
+    <div class="item">
+      <h4>Other candidates</h4>
+      <ul style="margin:0">
+        <li><b>/progress + /improve</b> — either merge or make the division explicit in copy (see Part 2).</li>
+        <li><b>Instructor cockpit + class dashboard</b> — strong case to merge into one "Students" screen.</li>
+        <li><b>Instructor earnings + host earnings</b>, <b>instructor profile + host profile</b> — for the dual-role user (Rukmini in the demo data) these are near-duplicate; a combined "Teaching" area later.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ PART 4 ============ -->
+  <section id="seq">
+    <p class="eyebrow">Part 4 — suggested sequencing</p>
+    <h2>Three waves</h2>
+    <div class="wave">
+      <div class="wave-row">
+        <div class="wave-when">Wave 1<br>quick wins</div>
+        <div class="wave-what"><ul>
+          <li><b>#1</b> suit colour tokens + ♠♥♣♦ order, applied everywhere</li>
+          <li><b>#5</b> inline quiz grading + "Why?" rationale</li>
+          <li><b>#4</b> persistent bidding box + 5-second undo + auction step-back</li>
+          <li><b>Nav</b> merge login/register; merge bidding + auction drills into one page</li>
+        </ul></div>
+      </div>
+      <div class="wave-row">
+        <div class="wave-when">Wave 2<br>the board</div>
+        <div class="wave-what"><ul>
+          <li><b>#3</b> unify every table on <code>DealTable</code> (ADR) — defence, co-op, Both-Sides, analyse visuals</li>
+          <li><b>#2</b> responsive sizing + Fanned ⁄ Stacked toggle (rides on #3)</li>
+          <li><b>#6</b> dummy-hidden-until-lead invariant baked into <code>DealTable</code></li>
+          <li><b>Nav</b> group the learner rail (Learn ⁄ Play ⁄ Improve ⁄ Connect)</li>
+        </ul></div>
+      </div>
+      <div class="wave-row">
+        <div class="wave-when">Wave 3<br>connect the loop</div>
+        <div class="wave-what"><ul>
+          <li><b>#7</b> bidding practice ⁄ auction drills ⁄ card-play quizzes → play the hand out + double-dummy post-mortem (ADR)</li>
+          <li>Instructor screen consolidation (cockpit + class)</li>
+          <li>/progress vs /improve resolution</li>
+        </ul></div>
+      </div>
+    </div>
+    <p class="meta" style="margin-top:14px">Waves 1 &amp; 2 are safe pre-pilot polish. Wave 3 is scope worth a deliberate decision — arguably it <em>is</em> the product, but it also delays the pilot.</p>
+  </section>
+
+  <!-- ============ PART 5 ============ -->
+  <section id="decide">
+    <p class="eyebrow">Part 5 — decisions I need from you</p>
+    <h2>Reply with a call on each</h2>
+    <div class="decisionbox">
+      <ol>
+        <li><b>House hand order</b> — <code>♠ ♥ ♣ ♦</code> or <code>♣ ♥ ♠ ♦</code>?
+          <span class="rec">Recommend ♠ ♥ ♣ ♦ — spades-high reads naturally to most players.</span></li>
+        <li><b>Card-view toggle</b> — global remembered preference, or per-screen?
+          <span class="rec">Recommend global, with the control on the board itself.</span></li>
+        <li><b>#3 table unification</b> — do it now (Wave 2), or after the pilot?
+          <span class="rec">Recommend now — it de-risks #2, #6, #7 and every future play screen.</span></li>
+        <li><b>#4 grading of retried bids</b> — grade the first call, or the final one?
+          <span class="rec">Recommend first call graded; retries are practice-only and labelled.</span></li>
+        <li><b>#7 scope</b> — every bidding item &amp; card-play quiz becomes a full playable hand, or a curated subset first, or defer entirely past the pilot?
+          <span class="rec">Recommend a curated subset in Wave 3, full coverage after pilot signal.</span></li>
+        <li><b>Instructor screens</b> — merge cockpit + class dashboard into one "Students" screen?
+          <span class="rec">Recommend yes.</span></li>
+        <li><b>/progress + /improve</b> — merge, or keep with an explicit split?
+          <span class="rec">Recommend keep, with the split stated in each page's intro copy.</span></li>
+        <li><b>Wave 1 now?</b> — shall I start Wave 1 (#1, #4, #5, nav merges) immediately on your confirmation, before we finalise Waves 2–3?
+          <span class="rec">Recommend yes — all low-risk, pilot-facing polish.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <p class="foot">
+    Grounded in the code on branch <code>feat/p0-differentiation</code>. Nothing in this
+    plan is built yet. ♠ <span style="color:var(--claret)">♥ ♦</span> ♣ &nbsp; BridgeGuru · Think in Partnership
+  </p>
+</main>

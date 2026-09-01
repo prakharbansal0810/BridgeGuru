@@ -25,7 +25,7 @@ export interface ConceptEvidence {
 
 type StoredDimensionResults = {
   bidding?: { preferred?: number; acceptable?: number; review?: number; total?: number; interpretation?: string };
-  cardPlay?: { declarerTricksWon?: number; decisionPointStatus?: string; indicativeLevel?: string };
+  cardPlay?: { declarerTricksWon?: number; decisionPointStatus?: string; indicativeLevel?: string; decisionType?: string };
 };
 
 export function projectConceptStatus(evidence: ConceptEvidence, recentBiddingResults: string[], recentPracticeResults:string[]): ConceptLearningStatus {
@@ -82,8 +82,11 @@ export async function getLearnerProgress(learnerId: string) {
     }
   }
 
+  // `retry` attempts are the learner re-bidding an item they've already been
+  // graded on — shown to them with feedback, but deliberately not evidence.
   const biddingByConcept = new Map<string, typeof biddingAttempts>();
   for (const attempt of biddingAttempts) {
+    if (attempt.context === "retry") continue;
     const conceptVersionId = biddingItemByVersion(attempt.itemVersionId)?.conceptVersionId;
     if (!conceptVersionId) continue;
     biddingByConcept.set(conceptVersionId, [...(biddingByConcept.get(conceptVersionId) ?? []), attempt]);
@@ -99,8 +102,19 @@ export async function getLearnerProgress(learnerId: string) {
     const conceptPractice = practiceAssignments.filter((practice) => practice.conceptVersionId === concept.versionId);
     const completedPractice = conceptPractice.filter((practice) => practice.status === "completed");
     let placementEvidence: ConceptEvidence["placementEvidence"] = "none";
-    if (completedDeal && concept.versionId === "tricks-following-v1") placementEvidence = "positive";
-    if (completedDeal && (concept.versionId === "declarer-plan-v1" || concept.versionId === "finesse-v1")) placementEvidence = cardPlayPositive ? "positive" : "review";
+    const placementDecisionType = latestDimensions?.cardPlay?.decisionType;
+    // Playing a full 3NT deal to 13 tricks demonstrates the rules concepts you
+    // cannot complete a hand without — following suit, and reading a contract
+    // as a trick target.
+    const alwaysOnComplete = new Set(["tricks-following-v1", "auction-contract-v1"]);
+    // Every 3NT placement also exercises planning and counting; the finesse
+    // concept only when the deal was built around one.
+    const cardPlayConcepts = new Set([
+      "declarer-plan-v1", "count-winners-losers-v1",
+      ...(placementDecisionType === "establish_suit" ? [] : ["finesse-v1"]),
+    ]);
+    if (completedDeal && alwaysOnComplete.has(concept.versionId)) placementEvidence = "positive";
+    if (completedDeal && cardPlayConcepts.has(concept.versionId)) placementEvidence = cardPlayPositive ? "positive" : "review";
     const evidence: ConceptEvidence = {
       foundationCompleted: Boolean(foundationByConcept.get(concept.versionId)?.completedAt),
       assignedLessons: lessonEvidence.assigned,
@@ -136,10 +150,10 @@ export async function getLearnerProgress(learnerId: string) {
       title: `Review instructor feedback${concept ? ` on ${concept.title.toLowerCase()}` : ""}`,
       reason: "Your instructor reviewed this completed deal and requested a follow-up. Their published feedback is ready in the replay.",
       href: `/practice/${instructorFollowUp.id}`,
-      conceptVersionId: instructorFollowUp.conceptVersionId,
+      conceptVersionId: instructorFollowUp.conceptVersionId ?? undefined,
     };
   } else if (pendingPractice) {
-    nextAction = { kind:"assigned_practice",title:"Complete your assigned decision deal",reason:"Your instructor attached this practice to a lesson so the taught concept can be tried at the table.",href:`/practice/${pendingPractice.id}`,conceptVersionId:pendingPractice.conceptVersionId };
+    nextAction = { kind:"assigned_practice",title:"Complete your assigned decision deal",reason:"Your instructor attached this practice to a lesson so the taught concept can be tried at the table.",href:`/practice/${pendingPractice.id}`,conceptVersionId:pendingPractice.conceptVersionId ?? undefined };
   } else if (!latestPlacement && completedFoundations === 0) {
     nextAction = { kind: "foundation", title: "Start with Bridge foundations", reason: "A short rules foundation makes the placement decisions easier to understand.", href: "/foundations", conceptVersionId: REVIEWED_CONCEPTS[0]?.versionId };
   } else if (!latestPlacement) {

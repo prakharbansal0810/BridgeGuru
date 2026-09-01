@@ -13,7 +13,7 @@ import type { Card, Deal, Seat, Suit, Trick, TrickCard } from "./types";
 import type { TrickPlayAnalysis } from "./analysis";
 
 const SUIT_SYMBOL: Record<Suit, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
-const RANK_NAME: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "T" };
+const RANK_NAME: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
 const SEAT_NAME: Record<Seat, string> = { N: "North", E: "East", S: "South", W: "West" };
 const pairOf = (seat: Seat): "N/S" | "E/W" => (seat === "N" || seat === "S" ? "N/S" : "E/W");
 
@@ -93,8 +93,10 @@ export function explainMistake(deal: Deal, tricks: Trick[], play: TrickPlayAnaly
       if (hypoWinner === play.seat) {
         const winnerSeat = trick.winner as Seat;
         const winningCard = trick.cards.find((tc) => tc.seat === winnerSeat)!.card;
-        const run = cashRunAfter(tricks, play.trickNumber, "E/W", winningCard.suit);
-        const runText = run > 0 ? ` East/West then cashed ${run} more ${SUIT_SYMBOL[winningCard.suit]} winner${run === 1 ? "" : "s"} right after.` : "";
+        const oppPair = pairOf(play.seat) === "N/S" ? "E/W" : "N/S";
+        const oppName = oppPair === "E/W" ? "East/West" : "North/South";
+        const run = cashRunAfter(tricks, play.trickNumber, oppPair, winningCard.suit);
+        const runText = run > 0 ? ` ${oppName} then cashed ${run} more ${SUIT_SYMBOL[winningCard.suit]} winner${run === 1 ? "" : "s"} right after.` : "";
         return `Your ${cardName(play.cardPlayed)} lost this trick to ${SEAT_NAME[winnerSeat]}'s ${cardName(winningCard)} — ${cardsName(play.betterCards)} would have won it instead, for ${lostBy} more ${trickWord}.${runText}`;
       }
     }
@@ -104,11 +106,14 @@ export function explainMistake(deal: Deal, tricks: Trick[], play: TrickPlayAnaly
   if (!isLeader) {
     // Different suit than recommended while not leading means this seat
     // was void in the led suit — a genuine discard, not a rank choice.
+    const mySeats = pairOf(play.seat) === "N/S" ? NS : EW;
+    const oppSeats = pairOf(play.seat) === "N/S" ? EW : NS;
+    const oppName = pairOf(play.seat) === "N/S" ? "East/West" : "North/South";
     const handsNow = handsAfter(deal, tricks, play.trickNumber, play.seat, play.cardPlayed);
-    const nsLen = suitLength(handsNow, NS, play.cardPlayed.suit);
-    const ewLen = suitLength(handsNow, EW, play.cardPlayed.suit);
-    if (ewLen > nsLen) {
-      return `Discarding ${cardName(play.cardPlayed)} left your side with ${nsLen} card${nsLen === 1 ? "" : "s"} in ${SUIT_SYMBOL[play.cardPlayed.suit]} against the defense's ${ewLen} — that suit is now open for East/West to run once they get in. Discarding from ${SUIT_SYMBOL[bestCard.suit]} instead (${cardsName(play.betterCards)}) keeps it, for ${lostBy} more ${trickWord}.`;
+    const mineLen = suitLength(handsNow, mySeats, play.cardPlayed.suit);
+    const oppLen = suitLength(handsNow, oppSeats, play.cardPlayed.suit);
+    if (oppLen > mineLen) {
+      return `Discarding ${cardName(play.cardPlayed)} left your side with ${mineLen} card${mineLen === 1 ? "" : "s"} in ${SUIT_SYMBOL[play.cardPlayed.suit]} against ${oppName}'s ${oppLen} — that suit is now open for them to run once they get in. Discarding from ${SUIT_SYMBOL[bestCard.suit]} instead (${cardsName(play.betterCards)}) keeps it, for ${lostBy} more ${trickWord}.`;
     }
     return `Discarding ${cardName(play.cardPlayed)} here costs ${lostBy} ${trickWord} — the double-dummy line discards ${cardsName(play.betterCards)} instead, keeping ${SUIT_SYMBOL[play.cardPlayed.suit]} for a winner or an entry it still needed later.`;
   }

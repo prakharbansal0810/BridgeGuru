@@ -5,10 +5,129 @@
 // — the same table visuals and result/analysis presentation regardless of
 // whether the deal is being played live or revisited afterward.
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import type { AuctionCall, BridgeCard, BridgeSeat, DealAnalysis, PlacementState, TrickPlayAnalysis } from "@/lib/api";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { api } from "@/lib/api";
+import type { AuctionCall, BridgeCard, BridgeSeat, DealAnalysis, PlacementRetryState, PlacementState, RetryMove, TrickPlayAnalysis } from "@/lib/api";
+import { useCardView, type CardView } from "@/lib/cardView";
 
 export const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// House display order: spades, hearts, clubs, diamonds — alternating
+// colour so two red or two black suits never sit next to each other.
+const DISPLAY_SUIT_ORDER: Record<BridgeCard["suit"], number> = { S: 0, H: 1, C: 2, D: 3 };
+/** Sort a hand for display: by house suit order, then rank high to low. */
+export const sortForDisplay = (cards: BridgeCard[]): BridgeCard[] =>
+  [...cards].sort((a, b) => DISPLAY_SUIT_ORDER[a.suit] - DISPLAY_SUIT_ORDER[b.suit] || b.rank - a.rank);
+
+// ---- shared "watch the bots play" pacing (every live deal surface) -------
+// The server returns the whole result of your move at once — your card
+// plus every automatic card that follows before it's your turn again.
+// Without pacing those all land in the same instant and you never see
+// what each seat did. These reveal them one at a time.
+
+/** One automatic card sits this long before the next appears. */
+export const DEAL_REVEAL_MS = 2500;
+/** A completed 4-card trick is held fully visible this long before it sweeps to the winner. */
+export const DEAL_SETTLE_MS = 1700;
+/** The sweep-to-winner animation. */
+export const DEAL_COLLECT_MS = 600;
+
+type DealSeq = {
+  tricks?: { cards: { seat: BridgeSeat; card: BridgeCard }[]; winner?: BridgeSeat }[];
+  currentTrick?: { seat: BridgeSeat; card: BridgeCard }[];
+};
+type PacedPlay = { seat: BridgeSeat; card: BridgeCard };
+
+export interface PacedReveal {
+  tricks: { cards: { seat: BridgeSeat; card: BridgeCard }[]; winner?: BridgeSeat }[];
+  currentTrick: PacedPlay[];
+  collecting: "S" | "W" | null;
+  activeSeat: BridgeSeat | null;
+}
+
+const flattenSeq = (s: DealSeq): PacedPlay[] => [
+  ...(s.tricks ?? []).flatMap((t) => t.cards),
+  ...(s.currentTrick ?? []),
+];
+
+/**
+ * Drives the "bots are playing" beat for a live deal. Call `runMove` with
+ * the pre-move snapshot, a thunk that performs the move and returns the
+ * new state, and a `commit` that stores it. Your own card shows at once;
+ * each automatic card that follows is revealed `DEAL_REVEAL_MS` later,
+ * with a completed trick held and swept. While `reveal` is non-null it —
+ * not the raw state — should drive the arena, turn pointer and trick
+ * counts (hands still come from the state; your hand only changes when
+ * you act). A driven full-deal playout (> 8 new cards) is committed
+ * straight away rather than sat through.
+ */
+export function usePacedDeal() {
+  const [reveal, setReveal] = useState<PacedReveal | null>(null);
+  const [busy, setBusy] = useState(false);
+  const cancelled = useRef(false);
+  useEffect(() => {
+    cancelled.current = false;
+    return () => { cancelled.current = true; };
+  }, []);
+
+  const runMove = useCallback(
+    async <S extends DealSeq>(
+      before: DealSeq,
+      move: () => Promise<S>,
+      commit: (next: S) => void,
+      onError?: (error: unknown) => void,
+    ): Promise<void> => {
+      setBusy(true);
+      try {
+        const beforeTricks = before.tricks ?? [];
+        const beforeCurrent = before.currentTrick ?? [];
+        const next = await move();
+        const nextTricks = next.tricks ?? [];
+        const newPlays = flattenSeq(next).slice(flattenSeq({ tricks: beforeTricks, currentTrick: beforeCurrent }).length);
+
+        const land = () => { if (!cancelled.current) { commit(next); setReveal(null); } };
+        // Nothing automatic followed (you just led), or the server drove
+        // the whole rest of the deal (a one-decision drill) — just land.
+        if (newPlays.length <= 1 || newPlays.length > 8) { land(); return; }
+
+        // Walk the new cards trick by trick: your own card shows at once,
+        // every automatic card after it waits DEAL_REVEAL_MS, and a
+        // completed trick is held then swept before the next one starts.
+        let done = [...beforeTricks];
+        let cur: PacedPlay[] = [...beforeCurrent];
+        for (let i = 0; i < newPlays.length; i++) {
+          if (i > 0) {
+            await delay(DEAL_REVEAL_MS);
+            if (cancelled.current) return;
+          }
+          cur = [...cur, newPlays[i]];
+          setReveal({ tricks: done, currentTrick: cur, collecting: null, activeSeat: newPlays[i + 1]?.seat ?? null });
+
+          if (cur.length === 4) {
+            await delay(DEAL_SETTLE_MS);
+            if (cancelled.current) return;
+            const settled = nextTricks[done.length];
+            const winner = settled?.winner ?? null;
+            setReveal({ tricks: done, currentTrick: cur, collecting: winner ? pairOf(winner) : null, activeSeat: null });
+            await delay(DEAL_COLLECT_MS);
+            if (cancelled.current) return;
+            done = settled ? [...done, settled] : done;
+            cur = [];
+            setReveal({ tricks: done, currentTrick: cur, collecting: null, activeSeat: newPlays[i + 1]?.seat ?? null });
+          }
+        }
+        land();
+      } catch (error) {
+        if (!cancelled.current) onError?.(error);
+      } finally {
+        if (!cancelled.current) setBusy(false);
+      }
+    },
+    [],
+  );
+
+  return { reveal, busy, setBusy, runMove };
+}
 
 export const SUIT_SYMBOL = { S: "♠", H: "♥", D: "♦", C: "♣" } as const;
 export const RANK = { 11: "J", 12: "Q", 13: "K", 14: "A" } as Record<number, string>;
@@ -23,6 +142,19 @@ export const SEAT_CLASS: Record<BridgeSeat, string> = { N: "n", E: "e", S: "s", 
 // toward West, regardless of which specific seat of the pair actually
 // held the winning card.
 export const pairOf = (winner: BridgeSeat): "S" | "W" => (winner === "N" || winner === "S" ? "S" : "W");
+
+// Clockwise seat order, and the perspective rotation the table uses: every
+// screen puts *its* viewer at the bottom and wraps the other three around
+// the same way a real table does. `visualPos` maps a real seat to where it
+// sits on screen given who's at the bottom. bottom "S" reproduces the
+// original fixed layout exactly (N top, W left, E right).
+export const SEATS_CW: readonly BridgeSeat[] = ["N", "E", "S", "W"];
+export const partnerOf = (s: BridgeSeat): BridgeSeat => SEATS_CW[(SEATS_CW.indexOf(s) + 2) % 4];
+export type TablePos = "top" | "right" | "bottom" | "left";
+export const visualPos = (seat: BridgeSeat, bottom: BridgeSeat): TablePos => {
+  const d = (SEATS_CW.indexOf(seat) - SEATS_CW.indexOf(bottom) + 4) % 4;
+  return (["bottom", "left", "top", "right"] as const)[d];
+};
 
 function callLabel(call: AuctionCall) {
   if (call.type === "pass") return "Pass";
@@ -78,18 +210,18 @@ export function remainingHandAt(originalHand: BridgeCard[], tricks: Tricks, upto
   return originalHand.filter((c) => !played.has(cardKey(c)));
 }
 
-export function CardButton({ card, enabled, onClick }: { card: BridgeCard; enabled: boolean; onClick: () => void }) {
+export function CardButton({ card, enabled, onClick, suitStart }: { card: BridgeCard; enabled: boolean; onClick: () => void; suitStart?: boolean }) {
   return (
-    <button className="playing-card" disabled={!enabled} onClick={onClick} aria-label={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`}>
+    <button className="playing-card" data-suit-start={suitStart ? "" : undefined} disabled={!enabled} onClick={onClick} aria-label={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`}>
       <img src={cardImageSrc(card)} alt="" draggable={false} />
     </button>
   );
 }
 
-/** One of the four positions in the arena — just the card once it's played, sliding in from that seat's own side (or, in the replay, simply present). `winner` outlines the slot that took the trick. */
-export function ArenaSlot({ seat, play, winner, label=SEAT_LABEL[seat] }: { seat: BridgeSeat; play?: ArenaTrickCard; winner?: boolean; label?:string }) {
+/** One of the four positions in the arena — just the card once it's played, sliding in from that seat's own side (or, in the replay, simply present). `winner` outlines the slot that took the trick. `pos` is where this seat sits on screen for the current viewer (drives geometry + slide direction); `seat` still drives the card-frame colour. */
+export function ArenaSlot({ seat, pos, play, winner, label=SEAT_LABEL[seat] }: { seat: BridgeSeat; pos: TablePos; play?: ArenaTrickCard; winner?: boolean; label?:string }) {
   return (
-    <div className={`arena-slot ${SEAT_CLASS[seat]}${winner ? " winner" : ""}`}>
+    <div className={`arena-slot pos-${pos} seat-${SEAT_CLASS[seat]}${winner ? " winner" : ""}`}>
       {play && (
         <span className="trick-card" key={cardKey(play.card)}>
           <img src={cardImageSrc(play.card)} alt={`${SUIT_SYMBOL[play.card.suit]} ${RANK[play.card.rank] || play.card.rank}, played by ${label}`} draggable={false} />
@@ -115,11 +247,10 @@ export function SeatLegend({labels=SEAT_LABEL}:{labels?:Record<BridgeSeat,string
   );
 }
 
-/** Small "tricks won" badge for one partnership — a couple of fanned card-backs plus a running count, the same visual language as the side rail's facedown-stack. `pair` is "S" for North/South, "W" for East/West (matches pairOf's own convention). */
-export function TrickPile({ pair, count }: { pair: "S" | "W"; count: number }) {
-  const label = pair === "S" ? "N/S" : "E/W";
+/** Small "tricks won" badge for one partnership — a couple of fanned card-backs plus a running count, the same visual language as the side rail's facedown-stack. `side` is "mine" for the viewer's partnership (drawn in the viewer's seat colour) or "theirs" for the opponents; `label` is the "N/S" / "E/W" text. */
+export function TrickPile({ side, label, count }: { side: "mine" | "theirs"; label: string; count: number }) {
   return (
-    <div className={`trick-pile ${SEAT_CLASS[pair]}`}>
+    <div className={`trick-pile ${side}`}>
       <div className="trick-pile-cards" aria-hidden="true">
         <span className="facedown-sm" />
         {count > 0 && <span className="facedown-sm" />}
@@ -129,20 +260,32 @@ export function TrickPile({ pair, count }: { pair: "S" | "W"; count: number }) {
   );
 }
 
-/** One hand's row of cards. Interactive (clickable CardButtons, following `busy`/`legalCardKeys`) when `onPlay` is given — live play; otherwise a plain, read-only display of exactly what's passed in `cards` (the caller is responsible for having already removed anything played — see ReplayTrick). */
-function HandRow({ seat, cards, onPlay, legalCardKeys, busy, activeSeat }: {
-  seat: BridgeSeat; cards: BridgeCard[];
-  onPlay?: (seat: "N" | "S", card: BridgeCard) => void; legalCardKeys?: Set<string>; busy?: boolean; activeSeat?: BridgeSeat | null;
-}) {
+/** A hidden seat's hand — a plain row of card-backs, count shrinking as they play. Used for a seat whose cards the viewer isn't entitled to see (partner in defence, opponents when a full hand isn't dealt open). */
+function FaceDownHand({ count }: { count: number }) {
   return (
-    <div className="card-hand">
-      {cards.map((card) => {
+    <div className="card-hand is-facedown" aria-hidden="true">
+      {Array.from({ length: Math.max(0, count) }).map((_, i) => <span className="facedown-card" key={i} />)}
+    </div>
+  );
+}
+
+/** One hand's row of cards. Interactive (clickable CardButtons, following `busy`/`legalCardKeys`) when `onPlay` is given — live play; otherwise a plain, read-only display of exactly what's passed in `cards` (the caller is responsible for having already removed anything played — see ReplayTrick). */
+function HandRow({ seat, cards, onPlay, legalCardKeys, busy, activeSeat, view = "fanned" }: {
+  seat: BridgeSeat; cards: BridgeCard[];
+  onPlay?: (seat: BridgeSeat, card: BridgeCard) => void; legalCardKeys?: Set<string>; busy?: boolean; activeSeat?: BridgeSeat | null;
+  view?: CardView;
+}) {
+  const sorted = sortForDisplay(cards);
+  return (
+    <div className={`card-hand${view === "stacked" ? " is-stacked" : ""}`}>
+      {sorted.map((card, i) => {
         const key = cardKey(card);
+        const suitStart = i > 0 && card.suit !== sorted[i - 1].suit;
         if (onPlay) {
-          return <CardButton key={key} card={card} enabled={!busy && activeSeat === seat && !!legalCardKeys?.has(key)} onClick={() => onPlay(seat as "N" | "S", card)} />;
+          return <CardButton key={key} card={card} suitStart={suitStart} enabled={!busy && activeSeat === seat && !!legalCardKeys?.has(key)} onClick={() => onPlay(seat, card)} />;
         }
         return (
-          <span key={key} className="playing-card static">
+          <span key={key} data-suit-start={suitStart ? "" : undefined} className="playing-card static">
             <img src={cardImageSrc(card)} alt={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`} draggable={false} />
           </span>
         );
@@ -152,42 +295,78 @@ function HandRow({ seat, cards, onPlay, legalCardKeys, busy, activeSeat }: {
 }
 
 export function StaticHand({cards,label}:{cards:BridgeCard[];label:string}){
-  return <div><span className="small muted">{label}</span><HandRow seat="W" cards={cards}/></div>;
+  const [view] = useCardView();
+  return <div><span className="small muted">{label}</span><HandRow seat="W" cards={cards} view={view}/></div>;
 }
 
-function SeatHeadingRow({ seat, active, label }: { seat: "N" | "S"; active: boolean; label:string }) {
+function SeatHeadingRow({ seat, pos, active, label }: { seat: BridgeSeat; pos: "top" | "bottom"; active: boolean; label:string }) {
   return (
-    <div className={`seat-heading ${SEAT_CLASS[seat]}`}>
+    <div className={`seat-heading pos-${pos}`}>
       <SeatAvatar seat={seat} active={active} />
       <span className="seat-label">{label}</span>
     </div>
   );
 }
 
-function SideRail({ seat, active, remaining, label }: { seat: "E" | "W"; active: boolean; remaining: number;label:string }) {
+function SideRail({ seat, side, active, remaining, label }: { seat: BridgeSeat; side: "left" | "right"; active: boolean; remaining: number;label:string }) {
   return (
-    <div className={`side-rail ${seat === "W" ? "west" : "east"}`}>
+    <div className={`side-rail side-${side}`}>
       <div className="side-id">
         <SeatAvatar seat={seat} active={active} />
         <span className="side-label">{label}</span>
       </div>
-      <div className="facedown-stack">{Array.from({ length: remaining }).map((_, i) => <span className="facedown" key={i} />)}</div>
+      <div className="facedown-stack">{Array.from({ length: Math.max(0, remaining) }).map((_, i) => <span className="facedown" key={i} />)}</div>
+    </div>
+  );
+}
+
+/** A seat whose cards the viewer *can* see but that sits at a side position —
+ *  i.e. the dummy when you're defending (true-compass: dummy is on declarer's
+ *  left, not opposite you). Read-only: you never play these from here. Cards
+ *  overlap vertically, high card of each suit on top. */
+function SideHand({ seat, side, cards, active, label }: { seat: BridgeSeat; side: "left" | "right"; active: boolean; cards: BridgeCard[]; label: string }) {
+  const sorted = sortForDisplay(cards);
+  return (
+    <div className={`side-hand side-${side}`}>
+      <div className="side-id">
+        <SeatAvatar seat={seat} active={active} />
+        <span className="side-label">{label}</span>
+      </div>
+      <div className="side-hand-cards">
+        {sorted.map((card, i) => (
+          <span key={cardKey(card)} data-suit-start={i > 0 && card.suit !== sorted[i - 1].suit ? "" : undefined} className="playing-card static">
+            <img src={cardImageSrc(card)} alt={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`} draggable={false} />
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
 
 /** Everything `DealTable` needs to render one moment of a deal — live or historical. The caller computes this once per render; `DealTable` itself is a pure template with no game logic of its own. */
 export interface DealTableView {
-  hands: { N: BridgeCard[]; S: BridgeCard[] };
+  /** Whichever seats the viewer is entitled to see, keyed by real seat. A seat
+   *  present here shows an open hand at its screen position; a seat absent shows
+   *  face-down (its `remaining` count of card-backs). Declarer-side screens pass
+   *  `{ N, S }` exactly as before. */
+  hands: Partial<Record<BridgeSeat, BridgeCard[]>>;
   currentTrick: ArenaTrickCard[];
-  remaining: { E: number; W: number };
+  /** Card-backs left for each face-down seat, keyed by real seat. `{ E, W }` for
+   *  the declarer-side screens; any subset otherwise. */
+  remaining: Partial<Record<BridgeSeat, number>>;
   activeSeat: BridgeSeat | null;
-  /** Live-only: which pair's pile a just-completed trick is sweeping toward. */
+  /** Which seat sits at the bottom (the viewer). Defaults to `"S"`, which
+   *  reproduces the original fixed layout (N top, W left, E right). */
+  bottomSeat?: BridgeSeat;
+  /** Live-only: which pair's pile a just-completed trick is sweeping toward —
+   *  `pairOf(winner)`, i.e. `"S"` for the N/S pile, `"W"` for the E/W pile. */
   collecting?: "S" | "W" | null;
   /** The trick's winner, once known — draws the arena's "won by" label/glow. Live play leaves this unset (it uses the collect-sweep animation instead); the replay sets it once a trick's reveal finishes. */
   winner?: BridgeSeat | null;
   /** Shown centred in the arena while it's empty (before any card of the current/selected trick has appeared). */
   centreLabel?: string;
+  /** N/S-pair and E/W-pair trick counts — seat-absolute; `DealTable` decides which
+   *  pile is drawn as "yours" from `bottomSeat`. */
   nsWon: number;
   ewWon: number;
 }
@@ -201,36 +380,64 @@ export interface DealTableView {
  * at a time — a genuine shared template, not two views that merely look
  * alike, so a table change made here is a table change everywhere.
  */
-export function DealTable({ view, onPlay, legalCardKeys, busy, seatLabels=SEAT_LABEL }: {
+export function DealTable({ view, onPlay, interactiveSeats, legalCardKeys, busy, seatLabels=SEAT_LABEL }: {
   view: DealTableView;
-  onPlay?: (seat: "N" | "S", card: BridgeCard) => void; legalCardKeys?: Set<string>; busy?: boolean;
+  /** Called with the real seat of the clicked card. Interactive hand rows are
+   *  `interactiveSeats` if given, otherwise every open hand — screens where the
+   *  viewer controls both their hand and dummy leave this unset; co-op play,
+   *  where a real partner owns the other hand, passes just `[yourSeat]`. */
+  onPlay?: (seat: BridgeSeat, card: BridgeCard) => void; interactiveSeats?: BridgeSeat[];
+  legalCardKeys?: Set<string>; busy?: boolean;
   seatLabels?:Record<BridgeSeat,string>;
 }) {
+  const [cardView] = useCardView();
+  const bottom = view.bottomSeat ?? "S";
+  const top = partnerOf(bottom);
+  const leftSeat = SEATS_CW.find((s) => visualPos(s, bottom) === "left")!;
+  const rightSeat = SEATS_CW.find((s) => visualPos(s, bottom) === "right")!;
   const slotFor = (seat: BridgeSeat) => view.currentTrick.find((p) => p.seat === seat);
+  const remainingOf = (seat: BridgeSeat) => view.remaining[seat] ?? 0;
+
+  // Which trick pile is "yours": the pair that contains the seat at the bottom.
+  const myPair = pairOf(bottom); // "S" for N/S, "W" for E/W
+  const mineIsNS = myPair === "S";
+  const collectSide = view.collecting ? (view.collecting === myPair ? "mine" : "theirs") : null;
+
+  const handSlot = (seat: BridgeSeat) => {
+    const cards = view.hands[seat];
+    const rowOnPlay = !interactiveSeats || interactiveSeats.includes(seat) ? onPlay : undefined;
+    return cards
+      ? <HandRow seat={seat} cards={cards} onPlay={rowOnPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} view={cardView} />
+      : <FaceDownHand count={remainingOf(seat)} />;
+  };
+  const sideSlot = (seat: BridgeSeat, side: "left" | "right") =>
+    view.hands[seat]
+      ? <SideHand seat={seat} side={side} cards={view.hands[seat]!} active={view.activeSeat === seat} label={seatLabels[seat]} />
+      : <SideRail seat={seat} side={side} active={view.activeSeat === seat} remaining={remainingOf(seat)} label={seatLabels[seat]} />;
+
   return (
-    <div className="deal-table">
-      <SeatHeadingRow seat="N" active={view.activeSeat === "N"} label={seatLabels.N} />
-      <HandRow seat="N" cards={view.hands.N} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} />
+    <div className={`deal-table cardview-${cardView}`}>
+      <SeatHeadingRow seat={top} pos="top" active={view.activeSeat === top} label={seatLabels[top]} />
+      {handSlot(top)}
       <div className="table-mid">
-        <SideRail seat="W" active={view.activeSeat === "W"} remaining={view.remaining.W} label={seatLabels.W} />
+        {sideSlot(leftSeat, "left")}
         <div className="arena-column">
-          <div className={`trick-arena${view.collecting ? ` collecting-${SEAT_CLASS[view.collecting]}` : ""}`}>
-            <ArenaSlot seat="N" play={slotFor("N")} winner={!!view.winner && view.winner === "N"} label={seatLabels.N} />
-            <ArenaSlot seat="E" play={slotFor("E")} winner={!!view.winner && view.winner === "E"} label={seatLabels.E} />
-            <ArenaSlot seat="S" play={slotFor("S")} winner={!!view.winner && view.winner === "S"} label={seatLabels.S} />
-            <ArenaSlot seat="W" play={slotFor("W")} winner={!!view.winner && view.winner === "W"} label={seatLabels.W} />
+          <div className={`trick-arena${collectSide ? ` collecting-${collectSide}` : ""}`}>
+            {SEATS_CW.map((seat) => (
+              <ArenaSlot key={seat} seat={seat} pos={visualPos(seat, bottom)} play={slotFor(seat)} winner={!!view.winner && view.winner === seat} label={seatLabels[seat]} />
+            ))}
             {!view.currentTrick.length && view.centreLabel && <span className="trick-centre-label">{view.centreLabel}</span>}
             {!!view.currentTrick.length && view.winner && <span className="trick-centre-label">Won by {seatLabels[view.winner].split(" ")[0]}</span>}
           </div>
           <div className="trick-piles">
-            <TrickPile pair="S" count={view.nsWon} />
-            <TrickPile pair="W" count={view.ewWon} />
+            <TrickPile side={mineIsNS ? "mine" : "theirs"} label="N/S" count={view.nsWon} />
+            <TrickPile side={mineIsNS ? "theirs" : "mine"} label="E/W" count={view.ewWon} />
           </div>
         </div>
-        <SideRail seat="E" active={view.activeSeat === "E"} remaining={view.remaining.E} label={seatLabels.E} />
+        {sideSlot(rightSeat, "right")}
       </div>
-      <HandRow seat="S" cards={view.hands.S} onPlay={onPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} />
-      <SeatHeadingRow seat="S" active={view.activeSeat === "S"} label={seatLabels.S} />
+      {handSlot(bottom)}
+      <SeatHeadingRow seat={bottom} pos="bottom" active={view.activeSeat === bottom} label={seatLabels[bottom]} />
     </div>
   );
 }
@@ -277,18 +484,22 @@ const REPLAY_REVEAL_MS = 550;
  * South's plays in one trick were being reported (a trick always has
  * exactly one of each).
  */
-export function ReplayAnalysis({ tricks, analysis, contract, hands }: {
+export function ReplayAnalysis({ tricks, analysis, contract, hands, assessmentId }: {
   tricks: Tricks; analysis: DealAnalysis; contract?: string;
   /** Every seat's full original 13-card hand — a completed PlacementState always has all four (see toPublicState). Needed to reconstruct "what was actually in hand" at any point in the replay. */
   hands: Record<BridgeSeat, BridgeCard[]>;
+  /** When set, a suboptimal trick offers "Rewind & Retry from here" — the Decision Lab's interactive branch. */
+  assessmentId?: string;
 }) {
   const [trickIndex, setTrickIndex] = useState(0);
+  const [retryFrom, setRetryFrom] = useState<number | null>(null);
   const total = tricks.length;
   const trickNumber = trickIndex + 1;
   const trick = tricks[trickIndex];
 
   const mistakeTrickNumbers = useMemo(() => new Set(analysis.plays.filter((p) => !p.wasOptimal).map((p) => p.trickNumber)), [analysis.plays]);
   const playsThisTrick = useMemo(() => analysis.plays.filter((p) => p.trickNumber === trickNumber), [analysis.plays, trickNumber]);
+  const originalDeclarerTricks = useMemo(() => tricks.filter((t) => t.winner === "N" || t.winner === "S").length, [tricks]);
   const { ns, ew } = useMemo(() => {
     let ns = 0, ew = 0;
     for (let i = 0; i <= trickIndex; i++) {
@@ -335,7 +546,157 @@ export function ReplayAnalysis({ tricks, analysis, contract, hands }: {
       <ReplayTrick key={trickIndex} trick={trick} trickIndex={trickIndex} tricks={tricks} hands={hands} nsWon={ns} ewWon={ew} />
       {playsThisTrick.length === 0 && <p className="small dim" style={{ textAlign: "center" }}>Neither North nor South was on play this trick — the defense led and won it outright.</p>}
       {playsThisTrick.map((play) => <TrickMistake key={play.seat} play={play} />)}
+      {assessmentId && mistakeTrickNumbers.has(trickNumber) && retryFrom !== trickNumber && (
+        <div className="btn-row" style={{ marginTop: "var(--s3)" }}>
+          <button type="button" className="btn btn-p btn-sm" onClick={() => setRetryFrom(trickNumber)}>
+            ↻ Rewind &amp; Retry from trick {trickNumber}
+          </button>
+        </div>
+      )}
+      {assessmentId && retryFrom === trickNumber && (
+        <RewindRetry
+          assessmentId={assessmentId}
+          fromTrick={trickNumber}
+          original={{ totalTricksLost: analysis.totalTricksLost, declarerTricksWon: originalDeclarerTricks }}
+          onExit={() => setRetryFrom(null)}
+        />
+      )}
     </div>
+  );
+}
+
+/**
+ * The Decision Lab's headline interaction. Rewinds the completed deal to the
+ * start of `fromTrick` and lets the learner play the rest of the hand their
+ * own way — the deterministic defenders fighting the new line — then scores
+ * the branch against double-dummy and shows it next to what actually
+ * happened. Stateless: every move re-posts the full, growing list (see
+ * /api/learner-quiz/retry), so this holds only the move list locally.
+ */
+function RewindRetry({ assessmentId, fromTrick, original, onExit }: {
+  assessmentId: string;
+  fromTrick: number;
+  original: { totalTricksLost: number; declarerTricksWon: number };
+  onExit: () => void;
+}) {
+  const [moves, setMoves] = useState<RetryMove[]>([]);
+  const [branch, setBranch] = useState<PlacementRetryState | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Button-driven moves. Flips busy first (the caller wants the "…thinking"
+  // state); every state write happens after the await.
+  const restart = useCallback((next: RetryMove[]) => {
+    setBusy(true);
+    (async () => {
+      try {
+        const res = await api.retryFromTrick(assessmentId, fromTrick, next);
+        setBranch(res);
+        setMoves(next);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "The retry could not be scored.");
+      } finally {
+        setBusy(false);
+      }
+    })();
+  }, [assessmentId, fromTrick]);
+
+  // Initial rewind — same shape as ReplayTrick's reveal effect: an async IIFE
+  // guarded by a mounted flag, no synchronous setState.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.retryFromTrick(assessmentId, fromTrick, []);
+        if (active) { setBranch(res); setError(null); }
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "The retry could not be scored.");
+      } finally {
+        if (active) setBusy(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [assessmentId, fromTrick]);
+
+  const wrap = (body: ReactNode) => (
+    <div className="panel retry-lab" style={{ marginTop: "var(--s3)" }}>
+      <div className="panel-b">
+        <span className="lab">Rewind &amp; Retry · from trick {fromTrick}</span>
+        {body}
+      </div>
+    </div>
+  );
+
+  if (error) return wrap(
+    <>
+      <p className="feedback" style={{ marginTop: "var(--s2)" }}>{error}</p>
+      <div className="btn-row"><button className="btn btn-q btn-sm" onClick={() => restart(moves)}>Try again</button><button className="btn btn-q btn-sm" onClick={onExit}>Close</button></div>
+    </>,
+  );
+  if (!branch) return wrap(<p className="small dim" style={{ marginTop: "var(--s2)" }}>Rewinding the deal…</p>);
+
+  if (branch.status === "retry_complete" && branch.branch) {
+    const b = branch.branch;
+    const delta = original.totalTricksLost - b.totalTricksLost;
+    const verdict =
+      b.totalTricksLost === 0 ? "That line is double-dummy perfect — nothing left on the table."
+      : delta > 0 ? `Better line — ${delta} trick${delta === 1 ? "" : "s"} closer to optimal than you played it.`
+      : delta === 0 ? "Same distance from optimal — the tricks were given up elsewhere in the hand."
+      : `That line gave up ${-delta} more — the original was closer.`;
+    return wrap(
+      <>
+        <div className="retry-compare" style={{ display: "flex", gap: "var(--s4)", marginTop: "var(--s3)", flexWrap: "wrap" }}>
+          <div>
+            <span className="small muted">You played</span>
+            <div className="result-score"><strong>{original.declarerTricksWon}</strong><span>declarer tricks</span></div>
+            <span className="small dim">{original.totalTricksLost} below optimal</span>
+          </div>
+          <div>
+            <span className="small muted">Your retry</span>
+            <div className="result-score"><strong>{b.declarerTricksWon}</strong><span>declarer tricks</span></div>
+            <span className="small dim">{b.totalTricksLost} below optimal</span>
+          </div>
+        </div>
+        <p className="learning-result" style={{ marginTop: "var(--s3)" }}>{verdict}</p>
+        <div className="btn-row">
+          <button className="btn btn-q btn-sm" onClick={() => restart([])}>Rewind again</button>
+          <button className="btn btn-q btn-sm" onClick={onExit}>Back to the replay</button>
+        </div>
+      </>,
+    );
+  }
+
+  // In progress — the interactive branch table.
+  const nsWon = branch.tricks.filter((t) => t.winner === "N" || t.winner === "S").length;
+  const ewWon = branch.tricks.length - nsWon;
+  const view: DealTableView = {
+    hands: { N: branch.hands.N ?? [], S: branch.hands.S ?? [] },
+    currentTrick: branch.currentTrick,
+    remaining: branch.remaining,
+    activeSeat: busy ? null : branch.turn,
+    winner: null,
+    centreLabel: branch.currentTrick.length ? undefined : `Trick ${branch.tricks.length + 1}`,
+    nsWon, ewWon,
+  };
+  const legal = new Set(branch.legalCardKeys);
+  const play = (seat: BridgeSeat, card: BridgeCard) => {
+    if (busy) return;
+    restart([...moves, { hand: seat === "N" ? "dummy" : "declarer", card }]);
+  };
+  return wrap(
+    <>
+      <div className="deal-status" style={{ marginTop: "var(--s2)" }}>
+        <span className="small muted">N/S {nsWon} · E/W {ewWon} · {branch.tricks.length} of 13</span>
+        <span className="small"><b>{busy ? "Defenders are playing…" : branch.turn === "N" ? "Your turn from dummy" : branch.turn === "S" ? "Your turn from South" : "Defenders are playing…"}</b></span>
+      </div>
+      <p className="small dim" style={{ marginTop: "var(--s1)" }}>Play the rest of the hand your way — the defenders will respond.</p>
+      <DealTable view={view} onPlay={play} legalCardKeys={legal} busy={busy} />
+      <div className="btn-row" style={{ marginTop: "var(--s2)" }}>
+        <button className="btn btn-q btn-sm" onClick={() => restart([])} disabled={busy || moves.length === 0}>Start over</button>
+        <button className="btn btn-q btn-sm" onClick={onExit}>Cancel</button>
+      </div>
+    </>,
   );
 }
 
@@ -458,7 +819,7 @@ function LoadingProgress() {
 }
 
 /** Real double-dummy analysis, computed on demand (not eagerly — see api.dealAnalysis's own comment on why this is a real, multi-second solve unlike the rest of this API). `load` is passed in so the deal page and the history page can point it at different endpoints (the current attempt vs. one specific past one). `contract`, e.g. "3NT by South", is shown above the replay once loaded. `hands` must be all four seats' full original hands (a completed PlacementState always has them). */
-export function AnalysisPanel({ tricks, load, contract, hands }: { tricks: Tricks; load: () => Promise<DealAnalysis>; contract?: string; hands: Record<BridgeSeat, BridgeCard[]> }) {
+export function AnalysisPanel({ tricks, load, contract, hands, assessmentId }: { tricks: Tricks; load: () => Promise<DealAnalysis>; contract?: string; hands: Record<BridgeSeat, BridgeCard[]>; assessmentId?: string }) {
   const [status, setStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
   const [analysis, setAnalysis] = useState<DealAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -478,11 +839,11 @@ export function AnalysisPanel({ tricks, load, contract, hands }: { tricks: Trick
   return (
     <div className="panel" style={{ marginTop: "var(--s4)" }}>
       <div className="panel-b">
-        <span className="lab">Trick-by-trick analysis</span>
+        <span className="lab">Walk through this deal</span>
         {status === "idle" && (
           <>
-            <p className="small muted" style={{ marginTop: "var(--s2)" }}>Replay the deal card by card and see the double-dummy-optimal play at every point you were on play.</p>
-            <button className="btn btn-p" style={{ marginTop: "var(--s3)" }} onClick={run}>See what you could have played</button>
+            <p className="small muted" style={{ marginTop: "var(--s2)" }}>Step through the hand trick by trick and see the double-dummy-best play at every point you were on lead.</p>
+            <button className="btn btn-p" style={{ marginTop: "var(--s3)" }} onClick={run}>Walk through this deal</button>
           </>
         )}
         {status === "loading" && <LoadingProgress />}
@@ -504,7 +865,7 @@ export function AnalysisPanel({ tricks, load, contract, hands }: { tricks: Trick
                 </>
               )}
             </div>
-            <ReplayAnalysis tricks={tricks} analysis={analysis} contract={contract} hands={hands} />
+            <ReplayAnalysis tricks={tricks} analysis={analysis} contract={contract} hands={hands} assessmentId={assessmentId} />
           </>
         )}
       </div>

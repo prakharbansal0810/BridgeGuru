@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { useCardView, type CardView } from "@/lib/cardView";
 import { hue } from "@/lib/format";
 import { fmtNextClass, nextFromDatedOccurrences, nextFromWeeklyBookings, type NextClassEntry } from "@/lib/nextClass";
 import { useSession } from "@/lib/session";
@@ -47,6 +48,7 @@ async function fetchNextClass(role: "learner" | "instructor" | "seeker" | "host"
 
 export function UserMenu() {
   const { user, isSignedIn, isChild, hasRole, logout } = useSession();
+  const [cardView, setCardView] = useCardView();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [nextClass, setNextClass] = useState<NextClassEntry | null | undefined>(undefined); // undefined = not loaded yet
@@ -124,6 +126,24 @@ export function UserMenu() {
             ) : (
               <p className="small">{fmtNextClass(nextClass)}</p>
             )}
+            <div style={{ borderTop: "1px solid var(--rule)", margin: "var(--s3) 0" }} />
+            <span className="lab" style={{ display: "block", marginBottom: "var(--s2)" }}>
+              Card layout
+            </span>
+            <div role="group" aria-label="Card layout on deal boards" style={{ display: "flex", gap: "var(--s2)" }}>
+              {(["stacked", "fanned"] as CardView[]).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  className="role-btn"
+                  aria-pressed={cardView === v}
+                  style={{ flex: 1, justifyContent: "center", border: "1px solid var(--rule)" }}
+                  onClick={() => setCardView(v)}
+                >
+                  <span className="rname">{v === "stacked" ? "Stacked" : "Fanned"}</span>
+                </button>
+              ))}
+            </div>
             <div style={{ borderTop: "1px solid var(--rule)", margin: "var(--s3) 0" }} />
             <Link href="/account" className="role-btn" style={{ width: "100%" }} onClick={() => setOpen(false)}>
               <span className="rname">My profile</span>

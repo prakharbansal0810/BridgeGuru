@@ -97,3 +97,21 @@ export async function notifyAdminsNewReport(reporterId: string, reportedId: stri
   const text = `${reporter?.displayName ?? "A user"} filed a report against ${reported?.displayName ?? "another user"}. Review it in the admin reports queue.`;
   await Promise.all(admins.map((admin) => deliver(admin, `New report filed on ${BRAND_NAME}`, text)));
 }
+
+/**
+ * A "come back and keep your streak" daily-loop reminder. Not wired to a
+ * scheduler yet (the app has no cron/job runner) — a future scheduled task
+ * would call this once a day per active learner. The /today page delivers
+ * the same nudge in-app on the learner's next visit, so nothing is lost in
+ * the meantime. No-op when the learner has already done everything today or
+ * has no contact channel (child accounts).
+ */
+export async function sendDailyLoopReminder(learnerId: string): Promise<void> {
+  const { buildDailyLoopDigest } = await import("../habit/dailyLoop");
+  const [digest, learner] = await Promise.all([
+    buildDailyLoopDigest(learnerId),
+    prisma.user.findUnique({ where: { id: learnerId }, select: { email: true, phone: true } }),
+  ]);
+  if (!digest || !digest.send || !learner) return;
+  await deliver(learner, digest.subject, digest.body);
+}

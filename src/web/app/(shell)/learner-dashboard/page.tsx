@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { ReminderBanner } from "@/components/ReminderBanner";
 import { SessionFeedbackForm } from "@/components/SessionFeedbackForm";
-import { api, type LearnerOccurrence, type LearnerProgress, type SessionFeedback } from "@/lib/api";
+import { api, type DailyLoop, type LearnerOccurrence, type LearnerProgress, type SessionFeedback } from "@/lib/api";
 import { isInProgress, isReminderWorthy } from "@/lib/bookingReminders";
 import { fmtDate, fmtHour, LEVEL } from "@/lib/format";
 import { usePollWhileFocused } from "@/lib/usePoll";
@@ -20,11 +20,13 @@ export default function LearnerDashboardPage() {
   const { isSignedIn, isChild, user, loading: sessionLoading } = useSession();
   const [sessions, setSessions] = useState<LearnerOccurrence[] | null>(null);
   const [progress, setProgress] = useState<LearnerProgress | null>(null);
+  const [loop, setLoop] = useState<DailyLoop | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
 
   const load = useCallback(() => {
     Promise.all([api.learnerSessions(), api.learnerProgress()]).then(([loadedSessions, loadedProgress]) => { setSessions(loadedSessions); setProgress(loadedProgress); }, setError);
+    api.today().then(setLoop, () => {});
   }, []);
 
   useEffect(() => {
@@ -98,6 +100,15 @@ export default function LearnerDashboardPage() {
         )}
       </div>
       {reminder && <ReminderBanner message={reminder} />}
+      {loop && !loop.loopComplete && (
+        <Link href="/today" className="today-nudge">
+          <span className="lab">Your day</span>
+          <b>{loop.surfaces.filter((s) => !s.doneToday).length} of 3 left</b>
+          <span className="small">
+            {loop.loopStreak > 0 ? `${loop.loopStreak}-day streak — keep it going` : "Start a streak today"} →
+          </span>
+        </Link>
+      )}
       {progress && <section className="learning-next" style={{marginBottom:"var(--s4)"}}><div><span className="lab">Recommended now</span><h2>{progress.nextAction.title}</h2><p>{progress.nextAction.reason}</p></div><Link className="btn btn-p" href={progress.nextAction.href}>Continue →</Link></section>}
       <div className="grid g-2" style={{ marginBottom: "var(--s4)" }}>
         <Link href="/foundations" className="pick"><span className="lab">Learn</span><h3 style={{ marginTop: "var(--s2)" }}>Bridge foundations</h3><p className="small muted">Build or refresh the essential ideas behind every hand.</p></Link>
@@ -146,6 +157,11 @@ export default function LearnerDashboardPage() {
                     <button className="btn btn-p btn-sm" onClick={() => joinClass(s.instructorId, s.slotIndex, s.date)}>
                       Join class &rarr;
                     </button>
+                  )}
+                  {(s.status === "today" || s.status === "completed") && (
+                    <a className="btn btn-q btn-sm" href={`/class-notes?instr=${s.instructorId}&slot=${s.slotIndex}&date=${s.date}`}>
+                      Class notes
+                    </a>
                   )}
                   {isFirst && (
                     <button

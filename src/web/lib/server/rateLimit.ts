@@ -50,6 +50,48 @@ export const verifyLimiter = new RateLimiter(15 * 60 * 1000, 20); // 15 minutes,
 // network. Tighter than verifyLimiter since each hit sends real mail/SMS.
 export const resendVerificationLimiter = new RateLimiter(10 * 60 * 1000, 3); // 10 minutes, 3 attempts
 export const placementDealLimiter = new RateLimiter(60 * 60 * 1000, 10); // 1 hour, 10 fresh deal attempts per learner
+// Keyed by userId. Each COMPLETED retry runs a full double-dummy solve
+// (seconds of CPU — see analysis.ts), so this is bounded, but generous
+// enough to iterate on one hand several times in the Decision Lab.
+export const placementRetryLimiter = new RateLimiter(60 * 60 * 1000, 40); // 1 hour, 40 retry submissions per learner
+// Keyed by userId. Building the improvement profile analyses a bounded
+// number of not-yet-cached completed placement deals (each a full
+// double-dummy solve — see analysis.ts), so it is throttled but generous
+// enough to refresh the page a few times.
+export const weaknessProfileLimiter = new RateLimiter(60 * 60 * 1000, 30); // 1 hour, 30 profile builds per learner
+// Keyed by userId. Each completed defence deal runs one double-dummy
+// post-mortem over the two defenders' seats.
+export const defenceTrainerLimiter = new RateLimiter(60 * 60 * 1000, 60); // 1 hour, 60 defence submissions per learner
+// Keyed by userId. Starting a session double-dummy-plays a whole deal; answers are cheap.
+export const countingTrainerLimiter = new RateLimiter(60 * 60 * 1000, 120); // 1 hour, 120 counting actions per learner
+// Keyed by instructorId. Cockpit views build each student's weakness profile;
+// sending a drill runs the generator.
+export const instructorCockpitLimiter = new RateLimiter(60 * 60 * 1000, 120); // 1 hour, 120 cockpit actions per instructor
+// Keyed by userId. Analysing a pasted hand double-dummy-solves the play.
+export const analyseHandLimiter = new RateLimiter(60 * 60 * 1000, 40); // 1 hour, 40 analyses per user
+// Keyed by userId. The deal-of-the-day player.
+export const dailyDealLimiter = new RateLimiter(60 * 60 * 1000, 200); // 1 hour, 200 daily-deal actions per user
+// Keyed by client IP. The logged-out "try the daily deal" surface.
+export const dailyGuestLimiter = new RateLimiter(60 * 60 * 1000, 120); // 1 hour, 120 guest daily-deal actions per IP
+// Keyed by userId. Partnership invites/responses and system-card edits.
+export const partnershipLimiter = new RateLimiter(60 * 60 * 1000, 100); // 1 hour, 100 partnership actions per user
+// Keyed by userId. The curriculum spine + spaced-repetition review queue.
+export const curriculumLimiter = new RateLimiter(60 * 60 * 1000, 300); // 1 hour, 300 review actions per user
+// Keyed by userId. The 3-minute rush modes — answers fire fast, so this is loose.
+export const rushLimiter = new RateLimiter(60 * 60 * 1000, 600); // 1 hour, 600 rush actions per user
+// Keyed by userId. Creating shareable puzzles (each solves the deal double-dummy).
+export const puzzleCreateLimiter = new RateLimiter(60 * 60 * 1000, 60); // 1 hour, 60 puzzles per creator
+// Keyed by client IP. The public puzzle solve endpoint (no login).
+export const puzzleSolveLimiter = new RateLimiter(60 * 60 * 1000, 300); // 1 hour, 300 solves per IP
+// Keyed by userId. The "your day" hub + ladder (read-heavy, cheap).
+export const dailyLoopLimiter = new RateLimiter(60 * 60 * 1000, 240); // 1 hour, 240 hub reads per user
+// Keyed by userId. Async partnership practice (generates + double-dummy-solves a deal).
+export const partnershipPracticeLimiter = new RateLimiter(60 * 60 * 1000, 200); // 1 hour, 200 actions per user
+// Keyed by userId. Reading + (instructor) writing class notes for an occurrence.
+export const classNotesLimiter = new RateLimiter(60 * 60 * 1000, 240); // 1 hour, 240 actions per user
+// Keyed by userId. Building an instructor synthetic-deal play-through (a full
+// double-dummy solve plus a 52-card optimal play-out — genuinely CPU-heavy).
+export const dealPlayLimiter = new RateLimiter(60 * 60 * 1000, 40); // 1 hour, 40 builds per instructor
 
 /**
  * Best-effort client IP for rate-limit keying. Route Handlers (unlike

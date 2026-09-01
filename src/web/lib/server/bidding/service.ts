@@ -43,14 +43,39 @@ export function gradeBiddingCall(itemVersionId: string, selectedCall: AuctionCal
 export async function evaluateBiddingCall(learnerId: string, itemVersionId: string, selectedCall: AuctionCall, context: "practice" | "placement" | "lesson" = "practice", practiceAssignmentId?:string) {
   const { item, result, feedback } = gradeBiddingCall(itemVersionId, selectedCall);
 
+  // The first practice call on an item is graded and feeds progress; every
+  // call after that is a retry — feedback still shown so the learner can
+  // compare, but stored as `retry` and left out of the rollup. A call that
+  // was undone within its window deletes its row, so the next call becomes
+  // the graded one again.
+  let effectiveContext: "practice" | "placement" | "lesson" | "retry" = context;
+  if (context === "practice") {
+    const priorGraded = await prisma.biddingAttempt.count({ where: { learnerId, itemVersionId: item.versionId, context: "practice" } });
+    if (priorGraded > 0) effectiveContext = "retry";
+  }
+
   const attempt = await prisma.biddingAttempt.create({ data: {
-    learnerId, itemVersionId: item.versionId, systemVersionId: PILOT_BIDDING_SYSTEM.versionId, context,practiceAssignmentId,
+    learnerId, itemVersionId: item.versionId, systemVersionId: PILOT_BIDDING_SYSTEM.versionId, context: effectiveContext, practiceAssignmentId,
     auction: item.auction as unknown as Prisma.InputJsonValue,
     hand: item.hand as unknown as Prisma.InputJsonValue,
     selectedCall: selectedCall as unknown as Prisma.InputJsonValue,
     result, explanationVersionId: item.explanationVersionId,
   }});
-  return { attemptId: attempt.id, result, preferredCall: item.preferredCall, feedback, misconception: item.misconception, systemVersionId: PILOT_BIDDING_SYSTEM.versionId };
+  return { attemptId: attempt.id, result, preferredCall: item.preferredCall, feedback, misconception: item.misconception, systemVersionId: PILOT_BIDDING_SYSTEM.versionId, retry: effectiveContext === "retry" };
+}
+
+/**
+ * Undo a just-recorded practice call — deletes the learner's own bidding
+ * attempt so the next call on that item is graded fresh. Only practice/retry
+ * rows, only within a short window, so this can't be used to scrub older
+ * history. Idempotent: a no-op (0 deleted) if the row is gone or too old.
+ */
+export async function undoBiddingAttempt(learnerId: string, attemptId: string) {
+  const cutoff = new Date(Date.now() - 30_000);
+  const { count } = await prisma.biddingAttempt.deleteMany({
+    where: { id: attemptId, learnerId, context: { in: ["practice", "retry"] }, createdAt: { gte: cutoff } },
+  });
+  return { undone: count > 0 };
 }
 
 export async function listBiddingAttempts(learnerId: string) {

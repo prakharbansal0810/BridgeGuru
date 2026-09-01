@@ -2,10 +2,11 @@ import Link from "next/link";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
 
 const journey = [
-  ["01", "Learn the essentials", "Build a clear mental model of the table, auction, contract and play."],
-  ["02", "Understand your level", "Use placement to identify strengths, gaps and the right starting point."],
-  ["03", "Learn with an instructor", "Turn concepts into confident decisions in a focused live session."],
-  ["04", "Practise with purpose", "Revisit the same ideas through guided deals and visible progress."],
+  ["01", "Learn the essentials", "The table, the auction, the play — the mental model behind every hand."],
+  ["02", "Find your level", "One deal, bid and played. An honest read on where you stand."],
+  ["03", "Discover your weak spots", "Every card scored against perfect play, so the gaps you can't see become obvious."],
+  ["04", "Practise what matters", "Fresh, targeted deals — including the skills you can't drill alone, like defence."],
+  ["05", "See yourself improve", "Transparent progress on every skill. Never a hidden score."],
 ] as const;
 
 export default function Home() {
@@ -14,12 +15,13 @@ export default function Home() {
       <section className="home-hero">
         <div>
           <span className="lab">{BRAND_NAME} · {BRAND_TAGLINE}</span>
-          <h1>Learn Bridge with clarity.<br />Play with confidence.</h1>
-          <p className="sub">A guided learning platform that combines strong foundations, meaningful placement and expert instruction—so every learner knows what to learn next and why.</p>
+          <h1>Know where you&apos;re losing.<br />Know how to improve.</h1>
+          <p className="sub">See where you lose tricks, uncover the skills holding you back, and practise exactly what will make you better. Expert coaching when you need it.</p>
           <div className="btn-row home-actions">
-            <Link className="btn btn-p" href="/foundations">Start with the essentials &rarr;</Link>
-            <Link className="btn btn-q" href="/find-instructor">Explore instructors</Link>
+            <Link className="btn btn-p" href="/learner-quiz">Find My Level</Link>
+            <Link className="btn btn-q" href="/daily">Play Today&apos;s Deal</Link>
           </div>
+          <p className="home-ambition">From your first hand to your best Bridge.</p>
         </div>
         <aside className="home-promise" aria-label={`${BRAND_NAME} learning promise`}>
           <span className="lab">The {BRAND_NAME} approach</span>
@@ -30,8 +32,8 @@ export default function Home() {
 
       <section className="home-section">
         <div className="section-heading">
-          <div><span className="lab">A connected learning journey</span><h2>From first principles to better decisions</h2></div>
-          <p className="small muted">{BRAND_NAME} connects self-paced foundations with human instruction and purposeful practice.</p>
+          <div><span className="lab">How it works</span><h2>Find the gap. Close the gap.</h2></div>
+          <p className="small muted">Self-paced learning, an honest diagnosis, and the practice that actually moves your game — with expert instructors when you want one.</p>
         </div>
         <div className="journey-grid">
           {journey.map(([number, title, copy]) => <article className="journey-card" key={number}><span className="journey-number">{number}</span><h3>{title}</h3><p className="small muted">{copy}</p></article>)}
@@ -39,8 +41,8 @@ export default function Home() {
       </section>
 
       <section className="home-section home-split">
-        <div className="panel"><div className="panel-b home-audience"><span className="lab">For learners</span><h2>A learning path built around you</h2><p className="muted">Begin with the essentials, understand your current level and work with an instructor who can build on what you already know.</p><Link className="btn btn-p" href="/register/learner">Create a learner account &rarr;</Link></div></div>
-        <div className="panel"><div className="panel-b home-audience"><span className="lab">For instructors</span><h2>Teach with structure, not constraints</h2><p className="muted">Support one learner or a group with shared foundational material, clearer learner context and a more consistent teaching workflow.</p><Link className="btn btn-q" href="/register/instructor">Apply as an instructor &rarr;</Link></div></div>
+        <div className="panel"><div className="panel-b home-audience"><span className="lab">For learners</span><h2>A path built around your game</h2><p className="muted">Start with the essentials, find your level, then work on exactly what&apos;s holding you back. Every session ends with a clear next step, and an expert instructor is one tap away whenever you want one.</p><p className="home-instructor-value">Your pace. Your goals. Your progress. Your game.</p><Link className="btn btn-p" href="/register/learner">Create a learner account &rarr;</Link></div></div>
+        <div className="panel"><div className="panel-b home-audience"><span className="lab">For instructors</span><h2>Know what every student needs next.</h2><p className="muted">See each student&apos;s strengths and gaps. Assign targeted practice instantly. Spend less time preparing and more time teaching.</p><p className="home-instructor-value">Your students. Your expertise. Your content. Your income.</p><Link className="btn btn-q" href="/register/instructor">Start Teaching &rarr;</Link></div></div>
       </section>
     </>
   );

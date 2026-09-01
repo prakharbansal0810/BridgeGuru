@@ -4,6 +4,7 @@ import { signupIpLimiter } from "@/lib/server/rateLimit";
 import { getSessionCookie } from "./helpers/cookie";
 import { resetDb } from "./helpers/resetDb";
 import { request } from "./helpers/testRequest";
+import { REVIEWED_CONCEPTS, foundationQuizPassMark } from "@/lib/server/content/foundations";
 
 async function signup(email: string, role: "learner" | "instructor") {
   const response = await request().post("/auth/signup").send({ email, password: "password1", displayName: email, role });
@@ -36,6 +37,91 @@ describe("reviewed foundations", () => {
     expect(answer.body.correct).toBe(true);
     const refreshed = await request().get("/foundations").set("Cookie", learner.cookie);
     expect(refreshed.body.progress).toEqual([expect.objectContaining({ conceptVersionId: "auction-contract-v1" })]);
+  });
+
+  it("serves do-it interactions for first-session concepts, answer key stripped", async () => {
+    const { concepts } = (await request().get("/foundations")).body;
+    const followSuit = concepts.find((c: { versionId: string }) => c.versionId === "tricks-following-v1");
+    expect(followSuit.interaction.mode).toBe("pick_card");
+    expect(followSuit.interaction.cards).toHaveLength(4);
+    expect(followSuit.interaction).not.toHaveProperty("correctIndex");
+    expect(followSuit.interaction).not.toHaveProperty("explanation");
+    const finesse = concepts.find((c: { versionId: string }) => c.versionId === "finesse-v1");
+    expect(finesse.interaction.mode).toBe("pick_card");
+    expect(finesse.interaction.cards).toHaveLength(2);
+  });
+
+  it("grades an interaction pick and bounds the index by the interaction's own options", async () => {
+    // finesse: two cards, the queen (index 1) is right
+    const right = await request().post("/foundations").send({ conceptVersionId: "finesse-v1", selectedIndex: 1 });
+    expect(right.body.correct).toBe(true);
+    expect(right.body.explanation).toMatch(/queen/i);
+    const wrong = await request().post("/foundations").send({ conceptVersionId: "finesse-v1", selectedIndex: 0 });
+    expect(wrong.body.correct).toBe(false);
+    // index 2 is out of range for a 2-card interaction (the MCQ has 3 options)
+    const outOfRange = await request().post("/foundations").send({ conceptVersionId: "finesse-v1", selectedIndex: 2 });
+    expect(outOfRange.status).toBe(400);
+  });
+});
+
+describe("foundation concept depth: snippets + quiz", () => {
+  it("every concept has read-first snippets and a multi-question quiz, with valid answer keys", () => {
+    for (const c of REVIEWED_CONCEPTS) {
+      expect(c.snippets?.length, `${c.versionId} snippets`).toBeGreaterThanOrEqual(2);
+      for (const s of c.snippets ?? []) {
+        expect(s.heading.length).toBeGreaterThan(2);
+        expect(s.body.length).toBeGreaterThan(120); // "meaty", not one-liners
+      }
+      expect(c.quiz?.length, `${c.versionId} quiz`).toBeGreaterThanOrEqual(3);
+      for (const q of c.quiz ?? []) {
+        expect(q.options.length).toBeGreaterThanOrEqual(2);
+        expect(q.correctIndex, `${c.versionId}: "${q.question}"`).toBeGreaterThanOrEqual(0);
+        expect(q.correctIndex).toBeLessThan(q.options.length);
+        expect(q.explanation.length).toBeGreaterThan(10);
+      }
+    }
+  });
+
+  it("the correct answer isn't always in the same slot across a concept's quiz", () => {
+    for (const c of REVIEWED_CONCEPTS) {
+      const idxs = new Set((c.quiz ?? []).map((q) => q.correctIndex));
+      if ((c.quiz?.length ?? 0) >= 3) expect(idxs.size, `${c.versionId} answer spread`).toBeGreaterThan(1);
+    }
+  });
+
+  it("does not leak quiz answer keys in the public feed", async () => {
+    const { concepts } = (await request().get("/foundations")).body;
+    const withQuiz = concepts.find((x: { quiz?: unknown[] }) => x.quiz?.length);
+    expect(withQuiz.quiz[0]).not.toHaveProperty("correctIndex");
+    expect(withQuiz.quiz[0]).not.toHaveProperty("explanation");
+    expect(withQuiz.snippets[0]).toHaveProperty("body"); // snippets are teaching text, sent whole
+  });
+
+  it("grades a quiz, passes on enough right, and records completion for a learner", async () => {
+    const concept = REVIEWED_CONCEPTS.find((c) => (c.quiz?.length ?? 0) >= 3)!;
+    const learner = await signup("foundation-quiz@example.in", "learner");
+
+    // all correct → passed + progress
+    const allRight = concept.quiz!.map((q) => q.correctIndex);
+    const good = await request().post("/foundations/quiz").set("Cookie", learner.cookie)
+      .send({ conceptVersionId: concept.versionId, answers: allRight });
+    expect(good.status).toBe(200);
+    expect(good.body.result.passed).toBe(true);
+    expect(good.body.result.score).toBe(concept.quiz!.length);
+    expect(good.body.result.passMark).toBe(foundationQuizPassMark(concept.quiz!.length));
+    expect(good.body.progress.completedAt).not.toBeNull();
+
+    // all wrong → not passed
+    const allWrong = concept.quiz!.map((q) => (q.correctIndex === 0 ? 1 : 0));
+    const bad = await request().post("/foundations/quiz")
+      .send({ conceptVersionId: concept.versionId, answers: allWrong });
+    expect(bad.body.result.passed).toBe(false);
+    expect(bad.body.progress).toBeNull(); // anonymous
+
+    // wrong number of answers → 400
+    const short = await request().post("/foundations/quiz")
+      .send({ conceptVersionId: concept.versionId, answers: [0] });
+    expect(short.status).toBe(400);
   });
 });
 

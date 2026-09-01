@@ -41,14 +41,15 @@ describe("explainable learner path projection", () => {
     expect(response.body.concepts.find((concept: { versionId: string }) => concept.versionId === "partnership-objective-v1").status).toBe("learning");
   });
 
-  it("uses repeated successful bidding decisions as demonstration and a recent error as a review signal", async () => {
+  it("uses successful bidding decisions across a concept as demonstration and a recent error as a review signal", async () => {
     const learner = await signup("progress-bidding@example.in", "learner");
-    const preferredCall = { type: "bid", level: 1, strain: "S" };
-    await request().post("/bidding-practice").set("Cookie", learner.cookie).send({ itemVersionId: "open-five-card-major-v1", call: preferredCall });
-    await request().post("/bidding-practice").set("Cookie", learner.cookie).send({ itemVersionId: "open-five-card-major-v1", call: preferredCall });
+    // Two different hand-evaluation-v1 items, each played once (the first call
+    // is the graded one — repeating the same item is a practice-only retry).
+    await request().post("/bidding-practice").set("Cookie", learner.cookie).send({ itemVersionId: "open-five-card-major-v1", call: { type: "bid", level: 1, strain: "S" } });
+    await request().post("/bidding-practice").set("Cookie", learner.cookie).send({ itemVersionId: "one-notrump-opening-v1", call: { type: "bid", level: 1, strain: "NT" } });
     let progress = await request().get("/learners/me/progress").set("Cookie", learner.cookie);
     expect(progress.body.concepts.find((concept: { versionId: string }) => concept.versionId === "hand-evaluation-v1").status).toBe("demonstrated");
-    await request().post("/bidding-practice").set("Cookie", learner.cookie).send({ itemVersionId: "open-five-card-major-v1", call: { type: "pass" } });
+    await request().post("/bidding-practice").set("Cookie", learner.cookie).send({ itemVersionId: "respond-one-notrump-v1", call: { type: "pass" } });
     progress = await request().get("/learners/me/progress").set("Cookie", learner.cookie);
     expect(progress.body.concepts.find((concept: { versionId: string }) => concept.versionId === "hand-evaluation-v1").status).toBe("needs_review");
   });

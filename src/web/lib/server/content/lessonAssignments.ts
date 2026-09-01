@@ -22,7 +22,7 @@ function publicLearnerAssignment(row: {
   assignedAt: Date; completedAt: Date | null;
   instructor: { displayName: string };
   lessonRevision: { id: string; revisionNumber: number; document: unknown; lessonDraft: { id: string } };
-  practiceAssignments: Array<{ id:string;conceptVersionId:string;dealVersionId:string;journeyVersionId:string|null;biddingItemVersionId:string|null;title:string;instruction:string;status:string;decisionPointStatus:string;declarerTricksWon:number|null;assignedAt:Date;startedAt:Date|null;completedAt:Date|null;biddingAttempt:{result:string}|null;instructorReview:{status:string;learnerFeedback:string;updatedAt:Date}|null }>;
+  practiceAssignments: Array<{ id:string;conceptVersionId:string|null;dealVersionId:string;journeyVersionId:string|null;biddingItemVersionId:string|null;title:string;instruction:string;status:string;decisionPointStatus:string;declarerTricksWon:number|null;assignedAt:Date;startedAt:Date|null;completedAt:Date|null;biddingAttempt:{result:string}|null;instructorReview:{status:string;learnerFeedback:string;updatedAt:Date}|null }>;
 }) {
   const document = learnerDocument(row.lessonRevision.document as LessonDocument);
   return {

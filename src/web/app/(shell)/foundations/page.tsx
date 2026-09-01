@@ -2,8 +2,144 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { api, type FoundationConcept } from "@/lib/api";
+import { api, type FoundationConcept, type FoundationInteraction, type FoundationQuizResult } from "@/lib/api";
 import { useSession } from "@/lib/session";
+
+const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
+const cardFile = (card: { suit: string; rank: number }) =>
+  `${card.rank === 14 ? "A" : card.rank === 13 ? "K" : card.rank === 12 ? "Q" : card.rank === 11 ? "J" : card.rank}${card.suit}`;
+
+function InteractionCheck({ interaction, chosen, feedback, onPick }: {
+  interaction: FoundationInteraction;
+  chosen: number | null;
+  feedback: { correct: boolean; explanation: string } | null;
+  onPick: (index: number) => void;
+}) {
+  const cls = (index: number) => (chosen === index ? (feedback?.correct ? "correct" : "incorrect") : "");
+  return (
+    <section className="knowledge-check foundation-interaction">
+      <span className="lab">Try it</span>
+      <h3>{interaction.prompt}</h3>
+      {interaction.mode === "pick_card" && (
+        <div className="interaction-cards">
+          {interaction.cards.map((card, index) => (
+            <button key={cardFile(card)} type="button" className={`interaction-card ${cls(index)}`} onClick={() => onPick(index)}
+              aria-label={`${SUIT_SYMBOL[card.suit]} ${card.rank === 14 ? "A" : card.rank === 13 ? "K" : card.rank === 12 ? "Q" : card.rank === 11 ? "J" : card.rank}`}>
+              <img src={`/cards/${cardFile(card)}.svg`} alt="" draggable={false} />
+            </button>
+          ))}
+        </div>
+      )}
+      {interaction.mode === "pick_seat" && (
+        <div className="interaction-seats">
+          <span className="interaction-you">You: {interaction.you}</span>
+          {interaction.options.map((seat, index) => (
+            <button key={seat} type="button" className={`interaction-seat ${cls(index)}`} onClick={() => onPick(index)}>{seat}</button>
+          ))}
+        </div>
+      )}
+      {interaction.mode === "pick_target" && (
+        <div className="interaction-targets">
+          <span className="badge badge-k">{interaction.label}</span>
+          {interaction.targets.map((target, index) => (
+            <button key={target} type="button" className={`interaction-target ${cls(index)}`} onClick={() => onPick(index)}>{target}</button>
+          ))}
+        </div>
+      )}
+      {feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}{feedback.explanation}</p>}
+    </section>
+  );
+}
+
+// Mounted with key={concept.versionId} so switching concept starts it fresh.
+function ConceptQuiz({ concept, onPassed }: { concept: FoundationConcept; onPassed: () => void }) {
+  const quiz = concept.quiz ?? [];
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [result, setResult] = useState<FoundationQuizResult["result"] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const answeredCount = quiz.filter((_, i) => answers[i] !== undefined).length;
+  const allAnswered = answeredCount === quiz.length;
+  const submit = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const r = await api.answerFoundationQuiz(concept.versionId, quiz.map((_, i) => answers[i]));
+      setResult(r.result);
+      if (r.result.passed) onPassed();
+    } catch (e) { setErr(e instanceof Error ? e.message : "Couldn't grade that."); }
+    finally { setBusy(false); }
+  };
+  // "Try again" keeps the answers you got right and clears the ones you missed,
+  // so you only re-decide what you actually need to.
+  const retry = () => {
+    if (result) {
+      setAnswers((a) => {
+        const kept: Record<number, number> = {};
+        result.results.forEach((r, i) => { if (r.correct && a[i] !== undefined) kept[i] = a[i]; });
+        return kept;
+      });
+    }
+    setResult(null);
+  };
+
+  return (
+    <section className="knowledge-check foundation-quiz">
+      <span className="lab">Check your understanding · {quiz.length} question{quiz.length === 1 ? "" : "s"} · answered {answeredCount}/{quiz.length}</span>
+      {quiz.map((q, i) => {
+        const picked = answers[i];
+        const graded = result?.results[i];
+        const unanswered = !result && picked === undefined;
+        return (
+          <div key={i} className={`foundation-quiz-q${unanswered ? " is-unanswered" : ""}`}>
+            <p className="foundation-quiz-question"><b>{i + 1}.</b> {q.question}</p>
+            <div className="check-options">
+              {q.options.map((opt, oi) => (
+                <button
+                  key={oi}
+                  type="button"
+                  disabled={busy || result !== null}
+                  className={
+                    graded
+                      ? oi === graded.correctIndex ? "correct" : picked === oi ? "incorrect" : ""
+                      : picked === oi ? "chosen" : ""
+                  }
+                  onClick={() => setAnswers((a) => ({ ...a, [i]: oi }))}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+            {graded && (
+              <p className={graded.correct ? "feedback good" : "feedback"}>
+                {graded.correct ? "Correct. " : "Not quite. "}{graded.explanation}
+              </p>
+            )}
+          </div>
+        );
+      })}
+      {err && <p className="feedback">{err}</p>}
+      {result ? (
+        <div className={result.passed ? "note note-k" : "note"}>
+          <h4>{result.passed ? "Passed" : "Not yet"} — {result.score} / {result.total}</h4>
+          <p className="small">
+            {result.passed
+              ? "This concept is marked complete. Review any you missed above."
+              : `You need ${result.passMark} of ${result.total}. Re-read the sections above and try again.`}
+          </p>
+          {!result.passed && <button className="btn btn-q btn-sm" onClick={retry}>Try again — keeps your correct answers</button>}
+        </div>
+      ) : (
+        <>
+          <button className="btn btn-p" disabled={!allAnswered || busy} onClick={submit}>
+            {busy ? "Checking…" : allAnswered ? "Submit answers" : `Answer all ${quiz.length} to check`}
+          </button>
+          {!allAnswered && answeredCount > 0 && <p className="small dim">Unanswered questions are outlined above.</p>}
+        </>
+      )}
+    </section>
+  );
+}
 
 export default function FoundationsPage() {
   const { hasRole } = useSession();
@@ -49,7 +185,7 @@ export default function FoundationsPage() {
 
   return <>
     <div className="phead foundations-head">
-      <div><span className="lab">Bridge foundations</span><h1>Understand the game, one idea at a time</h1><p className="sub">The same reviewed content versions support your independent learning and your instructor&apos;s private teaching adaptations.</p></div>
+      <div><span className="lab">Foundations</span><h1>Understand the game, one idea at a time</h1><p className="sub">The same reviewed content versions support your independent learning and your instructor&apos;s private teaching adaptations.</p></div>
       <div className="foundation-progress" aria-label={progressLabel}><span className="lab">{progressLabel}</span><div className="progress-track"><span style={{ width: `${progress}%` }} /></div><strong>{progress}%</strong></div>
     </div>
     <div className="foundations-layout">
@@ -62,9 +198,27 @@ export default function FoundationsPage() {
         <h2>{lesson.title}</h2><p className="foundation-summary">{lesson.explanation}</p>
         {lesson.visual === "partnership_table" && <div className="bridge-table" aria-label="Bridge table seating diagram"><span className="seat north">N</span><span className="seat east">E</span><span className="seat south">S</span><span className="seat west">W</span><div><b>North–South</b><small>partners</small><b>East–West</b><small>partners</small></div></div>}
         {lesson.visual === "suits" && <div className="foundation-suits" aria-label="The four card suits"><span>♠<small>Spades</small></span><span className="red-suit">♥<small>Hearts</small></span><span className="red-suit">♦<small>Diamonds</small></span><span>♣<small>Clubs</small></span></div>}
+        {!!lesson.snippets?.length && (
+          <div className="foundation-snippets">
+            {lesson.snippets.map((s) => (
+              <div key={s.id} className="foundation-snippet">
+                <h3>{s.heading}</h3>
+                {s.body.split("\n\n").map((para, i) => <p key={i}>{para}</p>)}
+              </div>
+            ))}
+          </div>
+        )}
         <div className="learning-cue"><span className="lab">Worked example</span><p>{lesson.example}</p></div>
         <div className="note"><h4>Common misconception</h4><p className="small">{lesson.misconception}</p></div>
-        <section className="knowledge-check"><span className="lab">Quick check</span><h3>{lesson.knowledgeCheck.question}</h3><div className="check-options">{lesson.knowledgeCheck.options.map((option, index) => <button key={option} className={choice === index ? (feedback?.correct ? "correct" : "incorrect") : ""} onClick={() => answer(index)}>{option}</button>)}</div>{feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}{feedback.explanation}</p>}</section>
+        {lesson.quiz?.length
+          ? <ConceptQuiz key={lesson.versionId} concept={lesson} onPassed={() => setCompleted((old) => {
+              const next = old.includes(lesson.versionId) ? old : [...old, lesson.versionId];
+              if (!hasRole("learner")) localStorage.setItem("bridgeguru-foundations", JSON.stringify(next));
+              return next;
+            })} />
+          : lesson.interaction
+            ? <InteractionCheck interaction={lesson.interaction} chosen={choice} feedback={feedback} onPick={answer} />
+            : <section className="knowledge-check"><span className="lab">Quick check</span><h3>{lesson.knowledgeCheck.question}</h3><div className="check-options">{lesson.knowledgeCheck.options.map((option, index) => <button key={option} className={choice === index ? (feedback?.correct ? "correct" : "incorrect") : ""} onClick={() => answer(index)}>{option}</button>)}</div>{feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}{feedback.explanation}</p>}</section>}
         {error && <p className="feedback">{error}</p>}
         <div className="foundation-actions"><button className="btn btn-q" disabled={active === 0} onClick={() => selectModule(active - 1)}>Previous</button>{lesson.nextConceptVersionIds.length ? <button className="btn btn-p" disabled={!isComplete} onClick={() => { const next=concepts.findIndex((concept)=>concept.versionId===lesson.nextConceptVersionIds[0]); if(next>=0)selectModule(next); }}>Next essential &rarr;</button> : <Link className="btn btn-p" href="/learner-quiz">Find my level &rarr;</Link>}</div>
       </div></article>

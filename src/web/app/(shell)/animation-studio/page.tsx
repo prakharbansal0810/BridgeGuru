@@ -4,10 +4,120 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AnimationPlayer } from "@/components/AnimationPlayer";
-import { api, type AnimationDocument, type AnimationDraft, type AnimationScene, type FoundationConcept } from "@/lib/api";
+import { CardPalette } from "@/components/CardPalette";
+import { api, type AnimationDeal, type AnimationDocument, type AnimationDraft, type AnimationScene, type BridgeSeat, type DealStrain, type FoundationConcept } from "@/lib/api";
+import { fullDeckTokens, normalizeCardToken, SUIT_GLYPH, tokenSortKey } from "@/lib/cardText";
 import { useSession } from "@/lib/session";
 
-const SCENE_TYPES: AnimationScene["type"][] = ["title", "table", "cards", "auction", "explain", "prompt"];
+const SCENE_TYPES: AnimationScene["type"][] = ["title", "table", "cards", "auction", "explain", "prompt", "deal"];
+const SEATS: readonly BridgeSeat[] = ["N", "E", "S", "W"];
+const STRAINS: readonly DealStrain[] = ["S", "H", "D", "C", "NT"];
+const nextSeat = (seat: BridgeSeat): BridgeSeat => SEATS[(SEATS.indexOf(seat) + 1) % 4];
+
+function emptyDeal(): AnimationDeal {
+  return { hands: { N: [], E: [], S: [], W: [] }, level: 3, strain: "NT", declarer: "S", openingLeader: "W", play: [], ddDeclarerTricks: 0, checkpoints: [] };
+}
+
+function DealSceneEditor({ deal, onChange }: { deal: AnimationDeal; onChange: (deal: AnimationDeal) => void }) {
+  const [seat, setSeat] = useState<BridgeSeat>("N");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const assigned = new Set<string>([...deal.hands.N, ...deal.hands.E, ...deal.hands.S, ...deal.hands.W]);
+  // Any hand/contract edit invalidates a previously built play-through.
+  const edited = (next: Partial<AnimationDeal>) => onChange({ ...deal, play: [], ddDeclarerTricks: 0, ...next });
+
+  const place = (token: string) => {
+    if (assigned.has(token) || deal.hands[seat].length >= 13) return;
+    edited({ hands: { ...deal.hands, [seat]: [...deal.hands[seat], token].sort((a, b) => tokenSortKey(a) - tokenSortKey(b)) } });
+  };
+  const removeCard = (from: BridgeSeat, token: string) => edited({ hands: { ...deal.hands, [from]: deal.hands[from].filter((t) => t !== token) } });
+  const clearAll = () => edited({ hands: { N: [], E: [], S: [], W: [] } });
+  const fillRemaining = () => {
+    const pool = fullDeckTokens().filter((t) => !assigned.has(t));
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const hands = { N: [...deal.hands.N], E: [...deal.hands.E], S: [...deal.hands.S], W: [...deal.hands.W] };
+    for (const token of pool) { const target = SEATS.find((s) => hands[s].length < 13); if (!target) break; hands[target].push(token); }
+    for (const s of SEATS) hands[s].sort((a, b) => tokenSortKey(a) - tokenSortKey(b));
+    edited({ hands });
+  };
+  const shuffleFull = () => { edited({ hands: { N: [], E: [], S: [], W: [] } }); setTimeout(fillRemaining, 0); };
+
+  const setContract = (next: Partial<Pick<AnimationDeal, "level" | "strain" | "declarer">>) => {
+    const declarer = next.declarer ?? deal.declarer;
+    edited({ ...next, declarer, openingLeader: nextSeat(declarer) });
+  };
+
+  const build = async () => {
+    setBusy(true); setError(null); setMessage(null);
+    try {
+      const result = await api.buildDealPlay({ hands: deal.hands, level: deal.level, strain: deal.strain, declarer: deal.declarer });
+      onChange({ ...deal, play: result.play, ddDeclarerTricks: result.ddDeclarerTricks, openingLeader: result.openingLeader });
+      setMessage(`Double-dummy: ${deal.level}${deal.strain === "NT" ? "NT" : SUIT_GLYPH[deal.strain]} by ${deal.declarer} — ${result.verdict} (${result.ddDeclarerTricks} tricks). Play-through ready.`);
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not build the play-through."); }
+    finally { setBusy(false); }
+  };
+
+  const undealt = fullDeckTokens().filter((t) => !assigned.has(t));
+  const complete = SEATS.every((s) => deal.hands[s].length === 13) && undealt.length === 0;
+
+  return (
+    <div className="deal-editor">
+      <p className="small dim">Deal all 52 cards, set the contract, then build the double-dummy play-through the learner will step through.</p>
+
+      <div className="deal-editor-seatbar">
+        <span className="lab">Deal to</span>
+        {SEATS.map((s) => <button key={s} type="button" className={`btn btn-sm ${seat === s ? "btn-p" : "btn-q"}`} onClick={() => setSeat(s)}>{s} ({deal.hands[s].length})</button>)}
+      </div>
+      <CardPalette onPick={place} disabled={assigned} />
+
+      <div className="deal-editor-hands">
+        {SEATS.map((s) => (
+          <div className={`deal-editor-hand${deal.hands[s].length === 13 ? " ok" : ""}`} key={s}>
+            <span className="lab">{s} — {deal.hands[s].length}/13</span>
+            <div className="deal-editor-chips">
+              {deal.hands[s].map((token) => <button key={token} type="button" className="deal-editor-chip" onClick={() => removeCard(s, token)} aria-label={`Remove ${token} from ${s}`}>{token} ✕</button>)}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="small dim">{undealt.length === 0 ? "All 52 cards dealt." : `${undealt.length} undealt: ${undealt.join(" ")}`}</p>
+      <div className="btn-row">
+        <button type="button" className="btn btn-q btn-sm" onClick={fillRemaining} disabled={undealt.length === 0}>Fill remaining</button>
+        <button type="button" className="btn btn-q btn-sm" onClick={shuffleFull}>Shuffle a full deal</button>
+        <button type="button" className="btn btn-q btn-sm" onClick={clearAll}>Clear</button>
+      </div>
+
+      <div className="deal-editor-contract">
+        <label><span className="lab">Level</span><select value={deal.level} onChange={(e) => setContract({ level: Number(e.target.value)})}>{[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+        <label><span className="lab">Strain</span><select value={deal.strain} onChange={(e) => setContract({ strain: e.target.value as DealStrain })}>{STRAINS.map((s) => <option key={s} value={s}>{s === "NT" ? "NT" : SUIT_GLYPH[s]}</option>)}</select></label>
+        <label><span className="lab">Declarer</span><select value={deal.declarer} onChange={(e) => setContract({ declarer: e.target.value as BridgeSeat })}>{SEATS.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+        <span className="small dim">Opening lead: {nextSeat(deal.declarer)}</span>
+      </div>
+
+      <div className="btn-row">
+        <button type="button" className="btn btn-p" disabled={!complete || busy} onClick={build}>{busy ? "Solving…" : deal.play.length ? "Rebuild play-through" : "Build play-through →"}</button>
+        {deal.play.length > 0 && <span className="small dim">✓ {deal.play.length}-card line saved</span>}
+      </div>
+      {message && <div className="note note-k"><p className="small">{message}</p></div>}
+      {error && <div className="note" style={{ borderLeftColor: "var(--warn)" }}><p className="small">{error}</p></div>}
+
+      <div className="deal-editor-checkpoints">
+        <span className="lab">Checkpoint questions <span className="dim small">— asked mid play-through</span></span>
+        {deal.checkpoints.map((cp, i) => (
+          <div className="deal-editor-checkpoint" key={i}>
+            <label><span className="lab">After trick</span><select value={cp.afterTrick} onChange={(e) => onChange({ ...deal, checkpoints: deal.checkpoints.map((c, j) => j === i ? { ...c, afterTrick: Number(e.target.value) } : c) })}>{Array.from({ length: 12 }, (_, n) => n + 1).map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+            <input placeholder="Question to ask the class" value={cp.question} maxLength={300} onChange={(e) => onChange({ ...deal, checkpoints: deal.checkpoints.map((c, j) => j === i ? { ...c, question: e.target.value } : c) })} />
+            <input placeholder="Answer to reveal" value={cp.answer} maxLength={600} onChange={(e) => onChange({ ...deal, checkpoints: deal.checkpoints.map((c, j) => j === i ? { ...c, answer: e.target.value } : c) })} />
+            <button type="button" className="btn btn-q btn-sm" onClick={() => onChange({ ...deal, checkpoints: deal.checkpoints.filter((_, j) => j !== i) })}>Remove</button>
+          </div>
+        ))}
+        {deal.checkpoints.length < 8 && <button type="button" className="btn btn-q btn-sm" onClick={() => onChange({ ...deal, checkpoints: [...deal.checkpoints, { afterTrick: Math.min(deal.checkpoints.length + 1, 12), question: "", answer: "" }] })}>+ Add checkpoint</button>}
+      </div>
+    </div>
+  );
+}
 
 export default function AnimationStudioPage() {
   const router = useRouter();
@@ -41,7 +151,13 @@ export default function AnimationStudioPage() {
   function open(draft: AnimationDraft) { setSelected(draft); setDocument(draft.revision.document); setMessage(null); }
   function updateScene(index: number, change: Partial<AnimationScene>) {
     if (!document) return;
-    setDocument({ ...document, scenes: document.scenes.map((scene, itemIndex) => itemIndex === index ? { ...scene, ...change } : scene) });
+    setDocument({ ...document, scenes: document.scenes.map((scene, itemIndex) => {
+      if (itemIndex !== index) return scene;
+      const next = { ...scene, ...change };
+      // A scene switched to "deal" needs an empty deal to edit.
+      if (next.type === "deal" && !next.deal) next.deal = emptyDeal();
+      return next;
+    }) });
   }
   function moveScene(index: number, direction: -1 | 1) {
     if (!document) return;
@@ -99,7 +215,36 @@ export default function AnimationStudioPage() {
         <div className="note"><b>Private ownership:</b> another instructor can use the same reviewed source, but cannot read, edit or inherit this animation. A lesson pins the exact ready revision you choose.</div>
         <AnimationPlayer key={selected.id} document={document} />
         <label className="field"><span className="lab">Teaching angle</span><textarea rows={3} maxLength={500} value={document.teachingAngle} onChange={(event) => setDocument({ ...document, teachingAngle: event.target.value })} /></label>
-        {document.scenes.map((scene, index) => <section className="animation-scene-editor" key={scene.id}><header><div><span className="lab">Scene {index + 1}</span><b>{scene.type}</b></div><div className="btn-row"><button className="btn btn-q btn-sm" type="button" disabled={index === 0} onClick={() => moveScene(index, -1)}>↑</button><button className="btn btn-q btn-sm" type="button" disabled={index === document.scenes.length - 1} onClick={() => moveScene(index, 1)}>↓</button><button className="btn btn-q btn-sm" type="button" disabled={document.scenes.length <= 3} onClick={() => removeScene(index)}>Remove</button></div></header><div className="lesson-fields"><label><span className="lab">Scene type</span><select value={scene.type} onChange={(event) => updateScene(index, { type: event.target.value as AnimationScene["type"] })}>{SCENE_TYPES.map((type) => <option key={type}>{type}</option>)}</select></label><label><span className="lab">Seconds</span><input type="number" min={2} max={20} value={scene.durationSeconds} onChange={(event) => updateScene(index, { durationSeconds: Number(event.target.value) })} /></label><label><span className="lab">Heading</span><input value={scene.heading} maxLength={160} onChange={(event) => updateScene(index, { heading: event.target.value })} /></label><label><span className="lab">Visual items · one per line</span><textarea value={scene.items.join("\n")} onChange={(event) => updateScene(index, { items: event.target.value.split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 13) })} /></label><label className="wide"><span className="lab">Learner explanation</span><textarea value={scene.body} maxLength={1000} onChange={(event) => updateScene(index, { body: event.target.value })} /></label><label className="wide"><span className="lab">My learner-visible callout</span><textarea value={scene.annotation} maxLength={1000} onChange={(event) => updateScene(index, { annotation: event.target.value })} /></label></div></section>)}
+        {document.scenes.map((scene, index) => {
+          const showItems = scene.type === "cards" || scene.type === "table";
+          return <section className="animation-scene-editor" key={scene.id}>
+            <header>
+              <div><span className="lab">Scene {index + 1}</span><b>{scene.type}</b></div>
+              <div className="btn-row">
+                <button className="btn btn-q btn-sm" type="button" disabled={index === 0} onClick={() => moveScene(index, -1)}>↑</button>
+                <button className="btn btn-q btn-sm" type="button" disabled={index === document.scenes.length - 1} onClick={() => moveScene(index, 1)}>↓</button>
+                <button className="btn btn-q btn-sm" type="button" disabled={document.scenes.length <= 3} onClick={() => removeScene(index)}>Remove</button>
+              </div>
+            </header>
+            <div className="lesson-fields">
+              <label><span className="lab">Scene type</span><select value={scene.type} onChange={(event) => updateScene(index, { type: event.target.value as AnimationScene["type"] })}>{SCENE_TYPES.map((type) => <option key={type}>{type}</option>)}</select></label>
+              {scene.type !== "deal" && <label><span className="lab">Seconds</span><input type="number" min={2} max={20} value={scene.durationSeconds} onChange={(event) => updateScene(index, { durationSeconds: Number(event.target.value) })} /></label>}
+              <label className="wide"><span className="lab">Heading</span><input value={scene.heading} maxLength={160} onChange={(event) => updateScene(index, { heading: event.target.value })} /></label>
+              {showItems && <label className="wide">
+                <span className="lab">Visual items · one per line <span className="dim small">— cards render as faces; type ♠K or hk</span></span>
+                <textarea
+                  value={scene.items.join("\n")}
+                  onChange={(event) => updateScene(index, { items: event.target.value.split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 13) })}
+                  onBlur={(event) => updateScene(index, { items: event.target.value.split("\n").map((line) => normalizeCardToken(line) ?? line.trim()).filter(Boolean).slice(0, 13) })}
+                />
+                <details className="scene-card-palette"><summary>Insert a card</summary><CardPalette onPick={(token) => updateScene(index, { items: [...scene.items, token].slice(0, 13) })} /></details>
+              </label>}
+              {scene.type === "deal" && <div className="wide"><DealSceneEditor deal={scene.deal ?? emptyDeal()} onChange={(deal) => updateScene(index, { deal })} /></div>}
+              <label className="wide"><span className="lab">Learner explanation</span><textarea value={scene.body} maxLength={1000} onChange={(event) => updateScene(index, { body: event.target.value })} /></label>
+              <label className="wide"><span className="lab">My learner-visible callout</span><textarea value={scene.annotation} maxLength={1000} onChange={(event) => updateScene(index, { annotation: event.target.value })} /></label>
+            </div>
+          </section>;
+        })}
         <div className="btn-row"><button className="btn btn-q" disabled={document.scenes.length >= 10} onClick={addScene}>+ Add scene</button><Link className="btn btn-q" href="/instructor-lessons">Attach in lesson builder →</Link></div>
       </div>}</main>
     </div>

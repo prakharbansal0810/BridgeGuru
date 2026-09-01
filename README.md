@@ -12,7 +12,7 @@ BridgeGuru/
 ├── docs/                     Non-code documentation — start at docs/README.md
 │   ├── product/              THE SOURCE OF TRUTH: MVP product vision, technical spec,
 │   │                         living implementation status, release audit.
-│   ├── decisions/            ADR-001…004 — the chain of architecture decisions that
+│   ├── decisions/            ADR-001…019 — the chain of architecture decisions that
 │   │                         took the build from the original vision to what ships
 │   │                         today. Each ADR names what it supersedes. Read these
 │   │                         before changing backend scope, the frontend framework,

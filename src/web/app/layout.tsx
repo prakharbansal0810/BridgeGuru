@@ -23,7 +23,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: BRAND_NAME,
-  description: "Find a bridge instructor or partner, book, learn, play.",
+  description: "Get better at Bridge. Find your weaknesses. Practise what matters. Play smarter.",
 };
 
 export default function RootLayout({

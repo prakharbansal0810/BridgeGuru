@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
@@ -18,5 +19,5 @@ export default function ProgressPage() {
   if (!hasRole("learner")) return null;
   if (error) return <ErrorPanel error={error} />;
   if (!progress) return <p className="small dim">Building your learning path…</p>;
-  return <><div className="phead"><span className="lab">My learning</span><h1>Progress and next steps</h1><p className="sub">A transparent view of foundations, instructor lessons, bidding decisions and placement evidence—not a hidden proficiency score.</p></div><LearningProgressView progress={progress}/></>;
+  return <><div className="phead"><span className="lab">My learning</span><h1>Progress and next steps</h1><p className="sub">Your guided path: foundations, instructor lessons, bidding decisions and placement evidence — what to learn next and why. For your card-play weaknesses and the drills that target them, see <Link href="/improve">My game</Link>.</p></div><LearningProgressView progress={progress}/></>;
 }

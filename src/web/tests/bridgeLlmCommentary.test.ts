@@ -56,32 +56,42 @@ afterEach(() => {
 });
 
 describe("suitContext", () => {
-  it("reports what's genuinely visible at that point — own/dummy holdings, who's already played what, and which honours are still unaccounted for", () => {
-    // A minimal, hand-picked position: dummy (N) holds the 5, declarer
-    // (S) holds the 4; the 2 and 3 have already gone (by West and East);
-    // East holds the jack and West the queen right now — "still out"
-    // must name exactly those two (they're genuinely unresolved from the
-    // player's seat), not treat a card as accounted-for just because
-    // it's sitting in a concealed hand this test happens to know about.
-    const state = {
-      remainingHands: {
-        N: [{ suit: "S", rank: 5 }],
-        S: [{ suit: "S", rank: 4 }],
-        E: [{ suit: "S", rank: 11 }],
-        W: [{ suit: "S", rank: 12 }],
-      },
-    } as Parameters<typeof __test__.suitContext>[0];
-    const tricks = [
-      { leader: "W", cards: [{ seat: "W", card: { suit: "S", rank: 2 } }, { seat: "E", card: { suit: "S", rank: 3 } }], winner: "W" },
-    ] as Parameters<typeof __test__.suitContext>[1];
+  const state = {
+    remainingHands: {
+      N: [{ suit: "S", rank: 5 }],
+      S: [{ suit: "S", rank: 4 }],
+      E: [{ suit: "S", rank: 11 }],
+      W: [{ suit: "S", rank: 12 }],
+    },
+  } as Parameters<typeof __test__.suitContext>[0];
+  const ctxTricks = [
+    { leader: "W", cards: [{ seat: "W", card: { suit: "S", rank: 2 } }, { seat: "E", card: { suit: "S", rank: 3 } }], winner: "W" },
+  ] as Parameters<typeof __test__.suitContext>[1];
+  const dealLike = { contract: { declarer: "S" }, dummy: "N" } as Parameters<typeof __test__.suitContext>[5];
 
-    const text = __test__.suitContext(state, tricks, 0, "S");
+  it("from the declarer's seat: dummy + declarer visible, the defenders concealed", () => {
+    // Dummy (N) holds the 5, declarer (S) the 4; the 2 and 3 have gone
+    // (by West and East); East has the jack and West the queen right now —
+    // "still out" names exactly those two, never a card just because it's
+    // sitting in a concealed hand this test happens to know about.
+    const text = __test__.suitContext(state, ctxTricks, 0, "S", ["N", "S"], dealLike);
     expect(text).toContain("dummy holds ♠5");
     expect(text).toContain("declarer holds ♠4");
     expect(text).toContain("♠2 by W");
     expect(text).toContain("♠3 by E");
     expect(text).toContain("2 cards still unseen"); // East's J + West's Q
     expect(text).toContain("including Q/J");
+  });
+
+  it("from a defender's seat: only dummy and that defender's own hand are visible", () => {
+    // West is defending: sees dummy (N) and their own hand; declarer (S)
+    // and partner (E) are the two concealed hands, holding the ♠4 and ♠J.
+    const text = __test__.suitContext(state, ctxTricks, 0, "S", ["N", "W"], dealLike);
+    expect(text).toContain("dummy holds ♠5");
+    expect(text).toContain("West (you) holds ♠Q");
+    expect(text).not.toContain("declarer holds");
+    expect(text).toContain("2 cards still unseen"); // declarer's 4 + East's J
+    expect(text).toContain("including J"); // the ♠4 is a spot, only the jack is a "still out" honour
   });
 });
 

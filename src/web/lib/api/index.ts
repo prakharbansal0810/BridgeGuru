@@ -10,17 +10,31 @@ import { marketplaceApi } from "./marketplace";
 import { messagesApi } from "./messages";
 import { paymentsApi } from "./payments";
 import { videoApi } from "./video";
+import { classNotesApi } from "./classNotes";
 import { foundationsApi } from "./foundations";
 import { biddingApi } from "./bidding";
 import { animationsApi } from "./animations";
 import { learningApi } from "./learning";
 import { practiceApi } from "./practice";
+import { improveApi } from "./improve";
+import { defenceApi } from "./defence";
+import { countingApi } from "./counting";
+import { instructorCockpitApi } from "./instructorCockpit";
+import { analyseApi } from "./analyse";
+import { dailyApi } from "./daily";
+import { contentReviewApi } from "./contentReview";
+import { partnershipApi } from "./partnership";
+import { curriculumApi } from "./curriculum";
+import { rushApi } from "./rush";
+import { puzzleApi } from "./puzzles";
+import { todayApi } from "./today";
 
 export const api = {
   ...identityApi,
   ...marketplaceApi,
   ...bookingApi,
   ...videoApi,
+  ...classNotesApi,
   ...paymentsApi,
   ...adminApi,
   ...messagesApi,
@@ -31,6 +45,18 @@ export const api = {
   ...animationsApi,
   ...learningApi,
   ...practiceApi,
+  ...improveApi,
+  ...defenceApi,
+  ...countingApi,
+  ...instructorCockpitApi,
+  ...analyseApi,
+  ...dailyApi,
+  ...contentReviewApi,
+  ...partnershipApi,
+  ...curriculumApi,
+  ...rushApi,
+  ...puzzleApi,
+  ...todayApi,
 };
 
 export { ApiError, BASE_URL } from "./client";

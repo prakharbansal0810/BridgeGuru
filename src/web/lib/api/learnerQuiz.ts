@@ -1,5 +1,5 @@
 import { get, post } from "./client";
-import type { AuctionCall, BridgeCard, DealAnalysis, PastAssessmentSummary, PlacementState } from "./types";
+import type { AuctionCall, BridgeCard, DealAnalysis, PastAssessmentSummary, PlacementRetryState, PlacementState, RetryMove } from "./types";
 
 export const learnerQuizApi = {
   assessmentOverview: () => get<{ mode: string; title: string; description: string }>("/learner-quiz"),
@@ -16,4 +16,10 @@ export const learnerQuizApi = {
   history: () => get<{ assessments: PastAssessmentSummary[] }>("/learner-quiz/history"),
   historyResult: (id: string) => get<PlacementState>(`/learner-quiz/history/${id}`),
   historyAnalysis: (id: string) => get<DealAnalysis>(`/learner-quiz/history/${id}/analysis`),
+  // Decision Lab "Rewind & Retry": rewind a completed deal to `fromTrick` and
+  // replay the learner's N/S cards from there. Stateless — pass the full,
+  // growing `moves` list every call. A retry that finishes the hand comes
+  // back with a fresh double-dummy score to compare against the original.
+  retryFromTrick: (assessmentId: string, fromTrick: number, moves: RetryMove[]) =>
+    post<PlacementRetryState>("/learner-quiz/retry", { assessmentId, fromTrick, moves }),
 };

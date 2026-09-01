@@ -120,8 +120,81 @@ model User {
   practiceAssignmentsAsInstructor CardPlayPracticeAssignment[] @relation("PracticeAssignmentInstructor")
   practiceAssignmentsAsLearner    CardPlayPracticeAssignment[] @relation("PracticeAssignmentLearner")
   animationDrafts                AnimationDraft[]
+  defenceAttempts                DefenceAttempt[]
+  countingSessions               CountingSession[]
+  dailyDealAttempts              DailyDealAttempt[]
+  contentReviews                 ContentReview[]
+  partnershipsInvited            Partnership[]      @relation("PartnershipInviter")
+  partnershipsReceived           Partnership[]      @relation("PartnershipPartner")
+  principleReviews               PrincipleReview[]
+  rushSessions                   RushSession[]
+  puzzles                        Puzzle[]          @relation("PuzzleCreator")
+  assignedPuzzles                Puzzle[]          @relation("PuzzleAssignee")
+  ladderScores                   LadderScore[]
+  classNotes                     ClassNote[]
 
   @@map("users")
+}
+
+// Instructor-authored notes for one real class occurrence — what was
+// discussed, what to take away, and the action items. One set per
+// occurrence (keyed like Attendance/SessionFeedback but by the instructor +
+// slot + date, since a group class has several bookings sharing the same
+// occurrence). Learners with a booking covering the occurrence can read it
+// once `published`. Occurrences stay computed, not materialised.
+model ClassNote {
+  id               String   @id @default(uuid())
+  instructorId     String
+  instructor       User     @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  slotIndex        Int
+  occurrenceDate   String   // "YYYY-MM-DD"
+  summary          String   @default("")
+  discussionPoints String   @default("") // one point per line
+  learnings        String   @default("") // one takeaway per line
+  actionItems      Json     @default("[]") // [{ text: string }]
+  published        Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([instructorId, slotIndex, occurrenceDate])
+  @@index([instructorId, occurrenceDate])
+  @@map("class_notes")
+}
+
+// A materialised weekly ladder total, so /today reads one indexed row per
+// leaderboard entry instead of re-scanning the daily-deal / principle /
+// rush tables for every learner. Recomputed for a learner when they visit
+// /today, and for everyone active this week by the ladder-sweep cron.
+model LadderScore {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart String   // Monday of the ISO week, "YYYY-MM-DD" UTC
+  points    Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, weekStart])
+  @@index([weekStart, points])
+  @@map("ladder_scores")
+}
+
+// One row per (scheduled job, period). Claimed with a unique-constraint
+// insert so a job runs at most once per period across every replica and
+// every tick of the in-process scheduler (instrumentation.ts) — and the
+// same claim guards a manual POST /api/cron/:job. Idempotent jobs
+// (ladder-sweep) don't strictly need it; the reminder email does.
+model CronRun {
+  id         String    @id @default(uuid())
+  job        String
+  runKey     String    // e.g. "daily-reminders:2026-08-30" or "ladder-sweep:2026-08-30T14"
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  ok         Boolean   @default(false)
+  result     Json?
+
+  @@unique([job, runKey])
+  @@index([job, startedAt])
+  @@map("cron_runs")
 }
 
 model FoundationProgress {
@@ -162,6 +235,9 @@ enum BiddingAttemptContext {
   practice
   placement
   lesson
+  // A repeat call on a practice item the learner has already been graded on —
+  // feedback is shown so they can compare, but it does not feed progress.
+  retry
 }
 
 model BiddingAttempt {
@@ -322,13 +398,21 @@ enum InstructorPracticeReviewStatus {
 // change what the learner actually played.
 model CardPlayPracticeAssignment {
   id                  String                 @id @default(uuid())
-  lessonAssignmentId  String
-  lessonAssignment    LessonAssignment       @relation(fields: [lessonAssignmentId], references: [id], onDelete: Cascade)
-  instructorId        String
-  instructor          User                   @relation("PracticeAssignmentInstructor", fields: [instructorId], references: [id], onDelete: Cascade)
+  // origin "instructor": assigned from a lesson (the fields below are set).
+  // origin "self_drill": a learner-generated drill from the deal-generation
+  // engine (lessonAssignmentId / instructorId / conceptVersionId are null).
+  // origin "coach_drill": an instructor picked a weakness in the cockpit and
+  // sent a generated drill for it; instructorId is set, coachNote is shown in
+  // the replay, no lesson.
+  origin              String                 @default("instructor")
+  coachNote           String?
+  lessonAssignmentId  String?
+  lessonAssignment    LessonAssignment?      @relation(fields: [lessonAssignmentId], references: [id], onDelete: Cascade)
+  instructorId        String?
+  instructor          User?                  @relation("PracticeAssignmentInstructor", fields: [instructorId], references: [id], onDelete: Cascade)
   learnerId           String
   learner              User                   @relation("PracticeAssignmentLearner", fields: [learnerId], references: [id], onDelete: Cascade)
-  conceptVersionId    String
+  conceptVersionId    String?
   dealVersionId       String
   journeyVersionId    String?
   biddingItemVersionId String?
@@ -340,6 +424,11 @@ model CardPlayPracticeAssignment {
   currentTurn          String?
   decisionPointStatus  String                 @default("pending")
   declarerTricksWon    Int?
+  // Trick-by-trick double-dummy analysis of the learner's N/S play, the
+  // same shape PlacementAssessment.dealAnalysis holds. Computed lazily on
+  // first request once the deal is complete (a multi-second solve) and
+  // cached — the improvement engine (lib/server/improve/) reads it.
+  dealAnalysis         Json?
   assignedAt           DateTime               @default(now())
   startedAt            DateTime?
   completedAt          DateTime?
@@ -409,6 +498,239 @@ model PlacementAssessment {
 
   @@index([userId, status])
   @@map("placement_assessments")
+}
+
+// Solo defence trainer (lib/server/defence/): the learner sits West and
+// defends while bots fill the other three seats — East a signalling
+// defender, North/South played double-dummy. Stateful (unlike the
+// stateless Decision Lab) only so each bot card is solved once rather than
+// re-solved on every re-post.
+// A "count the hand" drill session: one double-dummy-played deal, several
+// questions frozen at different points in the play ("how many spades does West
+// hold now?", "how many tricks will your side take?"). Answers + explanations
+// live in `questions`; the public projection never leaks an unanswered one.
+model CountingSession {
+  id          String    @id @default(uuid())
+  learnerId   String
+  learner     User      @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  deal        Json
+  playLog     Json
+  questions   Json
+  responses   Json      @default("[]")
+  score       Int       @default(0)
+  total       Int
+  status      String    @default("in_progress")
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([learnerId, createdAt])
+  @@map("counting_sessions")
+}
+
+// One learner's spaced-repetition state for one curriculum principle
+// (lib/server/curriculum/principles.ts). SM-2-lite: `ease`, `intervalDays`
+// and `dueAt` drive the schedule; `reps` / `lapses` track history.
+model PrincipleReview {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  principleKey   String
+  ease           Float     @default(2.3)
+  intervalDays   Int       @default(0)
+  reps           Int       @default(0)
+  lapses         Int       @default(0)
+  lastGrade      String?   // again | hard | good | easy
+  dueAt          DateTime  @default(now())
+  lastReviewedAt DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+
+  @@unique([userId, principleKey])
+  @@index([userId, dueAt])
+  @@map("principle_reviews")
+}
+
+// A shareable one-decision puzzle built from any deal on the platform. The
+// public solve page (/puzzle/:slug) and the iframe embed need no login;
+// `bestCardKeys` is the double-dummy answer, solved once at creation.
+model Puzzle {
+  id              String   @id @default(uuid())
+  slug            String   @unique
+  creatorId       String
+  creator         User     @relation("PuzzleCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  // Set when an instructor makes the puzzle *for* a specific student; the
+  // learner then finds it under their instructor lessons and can solve it
+  // signed in, which records `assigneeSolvedAt` so the instructor sees it land.
+  assignedToId    String?
+  assignedTo      User?    @relation("PuzzleAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  assigneeSolvedAt DateTime?
+  title           String
+  source          String   // analyse | rush | defence | custom
+  dealData        Json
+  playLog         Json     // TrickCard[] pre-played to the decision
+  seat            String
+  bestCardKeys    Json     // string[]
+  worstLossTricks Int      @default(1)
+  prompt          String
+  solveCount      Int      @default(0)
+  solvedCount     Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  @@index([creatorId, createdAt])
+  @@index([assignedToId, createdAt])
+  @@map("puzzles")
+}
+
+// A cached "one decision" position for the rush modes. Generated lazily from
+// the deal skeletons + double-dummy solver (slow), then reused across
+// sessions — a reflex drill, not a fresh-deal drill. `bestCardKeys` are the
+// double-dummy-optimal plays; `worstLossTricks` is what the worst legal card
+// costs, used to weight the score.
+model RushPosition {
+  id              String   @id @default(uuid())
+  mode            String   // declarer | defence
+  band            Int      // 1..5 difficulty
+  themeSlug       String
+  dealData        Json
+  playLog         Json     // TrickCard[] pre-played to the decision
+  seat            String   // learner seat
+  decisionSuit    String
+  bestCardKeys    Json     // string[]
+  worstLossTricks Int      @default(1)
+  createdAt       DateTime @default(now())
+
+  @@index([mode, band])
+}
+
+// One 3-minute rush run. The clock is client-side; the server checks elapsed
+// against `startedAt` with slack. `positionIds` / `answers` are the ordered
+// served positions and their gradings.
+model RushSession {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode        String
+  score       Int       @default(0)
+  correct     Int       @default(0)
+  attempted   Int       @default(0)
+  bestStreak  Int       @default(0)
+  level       Int       @default(1)
+  positionIds Json      @default("[]")
+  answers     Json      @default("[]")
+  status      String    @default("in_progress")
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  @@index([userId, finishedAt])
+  @@map("rush_sessions")
+}
+
+// A regular partnership as a first-class object: a shared, versioned system
+// card the app quizzes both partners on and flags where they don't actually
+// agree. Pair-first, but team-aware — a Team model later groups Partnerships.
+model Partnership {
+  id              String    @id @default(uuid())
+  status          String    @default("pending") // pending | active | declined | ended
+  inviterId       String
+  inviter         User      @relation("PartnershipInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  partnerId       String
+  partner         User      @relation("PartnershipPartner", fields: [partnerId], references: [id], onDelete: Cascade)
+  // { [agreementKey]: { inviterChoice?: int, partnerChoice?: int, agreedChoice?: int } }
+  systemCard      Json      @default("{}")
+  cardRevision    Int       @default(0)
+  cardUpdatedById String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  practices       PartnershipPractice[]
+
+  @@index([inviterId, status])
+  @@index([partnerId, status])
+  @@map("partnerships")
+}
+
+// Async full-deal practice for a partnership: one generated deal that both
+// partners play independently as declarer (they hold N/S, the bot plays
+// E/W), then a side-by-side comparison of where each partner's line
+// matched the double-dummy optimum — the same "where do we actually
+// differ" idea as the system card, on card play.
+model PartnershipPractice {
+  id            String      @id @default(uuid())
+  partnershipId String
+  partnership   Partnership @relation(fields: [partnershipId], references: [id], onDelete: Cascade)
+  createdById   String
+  kind          String      @default("solo_declarer") // solo_declarer | coop_defence
+  dealData      Json
+  contract      String
+  parTricks     Int
+  // { [userId]: { playLog, tricksMade, tricksLost, plays, completedAt } }
+  results       Json        @default("{}")
+  // { theme?, themeLabel?, seats? } — targeting + coop seat assignment
+  meta          Json        @default("{}")
+  status        String      @default("in_progress") // in_progress | complete
+  createdAt     DateTime    @default(now())
+  completedAt   DateTime?
+
+  @@index([partnershipId, createdAt])
+  @@map("partnership_practices")
+}
+
+// One shared hand per calendar day: play it as declarer, see your tricks
+// against double-dummy par and against everyone else who held the same cards.
+model DailyDealAttempt {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dealDate    String    // YYYY-MM-DD, UTC
+  contract    String
+  parTricks   Int
+  playLog     Json      @default("[]")
+  tricksMade  Int?
+  status      String    @default("in_progress")
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@unique([userId, dealDate])
+  @@index([dealDate, status])
+  @@map("daily_deal_attempts")
+}
+
+// Two trusted reviewers sign off every launch content item before pilot.
+model ContentReview {
+  id         String    @id @default(uuid())
+  itemKind   String    // "foundation" | "mistake_theme" | "skeleton" | "defence_deal" | "bidding_item"
+  itemId     String
+  status     String    @default("pending") // pending | reviewed | flagged
+  note       String?
+  reviewerId String?
+  reviewer   User?     @relation(fields: [reviewerId], references: [id], onDelete: SetNull)
+  updatedAt  DateTime  @updatedAt
+  createdAt  DateTime  @default(now())
+
+  @@unique([itemKind, itemId])
+  @@map("content_reviews")
+}
+
+model DefenceAttempt {
+  id             String    @id @default(uuid())
+  learnerId      String
+  learner        User      @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  dealVersionId  String
+  // Authored deals rebuild from dealVersionId; a generated deal (dealVersionId
+  // "gen:<skeleton>:<seed>") is stored here with its rating metadata instead.
+  dealData       Json?
+  generatedMeta  Json?
+  status         String    @default("in_progress")
+  playLog        Json      @default("[]")
+  // analyzeDeal() over the two defenders' seats, cached on completion.
+  postMortem     Json?
+  defenderTricks Int?
+  result         String?
+  beatContract   Boolean?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  completedAt    DateTime?
+
+  @@index([learnerId, dealVersionId])
+  @@map("defence_attempts")
 }
 
 enum VerificationChannel {
