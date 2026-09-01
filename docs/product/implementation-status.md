@@ -595,8 +595,16 @@ a guest / anonymous "try it" path (both hero CTAs currently require sign-in). Th
   impact.
 
 **595 Vitest tests / 74 files.** typecheck / typecheck:test / lint (0 errors) /
-production build green. Branch `feat/p0-differentiation`, unmerged — 108 commits
-ahead of `origin/main`.
+production build green.
+
+### Merged and released (2026-09-01)
+
+`feat/p0-differentiation` (ADR-005…019) merged to `main` via PR
+[#3](https://github.com/prakharbansal0810/BridgeGuru/pull/3) as merge commit
+`820fd48`; `release-and-publish` cut **`v0.0.24`** and published the GHCR image.
+`v0.0.24` is the version shipping to the closed pilot. Post-release gates remain
+per `release-audit.md`: the content review, E2E breadth, backup/rollback
+rehearsal, an email provider, and a live deployed-environment smoke check.
 
 ## P1 operating status
 

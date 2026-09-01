@@ -85,15 +85,47 @@ Follow-up to an independent codebase and Bridge-domain review. Scope: broaden th
 
 - `bc9c376` / `v0.0.20`: both `BridgeGuru CI` (including the two new `npm audit` and `prisma validate` steps, confirmed running against the real CI Postgres service rather than only verified locally) and `release-and-publish` completed successfully. `v0.0.20` resolves exactly to `bc9c376`. As with every prior release, this confirms the versioned image was published to GHCR — it does not by itself confirm the external Argo CD environment has rolled it out or that the live application is serving this code.
 
-## The `feat/p0-differentiation` branch is unreleased
+## 2026-09-01 — differentiated-learning-loop release (ADR-005…019)
 
-Everything from ADR-005 through **ADR-019** lives on `feat/p0-differentiation`,
-108 commits ahead of `origin/main` and not yet merged. `main` (and every release
-so far) is still the pilot-mode MVP at `v0.0.23`. Shipping the branch needs, in
-order: a pull request so `BridgeGuru CI` runs against the whole diff, the human
-content review below, and then a merge (which auto-cuts a release). The branch's
-own gates are green locally — **595 Vitest tests / 74 files**, typecheck /
-typecheck:test / lint (0 errors) / production build.
+Everything from ADR-005 through ADR-019 — 15 ADRs, the whole
+differentiated-learning-loop programme — merged from `feat/p0-differentiation`
+into `main` and released.
+
+### Included implementation
+
+The connected loop plus: Decision Lab "Rewind & Retry", the improvement engine
+(25-entry weakness taxonomy + constrained deal-generation), the solo defence
+trainer and nine-rung ladder, the curriculum spine + spaced repetition, rush
+modes, the creator/classroom toolkit, partnerships as a first-class object with
+async + live SSE co-op play (declarer and defence), the daily-loop hub + weekly
+ladder, the in-process job scheduler, foundation depth (snippets + quizzes),
+video call-length hardening + instructor class notes, the card palette +
+synthetic-deal builder, one shared perspective-aware `DealTable` across every
+deal-play screen with "Walk through this deal" everywhere, the loop-grouped
+navigation + merged instructor "Students" screen + assignable puzzle maker, and
+the 25-concept dependency-ordered beginner Foundations arc with first-answer-only
+bidding practice. Front-door copy repositioned to diagnosis → targeted practice →
+measurable improvement.
+
+### Automated evidence
+
+- PR [#3](https://github.com/prakharbansal0810/BridgeGuru/pull/3): `BridgeGuru
+  CI` passed against the full 110-commit diff before merge.
+- Branch head and post-merge `main`: **595 Vitest tests / 74 files** pass;
+  application and test type-checks pass; lint reports 0 errors and ~10
+  pre-existing warnings; production build passes. `npm audit --audit-level=high`
+  and `npx prisma validate` clean. 42 forward-only Prisma migrations applied to
+  test and dev.
+
+### Confirmed release
+
+- `820fd48` / **`v0.0.24`**: the merge commit for PR #3. Both `BridgeGuru CI` and
+  `release-and-publish` completed successfully; `release` cut the tag and
+  `build-and-push` published the versioned + `latest` GHCR image. `v0.0.24`
+  resolves exactly to `820fd48`. As with every prior release this confirms the
+  image exists in GHCR — it does **not** by itself confirm the external Argo CD
+  environment has rolled it out or that the live application serves this code; a
+  deployed-environment smoke check is still required.
 
 ## Open release risks
 
@@ -106,8 +138,9 @@ typecheck:test / lint (0 errors) / production build.
    auto-detection rules, the **deal-generation skeleton library** (`dealGen.ts`),
    the **20 bidding items**, the **24 curriculum principles**, the **defence
    corpus**, and the **16 system-card questions** — all tracked at
-   `/admin/content-review`, pending sign-off by two trusted instructors before
-   launch.
+   `/admin/content-review`, still pending sign-off by two trusted instructors.
+   `v0.0.24` ships to the closed pilot with this review outstanding; it must
+   complete before the pilot opens wider.
 2. Lint reports **0 errors and ~10 warnings** (image-optimization on card-face
    `<img>`s, one unused test-helper var). Warnings, not errors; clear them in an
    operational-hardening slice.
