@@ -22,10 +22,14 @@ export type CountingMode = "review" | "memory";
 //  - memory: the learner watches the new tricks animate then answers from
 //    memory, so it starts shallow and ramps with their recent accuracy.
 const REVIEW_FREEZES = [1, 2, 4, 5, 7, 9, 10, 11];
+// Memory mode always shows a real opening burst before the first question — never
+// "one trick then answer". The gaps between later freezes tighten to one trick
+// (by then you're maintaining a count, not building it). Higher level = a longer
+// chunk to hold before the first checkpoint.
 const MEMORY_FREEZES: Record<number, number[]> = {
-  1: [1, 2, 3, 4, 5, 6, 8, 10],
-  2: [2, 3, 4, 6, 7, 9, 10, 12],
-  3: [2, 4, 6, 8, 9, 10, 11, 12],
+  1: [3, 5, 7, 9, 10, 11, 12],
+  2: [3, 6, 8, 9, 10, 11, 12],
+  3: [3, 7, 9, 10, 11, 12],
 };
 
 /** 1 (new / struggling) … 3 (reliable), from the last few finished memory drills. */
@@ -251,6 +255,16 @@ export interface CountingBoard {
   /** review mode: every quitted trick. memory mode: only the new segment to animate. */
   tricks: Trick[];
 }
+/** Memory mode only: the table state at the moment the segment begins, so the
+ *  client can play the segment's cards forward on a real board. */
+export interface CountingSegmentStart {
+  yourHand: Card[];
+  dummy: Card[];
+  remainingE: number;
+  remainingW: number;
+  nsWon: number;
+  ewWon: number;
+}
 export interface CountingPublic {
   id: string;
   status: "in_progress" | "complete";
@@ -258,7 +272,7 @@ export interface CountingPublic {
   score: number;
   total: number;
   answered: number;
-  current: null | { index: number; type: QType; prompt: string; segmentFromTrickNo: number; board: CountingBoard };
+  current: null | { index: number; type: QType; prompt: string; segmentFromTrickNo: number; board: CountingBoard; start: CountingSegmentStart | null };
   history: Array<{ index: number; type: QType; prompt: string; yourValue: number; correct: boolean; correctAnswer: number; explanation: string }>;
   byType: Array<{ type: QType; label: string; correct: number; asked: number }>;
 }
@@ -300,6 +314,15 @@ function toPublic(row: Row): CountingPublic {
   // In memory mode the animation shows only the tricks since the previous
   // question's freeze — the learner is holding the earlier count in their head.
   const segmentStart = next ? (questions[next.index - 1]?.freezeAfterTrick ?? 0) : 0;
+  const playedBefore = flat(tricks.slice(0, segmentStart));
+  const segStart: CountingSegmentStart | null = mode === "memory" && next ? {
+    yourHand: holdingAfter(deal, tricks, segmentStart, "S"),
+    dummy: holdingAfter(deal, tricks, segmentStart, "N"),
+    remainingE: 13 - playedBefore.filter((p) => p.seat === "E").length,
+    remainingW: 13 - playedBefore.filter((p) => p.seat === "W").length,
+    nsWon: nsTricks(tricks, segmentStart),
+    ewWon: segmentStart - nsTricks(tricks, segmentStart),
+  } : null;
 
   const history = responses
     .slice()
@@ -331,6 +354,7 @@ function toPublic(row: Row): CountingPublic {
       prompt: next.prompt,
       segmentFromTrickNo: segmentStart + 1,
       board: boardFor(deal, tricks, next.freezeAfterTrick, mode, segmentStart),
+      start: segStart,
     },
     history,
     byType,

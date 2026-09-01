@@ -524,6 +524,14 @@ export interface CountingBoard {
   tricks: { leader: BridgeSeat; cards: { seat: BridgeSeat; card: BridgeCard }[]; winner?: BridgeSeat }[];
 }
 export type CountingMode = "review" | "memory";
+export interface CountingSegmentStart {
+  yourHand: BridgeCard[];
+  dummy: BridgeCard[];
+  remainingE: number;
+  remainingW: number;
+  nsWon: number;
+  ewWon: number;
+}
 export interface CountingSessionState {
   id: string;
   status: "in_progress" | "complete";
@@ -531,7 +539,7 @@ export interface CountingSessionState {
   score: number;
   total: number;
   answered: number;
-  current: null | { index: number; type: CountingQuestionType; prompt: string; segmentFromTrickNo: number; board: CountingBoard };
+  current: null | { index: number; type: CountingQuestionType; prompt: string; segmentFromTrickNo: number; board: CountingBoard; start: CountingSegmentStart | null };
   history: Array<{ index: number; type: CountingQuestionType; prompt: string; yourValue: number; correct: boolean; correctAnswer: number; explanation: string }>;
   byType: Array<{ type: CountingQuestionType; label: string; correct: number; asked: number }>;
 }

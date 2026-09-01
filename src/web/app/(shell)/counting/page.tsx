@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BridgeCard, type BridgeSeat, type CountingBoard, type CountingLanding, type CountingMode, type CountingSessionState } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { DealTable, SeatLegend, pairOf, type DealTableView } from "../learner-quiz/_shared";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const RANK: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
@@ -47,63 +48,97 @@ function TrickList({ tricks, withSeats }: { tricks: CountingBoard["tricks"]; wit
   );
 }
 
-/** Memory mode: play the segment's cards out one every CARD_MS, then call onDone. */
-function TrickPlayback({ tricks, fromTrickNo, onDone }: { tricks: CountingBoard["tricks"]; fromTrickNo: number; onDone: () => void }) {
-  const flat = useMemo(
-    () => tricks.flatMap((t, ti) => t.cards.map((c) => ({ ...c, trickIdx: ti, winner: t.winner }))),
-    [tricks],
-  );
+type SegStart = NonNullable<CountingSessionState["current"]>["start"];
+
+/**
+ * Memory mode: play the segment's tricks forward on the shared DealTable, one
+ * card every CARD_MS, then call onDone. The learner sits South; dummy is open;
+ * the defenders are face-down (you watch their played cards land in the arena).
+ */
+function SegmentBoard({ start, tricks, fromTrickNo, onDone }: {
+  start: SegStart;
+  tricks: CountingBoard["tricks"];
+  fromTrickNo: number;
+  onDone: () => void;
+}) {
   const reduced = useMemo(
     () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
     [],
   );
-  const [shown, setShown] = useState(0);
-  // Reduced motion: no per-card animation — everything is visible, held, then done.
-  const visible = reduced ? flat.length : shown;
+  const totalCards = tricks.reduce((n, t) => n + t.cards.length, 0);
+  const [step, setStep] = useState(0); // cards revealed so far
 
-  // Fresh instance per play (parent keys this by replay count and question), so
-  // `shown` starts at 0 and this effect runs exactly once.
   useEffect(() => {
-    if (flat.length === 0) { onDone(); return; }
+    if (!start || totalCards === 0) { onDone(); return; }
     if (reduced) {
-      const h = window.setTimeout(onDone, Math.max(3000, flat.length * 600));
+      // `shownStep` already reads as `totalCards` when reduced — just hold, then done.
+      const h = window.setTimeout(onDone, Math.max(3500, totalCards * 700));
       return () => window.clearTimeout(h);
     }
     let i = 0;
     const iv = window.setInterval(() => {
       i += 1;
-      setShown(i);
-      if (i >= flat.length) {
-        window.clearInterval(iv);
-        window.setTimeout(onDone, 800);
-      }
+      setStep(i);
+      if (i >= totalCards) { window.clearInterval(iv); window.setTimeout(onDone, 1400); }
     }, CARD_MS);
     return () => window.clearInterval(iv);
-  }, [flat, reduced, onDone]);
+  }, [start, totalCards, reduced, onDone]);
+
+  const shownStep = reduced ? totalCards : step;
+
+  const view: DealTableView = useMemo(() => {
+    if (!start) return { hands: { S: [], N: [] }, currentTrick: [], remaining: { E: 0, W: 0 }, activeSeat: null, nsWon: 0, ewWon: 0, bottomSeat: "S" };
+    const yourHand = [...start.yourHand];
+    const dummy = [...start.dummy];
+    let remE = start.remainingE, remW = start.remainingW;
+    let ns = start.nsWon, ew = start.ewWon;
+    let seen = 0;
+    let curTi = -1;
+    let currentTrick: { seat: BridgeSeat; card: BridgeCard }[] = [];
+    let winner: BridgeSeat | null = null;
+    let activeSeat: BridgeSeat | null = null;
+
+    for (let ti = 0; ti < tricks.length && seen < shownStep; ti++) {
+      const t = tricks[ti];
+      const take = Math.min(t.cards.length, shownStep - seen);
+      for (const p of t.cards.slice(0, take)) {
+        if (p.seat === "S") { const k = yourHand.findIndex((c) => c.suit === p.card.suit && c.rank === p.card.rank); if (k >= 0) yourHand.splice(k, 1); }
+        else if (p.seat === "N") { const k = dummy.findIndex((c) => c.suit === p.card.suit && c.rank === p.card.rank); if (k >= 0) dummy.splice(k, 1); }
+        else if (p.seat === "E") remE -= 1;
+        else if (p.seat === "W") remW -= 1;
+      }
+      seen += take;
+      if (take === t.cards.length) {
+        if (pairOf(t.winner as BridgeSeat) === "S") ns += 1; else ew += 1;
+        if (seen === shownStep) { curTi = ti; currentTrick = t.cards.map((c) => ({ seat: c.seat, card: c.card })); winner = (t.winner ?? null) as BridgeSeat | null; activeSeat = winner; }
+      } else {
+        curTi = ti;
+        currentTrick = t.cards.slice(0, take).map((c) => ({ seat: c.seat, card: c.card }));
+        activeSeat = t.cards[take]?.seat ?? null;
+      }
+    }
+
+    return {
+      hands: { S: yourHand, N: dummy },
+      currentTrick,
+      remaining: { E: Math.max(0, remE), W: Math.max(0, remW) },
+      activeSeat,
+      bottomSeat: "S",
+      winner,
+      centreLabel: currentTrick.length === 0 ? `Trick ${fromTrickNo + Math.max(0, curTi + 1)}` : undefined,
+      nsWon: ns,
+      ewWon: ew,
+    };
+  }, [start, tricks, shownStep, fromTrickNo]);
 
   return (
-    <div className="count-tricks count-playback" aria-live="polite">
-      <span className="lab">Watch — trick{tricks.length === 1 ? "" : "s"} {fromTrickNo}{tricks.length > 1 ? `–${fromTrickNo + tricks.length - 1}` : ""}</span>
-      <ol>
-        {tricks.map((t, ti) => (
-          <li key={ti}>
-            <span className="count-trick-no">{fromTrickNo + ti}</span>
-            {t.cards.map((p, j) => {
-              const flatIdx = flat.findIndex((f) => f.trickIdx === ti && f.seat === p.seat);
-              const isShown = flatIdx < visible;
-              return (
-                <span
-                  key={j}
-                  className={`count-trick-card count-pb-card${isShown ? " is-shown" : ""}${flatIdx === visible - 1 ? " is-current" : ""}${p.card.suit === "H" || p.card.suit === "D" ? " red" : ""}${isShown && p.seat === t.winner ? " won" : ""}`}
-                >
-                  {p.seat} {card(p.card)}
-                </span>
-              );
-            })}
-          </li>
-        ))}
-      </ol>
-      {!reduced && shown < flat.length && <p className="small dim">{shown} / {flat.length} cards</p>}
+    <div className="count-segment" aria-live="polite">
+      <div className="spread">
+        <span className="lab">Watch — trick{tricks.length === 1 ? "" : "s"} {fromTrickNo}{tricks.length > 1 ? `–${fromTrickNo + tricks.length - 1}` : ""}</span>
+        {!reduced && shownStep < totalCards && <span className="small dim">{shownStep} / {totalCards} cards</span>}
+      </div>
+      <SeatLegend />
+      <DealTable view={view} />
     </div>
   );
 }
@@ -330,21 +365,27 @@ export default function CountingPage() {
         <span className="small muted">Trick {view.board.trickNumber} · {session.score} right so far</span>
       </div>
 
-      {/* memory mode never shows the static trick list on the board — the
-          playback (during the question) and "what just played" (after) own it. */}
-      <Board board={view.board} showTricks={session.mode !== "memory"} />
+      {/* The live memory question is the animated DealTable; everything else
+          (review mode, and the graded recap) uses the compact board. */}
+      {memoryQuestion && !watched ? (
+        <section className="panel panel-b">
+          <SegmentBoard
+            key={replayKey}
+            start={session.current!.start}
+            tricks={session.current!.board.tricks}
+            fromTrickNo={session.current!.segmentFromTrickNo}
+            onDone={onWatched}
+          />
+        </section>
+      ) : (
+        <Board board={view.board} showTricks={session.mode !== "memory"} />
+      )}
 
-      {memoryQuestion && (
-        !watched ? (
-          <section className="panel panel-b">
-            <TrickPlayback key={replayKey} tricks={session.current!.board.tricks} fromTrickNo={session.current!.segmentFromTrickNo} onDone={onWatched} />
-          </section>
-        ) : (
-          <section className="panel panel-b count-watched">
-            <p className="small dim">The tricks have played. Answer from what you were tracking.</p>
-            <button className="btn btn-q btn-sm" onClick={() => { setWatched(false); setReplayKey((k) => k + 1); }}>↻ Watch again</button>
-          </section>
-        )
+      {memoryQuestion && watched && (
+        <section className="panel panel-b count-watched">
+          <p className="small dim">The tricks have played. Answer from what you were tracking.</p>
+          <button className="btn btn-q btn-sm" onClick={() => { setWatched(false); setReplayKey((k) => k + 1); }}>↻ Watch again</button>
+        </section>
       )}
 
       <section className="panel panel-b count-question">
