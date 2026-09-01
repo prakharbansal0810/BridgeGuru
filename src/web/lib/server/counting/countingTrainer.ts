@@ -14,6 +14,32 @@ import { makeDeck, SEATS, SUITS, type Card, type Deal, type Seat, type Suit, typ
 // South (declarer); North is dummy and visible.
 
 const QUESTION_COUNT = 8;
+
+export type CountingMode = "review" | "memory";
+
+// Which trick each of the 8 questions is frozen after.
+//  - review: the record is on screen, so it can start deep.
+//  - memory: the learner watches the new tricks animate then answers from
+//    memory, so it starts shallow and ramps with their recent accuracy.
+const REVIEW_FREEZES = [1, 2, 4, 5, 7, 9, 10, 11];
+const MEMORY_FREEZES: Record<number, number[]> = {
+  1: [1, 2, 3, 4, 5, 6, 8, 10],
+  2: [2, 3, 4, 6, 7, 9, 10, 12],
+  3: [2, 4, 6, 8, 9, 10, 11, 12],
+};
+
+/** 1 (new / struggling) … 3 (reliable), from the last few finished memory drills. */
+async function memoryLevel(learnerId: string): Promise<number> {
+  const recent = await prisma.countingSession.findMany({
+    where: { learnerId, mode: "memory", status: "complete" },
+    orderBy: { completedAt: "desc" },
+    take: 5,
+    select: { score: true, total: true },
+  });
+  if (recent.length < 2) return 1;
+  const rate = recent.reduce((s, r) => s + (r.total ? r.score / r.total : 0), 0) / recent.length;
+  return rate >= 0.75 ? 3 : rate >= 0.5 ? 2 : 1;
+}
 const SUIT_NAME: Record<Suit, string> = { S: "spades", H: "hearts", D: "diamonds", C: "clubs" };
 const SEAT_NAME: Record<Seat, string> = { N: "North", E: "East", S: "South", W: "West" };
 const SUIT_GLYPH: Record<Suit, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
@@ -178,8 +204,8 @@ function buildQuestion(deal: Deal, tricks: Trick[], t: number, type: QType, inde
 }
 
 /** Freeze points spread across the play, and a question type for each. */
-function planQuestions(deal: Deal, tricks: Trick[], rand: () => number): Question[] {
-  const freezes = [1, 2, 4, 5, 7, 9, 10, 11].slice(0, QUESTION_COUNT);
+function planQuestions(deal: Deal, tricks: Trick[], rand: () => number, freezeSchedule: number[]): Question[] {
+  const freezes = freezeSchedule.slice(0, QUESTION_COUNT);
   const trumps = deal.contract.strain !== "NT";
   // Early freezes: track/count suits. Later: count tricks, then totals.
   // A trump contract earns one dedicated "trumps still out" question.
@@ -222,15 +248,17 @@ export interface CountingBoard {
   trickNumber: number;
   yourHand: Card[];
   dummy: Card[];
+  /** review mode: every quitted trick. memory mode: only the new segment to animate. */
   tricks: Trick[];
 }
 export interface CountingPublic {
   id: string;
   status: "in_progress" | "complete";
+  mode: CountingMode;
   score: number;
   total: number;
   answered: number;
-  current: null | { index: number; type: QType; prompt: string; board: CountingBoard };
+  current: null | { index: number; type: QType; prompt: string; segmentFromTrickNo: number; board: CountingBoard };
   history: Array<{ index: number; type: QType; prompt: string; yourValue: number; correct: boolean; correctAnswer: number; explanation: string }>;
   byType: Array<{ type: QType; label: string; correct: number; asked: number }>;
 }
@@ -246,18 +274,18 @@ const TYPE_LABEL: Record<QType, string> = {
 const contractLabel = (deal: Deal): string =>
   `${deal.contract.level}${deal.contract.strain === "NT" ? "NT" : SUIT_GLYPH[deal.contract.strain]} by ${SEAT_NAME[deal.contract.declarer]}`;
 
-function boardFor(deal: Deal, tricks: Trick[], t: number): CountingBoard {
+function boardFor(deal: Deal, tricks: Trick[], t: number, mode: CountingMode, segmentStart: number): CountingBoard {
   return {
     contract: contractLabel(deal),
     trickNumber: t + 1,
     yourHand: holdingAfter(deal, tricks, t, "S"),
     dummy: holdingAfter(deal, tricks, t, "N"),
-    tricks: tricks.slice(0, t),
+    tricks: mode === "memory" ? tricks.slice(segmentStart, t) : tricks.slice(0, t),
   };
 }
 
 type Row = {
-  id: string; status: string; score: number; total: number;
+  id: string; status: string; mode: string; score: number; total: number;
   deal: unknown; playLog: unknown; questions: unknown; responses: unknown;
 };
 
@@ -266,8 +294,12 @@ function toPublic(row: Row): CountingPublic {
   const tricks = row.playLog as Trick[];
   const questions = row.questions as Question[];
   const responses = row.responses as Response[];
+  const mode: CountingMode = row.mode === "memory" ? "memory" : "review";
   const answeredIdx = new Set(responses.map((r) => r.index));
   const next = questions.find((q) => !answeredIdx.has(q.index)) ?? null;
+  // In memory mode the animation shows only the tricks since the previous
+  // question's freeze — the learner is holding the earlier count in their head.
+  const segmentStart = next ? (questions[next.index - 1]?.freezeAfterTrick ?? 0) : 0;
 
   const history = responses
     .slice()
@@ -289,10 +321,17 @@ function toPublic(row: Row): CountingPublic {
   return {
     id: row.id,
     status: row.status === "complete" ? "complete" : "in_progress",
+    mode,
     score: row.score,
     total: row.total,
     answered: responses.length,
-    current: row.status === "complete" || !next ? null : { index: next.index, type: next.type, prompt: next.prompt, board: boardFor(deal, tricks, next.freezeAfterTrick) },
+    current: row.status === "complete" || !next ? null : {
+      index: next.index,
+      type: next.type,
+      prompt: next.prompt,
+      segmentFromTrickNo: segmentStart + 1,
+      board: boardFor(deal, tricks, next.freezeAfterTrick, mode, segmentStart),
+    },
     history,
     byType,
   };
@@ -300,7 +339,7 @@ function toPublic(row: Row): CountingPublic {
 
 // ---- API --------------------------------------------------------------------
 
-export async function startCountingSession(learnerId: string): Promise<CountingPublic> {
+export async function startCountingSession(learnerId: string, mode: CountingMode = "review"): Promise<CountingPublic> {
   const limit = countingTrainerLimiter.check(learnerId);
   if (!limit.allowed) throw new HttpError(429, `Too many counting drills. Try again in ${limit.retryAfterSeconds} seconds.`);
 
@@ -313,11 +352,13 @@ export async function startCountingSession(learnerId: string): Promise<CountingP
   const rand = seededRandom((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0);
   const deal = randomDeal(rand);
   const tricks = await playOut(deal);
-  const questions = planQuestions(deal, tricks, rand);
+  const freezeSchedule = mode === "memory" ? MEMORY_FREEZES[await memoryLevel(learnerId)] : REVIEW_FREEZES;
+  const questions = planQuestions(deal, tricks, rand, freezeSchedule);
 
   const row = await prisma.countingSession.create({
     data: {
       learnerId,
+      mode,
       deal: deal as unknown as Prisma.InputJsonValue,
       playLog: tricks as unknown as Prisma.InputJsonValue,
       questions: questions as unknown as Prisma.InputJsonValue,
@@ -371,7 +412,7 @@ export interface CountingLanding {
   todayCount: number;
   bestScore: number | null;
   active: string | null;
-  recent: Array<{ id: string; score: number; total: number; completedAt: string }>;
+  recent: Array<{ id: string; mode: CountingMode; score: number; total: number; completedAt: string }>;
 }
 
 const dayKey = (d: Date): string => d.toISOString().slice(0, 10);
@@ -382,7 +423,7 @@ export async function getCountingLanding(learnerId: string): Promise<CountingLan
     prisma.countingSession.findMany({
       where: { learnerId, status: "complete" },
       orderBy: { completedAt: "desc" },
-      select: { id: true, score: true, total: true, completedAt: true },
+      select: { id: true, mode: true, score: true, total: true, completedAt: true },
       take: 60,
     }),
   ]);
@@ -403,6 +444,6 @@ export async function getCountingLanding(learnerId: string): Promise<CountingLan
     todayCount: sessions.filter((s) => dayKey(s.completedAt ?? new Date(0)) === today).length,
     bestScore: sessions.length ? Math.max(...sessions.map((s) => s.score)) : null,
     active: active?.id ?? null,
-    recent: sessions.slice(0, 8).map((s) => ({ id: s.id, score: s.score, total: s.total, completedAt: (s.completedAt ?? new Date()).toISOString() })),
+    recent: sessions.slice(0, 8).map((s) => ({ id: s.id, mode: (s.mode === "memory" ? "memory" : "review") as CountingMode, score: s.score, total: s.total, completedAt: (s.completedAt ?? new Date()).toISOString() })),
   };
 }

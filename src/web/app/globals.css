@@ -850,6 +850,19 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .count-recent{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;gap:.4rem}
 .count-recent li{display:flex;justify-content:space-between;gap:var(--s2);border-bottom:1px solid var(--rule);padding-bottom:.4rem}
 .count-recent li:last-child{border-bottom:0}
+.count-mode{display:grid;gap:var(--s3);margin-top:var(--s3)}
+.count-mode-pick{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+@media(max-width:560px){.count-mode-pick{grid-template-columns:1fr}}
+.count-mode-btn{display:grid;gap:2px;text-align:left;padding:var(--s3);border:1px solid var(--rule-strong);border-radius:var(--r2);background:var(--surface);color:var(--ink);cursor:pointer}
+.count-mode-btn:hover{border-color:var(--accent)}
+.count-mode-btn.is-on{border-color:var(--accent);background:var(--accent-wash);box-shadow:inset 0 0 0 1px var(--accent)}
+.count-mode-btn b{font-size:14px}
+.count-playback ol{min-height:2.2rem}
+.count-pb-card{opacity:0;transition:opacity .18s var(--ease)}
+.count-pb-card.is-shown{opacity:1}
+.count-pb-card.is-current{outline:2px solid var(--accent);outline-offset:1px}
+@media(prefers-reduced-motion:reduce){.count-pb-card{transition:none}}
+.count-watched{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
 
 .count-board{border:1px solid var(--rule);border-radius:var(--r2);padding:var(--s3);margin:var(--s3) 0;background:var(--surface-2)}
 .count-board-hands{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}

@@ -108,6 +108,49 @@ describe("counting trainer", () => {
     expect(found).toBe(true);
   }, 120000);
 
+  it("memory mode: echoes the mode, ships only the new trick segment, and runs to completion", async () => {
+    const learner = await signup("count-memory@example.in");
+    countingTrainerLimiter.resetKey(learner.userId);
+
+    const started = (await request().post("/counting").set("Cookie", learner.cookie).send({ mode: "memory" })).body;
+    const id = started.id as string;
+    expect(started.mode).toBe("memory");
+    expect(started.current.segmentFromTrickNo).toBe(1); // first question: segment starts at trick 1
+
+    let state = started;
+    let sawMultiTrickSegment = false;
+    for (let i = 0; i < 8; i++) {
+      const row = await prisma.countingSession.findUniqueOrThrow({ where: { id } });
+      const questions = row.questions as Array<{ index: number; answer: number; freezeAfterTrick: number }>;
+      const q = questions.find((x) => x.index === state.current.index)!;
+      const prevFreeze = questions[q.index - 1]?.freezeAfterTrick ?? 0;
+      // board.tricks is only the segment since the previous freeze — not cumulative.
+      expect(state.current.board.tricks.length).toBe(q.freezeAfterTrick - prevFreeze);
+      expect(state.current.segmentFromTrickNo).toBe(prevFreeze + 1);
+      if (state.current.board.tricks.length > 1) sawMultiTrickSegment = true;
+      const res = await request().post(`/counting/${id}/answer`).set("Cookie", learner.cookie).send({ value: q.answer });
+      expect(res.status).toBe(200);
+      state = res.body;
+    }
+    expect(state.status).toBe("complete");
+    expect(state.score).toBe(8);
+    expect(sawMultiTrickSegment).toBe(true);
+
+    const landing = await request().get("/counting").set("Cookie", learner.cookie);
+    expect(landing.body.recent[0]).toMatchObject({ mode: "memory", score: 8, total: 8 });
+  }, 60000);
+
+  it("memory mode starts shallow for a new learner (first question inside the first few tricks)", async () => {
+    const learner = await signup("count-memory-level@example.in");
+    countingTrainerLimiter.resetKey(learner.userId);
+    const started = (await request().post("/counting").set("Cookie", learner.cookie).send({ mode: "memory" })).body;
+    const row = await prisma.countingSession.findUniqueOrThrow({ where: { id: started.id } });
+    const questions = row.questions as Array<{ freezeAfterTrick: number }>;
+    // Level-1 schedule: [1,2,3,4,5,6,8,10] — the first question is frozen after trick 1.
+    expect(questions[0].freezeAfterTrick).toBe(1);
+    expect(questions[questions.length - 1].freezeAfterTrick).toBeLessThanOrEqual(10);
+  }, 60000);
+
   it("resumes an in-progress drill and does not start a second", async () => {
     const learner = await signup("count-resume@example.in");
     countingTrainerLimiter.resetKey(learner.userId);

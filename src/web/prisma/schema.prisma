@@ -520,6 +520,7 @@ model CountingSession {
   score       Int       @default(0)
   total       Int
   status      String    @default("in_progress")
+  mode        String    @default("review") // "review" | "memory"
   createdAt   DateTime  @default(now())
   completedAt DateTime?
 
