@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BridgeCard, type BridgeSeat, type RushLanding, type RushMode, type RushPositionView, type RushState } from "@/lib/api";
 import { useSession } from "@/lib/session";
@@ -11,19 +11,23 @@ const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "
 const RANK_LABEL: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
 const MODE_LABEL: Record<RushMode, string> = { declarer: "Declarer speed drill", defence: "Defence speed drill" };
 const SEATS: BridgeSeat[] = ["N", "E", "S", "W"];
+const TRICK_REVEAL_MS = 420;
 
-/** One rush position → one moment on the shared table (you at the bottom). */
-function rushView(p: RushPositionView): DealTableView {
+/** One rush position → one moment on the shared table (you at the bottom).
+ *  `shownTrickCards` limits how many of the already-played trick cards are on
+ *  the table, so a fresh position's trick can animate in one card at a time. */
+function rushView(p: RushPositionView, shownTrickCards: number): DealTableView {
   const hands: DealTableView["hands"] = { [p.seat]: p.yourHand };
   if (p.dummy && p.dummy.seat !== p.seat) hands[p.dummy.seat] = p.dummy.cards;
-  const inTrick = new Set(p.currentTrick.map((t) => t.seat));
+  const shown = p.currentTrick.slice(0, shownTrickCards);
+  const inTrick = new Set(shown.map((t) => t.seat));
   const remaining: DealTableView["remaining"] = {};
   for (const s of SEATS) {
     if (!hands[s]) remaining[s] = Math.max(0, 13 - p.tricksPlayed - (inTrick.has(s) ? 1 : 0));
   }
   return {
     hands,
-    currentTrick: p.currentTrick,
+    currentTrick: shown,
     remaining,
     activeSeat: p.seat,
     bottomSeat: p.seat,
@@ -31,6 +35,50 @@ function rushView(p: RushPositionView): DealTableView {
     ewWon: 0,
     centreLabel: p.currentTrick.length === 0 ? "Your lead" : undefined,
   };
+}
+
+/**
+ * The shared table for one rush position. Mounted with `key={positionId}` so a
+ * new position starts fresh: the cards already played this trick deal in one at
+ * a time (TRICK_REVEAL_MS apart) so you can see who played what, but your hand
+ * stays live the whole time — an expert can just play.
+ */
+function RushBoard({ position, legal, onPlay, busy }: {
+  position: RushPositionView;
+  legal: Set<string>;
+  onPlay: (c: BridgeCard) => void;
+  busy: boolean;
+}) {
+  const trickLen = position.currentTrick.length;
+  const reduced = useMemo(
+    () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+    [],
+  );
+  const [shown, setShown] = useState(reduced ? trickLen : 0);
+
+  useEffect(() => {
+    if (reduced || trickLen === 0) return;
+    let n = 0;
+    const iv = window.setInterval(() => {
+      n += 1;
+      setShown(n);
+      if (n >= trickLen) window.clearInterval(iv);
+    }, TRICK_REVEAL_MS);
+    return () => window.clearInterval(iv);
+  }, [reduced, trickLen]);
+
+  return (
+    <>
+      <SeatLegend />
+      <DealTable
+        view={rushView(position, shown)}
+        onPlay={(_, c) => onPlay(c)}
+        interactiveSeats={[position.seat]}
+        legalCardKeys={legal}
+        busy={busy}
+      />
+    </>
+  );
 }
 
 export default function RushPage() {
@@ -107,14 +155,7 @@ export default function RushPage() {
           </div>
           <p className="small"><strong>{p.prompt}</strong></p>
 
-          <SeatLegend />
-          <DealTable
-            view={rushView(p)}
-            onPlay={(_, c) => answer(c)}
-            interactiveSeats={[p.seat]}
-            legalCardKeys={legal}
-            busy={busy}
-          />
+          <RushBoard key={p.positionId} position={p} legal={legal} onPlay={answer} busy={busy} />
 
           {flash && (
             <p className={`rush-flash ${flash.correct ? "ok" : "bad"}`}>
