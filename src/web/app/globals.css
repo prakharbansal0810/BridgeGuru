@@ -354,10 +354,17 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .side-hand.side-left{flex-direction:row}
 .side-hand.side-right{flex-direction:row-reverse}
 .side-hand.side-right .side-id{flex-direction:row-reverse}
-.side-hand-cards{display:flex;flex-direction:column;align-items:center}
-.side-hand-cards .playing-card{width:clamp(40px,5vw,58px);margin-top:-58px}
-.side-hand-cards .playing-card:first-child{margin-top:0}
-.side-hand-cards .playing-card[data-suit-start]{margin-top:-30px}
+/* A side seat's cards run *perpendicular* to the rail — rotated a quarter turn,
+   like a hand held facing the middle of the table (BBO / RealBridge convention).
+   The layout box stays portrait (W wide x 1.4W tall); the rotated card is W
+   tall on screen, so the column overlaps by (1.4W - showN) to leave `showN`px
+   of each visible, a little more at a suit change. */
+.side-hand-cards{--sc:clamp(38px,4.6vw,52px);display:flex;flex-direction:column;align-items:center}
+.side-hand-cards .playing-card{width:var(--sc);margin-top:calc(-1.4 * var(--sc) + 30px)}
+.side-hand-cards .playing-card:first-child{margin-top:calc(-0.2 * var(--sc))}
+.side-hand-cards .playing-card[data-suit-start]{margin-top:calc(-1.4 * var(--sc) + 44px)}
+.side-hand.side-left .side-hand-cards .playing-card{transform:rotate(90deg)}
+.side-hand.side-right .side-hand-cards .playing-card{transform:rotate(-90deg)}
 
 /* The badge sits beside its label rather than stacked with it — West:
    badge left, label right; East: label left, badge right (outermost,
@@ -402,8 +409,8 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .trick-arena .arena-slot{position:absolute;display:flex;align-items:center;justify-content:center}
 .trick-arena .arena-slot.pos-top{top:18px;left:50%;transform:translateX(-50%)}
 .trick-arena .arena-slot.pos-bottom{bottom:18px;left:50%;transform:translateX(-50%)}
-.trick-arena .arena-slot.pos-right{right:18px;top:50%;transform:translateY(-50%)}
-.trick-arena .arena-slot.pos-left{left:18px;top:50%;transform:translateY(-50%)}
+.trick-arena .arena-slot.pos-right{right:18px;top:50%;transform:translateY(-50%) rotate(-90deg)}
+.trick-arena .arena-slot.pos-left{left:18px;top:50%;transform:translateY(-50%) rotate(90deg)}
 .trick-centre-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#9dc2b0;font:12px var(--mono);letter-spacing:.04em;text-transform:uppercase;pointer-events:none;text-align:center}
 
 /* Real playing-card art (Byron Knoll's public-domain deck, see the credit
