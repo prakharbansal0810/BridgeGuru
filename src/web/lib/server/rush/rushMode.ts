@@ -4,6 +4,7 @@ import { prisma } from "../db";
 import { HttpError } from "../http";
 import { rushLimiter } from "../rateLimit";
 import { applyPlay, initPlayState, legalMoves, type PlayState } from "../bridge/playEngine";
+import type { Trick } from "../bridge/types";
 import { solveBoard } from "../bridge/doubleDummy";
 import { cardKey, type Card, type Deal, type Seat, type Suit, type TrickCard } from "../bridge/types";
 import { SKELETONS, generateRatedDeal, driveToDecision, type Skeleton } from "../bridge/dealGen";
@@ -199,7 +200,32 @@ export interface RushState {
   bestStreak: number;
   level: number;
   position: RushPositionView | null;
-  lastAnswer: { correct: boolean; bestCards: string[]; pointsAwarded: number } | null;
+  lastAnswer: {
+    correct: boolean;
+    bestCards: string[];
+    pointsAwarded: number;
+    /** Your card + whatever the other seats played to finish that trick, in
+     *  play order, so the client can show the trick complete before moving on. */
+    trick: TrickCard[];
+    trickWinner: Seat;
+  } | null;
+}
+
+/** Play `card` from the decision seat, then auto-play sensible legal cards for
+ *  the seats that act after them, and return the finished trick. Cosmetic only
+ *  — the drill grades the one card; this just lets the learner watch the trick
+ *  resolve. */
+function completeTrick(deal: Deal, playLog: TrickCard[], seat: Seat, card: Card): Trick {
+  const state = restore(deal, playLog);
+  applyPlay(state, deal, seat, card);
+  let guard = 0;
+  while (state.currentTrick.length > 0 && guard++ < 4) {
+    const turn = state.turn;
+    const opts = legalMoves(state.remainingHands[turn], state.currentTrick);
+    const pick = [...opts].sort((a, b) => a.rank - b.rank)[0]; // follow low / discard low
+    applyPlay(state, deal, turn, pick);
+  }
+  return state.tricks[state.tricks.length - 1];
 }
 
 function secondsLeft(row: SessionRow): number {
@@ -293,6 +319,14 @@ export async function answerRush(userId: string, sessionId: string, card: Card):
   const points = correct ? 10 + posRow.band * 2 + posRow.worstLossTricks * 3 : 0;
   answers.push({ positionId: currentId, cardKey: key, correct, band: posRow.band, points, ms: 0 });
 
+  // Finish the trick the learner just played into, to show it resolving.
+  const finishedTrick = completeTrick(
+    posRow.dealData as Deal,
+    posRow.playLog as TrickCard[],
+    view.seat,
+    card,
+  );
+
   const streak = await currentStreak(answers);
   const level = correct
     ? Math.min(5, 1 + Math.floor(streak / 3))
@@ -325,7 +359,13 @@ export async function answerRush(userId: string, sessionId: string, card: Card):
     },
   })) as SessionRow;
 
-  return stateView(updated, nextView, { correct, bestCards: best, pointsAwarded: points });
+  return stateView(updated, nextView, {
+    correct,
+    bestCards: best,
+    pointsAwarded: points,
+    trick: finishedTrick.cards,
+    trickWinner: finishedTrick.winner ?? finishedTrick.cards[0].seat,
+  });
 }
 
 export async function finishRush(userId: string, sessionId: string): Promise<RushState> {

@@ -56,6 +56,12 @@ describe("rush modes", () => {
       expect(state.attempted).toBe(i + 1);
       expect(state.lastAnswer).toBeTruthy();
       expect(Array.isArray(state.lastAnswer.bestCards)).toBe(true);
+      // The finished trick comes back so the client can show it resolve:
+      // four cards in play order, ending with a winner among them.
+      expect(state.lastAnswer.trick).toHaveLength(4);
+      expect(state.lastAnswer.trick.some((t: { card: { suit: string; rank: number } }) => t.card.suit === card!.suit && t.card.rank === card!.rank)).toBe(true);
+      expect(["N", "E", "S", "W"]).toContain(state.lastAnswer.trickWinner);
+      expect(state.lastAnswer.trick.map((t: { seat: string }) => t.seat)).toContain(state.lastAnswer.trickWinner);
     }
 
     rushLimiter.resetKey(userId);

@@ -1158,7 +1158,14 @@ export interface RushState {
   bestStreak: number;
   level: number;
   position: RushPositionView | null;
-  lastAnswer: { correct: boolean; bestCards: string[]; pointsAwarded: number } | null;
+  lastAnswer: {
+    correct: boolean;
+    bestCards: string[];
+    pointsAwarded: number;
+    /** Your card + the cards the other seats played to finish that trick, in play order. */
+    trick: Array<{ seat: BridgeSeat; card: BridgeCard }>;
+    trickWinner: BridgeSeat;
+  } | null;
 }
 
 export interface RushRating {
