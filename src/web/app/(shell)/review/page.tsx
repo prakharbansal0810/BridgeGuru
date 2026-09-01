@@ -126,7 +126,7 @@ export default function CurriculumPage() {
       <>
         <div className="phead">
           <span className="lab">Daily review</span>
-          <h1>Today&rsquo;s principles</h1>
+          <h1>Today&rsquo;s review</h1>
         </div>
         <ReviewSession
           cards={session}
@@ -141,11 +141,11 @@ export default function CurriculumPage() {
   return (
     <>
       <div className="phead">
-        <span className="lab">Curriculum</span>
-        <h1>The principles, on a schedule</h1>
+        <span className="lab">Daily review</span>
+        <h1>Keep what you&rsquo;ve learned fresh</h1>
         <p className="sub">
-          The durable rules of thumb of the game — one line each, with a check. Spaced repetition brings each
-          one back just before you&rsquo;d forget it, so the whole spine sticks.
+          A few minutes a day on the durable rules of thumb — one line each, with a quick check. Spaced
+          repetition brings each one back just before you&rsquo;d forget it, so what you learn stays learned.
         </p>
       </div>
 

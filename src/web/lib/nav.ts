@@ -41,7 +41,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
         label: "Learn",
         items: [
           ["/foundations", "Foundations"],
-          ["/curriculum", "Daily review"],
+          ["/review", "Daily review"],
           ["/learner-quiz", "Find my level"],
         ],
       },
@@ -79,7 +79,7 @@ export const NAV: Record<NavRoleKey, NavDef> = {
         label: "Learn",
         items: [
           ["/foundations", "Foundations"],
-          ["/curriculum", "Daily review"],
+          ["/review", "Daily review"],
           ["/learner-quiz", "Find my level"],
         ],
       },
