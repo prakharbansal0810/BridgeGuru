@@ -1,0 +1,259 @@
+<title>Bidding Layout Proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+  :root{
+    --paper:#FBFAF7; --ink:#171512; --ink-2:#4A463F; --ink-3:#807A6F;
+    --rule:#E4E0D7; --rule-2:#D3CDBF;
+    --green:#1F6F4A; --green-deep:#154D34; --felt:#164F37; --felt-line:#49352A;
+    --claret:#AE3641; --gold:#B0842E;
+    --suit-red:#D3131A; --suit-black:#17120E;
+    --card:#FFFFFF; --shadow:0 1px 2px rgba(20,18,14,.05),0 12px 30px -18px rgba(20,18,14,.25);
+    --maxw:900px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --paper:#14150F; --ink:#ECE9E1; --ink-2:#B7B2A6; --ink-3:#8C8578;
+      --rule:#2C2C24; --rule-2:#3A3A30;
+      --green:#5FB98A; --green-deep:#8FD3AE;
+      --claret:#E4808A; --gold:#D8AE5E;
+      --suit-red:#F06A70; --suit-black:#FFFFFF;
+      --card:#1C1D16; --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -18px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#14150F; --ink:#ECE9E1; --ink-2:#B7B2A6; --ink-3:#8C8578;
+    --rule:#2C2C24; --rule-2:#3A3A30;
+    --green:#5FB98A; --green-deep:#8FD3AE;
+    --claret:#E4808A; --gold:#D8AE5E;
+    --suit-red:#F06A70; --suit-black:#FFFFFF;
+    --card:#1C1D16; --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -18px rgba(0,0,0,.6);
+  }
+
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.62 "Newsreader",Georgia,serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+  main{padding:56px 0 110px}
+  h1,h2,h3{font-family:"Fraunces",Georgia,serif;font-weight:500;line-height:1.14;margin:0;text-wrap:balance}
+  h1{font-size:clamp(2rem,5vw,2.9rem);letter-spacing:-.01em}
+  h2{font-size:clamp(1.4rem,3vw,1.85rem);margin:0 0 .4em}
+  h3{font-size:1.08rem;font-weight:600;margin:0 0 .3em}
+  p{margin:0 0 1em}
+  strong{font-weight:600}
+  a{color:var(--green)}
+  .mono{font-family:"IBM Plex Mono",monospace}
+  .eyebrow{font:500 12px/1 "IBM Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);margin:0 0 14px;display:flex;gap:.7em;align-items:center}
+  .eyebrow::after{content:"";flex:1;height:1px;background:var(--rule)}
+  header.doc{border-bottom:2px solid var(--ink);padding-bottom:22px}
+  .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .brand .name{font-family:"Fraunces",serif;font-weight:600;font-size:1.3rem}
+  .brand .tag{font:500 11px/1 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
+  .lead{font-size:1.1rem;color:var(--ink-2);margin-top:16px}
+  section{margin-top:52px}
+
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
+  @media (max-width:780px){.cols{grid-template-columns:1fr}}
+  .cols h3{font:600 11px/1.4 "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-bottom:10px}
+  .cols p{font-size:.98rem;color:var(--ink-2)}
+
+  /* ---- shared card + seat bits ---- */
+  .r{color:var(--suit-red)} .b{color:var(--suit-black)}
+  .pill{display:inline-block;font:600 10px/1 "IBM Plex Mono",monospace;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:3px;border:1px solid var(--rule-2);color:var(--ink-3)}
+  .pill.d{background:var(--gold);border-color:var(--gold);color:#1c1508}
+  .pill.vul{background:#f7e7e7;border-color:var(--claret);color:var(--claret)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pill.vul{background:#3a1c1e}}
+
+  /* ================= NOW (flat) ================= */
+  .now{border:1px solid var(--rule);border-radius:8px;background:var(--card);padding:20px;box-shadow:var(--shadow)}
+  .now .auc{width:100%;border-collapse:collapse;font:600 13px/1 "IBM Plex Mono",monospace;margin:8px 0 16px}
+  .now .auc th,.now .auc td{border:1px solid var(--rule-2);padding:8px;text-align:center}
+  .now .auc th{background:var(--rule);font-size:11px;color:var(--ink-3)}
+  .now .hand-flat{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font:600 15px/1.3 "IBM Plex Mono",monospace;padding:12px;background:var(--rule);border-radius:5px}
+  .now .prompt{font-family:"Fraunces",serif;font-size:1.15rem;margin:14px 0 10px}
+
+  /* ================= PROPOSED (compass) ================= */
+  .table-wrap{border:1px solid var(--felt-line);border-width:6px;border-radius:12px;background:var(--felt);padding:clamp(14px,3vw,26px);color:#fff;box-shadow:var(--shadow)}
+  .table-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font:600 11px/1 "IBM Plex Mono",monospace;letter-spacing:.05em;color:#dbe7df}
+  .table-top .pill{color:#cfe0d6;border-color:rgba(255,255,255,.3)}
+
+  .compass{display:grid;grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:auto auto auto;gap:10px;align-items:center;justify-items:center;max-width:520px;margin:0 auto}
+  .seat{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:96px}
+  .seat .who{font:600 10px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:#a9c3b6}
+  .seat .call{min-width:66px;text-align:center;padding:7px 10px;border:1px solid rgba(255,255,255,.28);border-radius:6px;background:rgba(255,255,255,.06);font:700 16px/1 "IBM Plex Mono",monospace}
+  .seat .call.wait{border-style:dashed;color:#ffe08a;background:rgba(255,224,138,.08)}
+  .seat.you .who{color:#fff}
+  .seat.you .call{border-color:#ffe08a}
+  .n{grid-column:2;grid-row:1} .w{grid-column:1;grid-row:2} .e{grid-column:3;grid-row:2} .s{grid-column:2;grid-row:3}
+  .core{grid-column:2;grid-row:2;width:110px;height:72px;border:1px dashed rgba(255,255,255,.3);border-radius:8px;display:grid;place-items:center;font:600 10px/1.4 "IBM Plex Mono",monospace;color:#a9c3b6;text-align:center}
+
+  .hand{margin:18px auto 0;max-width:520px;background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:10px 14px}
+  .hand .hl{font:600 10px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:#a9c3b6;margin-bottom:8px}
+  .hand .suit{display:flex;gap:5px;align-items:baseline;font:700 17px/1.5 "IBM Plex Mono",monospace}
+  .hand .suit .sym{width:1.1rem}
+  .hand .suit.red .sym,.hand .suit.red .cards{color:#ff5964}
+  .hand .suit.blk .sym,.hand .suit.blk .cards{color:#fff}
+
+  .prompt2{max-width:520px;margin:14px auto 0;font-family:"Fraunces",serif;font-size:1.12rem;text-align:center;color:#fff}
+
+  .box{max-width:520px;margin:12px auto 0;background:rgba(255,255,255,.95);border-radius:8px;padding:12px}
+  .box .special{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+  .box .grid{display:grid;grid-template-columns:28px repeat(5,1fr);gap:5px;align-items:center;text-align:center}
+  .box button,.box .hd{border:1px solid #cfc9bd;border-radius:5px;background:#fff;color:#17120e;font:700 13px/1 "IBM Plex Mono",monospace;padding:9px 0;cursor:default}
+  .box .hd{border:0;background:transparent;font-size:12px}
+  .box button.red,.box .hd.red{color:#D3131A}
+  .box button.dim{opacity:.32}
+  .box .lvl{font-weight:700;color:#746a5f}
+
+  /* callouts */
+  .calls{list-style:none;counter-reset:c;margin:22px 0 0;padding:0}
+  .calls li{counter-increment:c;position:relative;padding:12px 0 12px 42px;border-top:1px solid var(--rule);font-size:.97rem;color:var(--ink-2)}
+  .calls li:last-child{border-bottom:1px solid var(--rule)}
+  .calls li::before{content:counter(c);position:absolute;left:0;top:11px;width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;font:600 12px/26px "IBM Plex Mono",monospace;text-align:center}
+  .calls li b{color:var(--ink)}
+
+  .box-note{margin-top:22px;border-left:3px solid var(--gold);background:#f7f1e3;padding:12px 16px;border-radius:4px;font-size:.96rem;color:var(--ink-2)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .box-note{background:#241e10}}
+  .foot{margin-top:64px;padding-top:18px;border-top:2px solid var(--ink);font:400 13px/1.6 "IBM Plex Mono",monospace;color:var(--ink-3)}
+</style>
+
+<main class="wrap">
+  <header class="doc">
+    <div class="brand"><span class="name">BridgeGuru</span><span class="tag">Layout proposal · #7</span></div>
+    <h1 style="margin-top:16px">Bidding, laid out like a table</h1>
+    <p class="lead">
+      A mockup for your approval — not built yet. It reorganises Bidding practice and
+      Auction drills around a <strong>N / S / E / W compass</strong> so a learner reads the
+      auction the way they'll read a real one: partner opposite, opponents either side,
+      <em>you</em> at the bottom, your call coming out of your seat.
+    </p>
+  </header>
+
+  <section>
+    <p class="eyebrow">The change, side by side</p>
+    <div class="cols">
+      <div>
+        <h3>Now</h3>
+        <div class="now">
+          <div class="pill mono">1 of 20 · beginner</div>
+          <table class="auc">
+            <tr><th>N</th><th>E</th><th>S · dealer</th><th>W</th></tr>
+            <tr><td>—</td><td>—</td><td class="b">1<span class="b">♠</span></td><td>Pass</td></tr>
+            <tr><td>Pass</td><td>Pass</td><td>?</td><td>—</td></tr>
+          </table>
+          <div class="hand-flat">
+            <span class="b">♠</span><span class="b">A K J 7 4</span>
+            <span class="r">♥</span><span class="r">Q 8 3</span>
+            <span class="b">♣</span><span class="b">9 4</span>
+            <span class="r">♦</span><span class="r">K 7 2</span>
+          </div>
+          <p class="prompt">You are dealer. What is your rebid?</p>
+          <p class="mono" style="font-size:12px;color:var(--ink-3);margin:0">[ bidding box below ]</p>
+        </div>
+        <p style="margin-top:12px">
+          Seats are always N‑E‑S‑W left to right, whoever you are. Your hand is a detached
+          block; the box is a third detached block further down. Nothing says "this is a
+          table and that seat is you."
+        </p>
+      </div>
+
+      <div>
+        <h3>Proposed</h3>
+        <div class="table-wrap">
+          <div class="table-top">
+            <span>Bidding practice · 1 / 20 · beginner</span>
+            <span><span class="pill">Vul: N‑S</span></span>
+          </div>
+
+          <div class="compass">
+            <div class="seat n"><span class="who">North · partner</span><span class="call">1<span class="r">♥</span></span></div>
+            <div class="seat w"><span class="who">West</span><span class="call">Pass</span></div>
+            <div class="core">auction<br>reads<br>round →</div>
+            <div class="seat e"><span class="who">East</span><span class="call">Pass</span></div>
+            <div class="seat s you"><span class="who">South · you <span class="pill d" style="margin-left:4px">D</span></span><span class="call wait">?</span></div>
+          </div>
+
+          <div class="hand">
+            <div class="hl">Your hand</div>
+            <div class="suit blk"><span class="sym">♠</span><span class="cards">A K J 7 4</span></div>
+            <div class="suit red"><span class="sym">♥</span><span class="cards">Q 8 3</span></div>
+            <div class="suit blk"><span class="sym">♣</span><span class="cards">9 4</span></div>
+            <div class="suit red"><span class="sym">♦</span><span class="cards">K 7 2</span></div>
+          </div>
+
+          <p class="prompt2">Partner opened 1♥. Your call?</p>
+
+          <div class="box">
+            <div class="special">
+              <button>Pass</button><button class="dim">X</button><button class="dim">XX</button>
+            </div>
+            <div class="grid">
+              <span class="hd"></span><span class="hd red">♣</span><span class="hd red">♦</span><span class="hd red">♥</span><span class="hd">♠</span><span class="hd">NT</span>
+              <span class="lvl">1</span><button class="dim">1♣</button><button class="dim">1♦</button><button class="dim">1♥</button><button>1♠</button><button>1NT</button>
+              <span class="lvl">2</span><button>2♣</button><button>2♦</button><button>2♥</button><button>2♠</button><button>2NT</button>
+              <span class="lvl">3</span><button>3♣</button><button>3♦</button><button>3♥</button><button>3♠</button><button>3NT</button>
+              <span class="lvl">4</span><button>4♣</button><button>4♦</button><button>4♥</button><button>4♠</button><button>4NT</button>
+            </div>
+          </div>
+        </div>
+        <p style="margin-top:12px">
+          The same compass the card‑play screens use. You sit South; the auction fills the
+          seats around you in turn; your hand and the box sit at your seat.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">What changes</p>
+    <h2>Seven concrete moves</h2>
+    <ol class="calls">
+      <li><b>You always sit South.</b> Whatever seat the reviewed item assigns the learner, the layout rotates it to the bottom — so "partner" is always opposite, "my left‑hand opponent" is always West.</li>
+      <li><b>The auction wraps the compass.</b> Each seat shows its latest call in place; a compact running list is one tap away for the full history. Your seat shows <span class="mono">?</span> when it's your turn.</li>
+      <li><b>Dealer + vulnerability are chips on the table</b>, not buried in a header row — a <span class="pill d" style="vertical-align:middle">D</span> on the dealer's seat, "Vul: N‑S" top‑right, vulnerable seats outlined.</li>
+      <li><b>Your hand sits at your seat</b>, in the house ♠ ♥ ♣ ♦ order and the logo suit colours, grouped by suit with lengths — right where your eye already is.</li>
+      <li><b>The bidding box comes out of your seat</b>, directly under the hand. Pass / X / XX, then the level × strain grid, illegal calls dimmed. No scrolling between "what do I hold" and "what can I bid".</li>
+      <li><b>The prompt is one line between hand and box</b> — "Partner opened 1♥. Your call?" — phrased from your seat.</li>
+      <li><b>Result replaces the box in place.</b> The compass and your hand stay put, so the feedback ("preferred call: 1♠ — shows 5+ spades, forcing") reads against the position you were just looking at. <span class="mono">Undo</span> (5&nbsp;s) and "try another call" live here — item&nbsp;#4.</li>
+    </ol>
+  </section>
+
+  <section>
+    <p class="eyebrow">Same layout, both modes</p>
+    <h2>Single decisions and full auctions</h2>
+    <p>
+      <b>Single decision</b> (Bidding practice): the compass shows the given auction, you make
+      one call, you get the review. <b>Full auction</b> (Auction drills): the same compass, but
+      it keeps going — each call you make drops onto your seat, the bot's three calls fill the
+      others, and the auction runs to three passes; then the contract is scored against par and
+      every call reviewed. One screen, one mental model, a tab to switch.
+    </p>
+    <div class="box-note">
+      <b>Forward path (deferred, item&nbsp;#7‑full):</b> once the auction ends, the <em>same
+      compass</em> fills with the 13 cards and you play the hand out — bid → play → double‑dummy
+      post‑mortem, exactly as "Find my level" already does. Building the table view now is what
+      makes that a small step later rather than a rebuild.
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">Build notes</p>
+    <h2>Roughly what it touches</h2>
+    <p style="color:var(--ink-2);font-size:.97rem">
+      A new <span class="mono">BiddingTable</span> component (compass + seat calls + rotation to
+      put the learner South), reusing the seat/avatar visuals from <span class="mono">DealTable</span>.
+      <span class="mono">AuctionView</span> becomes the "full history" popover. <span class="mono">BiddingBox</span>
+      is unchanged, just repositioned. The <span class="mono">bidding‑practice</span> and
+      <span class="mono">auction</span> pages render the new component; the two become tabs on one
+      route (already half‑done). No server or data changes — <span class="mono">learnerSeat</span>,
+      <span class="mono">auction</span>, <span class="mono">hand</span>, <span class="mono">dealer</span>,
+      <span class="mono">vulnerability</span> are all already in the payload.
+    </p>
+  </section>
+
+  <p class="foot">
+    Mockup only — nothing built. Approve as‑is, or tell me what to change, and I'll implement it.
+    &nbsp;♠ <span style="color:var(--suit-red)">♥ ♦</span> ♣ &nbsp; BridgeGuru
+  </p>
+</main>

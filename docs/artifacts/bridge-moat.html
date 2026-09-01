@@ -1,0 +1,665 @@
+<title>The Bridge Moat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+
+<style>
+:root{
+  --paper:#F6F5F1;
+  --surface:#FFFFFF;
+  --surface-sunk:#EEEDE5;
+  --ink:#1B211C;
+  --ink-soft:#4B534A;
+  --ink-faint:#7D847A;
+  --rule:#D9D8CE;
+  --rule-strong:#C2C1B4;
+  --green:#1F5138;
+  --green-bright:#2C6B49;
+  --red:#B02A2E;
+  --brass:#8A6C33;
+  --green-wash:#E8F0E9;
+  --brass-wash:#F1EADA;
+  --red-wash:#F4E6E4;
+  --shadow:0 1px 2px rgba(27,33,28,.04),0 12px 32px -12px rgba(27,33,28,.14);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#13171A;
+    --surface:#1A2023;
+    --surface-sunk:#0E1315;
+    --ink:#E8EAE3;
+    --ink-soft:#AEB5AC;
+    --ink-faint:#7E857D;
+    --rule:#2B3338;
+    --rule-strong:#3C464B;
+    --green:#63BC8D;
+    --green-bright:#84CEA4;
+    --red:#E56E70;
+    --brass:#C7A669;
+    --green-wash:#182A21;
+    --brass-wash:#241E12;
+    --red-wash:#2C1B1B;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 16px 40px -16px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#13171A;
+  --surface:#1A2023;
+  --surface-sunk:#0E1315;
+  --ink:#E8EAE3;
+  --ink-soft:#AEB5AC;
+  --ink-faint:#7E857D;
+  --rule:#2B3338;
+  --rule-strong:#3C464B;
+  --green:#63BC8D;
+  --green-bright:#84CEA4;
+  --red:#E56E70;
+  --brass:#C7A669;
+  --green-wash:#182A21;
+  --brass-wash:#241E12;
+  --red-wash:#2C1B1B;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 16px 40px -16px rgba(0,0,0,.6);
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font-size:17px;
+  line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+::selection{background:var(--green);color:var(--surface)}
+
+.wrap{max-width:44rem;margin:0 auto;padding:0 1.5rem}
+.rule-row{max-width:44rem;margin:0 auto;padding:0 1.5rem}
+
+h1,h2,h3,h4{font-family:"Fraunces","Fraunces Fallback",Georgia,serif;font-weight:600;line-height:1.16;text-wrap:balance;margin:0}
+p{margin:0}
+a{color:var(--green-bright);text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:.5px}
+a:hover{color:var(--green)}
+strong{font-weight:600}
+em{font-style:italic}
+code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.86em;background:var(--surface-sunk);padding:.06em .35em;border-radius:2px;border:1px solid var(--rule)}
+
+.suit-r{color:var(--red)}
+
+/* ---- hero ---- */
+header.hero{
+  padding:clamp(3.5rem,9vw,6.5rem) 0 clamp(2.5rem,6vw,4rem);
+  border-bottom:1px solid var(--rule);
+}
+.eyebrow{
+  font-family:"IBM Plex Mono",ui-monospace,monospace;
+  font-size:.72rem;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--brass);
+  margin-bottom:1.4rem;
+}
+h1{
+  font-size:clamp(2.6rem,7.5vw,4.4rem);
+  font-weight:600;
+  letter-spacing:-.015em;
+  margin-bottom:1.1rem;
+}
+h1 .sub{display:block;font-size:.38em;font-weight:500;font-style:italic;color:var(--ink-soft);letter-spacing:0;margin-top:.8rem}
+.hero .lede{
+  font-size:1.12rem;
+  color:var(--ink-soft);
+  max-width:36rem;
+}
+.hero .lede b{color:var(--ink);font-weight:600}
+
+.deal-diagram{
+  --cell:clamp(84px,26vw,116px);
+  display:grid;
+  grid-template-columns:repeat(3,var(--cell));
+  grid-template-rows:repeat(3,var(--cell));
+  justify-content:center;
+  margin:clamp(2.4rem,6vw,3.6rem) auto 0;
+  width:max-content;
+  max-width:100%;
+}
+.deal-diagram .hand{
+  border:1px solid var(--rule-strong);
+  background:var(--surface);
+  padding:.7rem;
+  display:flex;flex-direction:column;justify-content:center;
+  box-shadow:var(--shadow);
+}
+.deal-diagram .hand.n{grid-column:2;grid-row:1}
+.deal-diagram .hand.w{grid-column:1;grid-row:2}
+.deal-diagram .hand.e{grid-column:3;grid-row:2}
+.deal-diagram .hand.s{grid-column:2;grid-row:3}
+.deal-diagram .center{
+  grid-column:2;grid-row:2;
+  display:grid;place-items:center;
+  background:var(--green-wash);
+  border:1px dashed var(--rule-strong);
+}
+.deal-diagram .center span{
+  font-family:"IBM Plex Mono",monospace;font-size:.62rem;letter-spacing:.14em;
+  color:var(--green);text-transform:uppercase;
+}
+.deal-diagram .pos{
+  font-family:"IBM Plex Mono",monospace;font-size:.6rem;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-faint);margin-bottom:.3rem;
+}
+.deal-diagram .suit{font-size:1.5rem;line-height:1;margin-bottom:.15rem}
+.deal-diagram .lbl{font-family:"Fraunces",Georgia,serif;font-size:.86rem;font-weight:600;color:var(--ink)}
+
+/* ---- contents ---- */
+nav.toc{
+  padding:2.4rem 0 0;
+}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:.1rem}
+nav.toc li{border-top:1px solid var(--rule)}
+nav.toc li:last-child{border-bottom:1px solid var(--rule)}
+nav.toc a{
+  display:grid;grid-template-columns:2rem 1fr auto;gap:1rem;align-items:baseline;
+  padding:.85rem .2rem;text-decoration:none;color:var(--ink);
+}
+nav.toc a:hover{color:var(--green)}
+nav.toc .s{font-size:1.15rem;text-align:center}
+nav.toc .t{font-family:"Fraunces",Georgia,serif;font-size:1.02rem;font-weight:500}
+nav.toc .n{font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.12em;color:var(--ink-faint);text-transform:uppercase}
+
+/* ---- section ---- */
+section.part{padding:clamp(3rem,8vw,5rem) 0;border-bottom:1px solid var(--rule)}
+.part-head{margin-bottom:2.4rem}
+.part-head .kicker{
+  display:flex;align-items:center;gap:.7rem;
+  font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--brass);margin-bottom:1rem;
+}
+.part-head .kicker .glyph{font-size:1.5rem;line-height:1;color:var(--green)}
+.part-head .kicker .glyph.rd{color:var(--red)}
+.part-head h2{font-size:clamp(1.9rem,4.6vw,2.7rem);letter-spacing:-.01em}
+.part-head .stand{margin-top:1rem;color:var(--ink-soft);font-size:1.06rem}
+
+.body-copy>*+*{margin-top:1.15rem}
+.body-copy h3{
+  font-size:1.24rem;margin-top:2.4rem;
+  display:flex;gap:.6rem;align-items:baseline;
+}
+.body-copy h3 .ix{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--brass);font-weight:500;flex:none}
+
+/* principle blocks */
+.principle{border-left:2px solid var(--rule-strong);padding-left:1.2rem;margin-top:1.9rem}
+.principle h4{font-size:1.08rem;margin-bottom:.4rem}
+.principle .src{font-family:"IBM Plex Mono",monospace;font-size:.74rem;color:var(--ink-faint);letter-spacing:.02em;margin-top:.5rem}
+.principle .imp{margin-top:.55rem;background:var(--green-wash);border:1px solid var(--rule);padding:.7rem .9rem;font-size:.95rem}
+.principle .imp b{font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--green);display:block;margin-bottom:.2rem}
+
+/* ---- table ---- */
+.table-scroll{overflow-x:auto;margin:2rem 0;border:1px solid var(--rule-strong);border-radius:2px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.9rem}
+caption{text-align:left;font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);padding:.9rem 1rem;border-bottom:1px solid var(--rule)}
+th,td{text-align:left;padding:.75rem 1rem;vertical-align:top;border-bottom:1px solid var(--rule)}
+thead th{
+  font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-soft);font-weight:500;background:var(--surface-sunk);position:sticky;top:0;
+}
+tbody tr:last-child td{border-bottom:none}
+td .pf{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--ink);font-size:.82rem;letter-spacing:.01em}
+td.gap{color:var(--red);}
+:root[data-theme="dark"] td.gap,:root:not([data-theme="light"]) td.gap{color:var(--red)}
+tbody tr:nth-child(even){background:color-mix(in srgb,var(--surface-sunk) 45%,transparent)}
+
+/* ---- moat cards ---- */
+.tier-label{
+  display:flex;align-items:baseline;gap:.8rem;margin:2.6rem 0 1.4rem;
+}
+.tier-label .tg{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--surface);background:var(--green);padding:.28rem .6rem;border-radius:2px;flex:none}
+.tier-label .tg.two{background:var(--brass)}
+.tier-label .tg.three{background:var(--red)}
+.tier-label h3{font-size:1.3rem}
+
+.moat{
+  background:var(--surface);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:1.4rem 1.5rem;margin-top:1.1rem;box-shadow:var(--shadow);
+}
+.moat .top{display:flex;gap:.8rem;align-items:baseline;flex-wrap:wrap;margin-bottom:.7rem}
+.moat .num{font-family:"Fraunces",Georgia,serif;font-size:1.5rem;font-weight:600;color:var(--green);line-height:1;flex:none}
+.moat h4{font-size:1.16rem;flex:1;min-width:12rem}
+.moat .chip{
+  font-family:"IBM Plex Mono",monospace;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--ink-soft);border:1px solid var(--rule-strong);padding:.24rem .5rem;border-radius:2px;flex:none;
+}
+.moat p{font-size:.96rem}
+.moat p+p{margin-top:.7rem}
+.moat .why{color:var(--ink-soft)}
+.moat .why b{color:var(--ink);font-weight:600}
+.moat .have{
+  margin-top:.9rem;padding-top:.85rem;border-top:1px solid var(--rule);
+  font-size:.9rem;display:flex;gap:.6rem;
+}
+.moat .have .k{font-family:"IBM Plex Mono",monospace;font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);flex:none;padding-top:.15rem}
+
+.dont{background:var(--red-wash);border:1px solid var(--rule);border-radius:3px;padding:1.2rem 1.4rem;margin-top:1.1rem}
+.dont ul{margin:.4rem 0 0;padding-left:1.1rem}
+.dont li{margin-top:.4rem;font-size:.96rem}
+.dont li::marker{content:"✕  ";color:var(--red);font-family:"IBM Plex Mono",monospace}
+
+/* ---- timeline ---- */
+.timeline{margin:2rem 0 0;display:grid;gap:0}
+.timeline .row{
+  display:grid;grid-template-columns:7.5rem 1fr;gap:1.2rem;
+  padding:1.1rem 0;border-top:1px solid var(--rule);
+}
+.timeline .row:last-child{border-bottom:1px solid var(--rule)}
+.timeline .when{font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:var(--green);font-weight:600;letter-spacing:.02em;padding-top:.15rem}
+.timeline .what{font-size:.98rem}
+.timeline .what b{font-weight:600}
+
+/* ---- pull ---- */
+.pull{
+  margin:clamp(2.5rem,7vw,4rem) 0;padding:1.8rem 0;
+  border-top:2px solid var(--green);border-bottom:2px solid var(--green);
+}
+.pull p{font-family:"Fraunces",Georgia,serif;font-size:clamp(1.25rem,3.2vw,1.6rem);font-style:italic;line-height:1.4;color:var(--ink);text-wrap:pretty}
+
+/* ---- sources / footer ---- */
+footer{padding:clamp(2.5rem,7vw,4rem) 0 5rem}
+footer h2{font-size:1.3rem;margin-bottom:1.2rem}
+.src-list{columns:2;column-gap:2rem;font-size:.82rem;line-height:1.5}
+.src-list p{break-inside:avoid;margin-bottom:.7rem;color:var(--ink-soft)}
+.src-list a{color:var(--green-bright);word-break:break-word}
+.meta{margin-top:2.5rem;font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--ink-faint);letter-spacing:.04em;line-height:1.7}
+
+@media (max-width:620px){
+  body{font-size:16px}
+  .src-list{columns:1}
+  .deal-diagram{--cell:clamp(74px,28vw,96px)}
+  nav.toc a{grid-template-columns:1.6rem 1fr;grid-row-gap:.2rem}
+  nav.toc .n{grid-column:2}
+  .timeline .row{grid-template-columns:1fr;gap:.35rem}
+}
+@media (prefers-reduced-motion:no-preference){
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+  .reveal.in{opacity:1;transform:none}
+}
+:focus-visible{outline:2px solid var(--green-bright);outline-offset:3px;border-radius:2px}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">Product strategy brief · BridgeGuru</div>
+  <h1>The Bridge Moat
+    <span class="sub">Which differentiators make the platform defensible — and put the game within reach of young players, in India and abroad</span>
+  </h1>
+  <p class="lede">Competitive bridge <b>play</b> is a solved, owned problem. Competitive bridge <b>learning</b> is wide open — and bridge holds one asset chess spent thirty years acquiring: a free, exact, <b>double-dummy oracle</b> for every decision ever made at the table. The moat is built on that oracle.</p>
+
+  <div class="deal-diagram" role="img" aria-label="A bridge deal diagram whose four hands are labelled with the four parts of this brief: North, what the books teach; West, the landscape; East, why bridge lags chess; South, the moat.">
+    <div class="hand n"><div class="pos">North</div><div class="suit suit-r">&hearts;</div><div class="lbl">What the books teach</div></div>
+    <div class="hand w"><div class="pos">West</div><div class="suit">&clubs;</div><div class="lbl">The landscape</div></div>
+    <div class="center"><span>The&nbsp;deal</span></div>
+    <div class="hand e"><div class="pos">East</div><div class="suit suit-r">&diams;</div><div class="lbl">Why bridge lags</div></div>
+    <div class="hand s"><div class="pos">South</div><div class="suit">&spades;</div><div class="lbl">The moat</div></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#books"><span class="s">&clubs;</span><span class="t">What the great bridge books actually teach</span><span class="n">Part 1</span></a></li>
+    <li><a href="#landscape"><span class="s suit-r">&diams;</span><span class="t">The competitive landscape</span><span class="n">Part 2</span></a></li>
+    <li><a href="#lag"><span class="s suit-r">&hearts;</span><span class="t">Why bridge lags chess with the young</span><span class="n">Part 3</span></a></li>
+    <li><a href="#moat"><span class="s">&spades;</span><span class="t">The moat: what to build, in what order</span><span class="n">Part 4</span></a></li>
+  </ol>
+</nav>
+</div>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="books">
+<div class="wrap">
+  <div class="part-head reveal">
+    <div class="kicker"><span class="glyph">&clubs;</span> Part One · the source material</div>
+    <h2>What the great bridge books actually teach</h2>
+    <p class="stand">A century of canonical instruction — Watson, Reese, Kelsey, Kantar, Mollo, Lawrence, Cohen, Rodwell, Grant — converges on eight ideas. Each one is a design instruction for a learning product, and most current products ignore it.</p>
+  </div>
+
+  <div class="body-copy reveal">
+    <div class="principle">
+      <h4>1 · Make the plan before you play to trick one</h4>
+      <p>Every declarer-play classic opens here: count your tricks, spot the danger, choose the technique, <em>then</em> touch a card. The skill being taught is the pause, not the finesse.</p>
+      <p class="src">Watson, <em>The Play of the Cards</em> · Reese, <em>The Expert Game</em> · Kantar, <em>Thinking Bridge</em></p>
+      <p class="imp"><b>Product implication</b>Gate every practice deal behind an explicit "state your plan" step — winners, losers, danger hand, line — and score the plan against the double-dummy line, not just the card clicks.</p>
+    </div>
+
+    <div class="principle">
+      <h4>2 · Counting is the master skill — and nobody trains it</h4>
+      <p>Count the shape, count the tricks, count the points, keep counting as the cards appear. Kelsey wrote a whole book called <em>Countdown to Better Bridge</em>; Lawrence's <em>How to Read Your Opponents' Cards</em> is counting from the other side. It is the one habit that separates club players from experts, and no consumer platform drills it directly.</p>
+      <p class="src">Kelsey, <em>Countdown to Better Bridge</em> · Lawrence, <em>How to Read Your Opponents' Cards</em> · Rodwell, <em>The Rodwell Files</em></p>
+      <p class="imp"><b>Product implication</b>A "count trainer": pause mid-deal and ask <em>how many spades does West still hold? how many tricks are you winning right now?</em> — the bridge analogue of a tactics trainer, and a genuine open space.</p>
+    </div>
+
+    <div class="principle">
+      <h4>3 · Defence is the hardest skill and the least practised — because you cannot practise it alone</h4>
+      <p>Kelsey titled his book <em>Killing Defence</em>; Kantar wrote two volumes because one was not enough. Every defence author begins by conceding that defence is where matches are won and where teaching is weakest — you need a partner, hidden hands, and honest signalling to practise it at all.</p>
+      <p class="src">Kelsey, <em>Killing Defence at Bridge</em> · Kantar, <em>Modern / Advanced Bridge Defense</em> · Blackwood, <em>A Switch in Time</em></p>
+      <p class="imp"><b>Product implication</b>The single biggest product opening: a solo defence trainer with a partner-bot that signals correctly and an inference layer — <em>partner played the &spades;2, what does it tell you?</em></p>
+    </div>
+
+    <div class="principle">
+      <h4>4 · Judgment beats convention count</h4>
+      <p>Lawrence, Cohen, Rodwell, even the authors of <em>25 Bridge Conventions You Should Know</em> all say it: a small core system played reliably beats a long card of half-remembered gadgets. The most decorated players in the world do not play sixty conventions.</p>
+      <p class="src">Lawrence, <em>Judgment at Bridge</em> · Cohen, <em>To Bid or Not to Bid</em> · Seagram &amp; Smith, <em>25 Bridge Conventions</em></p>
+      <p class="imp"><b>Product implication</b>Teach <em>why</em> and <em>when</em>, drill partnership-agreement discipline, and actively resist convention bloat. Make the convention card a living, testable contract, not a checklist.</p>
+    </div>
+
+    <div class="principle">
+      <h4>5 · Learn by reasoning, not by memorising cards</h4>
+      <p>The "over-the-shoulder" genre — Reese's <em>Play These Hands With Me</em>, the <em>Bridge Master</em> problems — exists because transfer comes from the reason, not the remembered card. Feedback that says only "correct / incorrect" teaches nothing that moves to the next hand.</p>
+      <p class="src">Reese, <em>Play These Hands With Me</em> · Bird &amp; Smith, <em>Bridge Master</em> series</p>
+      <p class="imp"><b>Product implication</b>Every piece of feedback is an inference chain in plain language. Never a bare verdict. (BridgeGuru already grounds its feedback this way — extend it everywhere.)</p>
+    </div>
+
+    <div class="principle">
+      <h4>6 · The post-mortem is the improvement engine</h4>
+      <p>With all four hands face up you can trace every branch of the play and see exactly what each choice cost. Every serious player's improvement story is "we analysed it afterwards." Bridge has had a perfect analyser — the double-dummy solver — for over twenty years.</p>
+      <p class="src">Reese, <em>Play These Hands With Me</em> · the universal tournament post-mortem</p>
+      <p class="imp"><b>Product implication</b>A double-dummy post-mortem with branching "what if" — replay the deal your way and watch the outcome change. BridgeGuru's <em>Rewind &amp; Retry</em> is exactly this, and no consumer platform has it.</p>
+    </div>
+
+    <div class="principle">
+      <h4>7 · Bridge is a partnership game, not a solo game</h4>
+      <p>This is the structural difference from chess, and every book assumes it: bridge is cooperative. Two people build one picture from two hidden hands. The emotional hook is the partnership.</p>
+      <p class="src">Root, <em>Commonsense Bidding</em> · <em>The Bridge World</em> / Bridge World Standard</p>
+      <p class="imp"><b>Product implication</b>Make the partnership the social graph. Asynchronous partner practice, shared weakness profiles, "study this theme together." Chess is 1&#8209;v&#8209;1; bridge's social unit is 2&nbsp;+&nbsp;2.</p>
+    </div>
+
+    <div class="principle">
+      <h4>8 · Bridge has a literary tradition chess never had</h4>
+      <p>Darvas's <em>Right Through the Pack</em> tells each deal from a card's point of view; Mollo's <em>Bridge in the Menagerie</em> runs on characters — the Hideous Hog, the Rueful Rabbit. Beauty and story are native to the game.</p>
+      <p class="src">Darvas, <em>Right Through the Pack</em> · Mollo, <em>Bridge in the Menagerie</em> · Kelsey &amp; Ottlik, <em>Adventures in Card Play</em></p>
+      <p class="imp"><b>Product implication</b>A narrative deal-of-the-day with characters and history is a content moat chess cannot copy — and a natural route to streaming and virality.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="landscape">
+<div class="wrap">
+  <div class="part-head reveal">
+    <div class="kicker"><span class="glyph rd">&diams;</span> Part Two · the field</div>
+    <h2>The competitive landscape</h2>
+    <p class="stand">Eight platforms carry the online game. Read the last column: every one of them nails at most a single slice of learning, and the incumbents barely try.</p>
+  </div>
+
+  <div class="table-scroll reveal">
+    <table>
+      <caption>Online bridge platforms · what each owns, where each leaves a gap</caption>
+      <thead>
+        <tr><th scope="col">Platform</th><th scope="col">What it is</th><th scope="col">Strength</th><th scope="col">The gap it leaves</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="pf">BBO</span><br>Bridge&nbsp;Base&nbsp;Online</td>
+          <td>The incumbent. ~11M monthly visits, the largest player pool, official ACBL games and masterpoints, GIB / GIBBO robots, Vugraph spectating.</td>
+          <td>Network effects, officialdom, free core play, ubiquity.</td>
+          <td class="gap">Dated utilitarian UI; anonymous and text-only; learning is an afterthought — no curriculum, thin feedback, "Just Declare" gives no replay; not aimed at young people at all.</td>
+        </tr>
+        <tr>
+          <td><span class="pf">Funbridge</span></td>
+          <td>Solo-first. Strong consumer AI (Argine), detailed post-hand analysis, series and tournaments against bots, subscription.</td>
+          <td>Best bot; polished mobile; solid solo analysis.</td>
+          <td class="gap">Isolating; deal-limit paywall; analysis is "what the bot would do," not a teaching arc; no real beginner on-ramp; no partnership layer.</td>
+        </tr>
+        <tr>
+          <td><span class="pf">RealBridge</span></td>
+          <td>Video + voice at the table, zero-install browser, ACBL-sanctioned since 2024, full director tools. Clubs adopted it in COVID and stayed.</td>
+          <td>The in-person feel — you see and hear the table.</td>
+          <td class="gap">A club / serious-player tool, not a learning product; needs four humans; no curriculum, no AI coaching, nothing for solo beginners or youth.</td>
+        </tr>
+        <tr>
+          <td><span class="pf">IntoBridge</span></td>
+          <td>"For the players, by the players." Free, audio-visual comms, post-mortem rooms, "lessons from zero," a daily 5-hand challenge compared to a named pro with the pro's video analysis.</td>
+          <td>Free; courts teachers and streamers explicitly; the compare-to-a-pro loop is genuinely good.</td>
+          <td class="gap">Young, small pool; lessons still text; no spaced repetition or personalised improvement; not a mass-market youth product.</td>
+        </tr>
+        <tr>
+          <td><span class="pf">Tricky Bridge</span></td>
+          <td>The one genuine youth play. ACBL-Education-Foundation backed, mobile-game production values, robot characters, 57 gamified lesson modules, App-Store-featured — 7,000 beginners in week one.</td>
+          <td>The only product that treats bridge like a modern mobile game; a real beginner funnel; no ads.</td>
+          <td class="gap">Lessons are linear and finite; shallow on the hard skills — defence, counting, judgment; explicit exit is "graduate them to BBO," so improvers are not retained.</td>
+        </tr>
+        <tr>
+          <td><span class="pf">Shark Bridge</span></td>
+          <td>Player + teacher tool. Bot adjustable beginner&rarr;expert, unlimited hands, deep system / convention configuration, declarer hints, teacher features.</td>
+          <td>Excellent for teachers; highly configurable bot.</td>
+          <td class="gap">A practitioner tool, not a consumer journey; onboarding not youth-facing; no curriculum spine, no improvement engine.</td>
+        </tr>
+        <tr>
+          <td><span class="pf">Cuebids</span></td>
+          <td>Asynchronous bidding practice with your partner or a bot. The auction waits for you; instant star + expected-value scoring; compare to pros; custom scenarios.</td>
+          <td>Solves "can't get four people at once" for bidding; async is the killer UX; partnership-native.</td>
+          <td class="gap">Bidding only — no card play, no defence; needs a partner; a niche, serious audience; no beginner curriculum.</td>
+        </tr>
+        <tr>
+          <td><span class="pf">NeuralPlay · Bridge&nbsp;Baron · Jack</span></td>
+          <td>Offline single-player apps and engine software.</td>
+          <td>Strong offline bots; system practice.</td>
+          <td class="gap">No learning journey; solitary; old-school; irrelevant to acquiring young players.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="body-copy reveal">
+    <h3><span class="ix">&rarr;</span> What chess built that bridge has not</h3>
+    <p>The comparison worth studying is not another bridge site. It is the chess-improvement stack, because "at par with chess" is the stated goal.</p>
+    <div class="principle">
+      <h4>Chess.com — the retention machine</h4>
+      <p>Daily puzzles, Puzzle Rush, 100+ named personality bots with skill dials, GM-taught lessons, instant post-game analysis, paid content creators, a robust free tier with premium hooks once you are attached. Its moat is not chess; it is the habit loop and the creator flywheel. It added <strong>5.3&nbsp;million members in a single quarter</strong> after <em>The Queen's Gambit</em> — because the machine was already there to catch them.</p>
+    </div>
+    <div class="principle">
+      <h4>Chessable — spaced repetition as a business</h4>
+      <p>MoveTrainer turns a chess book into adaptive drills: you play the move yourself, and get it wrong and the position is rescheduled sooner. It proved that adaptive spaced repetition of a <em>curriculum</em> is something people will pay for. Bridge has no equivalent.</p>
+    </div>
+    <div class="principle">
+      <h4>Aimchess &amp; DecodeChess — personalised improvement</h4>
+      <p>Aimchess connects to your games, finds your statistical leaks — time trouble, endgame conversion, missed tactics — and generates puzzles built from <em>your</em> mistakes. DecodeChess explains an engine line in plain English. Both are small, paid, sticky. Bridge improvement today is still "find a mentor, read a book from the 1970s."</p>
+    </div>
+    <div class="principle">
+      <h4>ChessKid — the safe youth product</h4>
+      <p>A walled, moderated, mascot-led version of the adult product with its own curriculum. It is how a generation of children entered chess. Bridge has nothing of the kind.</p>
+    </div>
+  </div>
+
+  <div class="pull reveal">
+    <p>Play is commoditised and owned. Learning is unsolved. Nobody has built the Chessable&nbsp;+&nbsp;Aimchess&nbsp;+&nbsp;ChessKid of bridge — and bridge's double-dummy solver is a Stockfish that has existed, free, for twenty years, with no serious learning product built on top of it.</p>
+  </div>
+</div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="lag">
+<div class="wrap">
+  <div class="part-head reveal">
+    <div class="kicker"><span class="glyph rd">&hearts;</span> Part Three · the diagnosis</div>
+    <h2>Why bridge lags chess with the young</h2>
+    <p class="stand">Seven structural reasons. Each is also a design target — the feature that removes the barrier.</p>
+  </div>
+
+  <div class="body-copy reveal">
+    <div class="principle">
+      <h4>1 · Cold start needs four people and a shared system</h4>
+      <p>Chess: open the app, playing in ten seconds. Bridge: three other people, an agreed set of conventions, and hours of rules first.</p>
+      <p class="imp"><b>Target</b>A true solo path to a real, full deal in minutes — bots that partner and defend competently — plus asynchronous partner play for the social layer.</p>
+    </div>
+    <div class="principle">
+      <h4>2 · Early progress is invisible</h4>
+      <p>The dropout literature is blunt: the absence of visible early progress is the single biggest reason beginners quit a steep skill. Bridge beginners see no wins for weeks.</p>
+      <p class="imp"><b>Target</b>Engineer early wins. Micro-feedback on every decision. A visible skill meter per pillar — bidding, declarer play, defence, counting — from day one.</p>
+    </div>
+    <div class="principle">
+      <h4>3 · "Bridge is for old people" — and it is self-fulfilling</h4>
+      <p>The median ACBL member age moved from about 66 to about 70 in a single decade; casual players skew 60s–70s. Young people avoid the game for social reasons, which keeps it old, which keeps them away.</p>
+      <p class="imp"><b>Target</b>A youth-first brand and a mobile-native product. Creator and streamer content. Campus and school programmes. An aesthetic that does not look like a 1998 club newsletter.</p>
+    </div>
+    <div class="principle">
+      <h4>4 · The convention card is intimidating</h4>
+      <p>A newcomer cannot sit down without answering "what do you play?" There is no single standard, and the disclosure ritual signals gate-kept expertise.</p>
+      <p class="imp"><b>Target</b>A built-in house system, a convention card the app teaches and tests, and a "just play — we'll handle the agreement" default.</p>
+    </div>
+    <div class="principle">
+      <h4>5 · There is no improvement infrastructure</h4>
+      <p>Chess has ratings everywhere, puzzle ladders, Aimchess, a coach on every corner. Bridge improvement is informal, mentor-dependent, and invisible to a twenty-year-old.</p>
+      <p class="imp"><b>Target</b>The personalised improvement engine — an open rating, a puzzle rating, a weakness profile, generated drills. This is the moat; see Part Four.</p>
+    </div>
+    <div class="principle">
+      <h4>6 · Officialdom gate-keeps the ladder</h4>
+      <p>Masterpoints, sanctioned events, national bodies — the competitive ladder is bureaucratic and unreadable to a newcomer.</p>
+      <p class="imp"><b>Target</b>An open, transparent, chess-style rating and ladder, decoupled from national-body masterpoints. Partner with the federations later, from strength.</p>
+    </div>
+    <div class="principle">
+      <h4>7 · India specifically: a real pipeline, no on-ramp</h4>
+      <p>The Bridge Federation of India runs genuine junior camps — U16, U21, U26 — and Indian juniors have medalled at the World Youth Teams (U31 bronze). But it is federation-run, offline, camp-based, elite-funnel. There is no mass on-ramp, no vernacular content, no mobile product. Chess in India went from Anand to a Gukesh–Praggnanandhaa generation on the back of exactly this kind of consumer product; bridge has the same mind-sport, national-pride narrative available and <em>zero</em> product serving it.</p>
+      <p class="imp"><b>Target</b>India as the beachhead. Hindi and regional languages, mobile-first and low-data, school and college partnerships, and a visible pathway from "daily deal" to the BFI junior team — the Praggnanandhaa route, for bridge.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="moat">
+<div class="wrap">
+  <div class="part-head reveal">
+    <div class="kicker"><span class="glyph">&spades;</span> Part Four · the recommendation</div>
+    <h2>The moat: what to build, in what order</h2>
+    <p class="stand">Four core features that compound, four amplifiers that follow, and a short list of things to refuse. Each core feature is scored for how much already exists in the BridgeGuru codebase.</p>
+  </div>
+
+  <div class="reveal">
+    <div class="tier-label"><span class="tg">Tier 1</span><h3>The core moat — build these first; they compound</h3></div>
+
+    <div class="moat">
+      <div class="top"><span class="num">1</span><h4>The double-dummy improvement engine</h4><span class="chip">Large · phased</span></div>
+      <p>Every deal a user plays — practice, placement, or a hand they paste in — is scored trick-by-trick against the double-dummy optimum, with the exact trick / IMP cost of each deviation and a plain-language reason. Those decisions aggregate into a <strong>weakness profile</strong> by pillar and by theme: <em>"you lose 0.4 tricks a deal to drawing trumps too early," "you miss the hold-up in notrump," "your third-hand-high discipline is 61%."</em> The engine then <strong>generates targeted drills</strong> from the user's own recurring errors.</p>
+      <p class="why"><b>Why it is a moat.</b> This is Aimchess + DecodeChess + Chessable, except bridge's solver makes the ground truth <em>free and exact</em>. The proprietary asset is the error corpus: more users sharpen the theme taxonomy, which sharpens the drills, which improves outcomes, which brings more users. That loop is the defensibility.</p>
+      <div class="have"><span class="k">Have</span><span>The vendored WASM double-dummy solver, <code>analysis.ts</code>, <code>doubleDummy.ts</code>, the Decision Lab, Rewind &amp; Retry, and per-dimension progress already exist. Roughly 60% built. Missing: cross-deal weakness aggregation and the generative drill loop.</span></div>
+    </div>
+
+    <div class="moat">
+      <div class="top"><span class="num">2</span><h4>Solo defence trainer</h4><span class="chip">Medium&ndash;large</span></div>
+      <p>A first-class mode where you are a defender: your partner is the signalling bot, declarer is a competent bot, and after each of partner's cards an inference layer asks what it tells you. After the deal, a full double-dummy defence post-mortem and Rewind &amp; Retry from the defenders' seats. A real curriculum: attitude &rarr; count &rarr; suit-preference &rarr; signals under competition &rarr; counting declarer's hand &rarr; the killing switch.</p>
+      <p class="why"><b>Why it is a moat.</b> Defence is universally the hardest, least-taught skill, and it <em>cannot be practised alone</em> anywhere today. The first serious solo defence trainer owns the category — and it is what keeps improvers subscribed.</p>
+      <div class="have"><span class="k">Have</span><span><code>defenseBot.ts</code> already plays second-hand-low, third-hand-high, signals and partner-signal reading; <code>bothSides()</code> mirrors any deal to the defenders' seats; the <code>opening_lead</code> decision type and its grader exist. Roughly 50% built. Missing: the guided inference layer and the defence curriculum.</span></div>
+    </div>
+
+    <div class="moat">
+      <div class="top"><span class="num">3</span><h4>Async partnership practice + living convention card</h4><span class="chip">Large</span></div>
+      <p>Cuebids proved async bidding practice works; extend it to <em>full deals</em> — bid, play and defend asynchronously, with the bot filling absent seats and auto-playing forced cards. Every pair has a <strong>convention card that is a living, versioned, testable contract</strong>: the app teaches each agreement, quizzes both partners, flags disagreements — <em>"you think 2&diams; is weak, your partner has it as a transfer; resolve this"</em> — and enforces it in practice. A partnership streak, a shared weakness profile, "study this theme together."</p>
+      <p class="why"><b>Why it is a moat.</b> Bridge's one structural advantage over chess is that it is cooperative — a two-player social graph, not a 1&#8209;v&#8209;1 ladder. Partnerships are sticky: you do not churn if your partner is on the platform. No one has built a real partnership system.</p>
+      <div class="have"><span class="k">Have</span><span>The auction bot, auction drills, the reviewed / versioned content model and the pilot natural system are in place. Missing: async infrastructure, the partnership and convention-card data model, and disagreement detection.</span></div>
+    </div>
+
+    <div class="moat">
+      <div class="top"><span class="num">4</span><h4>Youth-first product &amp; open rating ladder</h4><span class="chip">Large · high-leverage</span></div>
+      <p>A genuinely mobile-native, low-data, vernacular product — Hindi and regional Indian languages first — with an open, transparent <strong>rating</strong> across play and a separate <strong>puzzle rating</strong>; a daily deal and timed <strong>declarer-rush / defence-rush</strong> modes; 20&ndash;30 <strong>named personality bots</strong> with distinct styles and skill dials; streaks, XP and leagues; and a safe-by-default youth mode with no open chat.</p>
+      <p class="why"><b>Why it is a moat.</b> Distribution and habit. Chess.com's moat is the retention loop and the creator flywheel, not the game. Bridge has no consumer product doing daily-habit mechanics well; the first mover with a real one owns Gen-Z bridge — and is the machine that catches the next <em>Queen's Gambit</em> moment.</p>
+      <div class="have"><span class="k">Have</span><span>The foundations curriculum (19 concepts, do-it interactions), placement, and the animation player exist. Missing: the rating system, timed rush modes, personality bots, and internationalisation. Ship rating + daily deal + one rush mode first.</span></div>
+    </div>
+  </div>
+
+  <div class="reveal">
+    <div class="tier-label"><span class="tg two">Tier 2</span><h3>Amplifiers — once Tier 1 has traction</h3></div>
+    <div class="body-copy">
+      <div class="principle">
+        <h4>5 · Creator &amp; classroom toolkit</h4>
+        <p>One-click "make this deal a lesson / a drill / an animated snippet / a shareable puzzle link." Teacher dashboards that track a class's weakness profiles. Embeddable puzzles for YouTube and blogs. A streamer overlay that shows the double-dummy par and the running cost of each play, live. IntoBridge courts creators; Chess.com pays them. BridgeGuru already has a lesson builder, an animation player and a Both-Sides authoring flow — point them outward.</p>
+      </div>
+      <div class="principle">
+        <h4>6 · Narrative content engine</h4>
+        <p>A deal-of-the-day with a <em>story</em> — Mollo-style characters, "the hand that decided the 1955 Bermuda Bowl," "spot the Reese inference." Bridge's literary tradition is a content moat chess cannot copy, and it feeds streaming and social.</p>
+      </div>
+      <div class="principle">
+        <h4>7 · Spaced-repetition curriculum</h4>
+        <p>MoveTrainer for bridge: turn the reviewed concept corpus and the <em>principles</em> of the classic books into adaptive spaced-repetition drills — bidding sequences, card combinations, safety plays, signal reading. Chessable proved this is a business.</p>
+      </div>
+      <div class="principle">
+        <h4>8 · India competitive pathway</h4>
+        <p>Partner with the BFI: the app is the mass on-ramp, with a visible ladder from daily deal &rarr; online rated events &rarr; state &rarr; junior camps &rarr; the World Youth team. Inter-college leagues — IIT, IIM, DU — run on the platform. Vernacular commentary on the top events.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="reveal">
+    <div class="tier-label"><span class="tg three">Tier 3</span><h3>Do not build</h3></div>
+    <div class="dont">
+      <ul>
+        <li>Real-money or gambling play.</li>
+        <li>Another live human-tournament platform to fight BBO on network effects — you lose. Interoperate instead: import BBO and RealBridge hands for analysis.</li>
+        <li>A new bidding <em>system</em>. Use one clean house natural system; support others later.</li>
+        <li>Convention bloat. It is a pedagogical anti-pattern, and the books agree — resist it deliberately.</li>
+        <li>Video-conferencing at the table. RealBridge owns "the feel"; partner or embed, do not rebuild.</li>
+        <li>VR / 3D tables, blockchain hands, NFTs, and every other novelty that is not the improvement loop.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="body-copy reveal">
+    <h3><span class="ix">&rarr;</span> Sequencing</h3>
+    <p>Given that BridgeGuru's learning loop already runs end to end and the pilot is pending:</p>
+    <div class="timeline">
+      <div class="row"><div class="when">Now&ndash;3 mo</div><div class="what">Finish per-deal double-dummy cost + reason everywhere. Ship <b>weakness profile v1</b> across placement, practice and the Decision Lab. Ship <b>open rating + daily deal + one rush mode</b>. Run the pilot.</div></div>
+      <div class="row"><div class="when">3&ndash;6 mo</div><div class="what"><b>Solo defence trainer</b> (builds on the defence bot and Both Sides). <b>Generative targeted drills</b> from weakness themes. Hindi and mobile hardening. First <b>campus league</b> in India.</div></div>
+      <div class="row"><div class="when">6&ndash;12 mo</div><div class="what"><b>Async partnership practice + living convention card.</b> <b>Creator / classroom toolkit.</b> BFI pathway partnership. Personality bots. Spaced-repetition curriculum.</div></div>
+      <div class="row"><div class="when">12 mo +</div><div class="what">Narrative content engine at scale. More vernaculars. Be the product that is ready when the catalyst arrives — a show, a prodigy, a viral streamer. Chess.com's surge only mattered because the machine already existed.</div></div>
+    </div>
+  </div>
+
+  <div class="pull reveal">
+    <p>Proprietary error-corpus, a defence trainer for the one unpractisable skill, the partnership as social graph, and youth-first distribution beach-headed in India. That combination is the moat — and none of the eight incumbent platforms holds more than one piece of it.</p>
+  </div>
+</div>
+</section>
+
+<footer>
+<div class="wrap">
+  <h2>Sources</h2>
+  <div class="src-list">
+    <p>Bridge Base Online — <a href="https://en.wikipedia.org/wiki/Bridge_Base_Online">Wikipedia</a>; <a href="https://news.bridgebase.com/2025/12/24/a-look-back-at-2025-on-bbo/">BBO year in review</a>; <a href="https://bridge.com/en/play/gaming-platforms/bridge-base-online/">bridge.com</a></p>
+    <p>Platform comparisons — <a href="https://bridgeplaybook.com/online-bridge/best-online-bridge-sites/">BridgePlaybook, best online bridge sites</a>; <a href="https://www.bridgetastic.com/encyclopedia/resources/online-bridge-platforms">Bridgetastic, BBO vs Funbridge vs RealBridge</a></p>
+    <p>Funbridge — <a href="https://bridgeplaybook.com/online-bridge/funbridge-review/">BridgePlaybook review</a>; <a href="https://funbridge.com/bridge-artificial-intelligence">Argine AI</a></p>
+    <p>RealBridge — <a href="https://bridgeplaybook.com/online-bridge/realbridge-review/">BridgePlaybook review</a>; <a href="https://bridgewinners.com/article/view/realbridge-online-bridge-with-video-streaming/">Bridge Winners</a></p>
+    <p>IntoBridge — <a href="https://www.bridgewinners.com/article/view/intobridge-a-new-online-platform-2-hob83stwr9/">Bridge Winners</a>; <a href="https://play.intobridge.com/">play.intobridge.com</a></p>
+    <p>Tricky Bridge — <a href="https://www.trickybridge.com/">trickybridge.com</a>; <a href="https://bridgewinners.com/article/view/tricky-bridge-7000-beginners-in-week-1/">7,000 beginners in week 1</a></p>
+    <p>Shark Bridge — <a href="https://www.thesharkbridgecompany.com/">thesharkbridgecompany.com</a></p>
+    <p>Cuebids — <a href="https://cuebids.com/">cuebids.com</a>; <a href="https://bridgewinners.com/article/view/cuebids-new-bidding-practice-tool/">Bridge Winners</a></p>
+    <p>Bridge robots — <a href="https://news.bridgebase.com/bridge-robots-comparison/">BBO, AI evolution in bridge</a>; <a href="https://robot-bridge.co.uk/more-about-the-bots-2024">robot-bridge.co.uk, more about the bots 2024</a></p>
+    <p>Bridge's demographics — <a href="https://statmodeling.stat.columbia.edu/2025/06/15/dan-luu-and-i-consider-possible-reasons-for-collapse-of-bridge/">Gelman &amp; Luu on the collapse of bridge</a>; <a href="https://bridgewinners.com/article/view/getting-youngish-adults-into-bridge-why-we-should-why-we-arent-and-how-we-could/">Bridge Winners, getting younger adults into bridge</a>; <a href="https://bridgemindsport.org/wp-content/uploads/2021/10/Bridge-data-sources-report-2021.pdf">Bridge data sources report 2021</a></p>
+    <p>Chess.com growth &amp; retention — <a href="https://medium.com/@ismailadebiyi/how-chess-com-turned-a-64-square-board-into-a-retention-machine-44e6104fa39e">"a retention machine"</a>; <a href="https://www.chess.com/article/view/chesscom-features">Chess.com features</a>; <a href="https://i-d.co/article/gen-z-chess-tiktok-twitch-streaming-trend-2023/">how chess took over the internet</a></p>
+    <p>Queen's Gambit effect — <a href="https://www.bloomberg.com/graphics/2020-chess-boom/">Bloomberg, the chess boom goes digital</a>; <a href="https://www.chess.com/blog/sthabirrr/the-impact-of-the-queens-gambit-on-chess-popularity">Chess.com blog</a></p>
+    <p>Chessable — <a href="https://www.chessable.com/">chessable.com</a>; <a href="https://support.chessable.com/en/articles/9043598-how-does-the-spaced-repetition-scheduling-work">how MoveTrainer spaced repetition works</a></p>
+    <p>Aimchess &amp; DecodeChess — <a href="https://aimchess.com/">aimchess.com</a>; <a href="https://decodechess.com/">decodechess.com</a></p>
+    <p>Bridge in India — <a href="https://bfi.net.in/junior-national-championships-and-camps-for-next-world-youth-championships/">BFI junior nationals &amp; camps</a>; <a href="https://bfi.net.in/u31-indian-juniors-clinch-bronze-medal/">U31 juniors, World Youth bronze</a>; <a href="http://youth.worldbridge.org/tag/bridge-federation-of-india/">Youth World Bridge</a></p>
+    <p>Bridge in schools — <a href="https://www.ebu.co.uk/education/bridge-schools">EBU, bridge in schools</a>; <a href="https://web2.acbl.org/documentlibrary/teachers/SBLSTeacherGuide.pdf">ACBL School Bridge Lesson Series</a></p>
+    <p>Bidding systems — <a href="https://en.wikipedia.org/wiki/Standard_American">Standard American / SAYC</a>; <a href="https://en.wikipedia.org/wiki/Bridge_World_Standard">Bridge World Standard</a>; <a href="https://bridgeplaybook.com/bridge-conventions/">BridgePlaybook, conventions</a></p>
+  </div>
+  <p class="meta">
+    Prepared autonomously as a recommendation brief · BridgeGuru<br>
+    Book references drawn from the standard bridge canon; no copyrighted text reproduced.<br>
+    Codebase readiness notes reflect the <code>feat/p0-differentiation</code> branch at the time of writing.
+  </p>
+</div>
+</footer>
+
+<script>
+(function(){
+  if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var els = document.querySelectorAll(".reveal");
+  if(!("IntersectionObserver" in window)){ els.forEach(function(e){e.classList.add("in");}); return; }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } });
+  }, {rootMargin:"0px 0px -8% 0px", threshold:0.08});
+  els.forEach(function(e){ io.observe(e); });
+})();
+</script>

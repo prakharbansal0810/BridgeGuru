@@ -1,0 +1,409 @@
+<title>BridgeGuru Product Vision</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<style>
+  :root{
+    --paper:#FBFAF7; --ink:#171512; --ink-2:#4A463F; --ink-3:#807A6F;
+    --rule:#E4E0D7; --rule-2:#D3CDBF;
+    --green:#1F6F4A; --green-wash:#EAF1EC; --green-deep:#154D34;
+    --claret:#AE3641; --claret-wash:#F6EBEC;
+    --gold:#B98C36;
+    --card:#FFFFFF; --shadow:0 1px 2px rgba(20,18,14,.06),0 6px 20px -12px rgba(20,18,14,.18);
+    --maxw:768px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --paper:#14150F; --ink:#ECE9E1; --ink-2:#B7B2A6; --ink-3:#8C8578;
+      --rule:#2C2C24; --rule-2:#3A3A30;
+      --green:#5FB98A; --green-wash:#17251D; --green-deep:#8FD3AE;
+      --claret:#E4808A; --claret-wash:#241416;
+      --gold:#D8AE5E;
+      --card:#1C1D16; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -14px rgba(0,0,0,.55);
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#14150F; --ink:#ECE9E1; --ink-2:#B7B2A6; --ink-3:#8C8578;
+    --rule:#2C2C24; --rule-2:#3A3A30;
+    --green:#5FB98A; --green-wash:#17251D; --green-deep:#8FD3AE;
+    --claret:#E4808A; --claret-wash:#241416;
+    --gold:#D8AE5E;
+    --card:#1C1D16; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -14px rgba(0,0,0,.55);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font:400 18px/1.62 "Newsreader",Georgia,serif;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px}
+  main{padding:64px 0 96px}
+
+  h1,h2,h3{font-family:"Fraunces",Georgia,serif; font-weight:500; line-height:1.14; text-wrap:balance; margin:0}
+  h1{font-size:clamp(2.4rem,6vw,3.5rem); letter-spacing:-.01em}
+  h2{font-size:clamp(1.5rem,3.4vw,2rem); margin:0 0 .5em; letter-spacing:-.005em}
+  h3{font-size:1.16rem; font-weight:600}
+  p{margin:0 0 1.1em; color:var(--ink)}
+  a{color:var(--green); text-underline-offset:2px}
+  strong{font-weight:600}
+  .lead{font-size:1.2rem; color:var(--ink-2)}
+
+  .eyebrow{
+    font:500 12px/1 "IBM Plex Mono",monospace; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--ink-3); margin-bottom:18px; display:flex; gap:.7em; align-items:center;
+  }
+  .eyebrow::after{content:""; flex:1; height:1px; background:var(--rule)}
+
+  header.doc{border-bottom:2px solid var(--ink); padding-bottom:28px; margin-bottom:8px}
+  .brand{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap}
+  .brand .name{font-family:"Fraunces",serif; font-weight:600; font-size:1.5rem}
+  .brand .tag{font:500 12px/1 "IBM Plex Mono",monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--green)}
+  .pips{letter-spacing:.12em}
+  .pips .r{color:var(--claret)}
+
+  section{margin-top:56px}
+  section > .eyebrow{margin-top:0}
+
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:36px}
+  @media (max-width:680px){.two{grid-template-columns:1fr; gap:24px}}
+
+  .callout{
+    background:var(--green-wash); border:1px solid var(--rule-2); border-left:3px solid var(--green);
+    border-radius:4px; padding:20px 22px; margin:24px 0;
+  }
+  .callout p:last-child{margin:0}
+  .callout .k{font-family:"IBM Plex Mono",monospace; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--green-deep); display:block; margin-bottom:6px}
+
+  /* loop ring */
+  .loop{margin:8px 0 4px}
+  .loop svg{width:100%; height:auto; display:block}
+  .loop-steps{list-style:none; margin:18px 0 0; padding:0; counter-reset:s}
+  .loop-steps li{
+    counter-increment:s; position:relative; padding:10px 0 10px 44px; border-top:1px solid var(--rule);
+    font-size:1rem; color:var(--ink-2);
+  }
+  .loop-steps li:last-child{border-bottom:1px solid var(--rule)}
+  .loop-steps li::before{
+    content:counter(s); position:absolute; left:0; top:9px;
+    width:28px; height:28px; border-radius:50%; background:var(--ink); color:var(--paper);
+    font:600 13px/28px "IBM Plex Mono",monospace; text-align:center;
+  }
+  .loop-steps b{color:var(--ink); font-weight:600}
+
+  /* capability grid */
+  .caps{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:8px}
+  @media (max-width:680px){.caps{grid-template-columns:1fr}}
+  .cap{border:1px solid var(--rule); border-radius:4px; padding:16px 18px; background:var(--card)}
+  .cap h3{font-size:.82rem; font-family:"IBM Plex Mono",monospace; text-transform:uppercase; letter-spacing:.08em; color:var(--green); margin-bottom:8px; font-weight:500}
+  .cap ul{margin:0; padding-left:1.1em}
+  .cap li{font-size:.96rem; line-height:1.5; color:var(--ink-2); margin-bottom:3px}
+
+  /* moat */
+  .moat{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:20px 0 14px}
+  @media (max-width:680px){.moat{grid-template-columns:1fr 1fr}}
+  .pillar{border:1px solid var(--rule-2); border-top:3px solid var(--gold); border-radius:4px; padding:16px; background:var(--card)}
+  .pillar .n{font:500 11px/1 "IBM Plex Mono",monospace; color:var(--gold); letter-spacing:.1em}
+  .pillar h3{font-size:1rem; margin:8px 0 6px}
+  .pillar p{font-size:.9rem; line-height:1.45; color:var(--ink-2); margin:0}
+  .moat-note{font-size:.95rem; color:var(--ink-2); border-left:3px solid var(--claret); background:var(--claret-wash); padding:12px 16px; border-radius:4px}
+
+  /* roadmap timeline */
+  .rmap{margin-top:14px; border:1px solid var(--rule); border-radius:4px; overflow:hidden}
+  .rmap-row{display:grid; grid-template-columns:132px 1fr; border-top:1px solid var(--rule)}
+  .rmap-row:first-child{border-top:0}
+  .rmap-when{background:var(--green-wash); padding:16px; font-family:"IBM Plex Mono",monospace; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--green-deep); border-right:1px solid var(--rule)}
+  .rmap-when b{display:block; font-size:15px; letter-spacing:0; text-transform:none; color:var(--ink); font-family:"Fraunces",serif}
+  .rmap-what{padding:16px}
+  .rmap-what ul{margin:0; padding-left:1.1em}
+  .rmap-what li{font-size:.98rem; line-height:1.5; color:var(--ink-2); margin-bottom:4px}
+  .rmap-what li b{color:var(--ink); font-weight:600}
+  .tag{font:500 10px/1 "IBM Plex Mono",monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); border:1px solid var(--rule-2); border-radius:3px; padding:2px 5px; margin-left:4px; white-space:nowrap}
+
+  /* scorecard */
+  table.score{width:100%; border-collapse:collapse; margin-top:10px; font-size:.96rem}
+  table.score th,table.score td{text-align:left; padding:10px 12px; border-bottom:1px solid var(--rule); vertical-align:top}
+  table.score th{font:500 11px/1.3 "IBM Plex Mono",monospace; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-3)}
+  table.score td.tgt{font-family:"IBM Plex Mono",monospace; color:var(--green-deep); white-space:nowrap}
+  table.score tr:last-child td{border-bottom:0}
+
+  .status{margin-top:64px; padding-top:20px; border-top:2px solid var(--ink); font:400 14px/1.6 "IBM Plex Mono",monospace; color:var(--ink-3)}
+  .status b{color:var(--ink-2); font-weight:500}
+
+  svg .lbl{font:500 11px/1 "IBM Plex Mono",monospace; letter-spacing:.04em; text-transform:uppercase; fill:var(--ink-3)}
+  svg .node{font:500 13px "Fraunces",serif; fill:var(--ink)}
+</style>
+
+<main class="wrap">
+
+  <header class="doc">
+    <div class="brand">
+      <span class="name">BridgeGuru</span>
+      <span class="tag">Think in Partnership</span>
+    </div>
+    <p class="lead" style="margin:18px 0 0">
+      A guided learning platform for Contract Bridge — it shows a player where they lose
+      tricks, teaches exactly the skill behind it, and connects them to a human coach.
+      Not a place to play; the best place to <em>improve</em>.
+    </p>
+  </header>
+
+  <p class="eyebrow" style="margin-top:22px">Product vision · for stakeholders · 2026</p>
+
+  <section>
+    <p class="eyebrow">01 — The opportunity</p>
+    <h2>Playing Bridge online is a solved problem. Learning it is not.</h2>
+    <p>
+      Eight platforms carry the online game. Each does one slice of learning well; the
+      big ones — Bridge Base Online (~11&nbsp;million visits a month), Funbridge — treat
+      teaching as an afterthought. There is no Chessable, no Aimchess, no ChessKid for
+      Bridge.
+    </p>
+    <p>
+      Bridge holds one asset chess spent thirty years building: a <strong>free, exact
+      "perfect-play" oracle</strong> — the double-dummy solver — that can score every
+      decision ever made at the table. It has existed for twenty years with no serious
+      learning product on top of it.
+    </p>
+    <p>
+      And Bridge has an age problem chess fixed with a consumer product: the median club
+      member is over 70. India has a real competitive pipeline (national junior camps, a
+      World Youth bronze) and <strong>no mass on-ramp</strong> — no mobile product, no
+      content in Indian languages. That is the opening.
+    </p>
+    <div class="callout">
+      <span class="k">The one-line thesis</span>
+      <p>
+        A proprietary record of "what mistake, fixed by what" &nbsp;·&nbsp; a trainer for
+        defence, the one skill you cannot practise alone &nbsp;·&nbsp; the partnership as
+        the social graph &nbsp;·&nbsp; youth-first distribution, starting in India.
+        No competitor holds more than one of these four.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">02 — What BridgeGuru is</p>
+    <h2>One connected loop, not a pile of features</h2>
+    <p>
+      The wedge is that these steps join up. A learner who only uses BridgeGuru to
+      <em>find</em> a teacher and then leaves for Zoom has not proven the thesis. A
+      learner who runs the whole loop, and an instructor who teaches from our material,
+      has.
+    </p>
+
+    <div class="loop" role="img" aria-label="The learning loop: learn foundations, find your level, get a path, learn with a coach, practise decisions, review progress — repeating.">
+      <svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="320" cy="150" rx="250" ry="118" fill="none" stroke="var(--green)" stroke-width="1.5" stroke-dasharray="2 7"/>
+        <circle cx="570" cy="150" r="3.5" fill="var(--green)"/>
+        <circle cx="70" cy="150" r="3.5" fill="var(--green)"/>
+        <circle cx="320" cy="32" r="3.5" fill="var(--green)"/>
+        <circle cx="320" cy="268" r="3.5" fill="var(--green-deep)"/>
+        <g text-anchor="middle">
+          <text class="lbl" x="320" y="26">Learn</text>
+          <text class="node" x="320" y="44">Foundations</text>
+
+          <text class="lbl" x="545" y="120">Diagnose</text>
+          <text class="node" x="545" y="138">Find your level</text>
+
+          <text class="lbl" x="470" y="266">Guide</text>
+          <text class="node" x="470" y="284">A path, explained</text>
+
+          <text class="lbl" x="170" y="266">Coach</text>
+          <text class="node" x="170" y="284">Learn 1:1</text>
+
+          <text class="lbl" x="95" y="120">Practise</text>
+          <text class="node" x="95" y="138">Targeted deals</text>
+
+          <text class="lbl" x="320" y="252" style="fill:var(--green-deep)">Review</text>
+          <text class="node" x="320" y="270" style="fill:var(--green-deep)">See yourself improve</text>
+        </g>
+      </svg>
+    </div>
+
+    <ol class="loop-steps">
+      <li><b>Learn the essentials.</b> Short interactive lessons on the table, the auction, the play and scoring — 19 reviewed concepts, each with a "do it" step and a quiz.</li>
+      <li><b>Find your level.</b> A placement that samples real bidding decisions and a rules-correct card-play hand, and returns beginner / improver / competitive with a reason.</li>
+      <li><b>Get a path, explained.</b> A recommended next concept and activity — with the evidence behind it, not just a score.</li>
+      <li><b>Learn with a coach.</b> An instructor teaches from a lesson the platform drafted for them from reviewed material, then adapts it.</li>
+      <li><b>Practise the decision.</b> The taught concept becomes an interactive deal with immediate, plain-language feedback and a replay.</li>
+      <li><b>Review progress.</b> A weakness profile, a skill number, a streak — and the next step.</li>
+    </ol>
+  </section>
+
+  <section>
+    <p class="eyebrow">03 — What works today</p>
+    <h2>The loop runs end to end</h2>
+    <p>
+      Every capability below is built and working in the current release. The pilot is
+      what tells us whether people <em>keep</em> using it.
+    </p>
+    <div class="caps">
+      <div class="cap">
+        <h3>Learn</h3>
+        <ul>
+          <li>19 visual foundation concepts + quizzes</li>
+          <li>A 24-card curriculum "spine" with spaced-repetition review</li>
+          <li>System-aware bidding practice &amp; full-auction drills</li>
+        </ul>
+      </div>
+      <div class="cap">
+        <h3>Diagnose</h3>
+        <ul>
+          <li>Placement: bidding + a calibrated 3NT hand → a level with confidence</li>
+          <li>"My game": every card-play mistake, grouped into 25 named weaknesses</li>
+          <li>A single, honest skill rating with per-pillar trends</li>
+        </ul>
+      </div>
+      <div class="cap">
+        <h3>Practise</h3>
+        <ul>
+          <li>Interactive deal player — legal play, decision points, replay</li>
+          <li>Fresh, difficulty-matched hands generated from <em>your</em> weaknesses</li>
+          <li>Solo defence trainer with a signalling partner-bot</li>
+          <li>Counting trainer · 3-minute declarer / defence "rush" modes</li>
+          <li>Paste any BBO / RealBridge hand for a vs-perfect-play breakdown</li>
+        </ul>
+      </div>
+      <div class="cap">
+        <h3>Play daily</h3>
+        <ul>
+          <li>Deal of the day — one hand everyone plays, percentile + streak</li>
+          <li>Shareable result card; a logged-out visitor can play it too</li>
+          <li>A weekly points ladder</li>
+        </ul>
+      </div>
+      <div class="cap">
+        <h3>Learn with a coach</h3>
+        <ul>
+          <li>Instructor marketplace, profiles, booking, scheduling, attendance</li>
+          <li>Lesson builder: a grounded draft the instructor edits &amp; annotates</li>
+          <li>Animation studio — build a teaching clip, or a full deal walkthrough with quiz checkpoints</li>
+          <li>Instructor cockpit: a student's weaknesses → a targeted drill in two clicks</li>
+          <li>In-class video + published class notes learners can revisit</li>
+        </ul>
+      </div>
+      <div class="cap">
+        <h3>Partner up</h3>
+        <ul>
+          <li>Add a regular partner → a shared, testable system card</li>
+          <li>The app quizzes you both and flags disagreements</li>
+          <li>Async and live co-op practice — bot fills the empty seats</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">04 — The moat</p>
+    <h2>Four things that compound</h2>
+    <div class="moat">
+      <div class="pillar">
+        <span class="n">01</span>
+        <h3>The error corpus</h3>
+        <p>Every deal scored against perfect play. More users → a sharper map of what mistakes cost and how to fix them.</p>
+      </div>
+      <div class="pillar">
+        <span class="n">02</span>
+        <h3>Defence trainer</h3>
+        <p>The hardest skill, the least taught — because you need a partner and hidden hands. First serious solo trainer owns the category.</p>
+      </div>
+      <div class="pillar">
+        <span class="n">03</span>
+        <h3>The partnership</h3>
+        <p>Bridge is cooperative. Your partner, your agreements and your shared results are a switching cost chess never had.</p>
+      </div>
+      <div class="pillar">
+        <span class="n">04</span>
+        <h3>Youth distribution</h3>
+        <p>A daily-habit product, mobile and low-data, in Indian languages — the machine that catches the next viral moment.</p>
+      </div>
+    </div>
+    <p class="moat-note">
+      Chess.com's moat is the retention loop and the creator flywheel — not chess. The
+      early BridgeGuru moat is structured content, the instructor workflow and
+      decision-level learning evidence, not access to AI.
+    </p>
+  </section>
+
+  <section>
+    <p class="eyebrow">05 — Where we are, and what's next</p>
+    <h2>Roadmap in a nutshell</h2>
+    <div class="rmap">
+      <div class="rmap-row">
+        <div class="rmap-when"><b>Now</b>Pilot</div>
+        <div class="rmap-what">
+          <ul>
+            <li><b>Run the closed pilot</b> — 3–5 trusted instructors and their learners; validate the loop against the scorecard.<span class="tag">Habit</span></li>
+            <li>Improvement engine, counting trainer, instructor cockpit, analyse-any-hand, deal of the day, visible rating — <b>all built</b>; two players to sign off the launch content.<span class="tag">Corpus</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="rmap-row">
+        <div class="rmap-when"><b>Next</b>3–9 months</div>
+        <div class="rmap-what">
+          <ul>
+            <li><b>Partnerships &amp; teams</b> as a first-class object — a living, testable system card; async and live co-op practice. <em>v1 shipped.</em><span class="tag">Graph</span></li>
+            <li><b>Solo defence trainer</b> deepened; generative drills for more weaknesses; Hindi + mobile hardening; a first campus league in India.<span class="tag">Distribution</span></li>
+            <li>Creator &amp; classroom toolkit — one-click "make this deal a lesson, a clip, a shareable puzzle."</li>
+          </ul>
+        </div>
+      </div>
+      <div class="rmap-row">
+        <div class="rmap-when"><b>Later</b>9–18 months</div>
+        <div class="rmap-what">
+          <ul>
+            <li>Bridge Federation of India pathway — the app as the mass on-ramp to a visible ladder.<span class="tag">Distribution</span></li>
+            <li>Spaced-repetition curriculum at scale; named personality bots; more vernaculars.</li>
+            <li>A narrative "deal of the day" with story and history — a content moat chess cannot copy.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">06 — How we'll know it's working</p>
+    <h2>The pilot scorecard</h2>
+    <p>Targets are hypotheses to test, not commitments. Results are read separately for 1:1 versus group, and by starting level.</p>
+    <table class="score">
+      <thead><tr><th>Signal</th><th>Target</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>Instructors teaching a real session</td><td class="tgt">3–5</td><td>Supply is real, not just registered</td></tr>
+        <tr><td>Learners completing placement</td><td class="tgt">≥ 70%</td><td>Onboarding is understandable</td></tr>
+        <tr><td>Lesson drafts used or lightly adapted</td><td class="tgt">≥ 60%</td><td>Instructor value is credible</td></tr>
+        <tr><td>Assigned practice completed</td><td class="tgt">≥ 50%</td><td>Learning continues between sessions</td></tr>
+        <tr><td>Four-week learner retention</td><td class="tgt">≥ 50%</td><td>The experience has repeat value</td></tr>
+        <tr><td>Four-week instructor retention</td><td class="tgt">≥ 70%</td><td>The workflow saves enough effort</td></tr>
+        <tr><td>Paid renewal / next-block intent</td><td class="tgt">≥ 40%</td><td>A commercial signal exists</td></tr>
+        <tr><td>Visible learning improvement</td><td class="tgt">Majority</td><td>The outcome is real</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <p class="eyebrow">07 — Business model</p>
+    <h2>Validate willingness to pay without blocking launch</h2>
+    <p>
+      An instructor sets the price for a 1:1, pair or cohort programme. BridgeGuru takes
+      one simple platform fee, agreed with pilot instructors — collected off-platform and
+      recorded by an administrator at first. A learner buys a block of sessions or a
+      programme outcome, not access to an empty marketplace.
+    </p>
+    <p>
+      Practice subscriptions, institutional licensing and content royalties come
+      <em>after</em> retention is proven — the numbers that matter first are gross
+      programme value, instructor earnings, and renewal.
+    </p>
+  </section>
+
+  <p class="status">
+    <b>Status:</b> pre-pilot. The end-to-end learning loop is built and green on every
+    automated gate. Launch is conditional on human content review, running the pilot, and
+    an operational rehearsal — release activities, not new scope.<br>
+    <span class="pips">♠ <span class="r">♥</span> <span class="r">♦</span> ♣</span>
+    &nbsp; BridgeGuru · Think in Partnership
+  </p>
+
+</main>

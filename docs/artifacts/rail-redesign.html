@@ -1,0 +1,663 @@
+<title>Left-Rail Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --surface: #ffffff;
+    --surface-2: #efeade;
+    --ink: #221e17;
+    --ink-2: #574f42;
+    --ink-3: #8a8073;
+    --rule: #e3ddd0;
+    --rule-strong: #cfc7b6;
+    --accent: #b23b32;
+    --accent-wash: #f4e2df;
+    --good: #3f7d55;
+
+    /* the rail is a dark object in the real app — it stays dark in both themes */
+    --rail-bg: #211d18;
+    --rail-panel: #2a251f;
+    --rail-ink: #cec7ba;
+    --rail-ink-dim: #8c8477;
+    --rail-rule: #3a342c;
+    --rail-active-bg: rgba(214, 112, 103, .20);
+    --rail-active-ink: #f4ece1;
+    --rail-accent: #d67067;
+
+    --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --display: "Bricolage Grotesque", var(--sans);
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+    --maxw: 900px;
+    --r: 10px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14120e;
+      --surface: #1d1a15;
+      --surface-2: #262119;
+      --ink: #ece6da;
+      --ink-2: #b4ac9d;
+      --ink-3: #857c6d;
+      --rule: #2e2a22;
+      --rule-strong: #423c31;
+      --accent: #e0837a;
+      --accent-wash: #33211f;
+      --good: #6db487;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14120e;
+    --surface: #1d1a15;
+    --surface-2: #262119;
+    --ink: #ece6da;
+    --ink-2: #b4ac9d;
+    --ink-3: #857c6d;
+    --rule: #2e2a22;
+    --rule-strong: #423c31;
+    --accent: #e0837a;
+    --accent-wash: #33211f;
+    --good: #6db487;
+  }
+  :root[data-theme="light"] {
+    --bg: #f6f3ec;
+    --surface: #ffffff;
+    --surface-2: #efeade;
+    --ink: #221e17;
+    --ink-2: #574f42;
+    --ink-3: #8a8073;
+    --rule: #e3ddd0;
+    --rule-strong: #cfc7b6;
+    --accent: #b23b32;
+    --accent-wash: #f4e2df;
+    --good: #3f7d55;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: clamp(28px, 6vw, 72px) clamp(18px, 5vw, 44px) 96px;
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 14px;
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(1.9rem, 5.4vw, 3rem);
+    line-height: 1.06;
+    letter-spacing: -.02em;
+    text-wrap: balance;
+    margin: 0 0 .5em;
+  }
+
+  .lede {
+    font-size: clamp(1.02rem, 2.4vw, 1.2rem);
+    color: var(--ink-2);
+    max-width: 60ch;
+    margin: 0 0 8px;
+  }
+
+  h2 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(1.3rem, 3.6vw, 1.65rem);
+    letter-spacing: -.01em;
+    margin: 2.8em 0 .2em;
+  }
+  h2 .n {
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: .62em;
+    color: var(--ink-3);
+    margin-right: .7em;
+    vertical-align: .12em;
+  }
+
+  h3 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 1.05rem;
+    margin: 2em 0 .4em;
+  }
+
+  p { margin: .7em 0; }
+  a { color: var(--accent); }
+  strong { font-weight: 600; }
+  .muted { color: var(--ink-2); }
+  .small { font-size: .9rem; }
+
+  hr.rule {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    margin: 2.4em 0;
+  }
+
+  /* ---- loop stepper ---- */
+  .loop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 6px;
+    margin: 30px 0 8px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+  }
+  .loop .step {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    letter-spacing: .02em;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .loop .step.hinge {
+    background: var(--accent-wash);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .loop .arrow { color: var(--ink-3); font-size: 13px; }
+  .loop .back {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-left: 4px;
+  }
+
+  /* ---- comparison grid ---- */
+  .cmp {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin: 22px 0 6px;
+  }
+  @media (max-width: 720px) {
+    .cmp { grid-template-columns: 1fr; }
+  }
+  .cmp .col > .cap {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 0 0 9px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .cmp .col.after > .cap { color: var(--accent); }
+
+  /* ---- rail mock ---- */
+  .rail {
+    background: var(--rail-bg);
+    border: 1px solid var(--rail-rule);
+    border-radius: var(--r);
+    padding: 12px 0;
+    font-family: var(--sans);
+    overflow: hidden;
+  }
+  .rail-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 16px 12px;
+    border-bottom: 1px solid var(--rail-rule);
+    margin-bottom: 6px;
+  }
+  .rail-brand .mark {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: radial-gradient(circle at 30% 30%, var(--rail-accent), #7c322c);
+    flex: none;
+  }
+  .rail-brand .name {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--rail-ink);
+    letter-spacing: -.01em;
+  }
+  .rail-brand .name b { color: var(--rail-accent); font-weight: 700; }
+
+  .rg { padding: 10px 0; border-bottom: 1px solid var(--rail-rule); }
+  .rg:last-child { border-bottom: 0; }
+  .rg-lab {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--rail-ink-dim);
+    padding: 0 16px 6px;
+  }
+  .rl {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 16px;
+    font-size: 13.5px;
+    color: var(--rail-ink);
+    line-height: 1.3;
+  }
+  .rl .tick {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--rail-ink-dim);
+    flex: none;
+  }
+  .rl.active {
+    background: var(--rail-active-bg);
+    color: var(--rail-active-ink);
+    font-weight: 600;
+  }
+  .rl.active .tick { background: var(--rail-accent); }
+  .rl .pill {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    background: var(--rail-accent);
+    color: #1a1a1a;
+    border-radius: 999px;
+    padding: 1px 6px;
+  }
+  .rl.moved {
+    outline: 1px dashed var(--rail-accent);
+    outline-offset: -3px;
+    border-radius: 4px;
+  }
+
+  .rail.before { position: relative; }
+  .rail.before::after {
+    content: "one list · scroll to reach it all";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--rail-ink-dim);
+    padding: 6px;
+    background: linear-gradient(to top, var(--rail-bg), transparent);
+  }
+  .rail.before .rl-scroll {
+    max-height: 360px;
+    overflow-y: auto;
+    padding-bottom: 18px;
+  }
+
+  /* ---- callout ---- */
+  .callout {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--r);
+    padding: clamp(16px, 3vw, 26px);
+    margin: 20px 0;
+  }
+  .callout h3 { margin-top: 0; }
+  .callout ol { margin: .6em 0; padding-left: 1.3em; }
+  .callout li { margin: .5em 0; }
+  .callout li b { color: var(--ink); }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 16px 0 4px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+  }
+  .switch {
+    display: inline-flex;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    overflow: hidden;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .switch button {
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    padding: 7px 14px;
+    cursor: pointer;
+    font: inherit;
+  }
+  .switch button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  /* ---- misc content ---- */
+  ul.tight { margin: .6em 0; padding-left: 1.25em; }
+  ul.tight li { margin: .35em 0; }
+
+  .cost {
+    display: grid;
+    gap: 10px;
+    margin: 16px 0;
+  }
+  .cost .row {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 14px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+  }
+  @media (max-width: 560px) {
+    .cost .row { grid-template-columns: 1fr; gap: 3px; }
+  }
+  .cost .row .k {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-3);
+    letter-spacing: .04em;
+    padding-top: 2px;
+  }
+  .cost .row .v { font-size: .95rem; }
+  .cost code {
+    font-family: var(--mono);
+    font-size: .85em;
+    background: var(--surface-2);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .foot {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+    font-size: .85rem;
+    color: var(--ink-3);
+    font-family: var(--mono);
+    letter-spacing: .02em;
+  }
+</style>
+
+<div class="wrap">
+
+  <p class="eyebrow">Information architecture</p>
+  <h1>Left-Rail Redesign</h1>
+  <p class="lede">The learner rail is 19 flat links; the instructor rail is 10, two of which are the same feature twice. Regrouping along the learning loop &mdash; and clearer labels &mdash; makes each rail scannable and makes the loop visible in the one place people navigate from.</p>
+
+  <div class="loop" role="img" aria-label="The learning loop: Learn, then Practise, then With a coach, then Partnership, then Progress, which loops back to the start.">
+    <span class="step">Learn</span>
+    <span class="arrow">&rarr;</span>
+    <span class="step">Practise</span>
+    <span class="arrow">&rarr;</span>
+    <span class="step">With a coach</span>
+    <span class="arrow">&rarr;</span>
+    <span class="step">Partnership</span>
+    <span class="arrow">&rarr;</span>
+    <span class="step hinge">Progress</span>
+    <span class="back">&#8635; back into the loop</span>
+  </div>
+
+  <hr class="rule">
+
+  <h2><span class="n">01</span>The problem</h2>
+  <p>Today every destination for a signed-in learner sits in a single undifferentiated column under one <span class="muted">&ldquo;Learner &middot; registered&rdquo;</span> header &mdash; foundations next to Rush next to Messages next to Find my level. Nothing tells you which links are <em>&ldquo;go do a thing&rdquo;</em> and which are <em>&ldquo;go look at how you&rsquo;re doing.&rdquo;</em> The product&rsquo;s whole story is a loop, and the rail is the one surface where that story could be structural &mdash; instead it&rsquo;s invisible.</p>
+  <p class="small muted">The rail component already renders titled groups (it does now for &ldquo;Switch role&rdquo; / &ldquo;Add a role&rdquo;), so this is a data change plus a short render loop &mdash; no new styling.</p>
+
+  <h2><span class="n">02</span>Learner rail</h2>
+
+  <div class="cmp">
+    <div class="col before">
+      <p class="cap"><span>Now</span><span>19 items &middot; 1 group</span></p>
+      <div class="rail before">
+        <div class="rail-brand"><span class="mark"></span><span class="name">Bridge<b>Guru</b></span></div>
+        <div class="rl-scroll">
+          <div class="rg" style="border:0;padding-top:0">
+            <span class="rg-lab">Learner &middot; registered</span>
+            <div class="rl"><span class="tick"></span>Home</div>
+            <div class="rl"><span class="tick"></span>Your day</div>
+            <div class="rl"><span class="tick"></span>Deal of the day</div>
+            <div class="rl"><span class="tick"></span>Bridge foundations</div>
+            <div class="rl"><span class="tick"></span>Curriculum</div>
+            <div class="rl"><span class="tick"></span>My lessons</div>
+            <div class="rl"><span class="tick"></span>My progress</div>
+            <div class="rl"><span class="tick"></span>My game</div>
+            <div class="rl"><span class="tick"></span>Bidding</div>
+            <div class="rl"><span class="tick"></span>Defence trainer</div>
+            <div class="rl"><span class="tick"></span>Counting trainer</div>
+            <div class="rl"><span class="tick"></span>Rush</div>
+            <div class="rl"><span class="tick"></span>Analyse a hand</div>
+            <div class="rl"><span class="tick"></span>Puzzles</div>
+            <div class="rl"><span class="tick"></span>My partnership</div>
+            <div class="rl"><span class="tick"></span>Find an instructor</div>
+            <div class="rl"><span class="tick"></span>Find a partner</div>
+            <div class="rl"><span class="tick"></span>Find my level</div>
+            <div class="rl"><span class="tick"></span>Messages</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col after">
+      <p class="cap"><span>Proposed</span><span>18 items &middot; 5 groups</span></p>
+      <div class="rail" id="learnerRail">
+        <div class="rail-brand"><span class="mark"></span><span class="name">Bridge<b>Guru</b></span></div>
+
+        <div class="rg">
+          <div class="rl active"><span class="tick"></span>Today</div>
+          <div class="rl"><span class="tick"></span>Home</div>
+        </div>
+
+        <div class="rg">
+          <span class="rg-lab">Learn</span>
+          <div class="rl"><span class="tick"></span>Foundations</div>
+          <div class="rl"><span class="tick"></span>Daily review</div>
+          <div class="rl"><span class="tick"></span>Find my level</div>
+        </div>
+
+        <div class="rg" id="practiseGroup">
+          <span class="rg-lab">Practise</span>
+          <div class="rl"><span class="tick"></span>Deal of the day</div>
+          <div class="rl"><span class="tick"></span>Bidding</div>
+          <div class="rl"><span class="tick"></span>Defence</div>
+          <div class="rl"><span class="tick"></span>Counting drill</div>
+          <div class="rl"><span class="tick"></span>Speed drill</div>
+          <div class="rl"><span class="tick"></span>Analyse a deal</div>
+        </div>
+
+        <div class="rg">
+          <span class="rg-lab">With a coach</span>
+          <div class="rl"><span class="tick"></span>My lessons</div>
+          <div class="rl"><span class="tick"></span>Find an instructor</div>
+        </div>
+
+        <div class="rg">
+          <span class="rg-lab">Partnership</span>
+          <div class="rl"><span class="tick"></span>My partnership</div>
+          <div class="rl"><span class="tick"></span>Find a partner</div>
+        </div>
+
+        <div class="rg" id="progressGroup">
+          <span class="rg-lab">Progress</span>
+          <div class="rl"><span class="tick"></span>My progress</div>
+          <div class="rl" id="myGameLink"><span class="tick"></span>Weak spots</div>
+        </div>
+
+        <div class="rg">
+          <div class="rl"><span class="tick"></span>Messages</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="small"><strong>Labels changed:</strong> Your day&nbsp;&rarr;&nbsp;Today &middot; Bridge foundations&nbsp;&rarr;&nbsp;Foundations &middot; Curriculum&nbsp;&rarr;&nbsp;Daily&nbsp;review &middot; Defence trainer&nbsp;&rarr;&nbsp;Defence &middot; Counting trainer&nbsp;&rarr;&nbsp;Counting&nbsp;drill &middot; Rush&nbsp;&rarr;&nbsp;Speed&nbsp;drill &middot; Analyse a hand&nbsp;&rarr;&nbsp;Analyse&nbsp;a&nbsp;deal &middot; My game&nbsp;&rarr;&nbsp;Weak&nbsp;spots. <span class="muted">Home, Deal of the day, Bidding, My lessons, My progress, My partnership, Find an instructor, Find a partner, Find my level and Messages are already clear &mdash; unchanged.</span></p>
+  <p class="small muted"><strong>&ldquo;Puzzles&rdquo; comes off both rails.</strong> It&rsquo;s a tool to <em>compose</em> a puzzle from a deal &mdash; adjacent to the loop, not a step in it, and a candidate for a paid creator tier later. Reach it contextually instead: a <em>&ldquo;Turn this into a puzzle&rdquo;</em> action on a deal you&rsquo;ve played or analysed, open to learners and instructors alike &mdash; so an able learner composes independently, no instructor dependency. (Needs that button built; until then it&rsquo;s URL-only.)</p>
+  <p class="small muted">One smaller call stays open: <strong>Today vs Home</strong> &mdash; two near-synonymous entries at the top; make <code style="font-family:var(--mono)">/today</code> the primary landing and Home the loop-overview map, or merge them.</p>
+
+  <h2><span class="n">03</span>Why Progress sits outside Practise</h2>
+  <p>You asked the right question. Here is the reasoning &mdash; and a variant you can pick instead.</p>
+
+  <div class="callout">
+    <h3>Progress is the loop&rsquo;s hinge, not a spoke of Practise</h3>
+    <ol>
+      <li><b>Doing vs reviewing.</b> Practise links are things you <em>open and act in</em> &mdash; you make bids, play cards, solve. Progress links are things you <em>read</em> &mdash; trend lines, a weakness profile, a recommended next step. Putting a &ldquo;go play&rdquo; verb and a &ldquo;see how I&rsquo;m doing&rdquo; verb in one group blurs what a click gets you.</li>
+      <li><b>It&rsquo;s the step that sends you back into the loop.</b> Review is what tells you <em>which</em> drill or lesson to do next. Buried inside Practise it reads as &ldquo;one more drill&rdquo; rather than the thing that directs the others.</li>
+      <li><b>It spans the whole loop.</b> <code>/progress</code> rolls up foundations, placement, bidding decisions, practice deals <em>and</em> instructor-reviewed work; <code>/improve</code> is the weakness engine feeding generated drills. They&rsquo;re a view <em>onto</em> the loop, not a corner of it.</li>
+      <li><b>Different moment.</b> You reach for Practise with ten spare minutes; you reach for Progress between sessions, or before a lesson. Grouping by intent keeps each group scannable for its moment.</li>
+      <li><b>It&rsquo;s shared ground.</b> <code>/progress</code> is exactly what an instructor reviews. Keeping it prominent, not nested, reinforces that it isn&rsquo;t private practice trivia.</li>
+    </ol>
+
+    <p><b>Where the question has real weight:</b> <em>Weak spots</em> (<code>/improve</code>) is practice-adjacent &mdash; it&rsquo;s a weakness dashboard that generates and links straight into defence / practice drills. A defensible variant moves just <em>My game</em> to the top of <strong>Practise</strong> as the &ldquo;what should I work on?&rdquo; entry, leaving <em>My progress</em> alone in a <strong>Review</strong> group. Trade-off: Review then has a single item, which is a weak group.</p>
+
+    <div class="toggle-row">
+      <span class="small muted">Preview the variant on the rail above &rarr;</span>
+      <div class="switch" role="group" aria-label="Where does Weak spots live">
+        <button id="mgProgress" aria-pressed="true" type="button">Weak spots in Progress</button>
+        <button id="mgPractise" aria-pressed="false" type="button">Weak spots in Practise</button>
+      </div>
+    </div>
+  </div>
+
+  <h2><span class="n">04</span>Instructor rail</h2>
+  <p>The teaching side mirrors the loop: <span class="muted">see who needs what &rarr; build grounded material &rarr; teach &rarr; get paid.</span></p>
+
+  <div class="cmp">
+    <div class="col before">
+      <p class="cap"><span>Now</span><span>10 items &middot; 1 group</span></p>
+      <div class="rail">
+        <div class="rail-brand"><span class="mark"></span><span class="name">Bridge<b>Guru</b></span></div>
+        <div class="rg" style="border:0;padding-top:0">
+          <span class="rg-lab">Instructor</span>
+          <div class="rl"><span class="tick"></span>Bookings</div>
+          <div class="rl"><span class="tick"></span>Teaching cockpit</div>
+          <div class="rl"><span class="tick"></span>Class</div>
+          <div class="rl"><span class="tick"></span>Analyse a hand</div>
+          <div class="rl"><span class="tick"></span>Puzzles</div>
+          <div class="rl"><span class="tick"></span>Lesson builder</div>
+          <div class="rl"><span class="tick"></span>Animation studio</div>
+          <div class="rl"><span class="tick"></span>My profile</div>
+          <div class="rl"><span class="tick"></span>Earnings</div>
+          <div class="rl"><span class="tick"></span>Messages</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col after">
+      <p class="cap"><span>Proposed</span><span>7 items &middot; 2 groups</span></p>
+      <div class="rail">
+        <div class="rail-brand"><span class="mark"></span><span class="name">Bridge<b>Guru</b></span></div>
+
+        <div class="rg">
+          <div class="rl"><span class="tick"></span>Overview <span class="pill" style="background:var(--rail-ink-dim);color:#1a1a1a">was &ldquo;Bookings&rdquo;</span></div>
+          <div class="rl active"><span class="tick"></span>Students <span class="pill">merged</span></div>
+        </div>
+
+        <div class="rg">
+          <span class="rg-lab">Build</span>
+          <div class="rl"><span class="tick"></span>Lesson builder</div>
+          <div class="rl"><span class="tick"></span>Deal walkthroughs</div>
+          <div class="rl"><span class="tick"></span>Analyse a deal</div>
+        </div>
+
+        <div class="rg">
+          <span class="rg-lab">Account</span>
+          <div class="rl"><span class="tick"></span>Earnings</div>
+          <div class="rl"><span class="tick"></span>My profile</div>
+        </div>
+
+        <div class="rg">
+          <div class="rl"><span class="tick"></span>Messages</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="small muted"><strong>Students</strong> is <em>Teaching cockpit</em> and <em>Class</em> merged into one screen &mdash; a roster with each student&rsquo;s at-a-glance signals (principles known, reviews due, drills, last active), click one for the weakness profile and to assign a drill. <strong>Overview</strong> (was &ldquo;Bookings&rdquo;) is the prepare-lessons / run-sessions / read-feedback home. Two clear anchors, then Build and Account.</p>
+
+  <h2><span class="n">05</span>What it takes to build</h2>
+  <h3>Regroup + relabel</h3>
+  <div class="cost">
+    <div class="row">
+      <span class="k">lib/nav.ts</span>
+      <span class="v"><code>NavDef.items</code> becomes <code>NavDef.sections: &#123; label?, items &#125;[]</code>. Same hrefs, regrouped, with the new labels. Also the <code>child</code> role (mirror of learner).</span>
+    </div>
+    <div class="row">
+      <span class="k">AppShell.tsx</span>
+      <span class="v">The one <code>def.items.map(&hellip;)</code> becomes <code>def.sections.map(&hellip;)</code>, one <code>.rail-group</code> per section &mdash; the exact markup already used for &ldquo;Switch role&rdquo;. No new CSS.</span>
+    </div>
+    <div class="row">
+      <span class="k">Page headings</span>
+      <span class="v">A handful of <code>&lt;h1&gt;</code> / <code>lab</code> strings updated to match (Rush &rarr; Speed drill, etc.). Route paths unchanged.</span>
+    </div>
+  </div>
+
+  <h3>Merge Teaching cockpit + Class &rarr; Students</h3>
+  <div class="cost">
+    <div class="row">
+      <span class="k">Server</span>
+      <span class="v"><code>getInstructorCockpit</code>&rsquo;s roster grows to carry the class-table fields (principles, reviews due, rush best, last active) &mdash; it&rsquo;s the same query <code>getClassDashboard</code> already runs. Delete <code>classDashboard.ts</code> + <code>GET /instructors/me/class</code>.</span>
+    </div>
+    <div class="row">
+      <span class="k">Client</span>
+      <span class="v">The cockpit roster rows show the at-a-glance signals; <code>?student=</code> in the URL now selects (a latent bug &mdash; the old Class &ldquo;Open&rdquo; links passed it and it was ignored). <code>class/page.tsx</code> &rarr; a redirect to <code>/instructor-cockpit</code>.</span>
+    </div>
+    <div class="row">
+      <span class="k">Tidy-up</span>
+      <span class="v">Delete <code>ClassDashboard</code> type + <code>api.classDashboard</code> (misfiled in <code>puzzles.ts</code>) and the dead <code>.class-table</code> CSS. Move the &ldquo;class dashboard&rdquo; tests onto the cockpit roster; extend the roster assertions.</span>
+    </div>
+  </div>
+
+  <p class="foot">BridgeGuru &middot; left-rail information architecture &middot; proposal for review</p>
+
+</div>
+
+<script>
+  (function () {
+    var practise = document.getElementById('practiseGroup');
+    var progress = document.getElementById('progressGroup');
+    var link = document.getElementById('myGameLink');
+    var bP = document.getElementById('mgProgress');
+    var bX = document.getElementById('mgPractise');
+    if (!practise || !progress || !link || !bP || !bX) return;
+
+    function place(where) {
+      link.classList.add('moved');
+      if (where === 'practise') {
+        practise.appendChild(link);
+        bX.setAttribute('aria-pressed', 'true');
+        bP.setAttribute('aria-pressed', 'false');
+      } else {
+        progress.appendChild(link);
+        bP.setAttribute('aria-pressed', 'true');
+        bX.setAttribute('aria-pressed', 'false');
+      }
+      setTimeout(function () { link.classList.remove('moved'); }, 1400);
+    }
+    bP.addEventListener('click', function () { place('progress'); });
+    bX.addEventListener('click', function () { place('practise'); });
+  })();
+</script>

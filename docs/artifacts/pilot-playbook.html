@@ -1,0 +1,467 @@
+<title>BridgeGuru Pilot Playbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+  :root {
+    --bg: #f6f3ec; --surface: #ffffff; --surface-2: #efeade; --surface-3: #e7e1d3;
+    --ink: #221e17; --ink-2: #574f42; --ink-3: #8a8073;
+    --rule: #e3ddd0; --rule-strong: #cfc7b6;
+    --accent: #b23b32; --accent-wash: #f4e2df;
+    --good: #3f7d55; --warn: #b9761f;
+    --rail-bg: #211d18; --rail-ink: #cec7ba; --rail-ink-dim: #8c8477; --rail-rule: #3a342c;
+    --rail-active-bg: rgba(214,112,103,.20); --rail-active-ink: #f4ece1; --rail-accent: #d67067;
+    --felt: #174f38;
+    --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --display: "Bricolage Grotesque", var(--sans);
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --maxw: 980px; --r: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14120e; --surface: #1d1a15; --surface-2: #262119; --surface-3: #2f2820;
+      --ink: #ece6da; --ink-2: #b4ac9d; --ink-3: #857c6d;
+      --rule: #2e2a22; --rule-strong: #423c31;
+      --accent: #e0837a; --accent-wash: #33211f; --good: #6db487; --warn: #d69a52;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14120e; --surface: #1d1a15; --surface-2: #262119; --surface-3: #2f2820;
+    --ink: #ece6da; --ink-2: #b4ac9d; --ink-3: #857c6d;
+    --rule: #2e2a22; --rule-strong: #423c31;
+    --accent: #e0837a; --accent-wash: #33211f; --good: #6db487; --warn: #d69a52;
+  }
+  :root[data-theme="light"] {
+    --bg: #f6f3ec; --surface: #ffffff; --surface-2: #efeade; --surface-3: #e7e1d3;
+    --ink: #221e17; --ink-2: #574f42; --ink-3: #8a8073;
+    --rule: #e3ddd0; --rule-strong: #cfc7b6;
+    --accent: #b23b32; --accent-wash: #f4e2df; --good: #3f7d55; --warn: #b9761f;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.62; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: clamp(28px,6vw,72px) clamp(18px,5vw,46px) 120px; }
+
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
+  h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem,5.6vw,3.1rem); line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; margin: 0 0 .4em; }
+  .lede { font-size: clamp(1.02rem,2.4vw,1.22rem); color: var(--ink-2); max-width: 62ch; margin: 0 0 8px; }
+  h2 { font-family: var(--display); font-weight: 700; font-size: clamp(1.4rem,3.8vw,1.9rem); letter-spacing: -.015em; margin: 3em 0 .3em; padding-bottom: .25em; border-bottom: 2px solid var(--rule-strong); }
+  h3 { font-family: var(--display); font-weight: 600; font-size: 1.16rem; margin: 2em 0 .3em; }
+  p { margin: .7em 0; }
+  a { color: var(--accent); }
+  strong { font-weight: 600; }
+  .muted { color: var(--ink-2); }
+  .small { font-size: .9rem; }
+  code { font-family: var(--mono); font-size: .85em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  hr.rule { border: 0; border-top: 1px solid var(--rule); margin: 2.4em 0; }
+
+  .callout { background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: var(--r); padding: clamp(15px,3vw,24px); margin: 20px 0; }
+  .callout h3 { margin-top: 0; }
+
+  /* loop */
+  .loop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; margin: 26px 0; padding: 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); }
+  .loop .step { font-family: var(--mono); font-size: 12.5px; padding: 6px 11px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+  .loop .step.on { background: var(--accent-wash); color: var(--accent); font-weight: 600; }
+  .loop .arrow { color: var(--ink-3); }
+  .loop .back { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+
+  /* rails */
+  .rails { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: 20px 0; }
+  @media (max-width: 720px) { .rails { grid-template-columns: 1fr; } }
+  .rail { background: var(--rail-bg); border: 1px solid var(--rail-rule); border-radius: var(--r); padding: 12px 0; }
+  .rail-cap { font-family: var(--mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 8px; }
+  .rail-brand { display: flex; align-items: center; gap: 8px; padding: 4px 16px 12px; border-bottom: 1px solid var(--rail-rule); margin-bottom: 6px; }
+  .rail-brand .mark { width: 20px; height: 20px; border-radius: 6px; background: radial-gradient(circle at 30% 30%, var(--rail-accent), #7c322c); flex: none; }
+  .rail-brand .name { font-family: var(--display); font-weight: 700; font-size: 13.5px; color: var(--rail-ink); }
+  .rail-brand .name b { color: var(--rail-accent); }
+  .rg { padding: 9px 0; border-bottom: 1px solid var(--rail-rule); }
+  .rg:last-child { border-bottom: 0; }
+  .rg-lab { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--rail-ink-dim); padding: 0 16px 6px; }
+  .rl { display: flex; align-items: center; gap: 9px; padding: 5px 16px; font-size: 13px; color: var(--rail-ink); }
+  .rl .tick { width: 5px; height: 5px; border-radius: 50%; background: var(--rail-ink-dim); flex: none; }
+
+  /* feature card */
+  .feat { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); padding: clamp(16px,3vw,24px); margin: 16px 0; }
+  .feat > h3 { margin-top: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .feat .path { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); background: var(--surface-2); padding: 2px 8px; border-radius: 4px; font-weight: 400; letter-spacing: .01em; }
+  .feat dl { display: grid; grid-template-columns: 92px 1fr; gap: 4px 16px; margin: 12px 0 0; }
+  @media (max-width: 560px) { .feat dl { grid-template-columns: 1fr; gap: 1px; } .feat dt { margin-top: 10px; } }
+  .feat dt { font-family: var(--mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); padding-top: 3px; }
+  .feat dd { margin: 0; }
+  .feat dd + dt { border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 6px; }
+  .feat dd ol, .feat dd ul { margin: .3em 0; padding-left: 1.25em; }
+  .feat dd li { margin: .25em 0; }
+  .pilot { color: var(--good); }
+
+  /* schematic table */
+  .schematic { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 18px 0; }
+  .board { background: var(--felt); border: 6px solid #49352a; border-radius: 8px; padding: 20px; color: #fff; display: grid; grid-template-columns: 1fr 1.2fr 1fr; grid-template-rows: auto auto auto; gap: 12px; align-items: center; justify-items: center; font-family: var(--mono); font-size: 12px; max-width: 460px; margin: 0 auto; }
+  .board .seat { border: 1px solid rgba(255,255,255,.3); border-radius: 6px; padding: 8px 12px; text-align: center; min-width: 92px; background: rgba(255,255,255,.06); }
+  .board .seat b { display: block; font-size: 10px; color: #a9c3b6; letter-spacing: .06em; }
+  .board .n { grid-column: 2; grid-row: 1; } .board .w { grid-column: 1; grid-row: 2; }
+  .board .e { grid-column: 3; grid-row: 2; } .board .s { grid-column: 2; grid-row: 3; }
+  .board .mid { grid-column: 2; grid-row: 2; color: #9dc2b0; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .board .you { border-color: #ffe08a; background: rgba(255,224,138,.12); }
+
+  .toc { columns: 2; column-gap: 32px; font-size: .92rem; margin: 14px 0 0; padding: 0; list-style: none; }
+  @media (max-width: 560px) { .toc { columns: 1; } }
+  .toc li { margin: .25em 0; break-inside: avoid; }
+  .toc a { text-decoration: none; }
+  .toc .sec { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); display: block; margin: .8em 0 .2em; }
+
+  .foot { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--rule); font-size: .84rem; color: var(--ink-3); font-family: var(--mono); }
+
+  table.mini { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 12px 0; }
+  table.mini th, table.mini td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.mini th { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); }
+</style>
+
+<div class="wrap">
+
+  <p class="eyebrow">Pilot reference · v0.0.22</p>
+  <h1>BridgeGuru Pilot Playbook</h1>
+  <p class="lede">Every learner and instructor feature, grouped by the redesigned navigation, with how to reach it, how to use it, why it matters, and what to check during the pilot.</p>
+
+  <div class="callout">
+    <h3>How to use this</h3>
+    <p>The left navigation is grouped along the <strong>learning loop</strong>. This playbook follows the same order. For each feature you get five lines:</p>
+    <p><strong>What</strong> it is · <strong>Where</strong> it lives (the rail label + route) · <strong>How</strong> to use it, step by step · <strong>Why</strong> it matters to the loop · <span class="pilot"><strong>Pilot check</strong></span> — the specific thing to validate with a real learner or instructor.</p>
+    <p class="small muted">Sign-in for the closed pilot: credentials are issued per role; anyone can also self-register free (payments are simulated — no money moves). The demo cast is purgeable (<code>is_demo = true</code>).</p>
+  </div>
+
+  <div class="loop" role="img" aria-label="The learning loop: Learn, Practise, With a coach, Partnership, Progress, then back to the start.">
+    <span class="step on">Learn</span><span class="arrow">&rarr;</span>
+    <span class="step">Practise</span><span class="arrow">&rarr;</span>
+    <span class="step">With a coach</span><span class="arrow">&rarr;</span>
+    <span class="step">Partnership</span><span class="arrow">&rarr;</span>
+    <span class="step">Progress</span>
+    <span class="back">&#8635; the review points you back in</span>
+  </div>
+
+  <ul class="toc">
+    <li class="sec">Reference</li>
+    <li><a href="#nav">The navigation</a></li>
+    <li><a href="#table">The shared deal table</a></li>
+    <li class="sec">Learner</li>
+    <li><a href="#today">Today · the daily loop</a></li>
+    <li><a href="#foundations">Foundations</a></li>
+    <li><a href="#daily-review">Daily review</a></li>
+    <li><a href="#find-my-level">Find my level</a></li>
+    <li><a href="#deal-of-the-day">Deal of the day</a></li>
+    <li><a href="#bidding">Bidding</a></li>
+    <li><a href="#defence">Defence</a></li>
+    <li><a href="#counting-drill">Counting drill</a></li>
+    <li><a href="#speed-drill">Speed drill</a></li>
+    <li><a href="#analyse">Analyse a deal</a></li>
+    <li><a href="#my-lessons">My lessons</a></li>
+    <li><a href="#find-instructor">Find an instructor</a></li>
+    <li><a href="#partnership">My partnership</a></li>
+    <li><a href="#find-partner">Find a partner</a></li>
+    <li><a href="#progress">My progress</a></li>
+    <li><a href="#weak-spots">Weak spots</a></li>
+    <li><a href="#messages">Messages</a></li>
+    <li class="sec">Instructor</li>
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#students">Students</a></li>
+    <li><a href="#lesson-builder">Lesson builder</a></li>
+    <li><a href="#deal-walkthroughs">Deal walkthroughs</a></li>
+    <li><a href="#puzzle-maker">Puzzle maker</a></li>
+    <li><a href="#earnings">Earnings</a></li>
+  </ul>
+
+  <h2 id="nav">The navigation</h2>
+  <p>Grouped by the loop. A group with no header is a top anchor block. Nothing was removed except <strong>Puzzles</strong>, which became a contextual action (see <a href="#puzzle-maker">Puzzle maker</a>).</p>
+
+  <div class="rails">
+    <div>
+      <p class="rail-cap">Learner</p>
+      <div class="rail">
+        <div class="rail-brand"><span class="mark"></span><span class="name">Bridge<b>Guru</b></span></div>
+        <div class="rg"><div class="rl"><span class="tick"></span>Today</div><div class="rl"><span class="tick"></span>Home</div></div>
+        <div class="rg"><span class="rg-lab">Learn</span><div class="rl"><span class="tick"></span>Foundations</div><div class="rl"><span class="tick"></span>Daily review</div><div class="rl"><span class="tick"></span>Find my level</div></div>
+        <div class="rg"><span class="rg-lab">Practise</span><div class="rl"><span class="tick"></span>Deal of the day</div><div class="rl"><span class="tick"></span>Bidding</div><div class="rl"><span class="tick"></span>Defence</div><div class="rl"><span class="tick"></span>Counting drill</div><div class="rl"><span class="tick"></span>Speed drill</div><div class="rl"><span class="tick"></span>Analyse a deal</div></div>
+        <div class="rg"><span class="rg-lab">With a coach</span><div class="rl"><span class="tick"></span>My lessons</div><div class="rl"><span class="tick"></span>Find an instructor</div></div>
+        <div class="rg"><span class="rg-lab">Partnership</span><div class="rl"><span class="tick"></span>My partnership</div><div class="rl"><span class="tick"></span>Find a partner</div></div>
+        <div class="rg"><span class="rg-lab">Progress</span><div class="rl"><span class="tick"></span>My progress</div><div class="rl"><span class="tick"></span>Weak spots</div></div>
+        <div class="rg"><div class="rl"><span class="tick"></span>Messages</div></div>
+      </div>
+    </div>
+    <div>
+      <p class="rail-cap">Instructor</p>
+      <div class="rail">
+        <div class="rail-brand"><span class="mark"></span><span class="name">Bridge<b>Guru</b></span></div>
+        <div class="rg"><div class="rl"><span class="tick"></span>Overview</div><div class="rl"><span class="tick"></span>Students</div></div>
+        <div class="rg"><span class="rg-lab">Build</span><div class="rl"><span class="tick"></span>Lesson builder</div><div class="rl"><span class="tick"></span>Deal walkthroughs</div><div class="rl"><span class="tick"></span>Analyse a deal</div></div>
+        <div class="rg"><span class="rg-lab">Account</span><div class="rl"><span class="tick"></span>Earnings</div><div class="rl"><span class="tick"></span>My profile</div></div>
+        <div class="rg"><div class="rl"><span class="tick"></span>Messages</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="small muted">The <strong>account menu</strong> (initials, top-right) holds your name, role, next class, the <strong>Fan / Stack</strong> card-layout toggle (default Stack), My profile and Log out. On a phone the rail is a drawer behind <strong>Menu</strong>.</p>
+
+  <h2 id="table">The shared deal table</h2>
+  <p>Every screen where you play a hand — placement, Deal of the day, Defence, partnership practice, Both-Sides, standard practice, the analysis replay — now renders on <strong>one table component</strong>. Learn it once.</p>
+  <div class="board" aria-label="Schematic bridge table: you sit at the bottom, partner opposite, opponents left and right.">
+    <div class="seat n"><b>Partner / dummy</b>opposite you</div>
+    <div class="seat w"><b>Opponent</b>face-down</div>
+    <div class="mid">trick arena<br>+ N/S · E/W piles</div>
+    <div class="seat e"><b>Opponent</b>face-down</div>
+    <div class="seat s you"><b>You</b>your hand, tap to play</div>
+  </div>
+  <table class="mini">
+    <tr><th>Element</th><th>What it means</th></tr>
+    <tr><td>Your seat</td><td>Always the bottom. The other three rotate around you — if you defend as West, dummy sits on your left where it really is (&ldquo;true compass&rdquo;).</td></tr>
+    <tr><td>Face-down rails</td><td>Hands you can't see; the stack shrinks as they play.</td></tr>
+    <tr><td>Trick arena</td><td>The four cards of the current trick, each framed in its seat's colour. A won trick sweeps to the N/S or E/W pile.</td></tr>
+    <tr><td>Paced reveal</td><td>Your card shows instantly; each bot card follows after ~2.5&nbsp;s so you can see what was played. A completed trick is held, then swept.</td></tr>
+    <tr><td>Walk through this deal</td><td>On every result screen (placement, Deal of the day, Defence, practice) — a plain button that steps the finished hand trick by trick and calls out the double-dummy-best play at each decision.</td></tr>
+    <tr><td>Fan / Stack</td><td>Account menu &rarr; Card layout. Stack overlaps cards (compact, default); Fan spreads them.</td></tr>
+  </table>
+  <p class="pilot small"><strong>Pilot check:</strong> a first-time learner can tell whose turn it is and which cards are theirs to play, on any of the four table screens, without help.</p>
+
+  <!-- ============ LEARNER ============ -->
+  <h2>Learner features</h2>
+
+  <div class="feat" id="today">
+    <h3>Today <span class="path">Today · /today</span></h3>
+    <dl>
+      <dt>What</dt><dd>The daily five-minute loop: today's deal, the principles due for review, and one speed drill — with a streak and a weekly class ladder.</dd>
+      <dt>How</dt><dd><ol><li>Open <strong>Today</strong> (it's the first rail item and the natural landing).</li><li>Do the three tiles in any order; each flips to a tick when done.</li><li>Watch the streak and your ladder rank climb.</li></ol></dd>
+      <dt>Why</dt><dd>The loop only compounds if it's a habit. Today makes &ldquo;what should I do right now&rdquo; a single screen.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">A learner returns on day 2 without a prompt and completes all three tiles. Streak increments correctly across a date boundary.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="foundations">
+    <h3>Foundations <span class="path">Learn · /foundations</span></h3>
+    <dl>
+      <dt>What</dt><dd>A 25-concept reviewed spine, ordered strictly as a path — each idea builds on the one before it, and passing one unlocks the next. Every concept carries 2&ndash;3 teaching passages, a &ldquo;try it&rdquo; (a tap-a-card or pick-the-answer interaction on many), and a five-question understanding check. The first fourteen concepts are the &ldquo;you can now sit down and play a whole hand&rdquo; arc, in order: the table &amp; partnership · suits, ranks &amp; the deal · tricks and following suit · <em>the trump suit and ruffing</em> · the auction and what a contract means · how an auction runs · <em>dummy coming down</em> · scoring orientation · part-scores, games &amp; slams · <em>counting your hand's strength (high-card points)</em> · <em>bidding as a conversation</em> · <em>your first opening and answering bids</em> · choosing an opening lead · a <em>full-deal walkthrough</em> capstone naming all eight phases from shuffle to score. The improver block then goes deeper: hand evaluation &amp; shape, opening bids, <em>bidding systems and conventions</em> (what a system is, the natural vs strong-club families, why a partnership adopts conventions), finding a fit, competitive auctions, counting winners &amp; losers, declarer planning, the finesse, and elementary defence &amp; signals — closing with entries &amp; timing and the duplicate scoring forms (matchpoints / IMPs / VPs).</dd>
+      <dt>How</dt><dd><ol><li><strong>Learn &rarr; Foundations</strong>.</li><li>Work the path in order; read the passages, do the try-it, then answer the check (70% to pass and move on).</li><li>Passing a concept starts its review schedule (see Daily review) and unlocks the next one.</li></ol></dd>
+      <dt>Why</dt><dd>The entry point of the loop &mdash; a non-player should finish the beginner arc feeling they could take a seat at a real table. You can't demonstrate or practise a concept you haven't met, and every generated lesson section cites an approved concept version.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">A genuine non-bridge-player completes the beginner arc, can restate each idea in their own words, and can follow one full deal without prompting. Content is correct (needs the two-instructor review before launch &mdash; the six newest concepts and their quizzes are not yet expert-reviewed).</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="daily-review">
+    <h3>Daily review <span class="path">Learn · /curriculum</span></h3>
+    <dl>
+      <dt>What</dt><dd>Spaced repetition of the principles you've learned — a few cards a day, intervals stretching as you get them right (&ldquo;known&rdquo; at 21+ days).</dd>
+      <dt>How</dt><dd><ol><li><strong>Learn &rarr; Daily review</strong> (or the Today tile).</li><li>For each due card, recall the principle, then reveal and self-mark.</li><li>Correct &rarr; longer interval; wrong &rarr; it comes back soon.</li></ol></dd>
+      <dt>Why</dt><dd>Keeps learned ideas retrievable so practice and lessons build on something solid rather than re-teaching.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">Due counts are believable day to day; a learner doesn't get buried, and &ldquo;known&rdquo; principles genuinely stick.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="find-my-level">
+    <h3>Find my level <span class="path">Learn · /learner-quiz</span></h3>
+    <dl>
+      <dt>What</dt><dd>The adaptive placement: a short set of bidding calls, then a freshly generated, rules-correct deal played as declarer. Reports bidding and card-play as two separate dimensions and recommends a starting point.</dd>
+      <dt>How</dt><dd><ol><li><strong>Learn &rarr; Find my level</strong>.</li><li>Make each call on the compass bidding table; explanations are held until the end.</li><li>Play the deal on the shared table.</li><li>Read the two-dimension result and the recommended path; from there, &ldquo;Find the right instructor&rdquo;.</li></ol></dd>
+      <dt>Why</dt><dd>The &ldquo;demonstrate ability through observed play&rdquo; step. It's a fresh constructed deal every attempt — not a memorisable questionnaire.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">The recommended level feels right to the learner and to an instructor who later observes them. Completion rate is a headline pilot metric.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="deal-of-the-day">
+    <h3>Deal of the day <span class="path">Practise · /daily</span></h3>
+    <dl>
+      <dt>What</dt><dd>One hand as declarer that everyone on the platform plays the same day. Score vs. par; a shareable result; feeds the weekly ladder.</dd>
+      <dt>How</dt><dd><ol><li><strong>Practise &rarr; Deal of the day</strong> (or the Today tile).</li><li>Play South and dummy on the shared table; East–West are the bot.</li><li>See your tricks vs. par; <strong>Walk through this deal</strong> to review the hand trick by trick; copy the result to share.</li></ol></dd>
+      <dt>Why</dt><dd>A low-stakes daily rep and a social hook — the shared deal gives learners something to compare.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">Learners come back for it; the par comparison reads as fair; the shared result is worth sending.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="bidding">
+    <h3>Bidding <span class="path">Practise · /bidding-practice</span></h3>
+    <dl>
+      <dt>What</dt><dd>Bidding decisions under a stated pilot system, laid out on an <strong>N/S/E/W compass table</strong> with you pinned to South. Two modes: single decisions, and full auctions where a deterministic bot fills the other seats and the finished contract is compared with par.</dd>
+      <dt>How</dt><dd><ol><li><strong>Practise &rarr; Bidding</strong>. Use the link to switch between <em>Single decisions</em> and <em>Full auctions</em>.</li><li>The bidding box is always visible; make your call.</li><li>Feedback shows the preferred call and why. The <strong>first</strong> call on an item is graded; bid again to compare — retries aren't counted.</li><li>A misclick? <strong>Undo</strong> is offered for 5 seconds, which clears the graded attempt so your next call counts fresh.</li></ol></dd>
+      <dt>Why</dt><dd>&ldquo;Practise decisions&rdquo; on the bidding side. The auction is where a partnership's thinking is set before a card is played.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">The first-call-counts / retry rule is understood without explanation. The Undo window is long enough. Preferred calls are correct under the stated system.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="defence">
+    <h3>Defence <span class="path">Practise · /defence</span></h3>
+    <dl>
+      <dt>What</dt><dd>Solo defence, the hardest skill to practise alone. You sit <strong>West</strong> and defend; your partner-bot signals, declarer plays double-dummy, and at the end every card you played is scored against best defence. A ladder of authored rungs plus generated drills for your weaknesses. &ldquo;Both-Sides&rdquo; deals let you then declare the same hand.</dd>
+      <dt>How</dt><dd><ol><li><strong>Practise &rarr; Defence</strong>. Pick a rung / deal, or a generated drill.</li><li>Make the opening lead blind; dummy then appears <strong>on your left</strong> (true compass).</li><li>Play your cards; answer the occasional signalling checkpoint.</li><li>At the end, read where you lost tricks vs. par, or <strong>Walk through this deal</strong> to step the defence trick by trick; on a Both-Sides deal, &ldquo;Now make it&rdquo;.</li></ol></dd>
+      <dt>Why</dt><dd>A moat feature — nobody else lets a learner drill defence without a partner and a teacher in the room.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">The West-at-the-bottom / dummy-on-the-left orientation is understood. Signalling checkpoints teach rather than annoy. Par and the post-mortem are trusted.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="counting-drill">
+    <h3>Counting drill <span class="path">Practise · /counting</span></h3>
+    <dl>
+      <dt>What</dt><dd>&ldquo;Count the hand&rdquo;: one deal, eight quick questions — how many spades West has left, how many tricks you're winning — answered on a number pad.</dd>
+      <dt>How</dt><dd><ol><li><strong>Practise &rarr; Counting drill</strong>.</li><li>Read the board (dummy + your hand + tricks so far), answer each question, get instant right/wrong.</li><li>Finish for a score by skill area.</li></ol></dd>
+      <dt>Why</dt><dd>Counting is the substrate of good declarer play and defence; this isolates it from the pressure of playing.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">Questions are unambiguous; the board shows enough to answer; eight is the right length.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="speed-drill">
+    <h3>Speed drill <span class="path">Practise · /rush</span></h3>
+    <dl>
+      <dt>What</dt><dd>A timed sprint of one-decision card problems that get harder each time you're right. Declarer or defence; a streak and a rating per mode.</dd>
+      <dt>How</dt><dd><ol><li><strong>Practise &rarr; Speed drill</strong>. Pick Declarer or Defence.</li><li>Play the best card as fast as you can before the clock runs out.</li><li>See your score, best streak and rating; go again.</li></ol></dd>
+      <dt>Why</dt><dd>Builds pattern recognition and speed — the fluency that lets a learner spend their thinking time on the hard decisions.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">The difficulty ramp feels right; the rating is motivating; the compact text cards are readable at speed (deliberately not the paced table).</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="analyse">
+    <h3>Analyse a deal <span class="path">Practise · /analyse</span></h3>
+    <dl>
+      <dt>What</dt><dd>Paste a real board — a BBO / RealBridge LIN, a PBN, or type the four hands — and every declarer or defender card is scored against double-dummy, with a trick-by-trick replay when the full play is included. From here you can also <strong>make a puzzle</strong> (see below).</dd>
+      <dt>How</dt><dd><ol><li><strong>Practise &rarr; Analyse a deal</strong>.</li><li>Paste or type the board (use &ldquo;Load a sample&rdquo; to see the shape), choose to grade declarer or the defenders, Analyse.</li><li>If the full play was included: step through the replay on the shared table; each mistake is called out with the better card and why.</li><li><strong>Make a puzzle from this deal</strong> &rarr; carves a one-decision puzzle at the first mistake. Instructors can assign it to a student.</li></ol></dd>
+      <dt>Why</dt><dd>Turns a learner's own real games into graded practice — the bridge between &ldquo;I played a session&rdquo; and &ldquo;here's what to work on&rdquo;.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">A learner's actual BBO board imports cleanly; the mistake callouts match what a strong player would say; the replay is easy to step through.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="my-lessons">
+    <h3>My lessons <span class="path">With a coach · /my-lessons</span></h3>
+    <dl>
+      <dt>What</dt><dd>Lessons your instructor assigned, each pinned to the exact reviewed content revision, with interactive deals and any puzzles they sent you.</dd>
+      <dt>How</dt><dd><ol><li><strong>With a coach &rarr; My lessons</strong>.</li><li>Work through each section; play the attached interactive deal / complete-hand journey.</li><li>Solve any &ldquo;Puzzles from your instructor&rdquo; (signed in, so they see it land).</li><li>Add an optional reflection and mark the lesson complete.</li></ol></dd>
+      <dt>Why</dt><dd>The &ldquo;learn with a human instructor from grounded material&rdquo; step — the lesson is the same reviewed content the platform teaches, adapted by a real teacher.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">The assigned lesson is clearly tied to what was taught in the session; the interactive deal reinforces it; completion and decisions are recorded for the instructor.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="find-instructor">
+    <h3>Find an instructor <span class="path">With a coach · /find-instructor</span></h3>
+    <dl>
+      <dt>What</dt><dd>Browse instructors by level, language, region and schedule; book a 1:1 or pair term.</dd>
+      <dt>How</dt><dd><ol><li><strong>With a coach &rarr; Find an instructor</strong> (also offered at the end of Find my level).</li><li>Filter, open a profile, pick a slot and term, confirm. In pilot mode payment is simulated.</li></ol></dd>
+      <dt>Why</dt><dd>The loop's human step needs a low-friction way to reach a teacher; the placement result feeds the recommendation.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">A learner can find an instructor who matches their level and time zone and complete a booking without confusion about what they've committed to.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="partnership">
+    <h3>My partnership <span class="path">Partnership · /partnership</span></h3>
+    <dl>
+      <dt>What</dt><dd>A shared system card you and a partner each fill in independently; rows where your answers differ turn amber — a conversation to have. Plus asynchronous practice: play the same deal separately, then compare where your lines diverged.</dd>
+      <dt>How</dt><dd><ol><li><strong>Partnership &rarr; My partnership</strong>.</li><li>Answer each agreement on your own; pin the outcome in the Agreed column.</li><li>Start a practice deal together (declare or defend); your partner plays it separately.</li><li>Come back to the comparison to see divergences and par.</li></ol></dd>
+      <dt>Why</dt><dd>Partnership understanding is most of match bridge and normally can't be practised without both people in the room at once.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">The amber &ldquo;you disagree&rdquo; rows spark a real discussion; the async comparison is worth waiting for.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="find-partner">
+    <h3>Find a partner <span class="path">Partnership · /find-partner</span></h3>
+    <dl>
+      <dt>What</dt><dd>Find another learner to partner with, or a partner host for a session.</dd>
+      <dt>How</dt><dd><strong>Partnership &rarr; Find a partner</strong> &rarr; browse, message, arrange.</dd>
+      <dt>Why</dt><dd>Feeds the partnership loop with real people once a learner is ready to play with one.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">Matching is useful at pilot scale (may be thin early — note it).</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="progress">
+    <h3>My progress <span class="path">Progress · /progress</span></h3>
+    <dl>
+      <dt>What</dt><dd>The guided-path view: foundations, instructor lessons, bidding decisions and placement evidence rolled up into per-concept status (learning / demonstrated / needs review) and a single &ldquo;what to learn next and why&rdquo;.</dd>
+      <dt>How</dt><dd><ol><li><strong>Progress &rarr; My progress</strong>.</li><li>Read the concept statuses and the recommended next action; follow its link.</li></ol></dd>
+      <dt>Why</dt><dd>The review step that closes the loop — it's what tells the learner (and their instructor) which part of the loop to re-enter. Bidding-practice retries are deliberately excluded so the picture isn't gamed.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">The &ldquo;next action&rdquo; is genuinely the right next thing; an instructor agrees with the concept statuses when they review the same learner.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="weak-spots">
+    <h3>Weak spots <span class="path">Progress · /improve</span></h3>
+    <dl>
+      <dt>What</dt><dd>Your card-play error profile — where you bleed tricks, named and scored against double-dummy across every deal you've played — and the generated drills that target each weakness.</dd>
+      <dt>How</dt><dd><ol><li><strong>Progress &rarr; Weak spots</strong>.</li><li>Read your named weaknesses (tricks lost, how often).</li><li>Launch a generated drill for one; it plays on the Defence / standard-practice table and feeds back into this profile.</li></ol></dd>
+      <dt>Why</dt><dd>The engine behind self-directed improvement — it decides what a learner should drill next, and (for instructors) what to assign.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">The named weaknesses ring true; drilling one visibly moves the number over a week.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="messages">
+    <h3>Messages <span class="path">bottom of the rail · /messages</span></h3>
+    <dl>
+      <dt>What</dt><dd>Direct messages with instructors and partners. An unread count shows on the rail item.</dd>
+      <dt>How</dt><dd><strong>Messages</strong> &rarr; open a thread, reply. Verification is required before sending (admin-vouched in pilot mode).</dd>
+      <dt>Why</dt><dd>The coordination channel around lessons and partnership play.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">Learners and instructors actually use it rather than falling back to email / WhatsApp.</dd>
+    </dl>
+  </div>
+
+  <p class="small muted"><strong>Home</strong> (<code>/learner-dashboard</code>) is the whole-journey overview — level, path, history. <strong>Today</strong> is the do-it-now routine. Both sit at the top of the rail.</p>
+
+  <!-- ============ INSTRUCTOR ============ -->
+  <h2>Instructor features</h2>
+
+  <div class="feat" id="overview">
+    <h3>Overview <span class="path">anchor · /instructor-dashboard</span></h3>
+    <dl>
+      <dt>What</dt><dd>The teaching home: prepare grounded lessons, review learner context, run upcoming sessions, read post-session feedback. (Was labelled &ldquo;Bookings&rdquo;.)</dd>
+      <dt>How</dt><dd><strong>Overview</strong> is the first rail item — Prepare / Deliver / Learner feedback in one place, linking out to the builder and to Students.</dd>
+      <dt>Why</dt><dd>The instructor's version of &ldquo;Today&rdquo; — what needs doing before and after each class.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">An instructor lands here and immediately knows their next session and what to prep.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="students">
+    <h3>Students <span class="path">anchor · /instructor-cockpit</span></h3>
+    <dl>
+      <dt>What</dt><dd>One screen — the old &ldquo;Teaching cockpit&rdquo; and &ldquo;Class&rdquo; merged. A roster of every active student with at-a-glance signals (principles known, reviews due, speed-drill best, drills done/sent, last active), sorted by who needs attention; click one for the full weakness profile and to assign a targeted drill.</dd>
+      <dt>How</dt><dd><ol><li><strong>Students</strong> (rail anchor). Scan the roster — the amber &ldquo;N due&rdquo; flags who's slipping.</li><li>Open a student. Read their tricks-bled stats and named weaknesses.</li><li>Under <em>Assign a targeted drill</em>, pick a weakness, add a note the student sees in the replay, Send.</li><li>Track it under <em>Drills you've sent</em> and <em>Puzzles you've assigned</em> — each shows done / not yet.</li><li>A direct link with <code>?student=&lt;id&gt;</code> opens straight to that learner.</li></ol></dd>
+      <dt>Why</dt><dd>The heart of the teaching loop — see who needs what, send grounded practice in two clicks, watch it land.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">An instructor with several students can tell at a glance who to help first, and assigning a drill takes under a minute. The learner receives it and it shows as done when they complete it.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="lesson-builder">
+    <h3>Lesson builder <span class="path">Build · /instructor-lessons</span></h3>
+    <dl>
+      <dt>What</dt><dd>Turn a session objective into an editable lesson built from reviewed content — sections, misconceptions, follow-up practice — then assign a revision to a booked class.</dd>
+      <dt>How</dt><dd><ol><li><strong>Build &rarr; Lesson builder</strong>.</li><li>State the objective and duration; generate a draft.</li><li>Edit sections; every section still cites an approved concept version.</li><li>Assign the revision to a booking / slot / date; it appears in the learner's My lessons.</li></ol></dd>
+      <dt>Why</dt><dd>Makes the platform's reviewed material reusable by a real teacher — the thesis is that instructors adopt this rather than rebuilding from scratch.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">An instructor uses a generated lesson with light edits (not a full rewrite) and their learner finds it coherent with the live session.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="deal-walkthroughs">
+    <h3>Deal walkthroughs <span class="path">Build · /animation-studio</span></h3>
+    <dl>
+      <dt>What</dt><dd>Build an animated, narrated play-through of a deal with checkpoint questions injected mid-play — to embed in a lesson section. (Was &ldquo;Animation studio&rdquo;.)</dd>
+      <dt>How</dt><dd><ol><li><strong>Build &rarr; Deal walkthroughs</strong>.</li><li>Set the deal (or generate a starting point), contract, declarer.</li><li>Add checkpoint questions at chosen tricks.</li><li>Attach the result to a lesson section in the builder.</li></ol></dd>
+      <dt>Why</dt><dd>Lets an instructor show <em>how</em> a contract is made or beaten, with the learner answering as it unfolds — demonstration plus formative checks.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">Building one is quick enough to be worth doing; learners engage with the checkpoints rather than skipping.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="puzzle-maker">
+    <h3>Puzzle maker <span class="path">contextual action + /puzzles</span></h3>
+    <dl>
+      <dt>What</dt><dd>Turn any deal into a one-decision, shareable puzzle (public solve page + iframe embed). No longer a rail item — you reach it from a deal you've analysed. An instructor can assign a puzzle to a specific student; the learner solves it signed in and the instructor sees it land.</dd>
+      <dt>How</dt><dd><ol><li>Analyse a deal with its full play (<a href="#analyse">Analyse a deal</a>).</li><li>In the result, <strong>Make a puzzle from this deal</strong> — the decision is auto-set to the first mistake.</li><li>Instructor: pick a student in <em>Assign to a student</em>, or leave it as just a link.</li><li>The learner finds it under <strong>My lessons &rarr; Puzzles from your instructor</strong> (and on <code>/puzzles</code>); solving it correctly while signed in stamps it done for the instructor's <a href="#students">Students</a> view.</li><li><code>/puzzles</code> also has a &ldquo;generate a fresh rated position&rdquo; button and lists everything you've made.</li></ol></dd>
+      <dt>Why</dt><dd>Composing a puzzle is itself a learning act — an able learner does it independently, no instructor dependency; an instructor uses the same tool to hand a student a precise, gradable moment. A candidate for a paid creator tier later.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">An instructor makes a puzzle from a student's own analysed board, assigns it, and the student solves it — the whole round trip works and both sides see the outcome.</dd>
+    </dl>
+  </div>
+
+  <div class="feat" id="earnings">
+    <h3>Earnings <span class="path">Account · /instructor-earnings</span></h3>
+    <dl>
+      <dt>What</dt><dd>What you've earned and from which bookings.</dd>
+      <dt>How</dt><dd><strong>Account &rarr; Earnings</strong>. In pilot mode figures reflect simulated payments.</dd>
+      <dt>Why</dt><dd>Instructors need to see the commercial side even while the pilot doesn't move money.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">The breakdown is legible and matches the bookings the instructor expects.</dd>
+    </dl>
+  </div>
+
+  <hr class="rule">
+  <h2 style="border:0;margin-bottom:.2em">Left as-is on purpose</h2>
+  <p><strong>Speed drill</strong> and <strong>Counting drill</strong> keep their own compact text renderers — a paced 2–3&nbsp;s table reveal would defeat a timed sprint or a counting quiz. Suit colours and ♠♥♣♦ order still match the rest of the app. <strong>Home / Today</strong> stay as two anchors; consider making one the default landing.</p>
+
+  <p class="foot">BridgeGuru pilot playbook · navigation redesign + feature coverage · generated for pilot onboarding</p>
+
+</div>
