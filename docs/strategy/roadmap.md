@@ -237,3 +237,49 @@ the start. **First slice shipped** — see item 7.
   animation studio, and a new `deal` scene: build a full 4-hand deal, get a
   double-dummy makes/−N verdict, and hand learners a trick-by-trick
   walkthrough of the optimal line with mid-play checkpoint questions.
+
+---
+
+## 5. Pilot feedback — proposed
+
+Ideas raised while walking the product during the Foundations polish
+(Sep 2026). **Not scope yet** — each has a recommendation; promote to an ADR
+or an Open TODO only after deciding. Kept here so they are not lost.
+
+- **Counting drill — a "from memory" mode.** Today `/counting` shows every
+  quitted trick in a scrollable list, so the learner tallies from a written
+  record. Add a second mode, chosen at drill start (**"See the record"** /
+  **"From memory"**): animate the tricks up to each freeze, then hide the
+  record and ask the question — training the running count in the head, which
+  is the skill that actually matters (this is the "master skill nobody trains"
+  framing of item 2). Keep both modes; the review mode is the on-ramp.
+  Infrastructure mostly exists (`countingTrainer` already stores the full
+  play log; `usePacedDeal` / `PacedReveal` exist). *Open design calls, worth a
+  short spec first:* pace / speed control, replay allowance (once vs. "watch
+  again"), how many tricks before the first question, mobile playback.
+  *Size:* ~1 focused day. **Recommendation: write a one-page spec, then build.**
+
+- **Adaptive daily plan — orchestrate, don't rebuild the deck.** "Daily
+  review" (`/curriculum`) is spaced repetition of a **fixed** 58-principle
+  deck; the schedule adapts per learner (SM-2-lite) but the content set does
+  not, and it is not driven by the mistakes a learner makes in play.
+  Mistake-driven adaptivity already lives — correctly — in the practice-deal
+  engine (`mistakeThemes` + `dealGen`), not the principle deck.
+  **Recommendation:** (a) *fix the naming* so "Daily review" clearly reads as
+  "keep what you've learned fresh" — **done** (page eyebrow / heading / copy,
+  Sep 2026); (b) make `/today` genuinely orchestrate **one adaptive daily
+  plan** — your due reviews + a drill on your current weak spot + the next new
+  thing — instead of three separate destinations. Do **not** re-engineer the
+  principle deck to weight by play-mistakes; that is a large build for the
+  wrong lever, and worth reconsidering only if the pilot shows the fixed deck
+  is a real problem.
+
+- **Glossary term hover / link-back.** Explored during the "Section 0 · Key
+  terms" work (shipped v0.0.28): make glossary terms in body copy hover-to-
+  define and link back to Key terms. **Parked as overkill** — app-wide
+  auto-detection is fragile (false positives on "hand", "lead", "call",
+  "double"…) and visually noisy, and the one-click Key terms section already
+  covers ~80% of the need. **Recommendation:** defer until the pilot shows
+  learners get stuck on vocabulary; if revisited, contain it to Foundations
+  concept prose with a hand-curated ~15-term allowlist and a hover card — not a
+  global auto-linker.
