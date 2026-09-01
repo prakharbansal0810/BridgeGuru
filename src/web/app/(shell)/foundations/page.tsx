@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { api, type FoundationConcept, type FoundationInteraction, type FoundationQuizResult } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { Suited } from "@/components/Suited";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const cardFile = (card: { suit: string; rank: number }) =>
@@ -19,7 +20,7 @@ function InteractionCheck({ interaction, chosen, feedback, onPick }: {
   return (
     <section className="knowledge-check foundation-interaction">
       <span className="lab">Try it</span>
-      <h3>{interaction.prompt}</h3>
+      <h3><Suited>{interaction.prompt}</Suited></h3>
       {interaction.mode === "pick_card" && (
         <div className="interaction-cards">
           {interaction.cards.map((card, index) => (
@@ -40,13 +41,13 @@ function InteractionCheck({ interaction, chosen, feedback, onPick }: {
       )}
       {interaction.mode === "pick_target" && (
         <div className="interaction-targets">
-          <span className="badge badge-k">{interaction.label}</span>
+          <span className="badge badge-k"><Suited>{interaction.label}</Suited></span>
           {interaction.targets.map((target, index) => (
             <button key={target} type="button" className={`interaction-target ${cls(index)}`} onClick={() => onPick(index)}>{target}</button>
           ))}
         </div>
       )}
-      {feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}{feedback.explanation}</p>}
+      {feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}<Suited>{feedback.explanation}</Suited></p>}
     </section>
   );
 }
@@ -92,7 +93,7 @@ function ConceptQuiz({ concept, onPassed }: { concept: FoundationConcept; onPass
         const unanswered = !result && picked === undefined;
         return (
           <div key={i} className={`foundation-quiz-q${unanswered ? " is-unanswered" : ""}`}>
-            <p className="foundation-quiz-question"><b>{i + 1}.</b> {q.question}</p>
+            <p className="foundation-quiz-question"><b>{i + 1}.</b> <Suited>{q.question}</Suited></p>
             <div className="check-options">
               {q.options.map((opt, oi) => (
                 <button
@@ -106,13 +107,13 @@ function ConceptQuiz({ concept, onPassed }: { concept: FoundationConcept; onPass
                   }
                   onClick={() => setAnswers((a) => ({ ...a, [i]: oi }))}
                 >
-                  {opt}
+                  <Suited>{opt}</Suited>
                 </button>
               ))}
             </div>
             {graded && (
               <p className={graded.correct ? "feedback good" : "feedback"}>
-                {graded.correct ? "Correct. " : "Not quite. "}{graded.explanation}
+                {graded.correct ? "Correct. " : "Not quite. "}<Suited>{graded.explanation}</Suited>
               </p>
             )}
           </div>
@@ -195,7 +196,7 @@ export default function FoundationsPage() {
       <article className="foundation-lesson panel"><div className="panel-b">
         <div className="spread"><span className="badge">Reviewed · {lesson.versionId}</span><span className="small dim">{lesson.durationMinutes} min</span></div>
         {!!prerequisiteTitles.length && <p className="small dim">Builds on: {prerequisiteTitles.join(", ")}</p>}
-        <h2>{lesson.title}</h2><p className="foundation-summary">{lesson.explanation}</p>
+        <h2>{lesson.title}</h2><p className="foundation-summary"><Suited>{lesson.explanation}</Suited></p>
         {lesson.visual === "partnership_table" && <div className="bridge-table" aria-label="Bridge table seating diagram"><span className="seat north">N</span><span className="seat east">E</span><span className="seat south">S</span><span className="seat west">W</span><div><b>North–South</b><small>partners</small><b>East–West</b><small>partners</small></div></div>}
         {lesson.visual === "suits" && <div className="foundation-suits" aria-label="The four card suits"><span>♠<small>Spades</small></span><span className="red-suit">♥<small>Hearts</small></span><span className="red-suit">♦<small>Diamonds</small></span><span>♣<small>Clubs</small></span></div>}
         {!!lesson.snippets?.length && (
@@ -203,13 +204,13 @@ export default function FoundationsPage() {
             {lesson.snippets.map((s) => (
               <div key={s.id} className="foundation-snippet">
                 <h3>{s.heading}</h3>
-                {s.body.split("\n\n").map((para, i) => <p key={i}>{para}</p>)}
+                {s.body.split("\n\n").map((para, i) => <p key={i}><Suited>{para}</Suited></p>)}
               </div>
             ))}
           </div>
         )}
-        <div className="learning-cue"><span className="lab">Worked example</span><p>{lesson.example}</p></div>
-        <div className="note"><h4>Common misconception</h4><p className="small">{lesson.misconception}</p></div>
+        <div className="learning-cue"><span className="lab">Worked example</span><p><Suited>{lesson.example}</Suited></p></div>
+        <div className="note"><h4>Common misconception</h4><p className="small"><Suited>{lesson.misconception}</Suited></p></div>
         {lesson.quiz?.length
           ? <ConceptQuiz key={lesson.versionId} concept={lesson} onPassed={() => setCompleted((old) => {
               const next = old.includes(lesson.versionId) ? old : [...old, lesson.versionId];
@@ -218,7 +219,7 @@ export default function FoundationsPage() {
             })} />
           : lesson.interaction
             ? <InteractionCheck interaction={lesson.interaction} chosen={choice} feedback={feedback} onPick={answer} />
-            : <section className="knowledge-check"><span className="lab">Quick check</span><h3>{lesson.knowledgeCheck.question}</h3><div className="check-options">{lesson.knowledgeCheck.options.map((option, index) => <button key={option} className={choice === index ? (feedback?.correct ? "correct" : "incorrect") : ""} onClick={() => answer(index)}>{option}</button>)}</div>{feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}{feedback.explanation}</p>}</section>}
+            : <section className="knowledge-check"><span className="lab">Quick check</span><h3><Suited>{lesson.knowledgeCheck.question}</Suited></h3><div className="check-options">{lesson.knowledgeCheck.options.map((option, index) => <button key={option} className={choice === index ? (feedback?.correct ? "correct" : "incorrect") : ""} onClick={() => answer(index)}><Suited>{option}</Suited></button>)}</div>{feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}<Suited>{feedback.explanation}</Suited></p>}</section>}
         {error && <p className="feedback">{error}</p>}
         <div className="foundation-actions"><button className="btn btn-q" disabled={active === 0} onClick={() => selectModule(active - 1)}>Previous</button>{lesson.nextConceptVersionIds.length ? <button className="btn btn-p" disabled={!isComplete} onClick={() => { const next=concepts.findIndex((concept)=>concept.versionId===lesson.nextConceptVersionIds[0]); if(next>=0)selectModule(next); }}>Next essential &rarr;</button> : <Link className="btn btn-p" href="/learner-quiz">Find my level &rarr;</Link>}</div>
       </div></article>
