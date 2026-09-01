@@ -1227,11 +1227,7 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .rush-board{transition:background .15s}
 .rush-board.is-right{background:var(--good-wash)}
 .rush-board.is-wrong{background:var(--accent-wash)}
-/* Speed drill: a tighter table so the position reads fast. */
-.rush-board .deal-table{padding:var(--s3);gap:var(--s2);margin-top:var(--s2)}
-.rush-board .card-hand .playing-card,.rush-board .side-hand-cards .playing-card{width:46px}
-.rush-board .card-hand.is-stacked .playing-card+.playing-card{margin-left:-26px}
-.rush-board .trick-card{width:52px;height:74px;border-width:3px}
+.rush-board .deal-table{margin-top:var(--s2)}
 .rush-flash{font:700 1.1rem var(--mono);margin:.4rem 0 0}
 .rush-flash.ok{color:var(--good)}
 .rush-flash.bad{color:var(--accent)}
