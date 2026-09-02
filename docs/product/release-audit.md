@@ -141,20 +141,17 @@ measurable improvement.
    `/admin/content-review`, still pending sign-off by two trusted instructors.
    `v0.0.24` ships to the closed pilot with this review outstanding; it must
    complete before the pilot opens wider.
-2. Lint reports **0 errors and ~10 warnings** (image-optimization on card-face
-   `<img>`s, one unused test-helper var). Warnings, not errors; clear them in an
-   operational-hardening slice.
-3. Browser coverage still only protects the post-session handoff. The longer
+2. Browser coverage still only protects the post-session handoff. The longer
    placement → lesson assignment → decision practice → instructor review journey,
    and targeted mobile visual regression for the rotated `DealTable` layouts
    ([ADR-017]), remain outstanding.
-4. Backup restore and production rollback need a real deployed-environment
+3. Backup restore and production rollback need a real deployed-environment
    rehearsal — never run against the homelab Argo CD target.
-5. No real email/SMS provider on the deployment (`SENDGRID_API_KEY`); the pilot
+4. No real email/SMS provider on the deployment (`SENDGRID_API_KEY`); the pilot
    works around it with admin-vouched verification ([ADR-004]).
-6. No global CSP — deferred because `/join-class` loads an external Jitsi
+5. No global CSP — deferred because `/join-class` loads an external Jitsi
    script; a scoped CSP is an unstarted task.
-7. The registration fee is written as a `Payment` row and the UI says "active"
+6. The registration fee is written as a `Payment` row and the UI says "active"
    but nothing gates on it; only *booking* payments are a real barrier
    ([ADR-004]).
 

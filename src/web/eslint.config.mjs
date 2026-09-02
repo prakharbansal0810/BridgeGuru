@@ -22,6 +22,38 @@ const eslintConfig = defineConfig([
     "lib/server/bridge/dds/wasmBinary.ts",
     "lib/server/bridge/dds/wasmGlueSource.ts",
   ]),
+  // A leading underscore marks a binding that is deliberately unused —
+  // an interface-mandated parameter, a destructuring rest that drops
+  // fields, a caught error we don't inspect. Standard convention; keeps
+  // the intent visible instead of forcing a lint workaround each time.
+  {
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        {
+          args: "after-used",
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+          destructuredArrayIgnorePattern: "^_",
+        },
+      ],
+    },
+  },
+  // The only <img> elements in the app are local playing-card SVGs from
+  // /public/cards, rendered many-to-a-hand inside CSS-driven card fans.
+  // next/image does not optimise SVGs and its sized wrapper fights that
+  // layout — the rule's LCP/bandwidth rationale doesn't apply here.
+  {
+    files: [
+      "app/(shell)/foundations/page.tsx",
+      "app/(shell)/learner-quiz/_shared.tsx",
+      "components/AnimationPlayer.tsx",
+    ],
+    rules: {
+      "@next/next/no-img-element": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;
