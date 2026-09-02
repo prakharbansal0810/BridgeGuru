@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, type AuctionCall, type BiddingEvaluation, type BiddingPracticeItem, type BiddingSystemSummary } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { RoleNotice } from "@/components/RoleNotice";
 import { BiddingBox, BiddingTable, biddingCallLabel } from "./_shared";
 
 // How long after a call the learner can take it back cleanly — the row is
@@ -14,7 +15,7 @@ const UNDO_SECONDS = 5;
 
 export default function BiddingPracticePage() {
   const router = useRouter();
-  const { hasRole, loading } = useSession();
+  const { hasRole, isSignedIn, loading } = useSession();
   const [items, setItems] = useState<BiddingPracticeItem[]>([]);
   const [system, setSystem] = useState<BiddingSystemSummary | null>(null);
   const [index, setIndex] = useState(0);
@@ -23,7 +24,7 @@ export default function BiddingPracticePage() {
   const [error, setError] = useState<string | null>(null);
   const [undoLeft, setUndoLeft] = useState(0);
 
-  useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [loading, hasRole, router]);
+  useEffect(() => { if (!loading && !isSignedIn) router.replace("/auth"); }, [loading, isSignedIn, router]);
   useEffect(() => {
     if (hasRole("learner")) api.biddingPractice().then((response) => { setItems(response.items); setSystem(response.system); }).catch((reason) => setError(reason instanceof Error ? reason.message : "Unable to load bidding practice."));
   }, [hasRole]);
@@ -74,7 +75,8 @@ export default function BiddingPracticePage() {
     setIndex((old) => (old + 1) % items.length);
   }, [items.length]);
 
-  if (!hasRole("learner")) return null;
+  if (loading || !isSignedIn) return null;
+  if (!hasRole("learner")) return <RoleNotice feature="Bidding practice" />;
   if (error && !item) return <div className="note"><h4>Bidding practice unavailable</h4><p>{error}</p></div>;
   if (!item || !system) return <p className="small dim">Preparing the bidding box…</p>;
 

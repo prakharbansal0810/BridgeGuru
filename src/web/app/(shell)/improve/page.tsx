@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type SkillRating, type WeaknessProfile } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { RoleNotice } from "@/components/RoleNotice";
 
 const PILLAR_LABEL: Record<"declarer" | "defence", string> = { declarer: "Declarer play", defence: "Defence" };
 
@@ -22,7 +23,7 @@ const THEME_TREND_LABEL: Record<"improving" | "holding" | "slipping" | "too_new"
 
 export default function ImprovePage() {
   const router = useRouter();
-  const { hasRole, loading } = useSession();
+  const { hasRole, isSignedIn, loading } = useSession();
   const [profile, setProfile] = useState<WeaknessProfile | null>(null);
   const [rating, setRating] = useState<SkillRating | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -58,11 +59,12 @@ export default function ImprovePage() {
     fetchProfile().finally(() => setBusy(false));
   }, [fetchProfile]);
 
-  useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
+  useEffect(() => { if (!loading && !isSignedIn) router.replace("/auth"); }, [isSignedIn, loading, router]);
   useEffect(() => { if (hasRole("learner")) void fetchProfile(); }, [hasRole, fetchProfile]);
   useEffect(() => { if (hasRole("learner")) api.skillRating().then(setRating, () => {}); }, [hasRole]);
 
-  if (!hasRole("learner")) return null;
+  if (loading || !isSignedIn) return null;
+  if (!hasRole("learner")) return <RoleNotice feature="Weak spots" />;
   if (error && !profile) return <ErrorPanel error={error} />;
   if (!profile) return <p className="small dim">Measuring your game against double-dummy…</p>;
 

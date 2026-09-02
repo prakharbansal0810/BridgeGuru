@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BothSidesState, type BridgeCard, type BridgeSeat, type DefenceDealSummary, type DefenceRunState, type DefenceRungSummary, type GeneratedDefenceDrillSummary, type SignalCheckpoint } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { RoleNotice } from "@/components/RoleNotice";
 import { DealTable, ReplayAnalysis, SeatLegend, pairOf, usePacedDeal, type DealTableView } from "../learner-quiz/_shared";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
@@ -43,7 +44,7 @@ function SignalCheck({ card, note, checkpoint }: { card: BridgeCard; note: strin
 
 export default function DefencePage() {
   const router = useRouter();
-  const { hasRole, loading } = useSession();
+  const { hasRole, isSignedIn, loading } = useSession();
   const [deals, setDeals] = useState<DefenceDealSummary[] | null>(null);
   const [rungs, setRungs] = useState<DefenceRungSummary[]>([]);
   const [generated, setGenerated] = useState<GeneratedDefenceDrillSummary[]>([]);
@@ -57,7 +58,7 @@ export default function DefencePage() {
     () => api.defenceDeals().then((r) => { setDeals(r.deals); setRungs(r.rungs); setGenerated(r.generated); }, setError),
     [],
   );
-  useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
+  useEffect(() => { if (!loading && !isSignedIn) router.replace("/auth"); }, [isSignedIn, loading, router]);
   useEffect(() => { if (hasRole("learner")) void loadDeals(); }, [hasRole, loadDeals]);
 
   const resume = useCallback((attemptId: string) => {
@@ -109,7 +110,8 @@ export default function DefencePage() {
 
   const legal = useMemo(() => new Set(state?.legalCardKeys ?? []), [state?.legalCardKeys]);
 
-  if (!hasRole("learner")) return null;
+  if (loading || !isSignedIn) return null;
+  if (!hasRole("learner")) return <RoleNotice feature="Defence practice" />;
   if (error && !state && !bothSides && !deals) return <ErrorPanel error={error} />;
 
   // --- Both-Sides: declare the deal you just defended ---

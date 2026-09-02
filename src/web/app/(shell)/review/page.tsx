@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type CurriculumOverview, type PrincipleGrade, type ReviewCard } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { RoleNotice } from "@/components/RoleNotice";
 
 const STATUS_LABEL: Record<string, string> = { new: "not started", learning: "learning", review: "in rotation", known: "known" };
 const GRADES: { grade: PrincipleGrade; label: string; hint: string }[] = [
@@ -100,14 +101,14 @@ function ReviewSession({ cards, onGraded, onDone }: {
 
 export default function CurriculumPage() {
   const router = useRouter();
-  const { hasRole, loading } = useSession();
+  const { hasRole, isSignedIn, loading } = useSession();
   const [data, setData] = useState<CurriculumOverview | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [session, setSession] = useState<ReviewCard[] | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => api.curriculum().then(setData, setError), []);
-  useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
+  useEffect(() => { if (!loading && !isSignedIn) router.replace("/auth"); }, [isSignedIn, loading, router]);
   useEffect(() => { if (hasRole("learner")) void load(); }, [hasRole, load]);
 
   const startSession = useCallback(() => {
@@ -119,7 +120,8 @@ export default function CurriculumPage() {
     }, setError).finally(() => setBusy(false));
   }, []);
 
-  if (!hasRole("learner")) return null;
+  if (loading || !isSignedIn) return null;
+  if (!hasRole("learner")) return <RoleNotice feature="Daily review" />;
 
   if (session) {
     return (

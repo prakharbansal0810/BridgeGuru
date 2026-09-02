@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BridgeCard, type BridgeSeat, type CountingBoard, type CountingLanding, type CountingMode, type CountingSessionState } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { RoleNotice } from "@/components/RoleNotice";
 import { DealTable, SeatLegend, pairOf, type DealTableView } from "../learner-quiz/_shared";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
@@ -185,7 +186,7 @@ const MODE_BLURB: Record<CountingMode, string> = {
 
 export default function CountingPage() {
   const router = useRouter();
-  const { hasRole, loading } = useSession();
+  const { hasRole, isSignedIn, loading } = useSession();
   const [landing, setLanding] = useState<CountingLanding | null>(null);
   const [session, setSession] = useState<CountingSessionState | null>(null);
   const [mode, setMode] = useState<CountingMode>("review");
@@ -200,7 +201,7 @@ export default function CountingPage() {
   const [replayKey, setReplayKey] = useState(0);
 
   const loadLanding = useCallback(() => api.countingLanding().then(setLanding, setError), []);
-  useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
+  useEffect(() => { if (!loading && !isSignedIn) router.replace("/auth"); }, [isSignedIn, loading, router]);
   useEffect(() => { if (hasRole("learner")) void loadLanding(); }, [hasRole, loadLanding]);
 
   const start = useCallback((m: CountingMode) => {
@@ -242,7 +243,8 @@ export default function CountingPage() {
     [lastAnswered, session],
   );
 
-  if (!hasRole("learner")) return null;
+  if (loading || !isSignedIn) return null;
+  if (!hasRole("learner")) return <RoleNotice feature="The counting drill" />;
   if (error && !session && !landing) return <ErrorPanel error={error} />;
 
   // ---- landing ----

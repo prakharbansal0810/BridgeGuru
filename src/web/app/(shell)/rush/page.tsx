@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BridgeCard, type BridgeSeat, type RushDealResult, type RushDealView, type RushLanding, type RushMode, type RushState } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { RoleNotice } from "@/components/RoleNotice";
 import { DealTable, SeatLegend, usePacedDeal, type DealTableView, type PacedReveal } from "../learner-quiz/_shared";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
@@ -260,7 +261,7 @@ function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop
 
 export default function RushPage() {
   const router = useRouter();
-  const { hasRole, loading } = useSession();
+  const { hasRole, isSignedIn, loading } = useSession();
   const [landing, setLanding] = useState<RushLanding | null>(null);
   const [run, setRun] = useState<RushState | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -273,7 +274,7 @@ export default function RushPage() {
   const timedOut = useRef(false);
 
   const loadLanding = useCallback(() => api.rushLanding().then(setLanding, setError), []);
-  useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
+  useEffect(() => { if (!loading && !isSignedIn) router.replace("/auth"); }, [isSignedIn, loading, router]);
   useEffect(() => { if (hasRole("learner")) void loadLanding(); }, [hasRole, loadLanding]);
 
   // Set state from a server response; `freshDeal` seeds the per-deal clock —
@@ -346,7 +347,8 @@ export default function RushPage() {
     api.finishRush(run.sessionId).then((s) => { applyState(s, false); void loadLanding(); }, setError).finally(() => setStepBusy(false));
   }, [run, applyState, loadLanding]);
 
-  if (!hasRole("learner")) return null;
+  if (loading || !isSignedIn) return null;
+  if (!hasRole("learner")) return <RoleNotice feature="The speed drill" />;
 
   // --- session finished ---
   if (run && run.status === "finished") {

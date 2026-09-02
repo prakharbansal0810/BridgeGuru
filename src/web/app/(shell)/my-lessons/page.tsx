@@ -9,10 +9,11 @@ import { Suited } from "@/components/Suited";
 import { api, type AssignedPuzzle, type LearnerLessonAssignment } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { RoleNotice } from "@/components/RoleNotice";
 
 export default function MyLessonsPage() {
   const router = useRouter();
-  const { hasRole, loading } = useSession();
+  const { hasRole, isSignedIn, loading } = useSession();
   const [assignments, setAssignments] = useState<LearnerLessonAssignment[] | null>(null);
   const [puzzles, setPuzzles] = useState<AssignedPuzzle[]>([]);
   const [reflection, setReflection] = useState<Record<string, string>>({});
@@ -23,7 +24,7 @@ export default function MyLessonsPage() {
     api.myPuzzles().then((r) => setPuzzles(r.assigned), () => {});
   }, []);
 
-  useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [loading, hasRole, router]);
+  useEffect(() => { if (!loading && !isSignedIn) router.replace("/auth"); }, [loading, isSignedIn, router]);
   useEffect(() => { if (hasRole("learner")) load(); }, [hasRole, load]);
 
   async function complete(assignment: LearnerLessonAssignment) {
@@ -39,7 +40,8 @@ export default function MyLessonsPage() {
     }
   }
 
-  if (!hasRole("learner")) return null;
+  if (loading || !isSignedIn) return null;
+  if (!hasRole("learner")) return <RoleNotice feature="My lessons" />;
   if (error) return <ErrorPanel error={error} />;
   if (!assignments) return <p className="small dim">Loading your assigned lessons…</p>;
 

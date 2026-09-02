@@ -6,13 +6,14 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { BRAND_NAME } from "@/lib/brand";
+import { RoleNotice } from "@/components/RoleNotice";
 
 export default function LearnerAssessmentPage() {
   const router = useRouter();
   const { hasRole, isSignedIn, loading } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (!loading && (!isSignedIn || !hasRole("learner"))) router.replace("/auth"); }, [loading, isSignedIn, hasRole, router]);
+  useEffect(() => { if (!loading && !isSignedIn) router.replace("/auth"); }, [loading, isSignedIn, router]);
 
   async function start() {
     setBusy(true); setError(null);
@@ -20,7 +21,8 @@ export default function LearnerAssessmentPage() {
     catch (err) { setError(err instanceof Error ? err.message : "Unable to start the assessment."); setBusy(false); }
   }
 
-  if (!hasRole("learner")) return null;
+  if (loading || !isSignedIn) return null;
+  if (!hasRole("learner")) return <RoleNotice feature="The adaptive placement" />;
   return <>
     <div className="phead"><span className="lab">Adaptive placement</span><h1>Show how you think across bidding and play</h1><p className="sub">Make a short set of partnership calls, then play a fresh, rules-correct deal as declarer. {BRAND_NAME} reports the two dimensions separately.</p></div>
     <div className="assessment-intro">

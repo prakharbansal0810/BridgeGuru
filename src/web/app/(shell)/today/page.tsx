@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type DailyLoop } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { RoleNotice } from "@/components/RoleNotice";
 
 function resetsIn(iso: string): string {
   const ms = new Date(iso).getTime() - Date.now();
@@ -17,15 +18,16 @@ function resetsIn(iso: string): string {
 
 export default function TodayPage() {
   const router = useRouter();
-  const { hasRole, loading } = useSession();
+  const { hasRole, isSignedIn, loading } = useSession();
   const [loop, setLoop] = useState<DailyLoop | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   const load = useCallback(() => api.today().then(setLoop, setError), []);
-  useEffect(() => { if (!loading && !hasRole("learner")) router.replace("/auth"); }, [hasRole, loading, router]);
+  useEffect(() => { if (!loading && !isSignedIn) router.replace("/auth"); }, [isSignedIn, loading, router]);
   useEffect(() => { if (hasRole("learner")) void load(); }, [hasRole, load]);
 
-  if (!hasRole("learner")) return null;
+  if (loading || !isSignedIn) return null;
+  if (!hasRole("learner")) return <RoleNotice feature="Today" />;
 
   const done = loop ? loop.surfaces.filter((s) => s.doneToday).length : 0;
 

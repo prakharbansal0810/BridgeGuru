@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type PartnershipCardRow, type PartnershipPracticeSummary, type PartnershipView } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { RoleNotice } from "@/components/RoleNotice";
 
 const PRACTICE_STATUS: Record<string, string> = { not_started: "not started", in_progress: "playing", done: "done" };
 
@@ -286,20 +287,21 @@ function InviteForm({ onDone }: { onDone: (p: PartnershipView) => void }) {
 
 export default function PartnershipPage() {
   const router = useRouter();
-  const { hasRole, loading } = useSession();
+  const { hasRole, isSignedIn, loading } = useSession();
   const [p, setP] = useState<PartnershipView | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
-    if (!loading && !hasRole("learner")) router.replace("/auth");
-  }, [hasRole, loading, router]);
+    if (!loading && !isSignedIn) router.replace("/auth");
+  }, [isSignedIn, loading, router]);
 
   useEffect(() => {
     api.partnership().then((r) => setP(r.partnership), setError).finally(() => setLoaded(true));
   }, []);
 
-  if (!hasRole("learner")) return null;
+  if (loading || !isSignedIn) return null;
+  if (!hasRole("learner")) return <RoleNotice feature="Partnership practice" />;
 
   return (
     <>
