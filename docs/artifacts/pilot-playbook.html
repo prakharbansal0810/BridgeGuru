@@ -119,7 +119,7 @@
 
 <div class="wrap">
 
-  <p class="eyebrow">Pilot reference · v0.0.22</p>
+  <p class="eyebrow">Pilot reference · v0.0.37</p>
   <h1>BridgeGuru Pilot Playbook</h1>
   <p class="lede">Every learner and instructor feature, grouped by the redesigned navigation, with how to reach it, how to use it, why it matters, and what to check during the pilot.</p>
 
@@ -128,6 +128,7 @@
     <p>The left navigation is grouped along the <strong>learning loop</strong>. This playbook follows the same order. For each feature you get five lines:</p>
     <p><strong>What</strong> it is · <strong>Where</strong> it lives (the rail label + route) · <strong>How</strong> to use it, step by step · <strong>Why</strong> it matters to the loop · <span class="pilot"><strong>Pilot check</strong></span> — the specific thing to validate with a real learner or instructor.</p>
     <p class="small muted">Sign-in for the closed pilot: credentials are issued per role; anyone can also self-register free (payments are simulated — no money moves). The demo cast is purgeable (<code>is_demo = true</code>).</p>
+    <p class="small muted">For a click-by-click instructor walkthrough — every action, a worked example, and an entry for all 25 content-creation dropdown options — see the companion <a href="instructor-manual.html">Instructor Manual</a>.</p>
   </div>
 
   <div class="loop" role="img" aria-label="The learning loop: Learn, Practise, With a coach, Partnership, Progress, then back to the start.">
@@ -422,19 +423,19 @@
     <h3>Lesson builder <span class="path">Build · /instructor-lessons</span></h3>
     <dl>
       <dt>What</dt><dd>Turn a session objective into an editable lesson built from reviewed content — sections, misconceptions, follow-up practice — then assign a revision to a booked class.</dd>
-      <dt>How</dt><dd><ol><li><strong>Build &rarr; Lesson builder</strong>.</li><li>State the objective and duration; generate a draft.</li><li>Edit sections; every section still cites an approved concept version.</li><li>Assign the revision to a booking / slot / date; it appears in the learner's My lessons.</li></ol></dd>
+      <dt>How</dt><dd><ol><li><strong>Build &rarr; Lesson builder</strong>.</li><li>Pick the learner level (<em>beginner / improver / competitive</em>), state the objective and duration; generate a draft.</li><li>Edit sections; every section still cites an approved concept version.</li><li>Optional: <strong>Polish with AI</strong> reshapes the wording to a brief you write (admin-enabled per instructor, ADR-020) — section count, concepts and timings stay fixed. <strong>Download / Import JSON</strong> lets you draft or share a lesson outside the platform; an import goes through the same grounding gate.</li><li>Assign the revision to a booking / slot / date; it appears in the learner's My lessons.</li></ol></dd>
       <dt>Why</dt><dd>Makes the platform's reviewed material reusable by a real teacher — the thesis is that instructors adopt this rather than rebuilding from scratch.</dd>
-      <dt class="pilot">Pilot check</dt><dd class="pilot">An instructor uses a generated lesson with light edits (not a full rewrite) and their learner finds it coherent with the live session.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">An instructor uses a generated lesson with light edits (not a full rewrite) and their learner finds it coherent with the live session. If AI polish is enabled, the polished draft still cites the same concepts and the instructor reviews it before assigning.</dd>
     </dl>
   </div>
 
   <div class="feat" id="deal-walkthroughs">
     <h3>Deal walkthroughs <span class="path">Build · /animation-studio</span></h3>
     <dl>
-      <dt>What</dt><dd>Build an animated, narrated play-through of a deal with checkpoint questions injected mid-play — to embed in a lesson section. (Was &ldquo;Animation studio&rdquo;.)</dd>
-      <dt>How</dt><dd><ol><li><strong>Build &rarr; Deal walkthroughs</strong>.</li><li>Set the deal (or generate a starting point), contract, declarer.</li><li>Add checkpoint questions at chosen tricks.</li><li>Attach the result to a lesson section in the builder.</li></ol></dd>
+      <dt>What</dt><dd>Build a short, editable scene sequence teaching one reviewed concept — a title, a concept-specific visual (table / cards / auction), the core idea, the misconception, and a &ldquo;pause and ask&rdquo; check — optionally with a full stepped <em>deal</em> scene and checkpoint questions. Embed the ready revision in a lesson section. (Was &ldquo;Animation studio&rdquo;.)</dd>
+      <dt>How</dt><dd><ol><li><strong>Build &rarr; Deal walkthroughs</strong>.</li><li>Pick one of the 25 <strong>reviewed concepts</strong> and add your teaching angle; <strong>Generate editable animation</strong> gives you the five-scene skeleton filled from that concept's reviewed text.</li><li>Edit any scene (seven types: title / table / cards / auction / explain / prompt / deal); use the card palette and the synthetic deal builder for the visual and deal scenes.</li><li>Optional: <strong>Polish with AI</strong> rewrites the wording to your brief (admin-enabled, ADR-020) — it cannot touch the concept link or any cards / table / auction / deal scene. <strong>Download / Import JSON</strong> for offline drafting.</li><li><strong>Mark ready for lessons</strong>, then attach the exact revision to a lesson section for the matching concept.</li></ol></dd>
       <dt>Why</dt><dd>Lets an instructor show <em>how</em> a contract is made or beaten, with the learner answering as it unfolds — demonstration plus formative checks.</dd>
-      <dt class="pilot">Pilot check</dt><dd class="pilot">Building one is quick enough to be worth doing; learners engage with the checkpoints rather than skipping.</dd>
+      <dt class="pilot">Pilot check</dt><dd class="pilot">Generating from each concept yields on-topic scenes (no stock filler); building one is quick enough to be worth doing; learners engage with the checkpoints rather than skipping. The <a href="instructor-manual.html">Instructor Manual</a> lists the generated content for all 25 concepts.</dd>
     </dl>
   </div>
 

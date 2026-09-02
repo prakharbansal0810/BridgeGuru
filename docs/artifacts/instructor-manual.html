@@ -1,0 +1,849 @@
+<title>BridgeGuru Instructor Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+  :root {
+    --bg: #f6f3ec; --surface: #ffffff; --surface-2: #efeade; --surface-3: #e7e1d3;
+    --ink: #221e17; --ink-2: #574f42; --ink-3: #8a8073;
+    --rule: #e3ddd0; --rule-strong: #cfc7b6;
+    --accent: #b23b32; --accent-wash: #f4e2df;
+    --good: #3f7d55; --good-wash: #e6efe6; --warn: #b9761f; --warn-wash: #f6ebda;
+    --rail-bg: #211d18; --rail-ink: #cec7ba; --rail-ink-dim: #8c8477; --rail-rule: #3a342c;
+    --rail-active-bg: rgba(214,112,103,.20); --rail-active-ink: #f4ece1; --rail-accent: #d67067;
+    --felt: #174f38;
+    --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --display: "Bricolage Grotesque", var(--sans);
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --maxw: 1000px; --r: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14120e; --surface: #1d1a15; --surface-2: #262119; --surface-3: #2f2820;
+      --ink: #ece6da; --ink-2: #b4ac9d; --ink-3: #857c6d;
+      --rule: #2e2a22; --rule-strong: #423c31;
+      --accent: #e0837a; --accent-wash: #33211f; --good: #6db487; --good-wash: #16241c;
+      --warn: #d69a52; --warn-wash: #2c2113;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14120e; --surface: #1d1a15; --surface-2: #262119; --surface-3: #2f2820;
+    --ink: #ece6da; --ink-2: #b4ac9d; --ink-3: #857c6d;
+    --rule: #2e2a22; --rule-strong: #423c31;
+    --accent: #e0837a; --accent-wash: #33211f; --good: #6db487; --good-wash: #16241c;
+    --warn: #d69a52; --warn-wash: #2c2113;
+  }
+  :root[data-theme="light"] {
+    --bg: #f6f3ec; --surface: #ffffff; --surface-2: #efeade; --surface-3: #e7e1d3;
+    --ink: #221e17; --ink-2: #574f42; --ink-3: #8a8073;
+    --rule: #e3ddd0; --rule-strong: #cfc7b6;
+    --accent: #b23b32; --accent-wash: #f4e2df; --good: #3f7d55; --good-wash: #e6efe6;
+    --warn: #b9761f; --warn-wash: #f6ebda;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.62; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: clamp(28px,6vw,72px) clamp(18px,5vw,46px) 120px; }
+
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
+  h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem,5.6vw,3.1rem); line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; margin: 0 0 .4em; }
+  .lede { font-size: clamp(1.02rem,2.4vw,1.22rem); color: var(--ink-2); max-width: 64ch; margin: 0 0 8px; }
+  h2 { font-family: var(--display); font-weight: 700; font-size: clamp(1.4rem,3.8vw,1.9rem); letter-spacing: -.015em; margin: 3em 0 .3em; padding-bottom: .25em; border-bottom: 2px solid var(--rule-strong); }
+  h3 { font-family: var(--display); font-weight: 600; font-size: 1.16rem; margin: 2em 0 .3em; }
+  h4 { font-family: var(--display); font-weight: 600; font-size: 1rem; margin: 1.6em 0 .2em; }
+  p { margin: .7em 0; }
+  a { color: var(--accent); }
+  strong { font-weight: 600; }
+  .muted { color: var(--ink-2); }
+  .small { font-size: .9rem; }
+  code { font-family: var(--mono); font-size: .85em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  hr.rule { border: 0; border-top: 1px solid var(--rule); margin: 2.4em 0; }
+
+  .callout { background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: var(--r); padding: clamp(15px,3vw,24px); margin: 20px 0; }
+  .callout h3 { margin-top: 0; }
+  .callout.flag { border-left-color: var(--warn); }
+  .callout.ok { border-left-color: var(--good); }
+
+  /* rails */
+  .rails { display: grid; grid-template-columns: 1fr; gap: 22px; margin: 20px 0; max-width: 320px; }
+  .rail { background: var(--rail-bg); border: 1px solid var(--rail-rule); border-radius: var(--r); padding: 12px 0; }
+  .rail-cap { font-family: var(--mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 8px; }
+  .rail-brand { display: flex; align-items: center; gap: 8px; padding: 4px 16px 12px; border-bottom: 1px solid var(--rail-rule); margin-bottom: 6px; }
+  .rail-brand .mark { width: 20px; height: 20px; border-radius: 6px; background: radial-gradient(circle at 30% 30%, var(--rail-accent), #7c322c); flex: none; }
+  .rail-brand .name { font-family: var(--display); font-weight: 700; font-size: 13.5px; color: var(--rail-ink); }
+  .rail-brand .name b { color: var(--rail-accent); }
+  .rg { padding: 9px 0; border-bottom: 1px solid var(--rail-rule); }
+  .rg:last-child { border-bottom: 0; }
+  .rg-lab { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--rail-ink-dim); padding: 0 16px 6px; }
+  .rl { display: flex; align-items: center; gap: 9px; padding: 5px 16px; font-size: 13px; color: var(--rail-ink); }
+  .rl .tick { width: 5px; height: 5px; border-radius: 50%; background: var(--rail-ink-dim); flex: none; }
+  .rl.on { background: var(--rail-active-bg); color: var(--rail-active-ink); }
+  .rl.on .tick { background: var(--rail-accent); }
+
+  /* action card */
+  .act { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); padding: clamp(16px,3vw,24px); margin: 16px 0; }
+  .act > h3 { margin-top: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .act .path { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); background: var(--surface-2); padding: 2px 8px; border-radius: 4px; font-weight: 400; }
+  .lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); display: block; margin: 14px 0 4px; }
+  .lbl.see { color: var(--good); }
+  .lbl.broke { color: var(--warn); }
+  ol.do { margin: .3em 0; padding-left: 1.3em; }
+  ol.do li { margin: .3em 0; }
+  .eg { background: var(--surface-2); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; margin: 6px 0; font-size: .93rem; }
+  .eg .k { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+  .box.see { background: var(--good-wash); border: 1px solid var(--good); border-radius: 8px; padding: 8px 14px; margin: 4px 0; font-size: .93rem; }
+  .box.broke { background: var(--warn-wash); border: 1px solid var(--warn); border-radius: 8px; padding: 8px 14px; margin: 4px 0; font-size: .93rem; }
+
+  /* scene strip schematic */
+  .strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .strip .sc { flex: 1 1 130px; min-width: 130px; background: var(--surface-2); border: 1px solid var(--rule); border-radius: 8px; padding: 10px; }
+  .strip .sc .t { font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .strip .sc .h { font-weight: 600; font-size: .9rem; margin: 3px 0; }
+  .strip .sc .d { font-size: .82rem; color: var(--ink-2); }
+  .strip .sc.data { border-color: var(--rule-strong); background: var(--surface-3); }
+
+  table.mini { width: 100%; border-collapse: collapse; font-size: .88rem; margin: 12px 0; }
+  table.mini th, table.mini td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.mini th { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); position: sticky; top: 0; background: var(--bg); }
+  table.mini td.n { font-family: var(--mono); color: var(--ink-3); white-space: nowrap; }
+  .tw { overflow-x: auto; }
+  .pill { display: inline-block; font-family: var(--mono); font-size: 10px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--rule); }
+  .pill.b { background: var(--good-wash); color: var(--good); border-color: var(--good); }
+
+  details.cx { border: 1px solid var(--rule); border-radius: 8px; margin: 8px 0; background: var(--surface); }
+  details.cx > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; font-size: .95rem; list-style: none; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  details.cx > summary::-webkit-details-marker { display: none; }
+  details.cx > summary::before { content: "▸"; color: var(--ink-3); font-size: .8em; }
+  details.cx[open] > summary::before { content: "▾"; }
+  details.cx > summary .v { font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+  details.cx .body { padding: 4px 14px 14px; border-top: 1px solid var(--rule); }
+  details.cx .body dl { display: grid; grid-template-columns: 130px 1fr; gap: 3px 14px; margin: 8px 0 0; font-size: .9rem; }
+  @media (max-width: 560px) { details.cx .body dl { grid-template-columns: 1fr; } details.cx .body dt { margin-top: 8px; } }
+  details.cx .body dt { font-family: var(--mono); font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); padding-top: 3px; }
+  details.cx .body dd { margin: 0; }
+
+  .toc { columns: 2; column-gap: 32px; font-size: .92rem; margin: 14px 0 0; padding: 0; list-style: none; }
+  @media (max-width: 560px) { .toc { columns: 1; } }
+  .toc li { margin: .25em 0; break-inside: avoid; }
+  .toc a { text-decoration: none; }
+  .toc .sec { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); display: block; margin: .8em 0 .2em; }
+
+  .foot { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--rule); font-size: .84rem; color: var(--ink-3); font-family: var(--mono); }
+</style>
+
+<div class="wrap">
+
+  <p class="eyebrow">Instructor reference · v0.0.37 · every action, spoon-fed</p>
+  <h1>BridgeGuru Instructor Manual</h1>
+  <p class="lede">One entry per thing an instructor can do, in the order you would meet it. Each entry gives you the <strong>steps</strong>, a <strong>worked example</strong> you can type in verbatim, <strong>what you should see</strong>, and <strong>what a broken result looks like</strong>. Every dropdown option for creating content is covered, with the exact material it generates.</p>
+
+  <div class="callout">
+    <h3>How to read each entry</h3>
+    <p><span class="lbl" style="display:inline;margin:0">Do this</span> numbered steps &nbsp;·&nbsp; <span class="lbl" style="display:inline;margin:0">Example</span> concrete input to try &nbsp;·&nbsp; <span class="lbl see" style="display:inline;margin:0">You should see</span> the correct result &nbsp;·&nbsp; <span class="lbl broke" style="display:inline;margin:0">If it's broken</span> the failure signature to report.</p>
+    <p class="small muted">Built by walking the live app on <strong>2 Sep 2026</strong> against the local pilot build. Sign-in for the pilot: credentials are issued per role; the demo cast is purgeable (<code>is_demo = true</code>). This manual is a companion to <a href="pilot-playbook.html">the Pilot Playbook</a> &mdash; the playbook says <em>what/why</em>, this says <em>exactly how, click by click</em>.</p>
+  </div>
+
+  <div class="callout ok">
+    <h3>What this walkthrough found &mdash; and the two fixes made</h3>
+    <p><strong>Verified working:</strong> lesson generation for all three levels (and for a nonsense objective), every animation scene-type editor, the card palette, the synthetic deal builder, &ldquo;Polish with AI&rdquo; against the live model, JSON import/export, the admin AI-content toggle, and the Students cockpit assign-a-drill round trip.</p>
+    <p><strong>Fixed while here (see <a href="#qa">the QA log</a>):</strong></p>
+    <ol class="do">
+      <li><strong>Animation &ldquo;visual&rdquo; scene was off-topic for 17 of 25 concepts.</strong> Only 7 concepts had a hand-authored scene 2; the rest fell back to a fixed card scene titled <em>&ldquo;Entries are resources&rdquo;</em> &mdash; wrong for everything except the Entries &amp; timing concept itself. Now every concept without a bespoke visual gets a prose <em>&ldquo;A worked example&rdquo;</em> scene drawn from its own reviewed example text.</li>
+      <li><strong>Polish guardrail could not catch a dropped data scene.</strong> The check re-spliced any surviving <code>cards</code>/<code>table</code>/<code>auction</code>/<code>deal</code> scene but did not notice if the model deleted one. Now a polish that drops a data scene is rejected (502) and the draft is left untouched.</li>
+    </ol>
+  </div>
+
+  <ul class="toc">
+    <li class="sec">Setup</li>
+    <li><a href="#signin">1 · Sign in &amp; the instructor rail</a></li>
+    <li><a href="#ai-enable">2 · Admin: enable AI content for an instructor</a></li>
+    <li class="sec">Deal walkthroughs</li>
+    <li><a href="#gen-anim">3.1 · Generate an animation &mdash; the concept dropdown</a></li>
+    <li><a href="#concepts">3.1b · Every concept option, with its generated content</a></li>
+    <li><a href="#edit-scene">3.2 · Edit a scene &mdash; the seven types</a></li>
+    <li><a href="#palette">3.3 · The card palette</a></li>
+    <li><a href="#deal-scene">3.4 · The synthetic deal builder</a></li>
+    <li><a href="#scene-order">3.5 · Add, reorder, remove a scene</a></li>
+    <li><a href="#polish-anim">3.6 · Polish with AI</a></li>
+    <li><a href="#json-anim">3.7 · Download / Import JSON</a></li>
+    <li><a href="#ready-anim">3.8 · Save revision · Mark ready</a></li>
+    <li><a href="#attach">3.9 · Attach the animation to a lesson</a></li>
+    <li class="sec">Lesson builder</li>
+    <li><a href="#gen-lesson">4.1 · Generate a lesson &mdash; the level dropdown</a></li>
+    <li><a href="#edit-lesson">4.2 · Edit sections, agenda, checkpoints</a></li>
+    <li><a href="#polish-lesson">4.3 · Polish / JSON for lessons</a></li>
+    <li><a href="#assign-lesson">4.4 · Save revision · Assign to a class</a></li>
+    <li class="sec">Teaching</li>
+    <li><a href="#cockpit">5 · Students &mdash; the cockpit &amp; assigning drills</a></li>
+    <li><a href="#analyse">6 · Analyse a deal (prep)</a></li>
+    <li><a href="#puzzle">7 · Puzzle maker</a></li>
+    <li><a href="#class-notes">8 · Class notes</a></li>
+    <li><a href="#overview">9 · Overview / dashboard</a></li>
+    <li><a href="#profile">10 · Profile &amp; application</a></li>
+    <li><a href="#earnings">11 · Earnings</a></li>
+    <li><a href="#video">12 · In-class video</a></li>
+    <li class="sec">Appendix</li>
+    <li><a href="#qa">QA log &mdash; 2 Sep 2026</a></li>
+  </ul>
+
+  <h2 id="signin">1 · Sign in &amp; the instructor rail</h2>
+  <div class="act">
+    <h3>Sign in as an instructor</h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li>Open the app and choose <strong>Log in</strong>.</li>
+      <li>Enter an instructor identifier and password. Demo: <code>arun.padhye@demo.local</code> / <code>demopass123</code> (or <code>meera.subramanian@demo.local</code>).</li>
+      <li>You land on <strong>Overview</strong>.</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">The left rail switches to the instructor grouping (below). The account chip top-right shows the instructor's initials.</div>
+    <div class="rails">
+      <div>
+        <p class="rail-cap">Instructor rail</p>
+        <div class="rail">
+          <div class="rail-brand"><span class="mark"></span><span class="name">Bridge<b>Guru</b></span></div>
+          <div class="rg"><div class="rl on"><span class="tick"></span>Overview</div><div class="rl"><span class="tick"></span>Students</div></div>
+          <div class="rg"><span class="rg-lab">Build</span><div class="rl"><span class="tick"></span>Lesson builder</div><div class="rl"><span class="tick"></span>Deal walkthroughs</div><div class="rl"><span class="tick"></span>Analyse a deal</div></div>
+          <div class="rg"><span class="rg-lab">Account</span><div class="rl"><span class="tick"></span>Earnings</div><div class="rl"><span class="tick"></span>My profile</div></div>
+          <div class="rg"><div class="rl"><span class="tick"></span>Messages</div></div>
+        </div>
+      </div>
+    </div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">You still see the learner rail (Foundations / Practise / &hellip;), or Overview 404s. That means the account has no <code>instructor</code> role &mdash; check <code>/admin/users</code>.</div>
+  </div>
+
+  <h2 id="ai-enable">2 · Admin: enable AI content for an instructor</h2>
+  <p><strong>Polish with AI</strong> and it alone is gated. Everything else in this manual works without it. AI polish is off for every instructor until an admin turns it on, one instructor at a time (ADR-020). It also needs <code>ANTHROPIC_API_KEY</code> set on the deployment; without the key the button returns a clean 503.</p>
+  <div class="act">
+    <h3>Turn AI content on for one instructor <span class="path">admin · /admin/users</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li>Sign in as an admin (<code>admin@demo.local</code> / <code>dev-admin-password</code>).</li>
+      <li>Go to <strong>Manage accounts</strong>, search the instructor's name, press <strong>Search</strong>.</li>
+      <li>On their row find <em>AI content: off</em> and click <strong>Turn on</strong>.</li>
+    </ol>
+    <span class="lbl">Example</span>
+    <div class="eg"><span class="k">search</span> arun &nbsp;→&nbsp; row &ldquo;Arun Padhye · instructor&rdquo; &nbsp;→&nbsp; <strong>Turn on</strong></div>
+    <span class="lbl see">You should see</span>
+    <div class="box see">The label flips to <em>AI content: <strong>on</strong></em> and the button becomes <strong>Turn off</strong>. Sign back in as that instructor: the animation studio and lesson builder now show a <strong>Polish with AI</strong> button and a &ldquo;How to write your brief&rdquo; panel.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">The AI-content row is missing on a row &mdash; that user is not an approved instructor (no <code>InstructorProfile</code>); the toggle only appears for instructors. A <code>404 "That user isn't an approved instructor"</code> on click means the same.</div>
+  </div>
+
+  <h2 id="gen-anim">3.1 · Generate an animation &mdash; the concept dropdown</h2>
+  <p>An <strong>animation</strong> (called <em>Deal walkthroughs</em> in the rail) is a short sequence of editable scenes teaching one reviewed foundation concept. Generation is deterministic: pick a concept, add your teaching angle, and you always get the same five-scene skeleton, filled from that concept's reviewed text.</p>
+  <div class="act">
+    <h3>Generate a starting point <span class="path">Build · /animation-studio</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li><strong>Build → Deal walkthroughs</strong>.</li>
+      <li>In <em>Generate a starting point</em>, pick a <strong>Reviewed concept</strong> from the dropdown (25 options &mdash; all listed below).</li>
+      <li>Type <strong>My teaching angle</strong> &mdash; a sentence about how <em>you</em> want to pitch it (3&ndash;500 chars). This becomes the annotation on scene 1 and is never shown to the learner as content.</li>
+      <li>Click <strong>Generate editable animation →</strong>.</li>
+    </ol>
+    <span class="lbl">Example</span>
+    <div class="eg"><span class="k">concept</span> The trump suit · beginner<br><span class="k">angle</span> Deal a few ruffs at the table and ask &ldquo;can this player follow?&rdquo; before &ldquo;should they ruff?&rdquo;</div>
+    <span class="lbl see">You should see</span>
+    <div class="box see">The editor opens with the concept title as the draft name, <em>REVISION 1 · DRAFT</em>, and <strong>five scenes</strong>. The draft also appears in the <em>My animations</em> list in the sidebar. This is a private draft &mdash; another instructor using the same concept cannot see it.</div>
+    <p><strong>The five-scene skeleton</strong> (identical for every concept):</p>
+    <div class="strip">
+      <div class="sc"><div class="t">1 · title</div><div class="h">&lt;concept title&gt;</div><div class="d">body = the concept's objective. Your teaching angle is the annotation.</div></div>
+      <div class="sc data"><div class="t">2 · the visual</div><div class="h">concept-specific</div><div class="d">A <span class="pill b">bespoke</span> table / cards / auction scene for 7 concepts; a prose <em>&ldquo;A worked example&rdquo;</em> from the concept's reviewed example for the other 18.</div></div>
+      <div class="sc"><div class="t">3 · explain</div><div class="h">The core idea</div><div class="d">body = the concept's full reviewed explanation. Annotation = the reviewed instructor note.</div></div>
+      <div class="sc"><div class="t">4 · explain</div><div class="h">Watch for this</div><div class="d">body = the concept's reviewed misconception.</div></div>
+      <div class="sc"><div class="t">5 · prompt</div><div class="h">Pause and ask</div><div class="d">body = the concept's check question. Reveal shows the correct answer + one-line explanation.</div></div>
+    </div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">Fewer than 5 scenes, an empty editor, or a scene 2 titled <em>&ldquo;Entries are resources&rdquo;</em> with items <em>Entry / Established winner / Timing</em> on a concept that is not <em>Entries and timing</em> &mdash; that was the pre-fix bug; it should no longer appear.</div>
+  </div>
+
+  <h3 id="concepts">3.1b · Every concept option, with its generated content</h3>
+  <p>All 25 options in the <strong>Reviewed concept</strong> dropdown. <span class="pill b">bespoke visual</span> marks the seven with a hand-authored scene 2; the rest now use the concept's own reviewed worked example. Expand a row for the exact text the generator produces.</p>
+  <div class="tw">
+  <table class="mini">
+    <tr><th>#</th><th>Dropdown label</th><th>Level</th><th>Scene 2 (the visual)</th><th>Check question → answer</th></tr>
+    <tr><td class="n">1</td><td>Table, partnership and objective</td><td>beginner</td><td><span class="pill b">bespoke</span> table — &ldquo;Two partnerships, one table&rdquo;</td><td>Who is North's partner? → <strong>South</strong></td></tr>
+    <tr><td class="n">2</td><td>Suits, ranks and the deal</td><td>beginner</td><td>worked example — sort a hand by suit, ace down to two</td><td>Cards each player receives? → <strong>13</strong></td></tr>
+    <tr><td class="n">3</td><td>Tricks and following suit</td><td>beginner</td><td><span class="pill b">bespoke</span> cards — ♥3 ♥K ♣A ♠7, &ldquo;Follow the suit led&rdquo;</td><td>Hearts led, you hold a heart? → <strong>Play a heart</strong></td></tr>
+    <tr><td class="n">4</td><td>The trump suit</td><td>beginner</td><td>worked example — ♠KQ1094 void in clubs, ruff a club lead</td><td>When may you trump? → <strong>Only when void in the suit led</strong></td></tr>
+    <tr><td class="n">5</td><td>Auction, contract and roles</td><td>beginner</td><td><span class="pill b">bespoke</span> auction — 1NT–Pass–3NT–Pass–Pass–Pass</td><td>Tricks for 4♠? → <strong>10</strong></td></tr>
+    <tr><td class="n">6</td><td>How an auction runs</td><td>beginner</td><td>worked example — 1♥–Pass–2♥–Pass–Pass–Pass; contract 2♥</td><td>Bid then three passes? → <strong>That bid becomes the contract</strong></td></tr>
+    <tr><td class="n">7</td><td>Dummy comes down</td><td>beginner</td><td>worked example — West leads ♦4 vs 3NT, dummy down, South plays both</td><td>Just after the opening lead? → <strong>Dummy goes face-up, declarer plays it</strong></td></tr>
+    <tr><td class="n">8</td><td>Scoring orientation</td><td>beginner</td><td>worked example — 3NT making 9 vs making 8</td><td>Declarer wins too few tricks? → <strong>The contract is defeated</strong></td></tr>
+    <tr><td class="n">9</td><td>Part-scores, games and slams</td><td>beginner</td><td>worked example — 9-card heart fit, ~25 HCP → bid 4♥</td><td>Which is a game? → <strong>3NT</strong></td></tr>
+    <tr><td class="n">10</td><td>How strong is your hand?</td><td>beginner</td><td>worked example — ♠AK4 ♥QJ65 ♦K32 ♣974 = 13 HCP</td><td>A king is worth? → <strong>3</strong></td></tr>
+    <tr><td class="n">11</td><td>Bidding is a conversation</td><td>beginner</td><td>worked example — 1♥–2♥–4♥ read as three messages</td><td>Main purpose of a bid? → <strong>Describe strength &amp; shape to partner</strong></td></tr>
+    <tr><td class="n">12</td><td>Opening and answering: your first bids</td><td>beginner</td><td>worked example — partner opens 1♠, you hold 6 HCP + 4 spades → 2♠</td><td>Partner opens 1♥, you have 8 HCP + 4 hearts? → <strong>Raise to 2♥</strong></td></tr>
+    <tr><td class="n">13</td><td>Choosing the opening lead</td><td>beginner</td><td>worked example — ♠KQJ5 vs 3NT → lead ♠K</td><td>♦QJ104 vs 3NT, no clues? → <strong>♦Q</strong></td></tr>
+    <tr><td class="n">14</td><td>A whole deal, start to finish</td><td>beginner</td><td>worked example — dealer S opens 1NT, 3NT, ♦4 lead, 9 tricks made</td><td>What ends a suit-contract auction? → <strong>Three passes following a bid</strong></td></tr>
+    <tr><td class="n">15</td><td>Hand evaluation and shape</td><td>improver</td><td><span class="pill b">bespoke</span> cards — ♠A ♠Q ♥K ♦J ♣10, &ldquo;Strength and shape travel together&rdquo;</td><td>Describe before bidding? → <strong>Strength and shape</strong></td></tr>
+    <tr><td class="n">16</td><td>Opening-bid foundations</td><td>improver</td><td>worked example — describe a balanced 15–17 before choosing 1NT</td><td>What decides an opening bid? → <strong>Strength and shape</strong></td></tr>
+    <tr><td class="n">17</td><td>Bidding systems and conventions</td><td>improver</td><td>worked example — 2♣ over 1NT is Stayman, not clubs</td><td>Why play 2♣ as Stayman? → <strong>The four-card-major question comes up often</strong></td></tr>
+    <tr><td class="n">18</td><td>Finding and showing a fit</td><td>improver</td><td><span class="pill b">bespoke</span> auction — 1♠–Pass–3♠, &ldquo;Show the fit&rdquo;</td><td>Cards in a trump fit? → <strong>Eight</strong></td></tr>
+    <tr><td class="n">19</td><td>When the opponents bid too</td><td>improver</td><td>worked example — RHO opens 1♥, you hold shortness + 3-suit support → double</td><td>Partner weak with 4 spades after your takeout double? → <strong>Bid spades</strong></td></tr>
+    <tr><td class="n">20</td><td>Count winners and losers first</td><td>improver</td><td>worked example — 3NT, 8 top winners, 9th from long diamonds</td><td>3NT with 7 winners? → <strong>Develop 2 more before defenders take 5</strong></td></tr>
+    <tr><td class="n">21</td><td>Declarer planning</td><td>improver</td><td><span class="pill b">bespoke</span> table — &ldquo;Pause before playing from dummy&rdquo;, Count / Develop / Protect</td><td>Before playing from dummy? → <strong>Count winners and form a plan</strong></td></tr>
+    <tr><td class="n">22</td><td>Finesse and honour placement</td><td>improver</td><td><span class="pill b">bespoke</span> cards — A♠ Q♠ 3♠ 2♠, &ldquo;Lead toward the honour&rdquo;</td><td>Why not cash the ace first with AQx? → <strong>It may remove the finesse option</strong></td></tr>
+    <tr><td class="n">23</td><td>Elementary defence and signals</td><td>improver</td><td>worked example — partner leads the ace, give the agreed high spot with support</td><td>An attitude signal shows? → <strong>Interest in partner's led suit</strong></td></tr>
+    <tr><td class="n">24</td><td>Entries and timing</td><td>competitive</td><td>worked example — hold up a side-suit ace that is the only entry</td><td>Why preserve an entry? → <strong>To regain access to established winners</strong></td></tr>
+    <tr><td class="n">25</td><td>Matchpoints, IMPs and Victory Points</td><td>competitive</td><td>worked example — an overtrick is a top at matchpoints, ~1 IMP at IMPs</td><td>IMPs 4♠, safe line vs risky overtrick? → <strong>Take the safe line</strong></td></tr>
+  </table>
+  </div>
+
+  <p class="small muted">Expand any concept for the verbatim generated text of all five scenes:</p>
+
+  <details class="cx"><summary>1 · Table, partnership and objective <span class="v">partnership-objective-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Table, partnership and objective</strong> — &ldquo;Explain the four seats, two partnerships and shared objective.&rdquo;</dd>
+    <dt>Scene 2 · <span class="pill b">bespoke</span> table</dt><dd><strong>Two partnerships, one table</strong> — &ldquo;North&ndash;South work together against East&ndash;West.&rdquo; Items: <em>North + South</em>, <em>East + West</em>. Focus seat: N.</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;North&ndash;South and East&ndash;West are partnerships. A partnership combines the information in two hidden hands through legal calls and card play.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Bridge is not four individuals competing independently.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;Who is North's partner?&rdquo; Reveal: <em>South</em> &mdash; &ldquo;North and South sit opposite each other and form one partnership.&rdquo;</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>2 · Suits, ranks and the deal <span class="v">cards-deal-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Suits, ranks and the deal</strong> — &ldquo;Identify the four suits, card ranks and the 13-card hand dealt to each player.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;Sort a sample hand by suit, then order each suit from ace down to two.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;A Bridge deck has 52 cards in four suits. Each player receives 13 cards. Within a suit, ace is highest, followed by king, queen, jack, ten down to two.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Suits do not outrank one another during ordinary trick play; the contract determines whether one suit is trump.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;How many cards does each player receive?&rdquo; Reveal: <em>13</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>3 · Tricks and following suit <span class="v">tricks-following-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Tricks and following suit</strong> — &ldquo;Recognise a legal play and determine a trick winner.&rdquo;</dd>
+    <dt>Scene 2 · <span class="pill b">bespoke</span> cards</dt><dd><strong>Follow the suit led</strong> — &ldquo;A heart was led. If your hand contains a heart, choose one of those hearts.&rdquo; Cards shown: <em>♥3 ♥K ♣A ♠7</em>.</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;Each player contributes one card. A player holding the suit led must follow it. Without trump, the highest card of the suit led wins.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;A high card in another suit cannot win when the player could not&mdash;or did not&mdash;follow suit.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;Hearts are led and you hold a heart. What must you do?&rdquo; Reveal: <em>Play a heart</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>4 · The trump suit <span class="v">trumps-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>The trump suit</strong> — &ldquo;Explain what a trump suit does, how ruffing works, and why a partnership wants a trump fit.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;You hold ♠K Q 10 9 4 and are void in clubs; spades are trump. A club is led, you have none, so you ruff with a low spade and win a trick a club could never have won.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — the full reviewed passage on trumps, ruffing, the eight-card fit, and why no-trump has none of this.</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;A trump is not a card you can play whenever you like. If you can follow the suit led you must &mdash; you may only trump when you are void in that suit.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;When may you play a trump instead of following the suit led?&rdquo; Reveal: <em>Only when you hold no card of the suit led</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>5 · Auction, contract and roles <span class="v">auction-contract-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Auction, contract and roles</strong> — &ldquo;Translate a final bid into target tricks, strain and playing roles.&rdquo;</dd>
+    <dt>Scene 2 · <span class="pill b">bespoke</span> auction</dt><dd><strong>Calls build the contract</strong> — &ldquo;Read the auction in order. The last bid becomes the contract when the remaining players pass.&rdquo; Calls: <em>1NT · Pass · 3NT · Pass · Pass · Pass</em>.</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;The final bid becomes the contract. Its level adds to six to set the trick target; the strain determines trump or no-trump.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;The level is not the total number of tricks required.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;How many tricks are required in a 4♠ contract?&rdquo; Reveal: <em>10</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>6 · How an auction runs <span class="v">auction-flow-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>How an auction runs</strong> — &ldquo;Follow an auction from the dealer's first call to the three passes that end it.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;1♥ &ndash; Pass &ndash; 2♥ &ndash; Pass &ndash; Pass &ndash; Pass. Opener bid 1♥, partner raised, both then passed. The contract is 2♥ and opener is declarer.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — the full passage: dealer calls first, clockwise turns, each bid higher than the last, three passes end it, first to name the strain is declarer, four passes = redeal.</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;You are never forced to bid. Pass is a call &mdash; it says 'nothing more to show right now', not 'I give up'.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;An opening bid is followed by three passes. What happens?&rdquo; Reveal: <em>That bid becomes the contract</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>7 · Dummy comes down <span class="v">dummy-and-play-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Dummy comes down</strong> — &ldquo;Describe what happens the moment the opening lead is made: dummy appears face-up and declarer plays both hands.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;West leads the ♦4 against South's 3NT. North puts dummy down. It is now dummy's turn, so South chooses a card from dummy, then East plays, then South plays from hand &mdash; South has run the trick from both sides.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — the full passage on the opening lead, dummy spreading, declarer controlling both hands, defenders keeping hands hidden.</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;The dummy player does not play their own hand. Once dummy is down, declarer alone decides every card that comes from it.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;Immediately after the opening lead, what happens?&rdquo; Reveal: <em>The dummy is placed face-up and declarer plays it</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>8 · Scoring orientation <span class="v">scoring-orientation-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Scoring orientation</strong> — &ldquo;Understand that making, defeating and overtricks change the score, with game contracts carrying larger rewards.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;Compare 3NT making nine tricks with 3NT making only eight: one succeeds and one is defeated.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — the full passage on declarer scoring, defender penalties, strain/level scaling, and vulnerability as a per-deal label.</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Winning more tricks is not the only aim; the contract determines which result earns the partnership score.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;What happens when declarer wins fewer tricks than the contract requires?&rdquo; Reveal: <em>The contract is defeated</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>9 · Part-scores, games and slams <span class="v">game-slam-targets-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Part-scores, games and slams</strong> — &ldquo;Tell a part-score, a game and a slam apart, and name the common game contracts.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;With a nine-card heart fit and about 25 combined high-card points, the partnership aims for 4♥ &mdash; game &mdash; not a quiet 2♥.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — the full passage: part-scores, the game contracts (3NT / 4♥ / 4♠ / 5♣ / 5♦), small and grand slam, and why the game bonus pushes bidding.</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;A higher contract is not automatically better. Bidding a game you cannot make loses points; the aim is the highest contract you can actually make.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;Which of these is a game contract?&rdquo; Reveal: <em>3NT</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>10 · How strong is your hand? <span class="v">hand-strength-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>How strong is your hand?</strong> — &ldquo;Count a hand's high-card points and recognise the rough thresholds that shape the auction.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;♠A K 4 ♥Q J 6 5 ♦K 3 2 ♣9 7 4 &mdash; ace + king (7), queen + jack (3), king (3) = 13 points: a minimum opening hand.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — the full HCP passage (A=4 K=3 Q=2 J=1, 40 in the pack, landmarks: 12&ndash;13 to open, 6 to respond, 25 for game, 33 for slam).</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Point count is a guide, not a verdict. Two 12-point hands can be very different &mdash; one flat, one with a six-card suit &mdash; and they are bid differently.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;How many high-card points is a king worth?&rdquo; Reveal: <em>3</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>11 · Bidding is a conversation <span class="v">bidding-as-language-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Bidding is a conversation</strong> — &ldquo;Understand that each call describes your hand to partner, and the auction's job is to find the best contract together.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;1♥ &ndash; 2♥ &ndash; 4♥. Opener: 'about opening strength, five hearts.' Responder: 'a fit and a little something.' Opener: 'enough combined for game &mdash; I'll bid it.' Three calls, a contract found.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — the full passage: calls as messages, settling strain and level, the highest you can make (not say), pass as a message, opponents listening.</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Bidding a lot is not strength. A jump to a high level says something specific; making noise without a plan usually tells partner nothing and buys a contract you cannot make.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;What is the main purpose of a bid?&rdquo; Reveal: <em>To describe your hand's strength and shape to partner</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>12 · Opening and answering: your first bids <span class="v">first-bids-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Opening and answering: your first bids</strong> — &ldquo;Make a sensible first call: open with about 12+ points, or answer partner's opening with a raise, a new suit, or a pass.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;Partner opens 1♠. You hold ♠K 8 4 2 ♥Q 7 6 ♦J 5 3 ♣9 8 2 &mdash; 6 points and four-card spade support: raise to 2♠.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — the full passage: open with 12+ (longest suit / 1NT balanced), answer with pass under 6, raise with fit, else bid your longest suit; strength → fit → own suit.</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;You do not bid a new suit just because it outranks partner's. With a fit for partner's suit and a modest hand, supporting partner is almost always the right first move.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;Partner opens 1♥. You have 8 points and four hearts. What is the natural call?&rdquo; Reveal: <em>Raise to 2♥</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>13 · Choosing the opening lead <span class="v">opening-leads-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Choosing the opening lead</strong> — &ldquo;Choose a sensible card to lead to the first trick.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;Holding ♠K Q J 5 against 3NT, lead the ♠K &mdash; the top of the touching honours.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — the full passage: blind lead guided by the auction, top of a sequence, otherwise fourth-highest of your longest/strongest, partner's suit; length vs notrump, singletons vs a suit contract.</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Leading your highest card in every suit gives tricks away. Fourth-highest from length keeps your honours guarded while still developing your long suit.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;You hold ♦Q J 10 4 against 3NT with no clue from the auction. Which card do you lead?&rdquo; Reveal: <em>♦Q</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>14 · A whole deal, start to finish <span class="v">full-deal-walkthrough-v1 · beginner</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>A whole deal, start to finish</strong> — &ldquo;Trace one complete deal from the shuffle to the score, naming every phase.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;Dealer South opens 1NT (15&ndash;17, balanced). North raises to 3NT. West leads the ♦4. North's dummy comes down. South plays 13 tricks, wins nine, and 3NT is made exactly.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — the eight-phase list: deal, sort &amp; evaluate, auction, roles, opening lead, dummy down, play, score.</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;The auction and the play are not separate games &mdash; the bids you hear are the biggest clue to how the cards lie when you defend or declare.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;In a suit contract, what ends the auction?&rdquo; Reveal: <em>Three passes following a bid</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>15 · Hand evaluation and shape <span class="v">hand-evaluation-v1 · improver</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Hand evaluation and shape</strong> — &ldquo;Evaluate high-card strength alongside distribution.&rdquo;</dd>
+    <dt>Scene 2 · <span class="pill b">bespoke</span> cards</dt><dd><strong>Strength and shape travel together</strong> — &ldquo;Count high-card strength, then describe the distribution before selecting a call.&rdquo; Cards: <em>♠A ♠Q ♥K ♦J ♣10</em>.</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;High-card points provide a common starting language, while shape, fit and controls determine how well values will play.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Equal point counts do not make two hands strategically equivalent.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;What should you describe before choosing a bid?&rdquo; Reveal: <em>Strength and shape</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>16 · Opening-bid foundations <span class="v">opening-bids-v1 · improver</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Opening-bid foundations</strong> — &ldquo;Choose a descriptive opening action from strength, balance and longest suit under a stated partnership agreement.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;Describe a balanced 15&ndash;17 count before choosing 1NT; describe a five-card major before choosing a one-level suit opening.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;An opening bid starts the partnership description. Under the BridgeGuru pilot agreement, a suitable hand opens its longest major or minor, while a balanced hand in the agreed range may open notrump.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;An opening bid is not a prediction of the final contract and point count alone does not choose the strain.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;What should determine an opening bid under a stated system?&rdquo; Reveal: <em>Strength and shape</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>17 · Bidding systems and conventions <span class="v">systems-conventions-v1 · improver</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Bidding systems and conventions: your shared language</strong> — &ldquo;Explain what a bidding system is, name the main families of system, say what makes a call a convention, and explain why a partnership adopts one.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;Over partner's 1NT, responder's 2♣ is not 'I have clubs' &mdash; by agreement it is Stayman, asking about four-card majors so a 4-4 major fit is not missed.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — the long reviewed passage on systems as an agreed language, conventions filling gaps, Stayman / transfers / Blackwood, natural vs strong-club families, and the pilot's simple natural five-card-major system.</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Conventions are not simply 'better bidding' &mdash; they are agreements, and each is only as good as how often its question arises and how well both partners remember it. An unannounced or forgotten convention is worse than none.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;Why does a partnership agree to play 2♣ over 1NT as Stayman instead of natural?&rdquo; Reveal: <em>The question 'do you have a four-card major?' comes up often and can change the contract</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>18 · Finding and showing a fit <span class="v">partnership-fit-v1 · improver</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Finding and showing a fit</strong> — &ldquo;Prioritise major-suit fit and make a descriptive response.&rdquo;</dd>
+    <dt>Scene 2 · <span class="pill b">bespoke</span> auction</dt><dd><strong>Show the fit</strong> — &ldquo;Partner opens 1♠. Your four-card support brings the known combined length to at least eight.&rdquo; Calls: <em>1♠ · Pass · 3♠</em>.</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;An eight-card combined trump fit usually gives control and extra trick-taking potential. Supporting partner accurately helps set the right level.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Showing a new suit is not automatically better than supporting partner.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;How many combined cards normally constitute a trump fit?&rdquo; Reveal: <em>Eight</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>19 · When the opponents bid too <span class="v">competitive-auctions-v1 · improver</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>When the opponents bid too</strong> — &ldquo;Recognise an overcall and a takeout double and know what each asks partner to do.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;RHO opens 1♥. With ♠A Q 8 5 ♥3 ♦A J 7 2 ♣Q 9 8 5 you double &mdash; short hearts, support for the other three suits &mdash; asking partner to name a suit.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;When an opponent opens you can still compete. An overcall names your own long, strong suit&hellip; A takeout double&hellip; shows opening values, shortness in the opponent's suit and support for the other suits, and it asks partner to pick one.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;A low-level takeout double does not say the opponents are going down. Partner is expected to bid, not pass.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;Your right-hand opponent opens 1♥ and you double for takeout. Partner is weak with four spades. What should partner do?&rdquo; Reveal: <em>Bid spades</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>20 · Count winners and losers first <span class="v">count-winners-losers-v1 · improver</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Count winners and losers first</strong> — &ldquo;Before playing to trick one, count the tricks you can already take or must lose.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;In 3NT with ♠A K, ♥A, ♦A K Q x x, ♣A: eight top winners, so the ninth must come from the long diamond once the suit is established.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;The first move as declarer is to stop and count, not to play. In notrump, count sure winners&hellip; In a suit contract, count losers&hellip; The count turns a vague hand into a specific problem.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Winning the first trick you can is not progress. A trick taken early with a card you needed later can cost the contract.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;You are in 3NT with seven immediate winners. What does your plan need to do?&rdquo; Reveal: <em>Develop two more tricks before the defenders take five</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>21 · Declarer planning <span class="v">declarer-plan-v1 · improver</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Declarer planning</strong> — &ldquo;Form a plan before playing from dummy.&rdquo;</dd>
+    <dt>Scene 2 · <span class="pill b">bespoke</span> table</dt><dd><strong>Pause before playing from dummy</strong> — &ldquo;Count top tricks by suit, locate potential extra tricks, then protect the entries you need.&rdquo; Items: <em>Count winners · Develop tricks · Protect entries</em>. Focus seat: S.</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;Count immediate winners, identify suits that can create additional tricks, anticipate danger and preserve entries between hands.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Winning the first available trick is not always progress toward the contract.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;What should declarer do before playing from dummy?&rdquo; Reveal: <em>Count winners and form a plan</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>22 · Finesse and honour placement <span class="v">finesse-v1 · improver</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Finesse and honour placement</strong> — &ldquo;Recognise and execute a simple finesse toward an honour combination.&rdquo;</dd>
+    <dt>Scene 2 · <span class="pill b">bespoke</span> cards</dt><dd><strong>Lead toward the honour</strong> — &ldquo;Keep the ace as control and lead toward the queen when the missing king may be onside.&rdquo; Cards: <em>A♠ Q♠ 3♠ 2♠</em>.</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;A finesse takes advantage of favourable honour position. Lead toward the unsupported honour and play it when the critical opponent follows low.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Cashing the ace first can destroy the option to win a trick with the queen.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;Why can cashing the ace first be harmful with AQx?&rdquo; Reveal: <em>It may remove the finesse option</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>23 · Elementary defence and signals <span class="v">defence-signals-v1 · improver</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Elementary defence and signals</strong> — &ldquo;Defend as a partnership by choosing an opening lead and giving a simple attitude signal under an agreed method.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;Partner leads the ace and dummy has small cards; choose the agreed high spot card when holding useful support in that suit.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;Defenders combine evidence from the auction, dummy, partner's lead and their own hand. In the reviewed beginner method, a deliberately high spot card encourages continuation of partner's led suit and a low card discourages it.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;A signal is information for partner, not a command, and its meaning depends on the partnership agreement and visible cards.&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;What does an attitude signal primarily communicate?&rdquo; Reveal: <em>Interest in partner's led suit</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>24 · Entries and timing <span class="v">entries-timing-v1 · competitive</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Entries and timing</strong> — &ldquo;Sequence plays while preserving communication between hands.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;Delay cashing a side-suit ace when it is the only entry to established winners.&rdquo; <span class="muted">(This is the concept the old stock scene was accidentally lifted from &mdash; here it is genuinely on-topic.)</span></dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — &ldquo;A technically sound suit combination can fail if the required hand cannot regain the lead. Entries are resources that must be counted and protected.&rdquo;</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;A winner should always be cashed as soon as it is available.&rdquo; <span class="muted">(stated as the misconception to correct)</span></dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;Why preserve an entry?&rdquo; Reveal: <em>To regain access to established winners</em>.</dd>
+  </dl></div></details>
+
+  <details class="cx"><summary>25 · Matchpoints, IMPs and Victory Points <span class="v">duplicate-scoring-v1 · competitive</span></summary><div class="body"><dl>
+    <dt>Scene 1 · title</dt><dd><strong>Matchpoints, IMPs and Victory Points</strong> — &ldquo;Explain how a raw deal score becomes matchpoints, IMPs or Victory Points, and how the scoring form changes what you bid and play for.&rdquo;</dd>
+    <dt>Scene 2 · worked example</dt><dd><strong>A worked example</strong> — &ldquo;Every pair reaches 3NT. At matchpoints, making ten tricks (+630) beats everyone who makes nine (+600) &mdash; one overtrick is a top. At IMPs that same overtrick is worth about 1 IMP and is not worth risking the contract for.&rdquo;</dd>
+    <dt>Scene 3 · explain</dt><dd><strong>The core idea</strong> — the long reviewed passage on matchpoints (compare with every pair, every board equal), IMPs (net points → compressing scale), and Victory Points (whole-match margin on a 0&ndash;20 scale).</dd>
+    <dt>Scene 4 · explain</dt><dd><strong>Watch for this</strong> — &ldquo;Matchpoints and IMPs do not reward the same decisions. Finessing for an overtrick or doubling for a small penalty can be normal at matchpoints and a losing gamble at IMPs&hellip;&rdquo;</dd>
+    <dt>Scene 5 · prompt</dt><dd><strong>Pause and ask</strong> — &ldquo;Playing IMPs in 4♠, you can take a safe line that concedes a likely overtrick, or a risky line that might gain the overtrick but sometimes goes down. What should you usually do?&rdquo; Reveal: <em>Take the safe line &mdash; making the game matters far more than one overtrick</em>.</dd>
+  </dl></div></details>
+
+  <h2 id="edit-scene">3.2 · Edit a scene &mdash; the seven types</h2>
+  <p>Each scene has a <strong>Scene type</strong> dropdown (<code>title · table · cards · auction · explain · prompt · deal</code>), a <strong>Seconds</strong> field (2&ndash;20; not shown for <code>deal</code>), a <strong>Heading</strong>, and type-specific fields below. The whole animation must total 15&ndash;120&nbsp;s (deal scenes are untimed) and hold 3&ndash;10 scenes.</p>
+  <div class="act">
+    <h3>What each scene type gives you</h3>
+    <div class="tw"><table class="mini">
+      <tr><th>Type</th><th>Fields</th><th>Example input</th><th>Renders as</th></tr>
+      <tr><td><strong>title</strong></td><td>Heading · Learner explanation · My learner-visible callout</td><td>Heading &ldquo;The trump suit&rdquo; · explanation &ldquo;What trumps do and why you want a fit.&rdquo;</td><td>A full-bleed title card with your callout beneath.</td></tr>
+      <tr><td><strong>explain</strong></td><td>Heading · Learner explanation · My learner-visible callout</td><td>Heading &ldquo;Watch for this&rdquo; · explanation = the misconception to correct</td><td>A prose slide; the callout is your spoken aside.</td></tr>
+      <tr><td><strong>prompt</strong></td><td>Heading · <strong>Teaching point</strong> (the bold line on reveal) · <strong>Explanation</strong> (the sentence under it)</td><td>Heading &ldquo;Pause and ask&rdquo; · point &ldquo;Play a heart&rdquo; · explanation &ldquo;You must follow suit if you can.&rdquo;</td><td>A question the learner answers, then a Reveal button shows point + explanation.</td></tr>
+      <tr><td><strong>cards</strong> <span class="pill">data</span></td><td>Heading · <strong>Visual items, one per line</strong> (type <code>♠K</code> or <code>hk</code> &mdash; cards render as faces) · Learner explanation</td><td>Items: <code>♥3 / ♥K / ♣A / ♠7</code> · explanation &ldquo;A heart was led&hellip;&rdquo;</td><td>A row of card faces with the explanation beneath.</td></tr>
+      <tr><td><strong>table</strong> <span class="pill">data</span></td><td>Heading · Visual items, one per line · Learner explanation · (focus seat)</td><td>Items: <code>North + South / East + West</code></td><td>A compass table diagram with the items placed.</td></tr>
+      <tr><td><strong>auction</strong> <span class="pill">data</span></td><td>Heading · <strong>Auction calls, one per line</strong> (e.g. <code>1NT</code>, then <code>Pass</code>, <code>2♣</code>, <code>2♥</code>) · Learner explanation</td><td>Calls: <code>1NT / Pass / 3NT / Pass / Pass / Pass</code></td><td>A four-column N/E/S/W auction grid, calls filling in order.</td></tr>
+      <tr><td><strong>deal</strong> <span class="pill">data</span></td><td>The synthetic deal builder (see 3.4). No Seconds field &mdash; it is stepped, not timed.</td><td>&mdash;</td><td>A full 52-card deal the learner steps through trick by trick.</td></tr>
+    </table></div>
+    <span class="lbl see">You should see</span>
+    <div class="box see">Changing the type swaps the fields immediately. Switching a scene to <code>deal</code> seeds an empty deal to edit. Every edit bumps you to a fresh unsaved state; <strong>Save revision</strong> writes revision N+1 and resets the draft to <em>draft</em> status.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">Saving rejects with &ldquo;between 3 and 10 scenes&rdquo; / &ldquo;between 15 and 120 seconds&rdquo; / &ldquo;at most 13 visual items&rdquo; / &ldquo;scene IDs must be unique&rdquo; &mdash; those are the guardrails, working as intended; adjust and save again.</div>
+  </div>
+
+  <h2 id="palette">3.3 · The card palette</h2>
+  <div class="act">
+    <h3>Insert card faces without typing glyphs <span class="path">cards / table scenes</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li>On a <code>cards</code> or <code>table</code> scene, open the <strong>card palette</strong> disclosure under the items field.</li>
+      <li>Click a suit, then a rank; the token (e.g. <code>♠K</code>) is appended to the items list, one per line.</li>
+      <li>Type a token by hand if you prefer &mdash; <code>♠K</code>, or the shorthand <code>sk</code> / <code>hk</code> / <code>d10</code> / <code>ca</code>.</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">Each pick adds a line; the preview above shows the faces. Suit colours and ♠♥♦♣ order match the rest of the app.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">The palette appears on <code>auction</code> or <code>explain</code> scenes (it should only be on cards/table), or a picked token does not render as a face in the preview.</div>
+  </div>
+
+  <h2 id="deal-scene">3.4 · The synthetic deal builder</h2>
+  <div class="act">
+    <h3>Build a full deal for a <code>deal</code> scene <span class="path">deal scene → editor</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li>Add a scene (3.5) and set its type to <strong>deal</strong>.</li>
+      <li>Pick a <strong>Deal to</strong> seat (N/E/S/W), then click cards in the palette to hand them to that seat &mdash; up to 13 each, 52 in total. Or <strong>Shuffle a full deal</strong> for a random legal layout, then swap individual cards.</li>
+      <li>Set <strong>level</strong> (1&ndash;7), <strong>strain</strong> (♣/♦/♥/♠/NT) and <strong>declarer</strong>. The opening leader is set automatically to declarer's left.</li>
+      <li>Click <strong>Build play-through</strong>. The double-dummy solver plays all 13 tricks the optimal way and reports the verdict.</li>
+      <li>Optionally add <strong>checkpoints</strong> at chosen tricks &mdash; a question the learner answers before the play continues.</li>
+    </ol>
+    <span class="lbl">Example</span>
+    <div class="eg"><span class="k">shuffle</span> a full deal → <span class="k">contract</span> 3NT by S → <span class="k">build</span></div>
+    <span class="lbl see">You should see</span>
+    <div class="box see">&ldquo;Double-dummy: 3NT by S &mdash; made (9 tricks). Play-through ready.&rdquo; Every hand shows 13/13 and &ldquo;All 52 cards dealt.&rdquo; Any later edit to a hand or the contract clears the built play-through so you must rebuild &mdash; that is deliberate.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">Build succeeds with fewer than 52 cards dealt, or the reported trick count contradicts the contract, or an edited hand keeps a stale play-through.</div>
+  </div>
+
+  <h2 id="scene-order">3.5 · Add, reorder, remove a scene</h2>
+  <div class="act">
+    <h3>Scene controls <span class="path">each scene header · + Add scene</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li><strong>+ Add scene</strong> (bottom of the editor) appends a new <code>explain</code> scene with placeholder text. Disabled at 10 scenes.</li>
+      <li>The <strong>↑ / ↓</strong> buttons in a scene header move it one place. <strong>Remove</strong> deletes it &mdash; disabled at 3 scenes (the minimum).</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">Scene numbers renumber immediately. Nothing is persisted until <strong>Save revision</strong>.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">Add stays enabled past 10 scenes, Remove stays enabled at 3, or reordering loses a scene's edits.</div>
+  </div>
+
+  <h2 id="polish-anim">3.6 · Polish with AI</h2>
+  <p>Requires the admin toggle (section 2) <em>and</em> <code>ANTHROPIC_API_KEY</code> on the deployment. The model rewrites <strong>wording only</strong> &mdash; title, teaching angle, and each scene's heading / body / annotation; it may add, remove or reorder <code>title</code> / <code>explain</code> / <code>prompt</code> scenes. It may <strong>not</strong> touch the concept link or any <code>cards</code> / <code>table</code> / <code>auction</code> / <code>deal</code> scene. The result lands as a new revision in <em>draft</em> status for you to review.</p>
+  <div class="act">
+    <h3>Polish an animation to your brief <span class="path">editor toolbar → Polish with AI</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li>Open a draft. Click <strong>Polish with AI</strong> (visible only if enabled). A brief box opens.</li>
+      <li>Open <strong>How to write your brief</strong> for the template and a copyable sample. The five prompts are: <em>Who it's for · The one idea · Your way in · The trap · The check</em>.</li>
+      <li>Type a brief of 20&ndash;2000 characters. Click <strong>Polish with AI →</strong>.</li>
+    </ol>
+    <span class="lbl">Example brief</span>
+    <div class="eg"><span class="k">brief</span> Audience: absolute beginners who have never held a bridge hand. One idea: a deck is four suits of thirteen ranked cards and everyone gets thirteen. Way in: compare it to sorting a hand of playing cards they already know. Trap: thinking suits outrank each other. Check: how many cards each player gets.</div>
+    <span class="lbl see">You should see</span>
+    <div class="box see">&ldquo;AI polish applied as revision N &mdash; review every scene before marking it ready.&rdquo; The revision number increments, status returns to <em>draft</em>, the concept link is unchanged, and every <code>cards</code>/<code>table</code>/<code>auction</code>/<code>deal</code> scene is byte-for-byte identical to before. A usage row is written to the metering ledger (no charge in pilot).</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke"><strong>503</strong> &ldquo;AI generation isn't configured on this deployment.&rdquo; = no API key (expected off-deployment). <strong>403</strong> = the admin toggle is off for this instructor. <strong>429</strong> = more than 20 polishes in an hour. <strong>502</strong> &ldquo;discarded; your draft is unchanged&rdquo; = the model tried to re-point the concept, edit a data scene, <em>or drop one</em> &mdash; the draft is left exactly as it was. A data scene that changed content or vanished after a <em>successful</em> polish would be the bug (now guarded).</div>
+  </div>
+
+  <h2 id="json-anim">3.7 · Download / Import JSON</h2>
+  <div class="act">
+    <h3>Take an animation out and bring one back <span class="path">editor toolbar</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li><strong>Download JSON</strong> saves the current document as <code>animation-&lt;slug&gt;.json</code> to your machine.</li>
+      <li>Edit it in any editor, or hand it to someone to draft outside the platform.</li>
+      <li><strong>Import JSON</strong> → pick the file. It is created as a <em>new</em> draft (revision 1, note &ldquo;Imported JSON&rdquo;).</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">A valid grounded document imports as a fresh draft and opens in the editor. The imported document still has to cite a known reviewed concept and pass every structural rule &mdash; the same gate as generation.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke"><strong>400</strong> &ldquo;Animation must remain linked to its reviewed concept version&rdquo; (unknown concept), or &ldquo;between 3 and 10 scenes&rdquo;, etc. &mdash; the import gate rejecting an invalid file, as intended. A malformed file surfaces the parse error in the toast and creates nothing.</div>
+  </div>
+
+  <h2 id="ready-anim">3.8 · Save revision · Mark ready for lessons</h2>
+  <div class="act">
+    <h3>Freeze a revision the learner can be shown <span class="path">editor toolbar</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li><strong>Save revision</strong> after edits &mdash; writes an immutable revision N+1, status stays <em>draft</em>.</li>
+      <li>Review every scene. When it is right, <strong>Mark ready for lessons</strong>.</li>
+      <li>Any later edit drops it back to <em>draft</em> and needs a fresh <strong>Mark ready</strong> &mdash; a lesson always pins one exact ready revision.</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">The status pill flips <em>DRAFT → READY</em>. &ldquo;Return to draft&rdquo; appears. In the lesson builder, only a <em>ready</em> revision of an animation for the matching concept can be attached.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">An edit after &ldquo;ready&rdquo; leaves the status on READY, or a draft (non-ready) revision can be attached to a lesson.</div>
+  </div>
+
+  <h2 id="attach">3.9 · Attach the animation to a lesson</h2>
+  <div class="act">
+    <h3>Put a ready animation into a lesson section</h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li>From the animation editor, use <strong>Attach in lesson builder →</strong>, or open the lesson builder directly.</li>
+      <li>On a lesson section whose concept matches the animation's concept, choose your ready animation revision.</li>
+      <li>Save the lesson.</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">The section shows the attached animation. The learner sees it inline in <em>My lessons</em>. The attachment stores the exact revision; tampering with the embedded document on save is rejected (400).</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">An animation for a different concept can be attached, or a draft revision attaches, or the learner's lesson shows a different revision than the one pinned.</div>
+  </div>
+
+  <h2 id="gen-lesson">4.1 · Generate a lesson &mdash; the level dropdown</h2>
+  <p>A lesson is an editable teaching plan built from reviewed concepts: an agenda, 2&ndash;3 concept sections, checkpoints, follow-ups and (where the concept has one) a demonstration deal and practice deals. The only dropdown for creating content here is <strong>Learner level</strong> &mdash; three options. The concepts are chosen by keyword-matching your <strong>objective</strong> within that level band.</p>
+  <div class="act">
+    <h3>Generate a grounded draft <span class="path">Build · /instructor-lessons</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li><strong>Build → Lesson builder</strong>.</li>
+      <li>Pick <strong>Learner level</strong>: <code>beginner</code>, <code>improver</code> or <code>competitive</code>.</li>
+      <li>Type the <strong>objective</strong> (5&ndash;160 chars) and set <strong>duration</strong> (20&ndash;120 min; ≤30 min gives 2 sections, more gives 3).</li>
+      <li><strong>Generate grounded draft →</strong>.</li>
+    </ol>
+    <p><strong>Worked example per level</strong> &mdash; each produced a valid grounded lesson:</p>
+    <div class="tw"><table class="mini">
+      <tr><th>Level</th><th>Objective typed</th><th>Sections chosen</th><th>Demo / practice</th></tr>
+      <tr><td>beginner</td><td>&ldquo;Understand tricks, following suit and the trump suit&rdquo; (45 min)</td><td>Tricks and following suit · The trump suit · Opening and answering: your first bids</td><td>Demo &ldquo;Follow the suit led&rdquo;; 1 practice deal</td></tr>
+      <tr><td>improver</td><td>&ldquo;Plan the play: count winners and protect entries&rdquo; (60 min)</td><td>Count winners and losers first · Declarer planning · Elementary defence and signals</td><td>Demo &ldquo;Count seven, find nine&rdquo;; 3 practice deals</td></tr>
+      <tr><td>competitive</td><td>&ldquo;Adjust bidding and play for matchpoints versus IMPs&rdquo; (60 min)</td><td>Matchpoints, IMPs and Victory Points · Entries and timing · Bidding systems and conventions</td><td>No demo (competitive concepts have no entry deal); 0 practice</td></tr>
+      <tr><td>beginner</td><td>&ldquo;xylophone quantum teapot&rdquo; (nonsense, 30 min)</td><td>A whole deal, start to finish · Auction, contract and roles <span class="muted">(safe defaults)</span></td><td>No demo / practice</td></tr>
+    </table></div>
+    <span class="lbl see">You should see</span>
+    <div class="box see">The editor opens with an agenda (Warm up → Teach ×2&ndash;3 → Demonstrate → Checkpoint → Assign follow-up), one section per concept, a checkpoint question per concept, and follow-up items. Every section cites a real <code>conceptVersionId</code>. A nonsense objective still yields a valid 2-section lesson &mdash; it never errors.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">Generation errors instead of falling back, a section cites an unknown concept, or the level dropdown offers a value other than the three above.</div>
+  </div>
+
+  <h2 id="edit-lesson">4.2 · Edit sections, agenda, checkpoints</h2>
+  <div class="act">
+    <h3>Editable fields in a lesson</h3>
+    <div class="tw"><table class="mini">
+      <tr><th>Part</th><th>What you can change</th><th>Fixed (grounding)</th></tr>
+      <tr><td>Title / objective</td><td>Free text</td><td>&mdash;</td></tr>
+      <tr><td>Section</td><td>Objective · explanation · activity · misconception · instructor note · minutes</td><td>The section's <code>conceptVersionId</code>, and the section count</td></tr>
+      <tr><td>Agenda phase</td><td>The <em>detail</em> text · minutes</td><td>The phase <em>kind</em> (warm_up / teach / demonstrate / checkpoint / assign) and count</td></tr>
+      <tr><td>Checkpoints</td><td>Each question line</td><td>&mdash;</td></tr>
+      <tr><td>Follow-up</td><td>Each follow-up line</td><td>&mdash;</td></tr>
+      <tr><td>Demonstration</td><td>Talking points</td><td>Must cite a reviewed deal for a concept in this lesson</td></tr>
+      <tr><td>Practice picker</td><td>Add / remove practice deals</td><td>Each must cite a reviewed deal for a concept in this lesson</td></tr>
+    </table></div>
+    <span class="lbl see">You should see</span>
+    <div class="box see">Every save re-runs the grounding check and writes a new revision. The revision label shows a short number, not a raw UUID.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">A save is accepted that drops a section, changes a section's concept, or attaches a demonstration/practice deal for a concept not in the lesson (all should be 400).</div>
+  </div>
+
+  <h2 id="polish-lesson">4.3 · Polish / JSON for lessons</h2>
+  <div class="act">
+    <h3>Same tools as the animation studio</h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li><strong>Polish with AI</strong> (if enabled) rewrites prose &mdash; title, objective, each section's prose, agenda detail, checkpoints, follow-ups. It cannot change the section count, any section's concept, timings, the demonstration or the practice list.</li>
+      <li><strong>Download JSON</strong> / <strong>Import JSON</strong> as for animations; an import is a new draft through <code>validateGrounding</code>.</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">Polish → new revision, status back to draft, section concepts and count unchanged. Import of a valid lesson → 201 new draft.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">A polish that changes section count / a concept / timings should 502. An import that drops a section or cites an unknown concept should 400.</div>
+  </div>
+
+  <h2 id="assign-lesson">4.4 · Save revision · Assign to a class</h2>
+  <div class="act">
+    <h3>Attach a revision to a booked class <span class="path">lesson editor</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li><strong>Save revision</strong> after edits.</li>
+      <li>In <em>Assign</em>, pick a booking / slot / date and confirm.</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">The assignment shows &ldquo;Assigned revision N&rdquo; with a short number. The learner sees the lesson under <strong>My lessons</strong> for that class.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">The assignment shows a long alphanumeric id instead of a number, or the learner does not see the assigned lesson.</div>
+  </div>
+
+  <h2 id="cockpit">5 · Students &mdash; the cockpit &amp; assigning drills</h2>
+  <div class="act">
+    <h3>See who needs help and send grounded practice <span class="path">anchor · /instructor-cockpit</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li><strong>Students</strong> in the rail. Scan the roster &mdash; each learner shows principles known, reviews due, speed-drill best, drills done / sent, last active. Amber &ldquo;N due&rdquo; flags who is slipping.</li>
+      <li>Open a learner for the full weakness profile: deals analysed, tricks bled, and named mistake themes with a trend arrow.</li>
+      <li>Under <em>Assign a targeted drill</em>, the <strong>assignable list</strong> is that learner's own recurring weaknesses that have a matching drill skeleton. Pick one, add a <strong>coach note</strong> the learner sees in the replay, and <strong>Send</strong>.</li>
+      <li>Track it under <em>Drills you've sent</em> and <em>Puzzles you've assigned</em> &mdash; each shows done / not yet.</li>
+    </ol>
+    <span class="lbl">Example</span>
+    <div class="eg"><span class="k">learner</span> Dev Sharma → <span class="k">assignable</span> &ldquo;Finesse &mdash; wrong card or direction&rdquo; → <span class="k">note</span> &ldquo;Lead a low heart from dummy toward your A-J.&rdquo; → Send</div>
+    <span class="lbl see">You should see</span>
+    <div class="box see">The drill moves to <em>Drills you've sent</em> with status <em>in&nbsp;progress</em>. When the learner completes it, it flips to done in this view. A direct link with <code>?student=&lt;id&gt;</code> opens straight to that learner.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">The assignable list is a fixed menu rather than that learner's own weaknesses, a sent drill never updates, or the coach note does not reach the learner's replay.</div>
+  </div>
+
+  <h2 id="analyse">6 · Analyse a deal (prep)</h2>
+  <div class="act">
+    <h3>Work a deal double-dummy before class <span class="path">Build · /analyse</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li><strong>Build → Analyse a deal</strong>. Enter or generate a deal and play it out.</li>
+      <li>Read the trick-by-trick analysis: the double-dummy best play at each decision and how many tricks a suboptimal card cost.</li>
+      <li>Use it to prepare talking points, or turn it into a puzzle (section 7).</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">The replay steps the finished hand and marks each decision. The walk-through says which card was best and the trick cost of anything worse. Grading direction is verified &mdash; a worse card never shows as best.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">A trick shown twice, a suboptimal card marked best, or the trick-cost numbers not summing to the deal result.</div>
+  </div>
+
+  <h2 id="puzzle">7 · Puzzle maker</h2>
+  <div class="act">
+    <h3>Turn a deal into a one-decision puzzle and assign it <span class="path">contextual action + /puzzles</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li>Analyse a deal with its full play (section 6).</li>
+      <li>In the result, <strong>Make a puzzle from this deal</strong> &mdash; the decision auto-sets to the first mistake.</li>
+      <li>In <em>Assign to a student</em>, pick a learner, or leave it as just a shareable link / iframe embed.</li>
+      <li>The learner finds it under <strong>My lessons → Puzzles from your instructor</strong> and on <code>/puzzles</code>.</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">Solving it correctly while signed in stamps it done in your <a href="#cockpit">Students</a> view. <code>/puzzles</code> also has a &ldquo;generate a fresh rated position&rdquo; button and lists everything you have made.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">The assigned puzzle does not appear for the learner, or a correct solve does not register done for the instructor.</div>
+  </div>
+
+  <h2 id="class-notes">8 · Class notes</h2>
+  <div class="act">
+    <h3>Author notes for a class occurrence <span class="path">/class-notes</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li>Open <strong>Class notes</strong>, pick the class occurrence.</li>
+      <li>Write the notes; save.</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">The notes are stored against that occurrence and are visible to the learners in that class.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">Notes save against the wrong occurrence, or learners in the class cannot see them.</div>
+  </div>
+
+  <h2 id="overview">9 · Overview / dashboard</h2>
+  <div class="act">
+    <h3>Prepare, deliver, review feedback <span class="path">anchor · /instructor-dashboard</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li><strong>Overview</strong> is the first rail item &mdash; Prepare / Deliver / Learner feedback in one place.</li>
+      <li>From here you reach the lesson builder, Students, and your upcoming sessions with attendance.</li>
+      <li>After a session, read the post-session feedback handoff.</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">Your next session and what to prep are visible without hunting. Class occurrences are computed from the booking's slots/term/start date &mdash; only attendance and feedback are stored per occurrence.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">No next session shown when one is booked, or attendance does not persist.</div>
+  </div>
+
+  <h2 id="profile">10 · Profile &amp; application</h2>
+  <div class="act">
+    <h3>Your public profile and instructor application <span class="path">Account · /instructor-profile · /register/instructor</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do">
+      <li><strong>Account → My profile</strong> &mdash; edit bio, credentials, languages, levels taught, schedule window.</li>
+      <li>A new instructor applies at <code>/register/instructor</code>; in pilot mode an admin vouches for verification (ADR-004).</li>
+    </ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">Profile edits save and appear on the public <em>Find an instructor</em> listing once verified.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">A verified profile does not appear in search, or schedule windows are not honoured by booking.</div>
+  </div>
+
+  <h2 id="earnings">11 · Earnings</h2>
+  <div class="act">
+    <h3>What you have earned and from which bookings <span class="path">Account · /instructor-earnings</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do"><li><strong>Account → Earnings</strong>. Read the per-booking breakdown.</li></ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">Figures reflect <em>simulated</em> payments in pilot mode (<code>PAYMENTS_MODE=simulated</code>) and match the bookings you expect.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">The breakdown does not reconcile with your bookings.</div>
+  </div>
+
+  <h2 id="video">12 · In-class video</h2>
+  <div class="act">
+    <h3>Join the class call <span class="path">/join-class</span></h3>
+    <span class="lbl">Do this</span>
+    <ol class="do"><li>From a session, <strong>Join class</strong>. The pilot uses plain <code>meet.jit.si</code> with a 5-minute cap unless a JaaS key is configured.</li></ol>
+    <span class="lbl see">You should see</span>
+    <div class="box see">The call embeds on the page. Class notes and the lesson are reachable alongside it.</div>
+    <span class="lbl broke">If it's broken</span>
+    <div class="box broke">The embed fails to load, or the call does not respect the session's cap.</div>
+  </div>
+
+  <h2 id="qa">QA log &mdash; 2 Sep 2026</h2>
+  <p class="muted">A full pass over the instructor content tools on the local pilot build. Everything below was exercised through the real UI and API.</p>
+
+  <h3>Verified working</h3>
+  <div class="tw"><table class="mini">
+    <tr><th>Area</th><th>What was checked</th><th>Result</th></tr>
+    <tr><td>Lesson generation</td><td>All 3 levels with matching objectives, plus a deliberate nonsense objective</td><td>All produced valid grounded lessons; nonsense objective fell back to safe defaults without error</td></tr>
+    <tr><td>Animation generation</td><td>All 25 concept dropdown options</td><td>All produce the 5-scene skeleton; content correct (after fix #1 below)</td></tr>
+    <tr><td>Scene editors</td><td>title / table / cards / auction / explain / prompt / deal</td><td>All render the right fields; type switch works; deal seeds an empty deal</td></tr>
+    <tr><td>Card palette</td><td>Pick suit + rank on cards / table scenes</td><td>Tokens append, faces render, order/colours match the app</td></tr>
+    <tr><td>Synthetic deal builder</td><td>Shuffle a full deal, set 3NT by S, build play-through</td><td>Double-dummy solve returns a verdict; edits clear the stale play-through</td></tr>
+    <tr><td>Polish with AI</td><td>Live model call with a real brief</td><td>New revision, status → draft, concept link kept, usage row written</td></tr>
+    <tr><td>JSON import/export</td><td>Valid doc round-trip; ungrounded doc; 2-scene doc</td><td>201 for valid; 400 for ungrounded / too-short, nothing created</td></tr>
+    <tr><td>Admin AI toggle</td><td>Turn on / off for one instructor</td><td>Flag flips; instructor's studio gains/loses the Polish button; 403 when off</td></tr>
+    <tr><td>Students cockpit</td><td>Roster, weakness profile, assignable drills, coach note, send, track</td><td>Assignable list is the learner's own weaknesses; sent drill tracks status</td></tr>
+  </table></div>
+
+  <h3>Fixed</h3>
+  <div class="callout flag">
+    <h4>1 · Animation &ldquo;visual&rdquo; scene was off-topic for 17 of 25 concepts</h4>
+    <p><strong>Symptom.</strong> Generating an animation for most concepts produced a scene 2 titled <em>&ldquo;Entries are resources&rdquo;</em> with items <em>Entry / Established winner / Timing</em> &mdash; a declarer-communication card scene &mdash; regardless of whether the concept was about suits &amp; ranks, trumps, the auction, dummy, scoring, opening leads, and so on. Only 7 concepts (Table &amp; partnership, Tricks &amp; following suit, Auction &amp; contract, Hand evaluation, Finding a fit, Declarer planning, Finesse) had a hand-authored scene 2; every other concept fell through to that one fixed card scene, which is only on-topic for the <em>Entries and timing</em> concept itself.</p>
+    <p><strong>Cause.</strong> The <code>default</code> branch of <code>visualScene()</code> in <code>lib/server/content/animationStudio.ts</code> returned a literal card scene.</p>
+    <p><strong>Fix.</strong> The <code>default</code> branch now returns a prose <code>explain</code> scene headed <em>&ldquo;A worked example&rdquo;</em> whose body is that concept's own reviewed <code>example</code> string. It is always on-topic, invents no bridge facts, keeps the five-scene rhythm, and needs no new content review. The seven bespoke visuals are unchanged. Covered by a new test.</p>
+  </div>
+  <div class="callout flag">
+    <h4>2 · Polish guardrail could not catch a dropped data scene</h4>
+    <p><strong>Symptom.</strong> The machine guardrail on &ldquo;Polish with AI&rdquo; re-splices any surviving <code>cards</code> / <code>table</code> / <code>auction</code> / <code>deal</code> scene from the instructor's own document and deep-compares it, so the model cannot <em>edit</em> one. But it did not check whether the model had <em>removed</em> one entirely. In testing, a polish dropped a card scene (5 → 4 scenes) and was accepted. ADR-020 states the model &ldquo;may not add, remove or edit&rdquo; those scenes.</p>
+    <p><strong>Fix.</strong> After a polish, the set of data-scene ids in the model's output must equal the set in the input; a missing one is now a 502 with the draft untouched. Covered by a new test. The instructor review before &ldquo;Mark ready&rdquo; remains the backstop for prose.</p>
+  </div>
+
+  <h3>Noted, not changed</h3>
+  <p class="small muted">The lesson builder's concept selection is keyword-matching on the objective within the level band. It is loose &mdash; an unrelated third concept can be pulled in to reach the section count &mdash; but it always cites reviewed content and never errors, so it is left as is. Instructors edit the sections anyway.</p>
+
+  <p class="foot">BridgeGuru instructor manual · walked &amp; verified 2 Sep 2026 · companion to pilot-playbook.html</p>
+
+</div>
