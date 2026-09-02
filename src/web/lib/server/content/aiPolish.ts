@@ -183,6 +183,14 @@ export async function polishAnimationDocument(
     return s;
   });
 
+  // The model may reorder or drop prose scenes, but every data-bearing scene
+  // in the original must survive — dropping one loses reviewed bridge data
+  // just as surely as editing it.
+  const keptDataIds = new Set(scenes.filter((s) => ANIMATION_DATA_TYPES.has(s.type)).map((s) => s.id));
+  for (const s of doc.scenes) {
+    if (ANIMATION_DATA_TYPES.has(s.type) && !keptDataIds.has(s.id)) throw new HttpError(502, DISCARDED);
+  }
+
   const document: AnimationDocument = {
     schemaVersion: 1,
     conceptVersionId: doc.conceptVersionId,

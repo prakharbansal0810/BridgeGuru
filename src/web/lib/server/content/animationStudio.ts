@@ -53,7 +53,10 @@ function visualScene(concept: ReviewedConcept): AnimationScene {
     case "finesse":
       return { ...common, type: "cards", heading: "Lead toward the honour", body: "Keep the ace as control and lead toward the queen when the missing king may be onside.", items: ["A♠", "Q♠", "3♠", "2♠"] };
     default:
-      return { ...common, type: "cards", heading: "Entries are resources", body: "Preserve the side-suit winner that lets you return to established tricks later.", items: ["Entry", "Established winner", "Timing"] };
+      // No hand-authored visual for this concept yet. Fall back to the
+      // concept's own reviewed worked example as a prose scene rather than
+      // a fixed card scene that is off-topic for all but one concept.
+      return { ...common, type: "explain", heading: "A worked example", body: concept.example, items: [] };
   }
 }
 

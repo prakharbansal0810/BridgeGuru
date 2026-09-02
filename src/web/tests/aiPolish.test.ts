@@ -98,6 +98,22 @@ describe("animation AI polish", () => {
     expect(await prisma.aiContentUsage.count()).toBe(0);
   });
 
+  it("discards a response that drops a data-bearing scene — 502, draft unchanged", async () => {
+    process.env.ANTHROPIC_API_KEY = "test-key";
+    const { cookie } = await instructor("ai-dropscene@example.in", true);
+    const anim = await makeAnimation(cookie); // auction-contract-v1 → an "auction" scene at index 1
+    const doc = structuredClone(anim.revision.document);
+    expect(doc.scenes[1].type).toBe("auction");
+    doc.scenes.splice(1, 1); // model silently removed the auction scene
+    doc.scenes[0].heading = "Reworded";
+    stubModel(doc);
+
+    const res = await request().post(`/animation-studio/${anim.id}/polish`).set("Cookie", cookie).send({ brief: "Trim it right down and cut anything that isn't prose, please." });
+    expect(res.status).toBe(502);
+    expect(await prisma.animationRevision.count({ where: { animationDraftId: anim.id } })).toBe(1);
+    expect(await prisma.aiContentUsage.count()).toBe(0);
+  });
+
   it("rate-limits repeated polish calls", async () => {
     process.env.ANTHROPIC_API_KEY = "test-key";
     const { cookie, userId } = await instructor("ai-ratelimit@example.in", true);

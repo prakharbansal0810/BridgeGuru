@@ -29,6 +29,22 @@ describe("instructor animation studio", () => {
     expect(response.body.revision.document.teachingAngle).toContain("staircase");
   });
 
+  it("falls back to the concept's own worked example, not an off-topic stock card scene, when there is no hand-authored visual", async () => {
+    const cookie = await signup("animation-fallback@example.in");
+    // trumps-v1 has no concept-specific visualScene case.
+    const response = await createAnimation(cookie, "trumps-v1", "Deal a few ruffs at the table and ask 'can this player follow?' first");
+    expect(response.status).toBe(201);
+    const scenes = response.body.revision.document.scenes as { type: string; heading: string; body: string; items: string[] }[];
+    expect(scenes).toHaveLength(5);
+    // No scene should carry the old stock "Entries are resources" card scene.
+    expect(scenes.some((s) => s.heading === "Entries are resources")).toBe(false);
+    expect(scenes.every((s) => !s.items.includes("Established winner"))).toBe(true);
+    // The visual slot is a prose scene drawn from the reviewed concept's example.
+    expect(scenes[1].type).toBe("explain");
+    expect(scenes[1].heading).toBe("A worked example");
+    expect(scenes[1].body).toContain("ruff");
+  });
+
   it("keeps different instructors' animation interpretations isolated over the same source", async () => {
     const first = await signup("animation-first@example.in");
     signupIpLimiter.resetKey("direct");
