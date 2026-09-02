@@ -597,7 +597,14 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .draft-list>.lab{display:block;margin-bottom:var(--s2)}.draft-row{display:block;width:100%;text-align:left;padding:var(--s3);border:0;border-top:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;font-family:var(--sans)}
 .draft-row:last-child{border-bottom:1px solid var(--rule)}.draft-row:hover,.draft-row.active{background:var(--surface-2)}.draft-row.active{box-shadow:inset 3px 0 var(--accent)}.draft-row b,.draft-row span,.draft-row small{display:block}.draft-row b{font-size:13px}.draft-row span{font-size:11px;color:var(--ink-3);margin-top:4px}.draft-row small{text-transform:capitalize;color:var(--accent);margin-top:3px}
 .lesson-empty{display:flex;flex-direction:column;justify-content:center;min-height:430px;padding:clamp(30px,7vw,80px);border:1px dashed var(--rule-strong);background:var(--surface)}.lesson-empty h2{font-size:38px;max-width:18ch;margin:var(--s3) 0}.lesson-empty p{max-width:58ch}
-.lesson-toolbar{display:flex;justify-content:space-between;align-items:end;gap:var(--s4);padding-bottom:var(--s3);border-bottom:2px solid var(--ink)}.lesson-title{display:block;width:min(650px,100%);font:700 clamp(25px,3vw,38px) var(--sans);letter-spacing:-.03em;border:0;background:transparent;color:var(--ink);padding:5px 0}
+.lesson-toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:var(--s3) var(--s4);padding-bottom:var(--s3);border-bottom:2px solid var(--ink)}
+/* The title block and the button cluster each take a real flex basis and
+   may wrap past each other — min-width:0 defeats the input's auto
+   min-width, which was forcing the whole toolbar wider than the editor
+   column and sliding the title under the buttons. */
+.lesson-toolbar > :first-child{flex:1 1 26rem;min-width:0}
+.lesson-toolbar > .btn-row{flex:1 1 16rem;min-width:0;justify-content:flex-end}
+.lesson-title{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;font:700 clamp(24px,2.8vw,34px) var(--sans);letter-spacing:-.03em;border:0;background:transparent;color:var(--ink);padding:5px 0}
 .lesson-meta{display:flex;gap:var(--s2);flex-wrap:wrap;margin:var(--s3) 0 var(--s4)}.lesson-meta span{padding:3px 8px;border:1px solid var(--rule);font:10px var(--mono);text-transform:uppercase;color:var(--ink-3)}
 .lesson-section{margin-bottom:var(--s3)}.lesson-section .panel-h{display:grid;grid-template-columns:28px 1fr 76px}
 /* Learner's "My lessons" reading view — the global p{margin:0} reset leaves
@@ -614,7 +621,7 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .outcome-panel{display:grid;grid-template-columns:1fr 1.4fr;gap:var(--s4);align-items:center;margin-top:var(--s4);padding:var(--s4);border:1px solid var(--rule);background:var(--surface-2)}.outcome-panel h3{margin-top:var(--s1)}.outcome-actions{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}.outcome-actions button{padding:9px;border:1px solid var(--rule-strong);background:var(--surface);color:var(--ink-2);cursor:pointer}.outcome-actions button:hover,.outcome-actions button.selected{border-color:var(--good);background:var(--good-wash);color:var(--good)}
 .toast-message{position:fixed;right:var(--s4);bottom:var(--s4);z-index:30;padding:var(--s3) var(--s4);background:var(--ink);color:var(--paper);box-shadow:var(--shadow-md);font-size:var(--fs-small)}
 @media(max-width:900px){.lesson-layout{grid-template-columns:1fr}.lesson-sidebar{position:static}.outcome-panel{grid-template-columns:1fr}}
-@media(max-width:650px){.lesson-toolbar{align-items:start;flex-direction:column}.lesson-fields{grid-template-columns:1fr}.lesson-fields .wide,.source-line{grid-column:1}.outcome-actions{grid-template-columns:1fr}}
+@media(max-width:650px){.lesson-toolbar{align-items:start}.lesson-fields{grid-template-columns:1fr}.lesson-fields .wide,.source-line{grid-column:1}.outcome-actions{grid-template-columns:1fr}}
 
 /* ---------- instructor-owned animation snippets ---------- */
 .animation-studio{display:grid;grid-template-columns:minmax(300px,.75fr) minmax(420px,1.25fr);gap:var(--s5);align-items:start}.animation-editor{display:flex;flex-direction:column;gap:var(--s3)}
