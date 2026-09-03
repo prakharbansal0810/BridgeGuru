@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { request } from "./helpers/testRequest";
 
 import { resetDb } from "./helpers/resetDb";
+import { prisma } from "@/lib/server/db";
+import { hashCredential } from "@/lib/server/identity/password";
 
 // The rate limiters are module-level singletons (lib/server/rateLimit.ts),
 // so what actually resets the counters between tests is calling
@@ -37,6 +39,32 @@ describe("login rate limiting", () => {
     expect(sixth.status).toBe(429);
     expect(sixth.body.error).toMatch(/Too many attempts/);
     expect(sixth.body.retryAfterSeconds).toBeGreaterThan(0);
+  });
+
+  it("exempts seeded demo accounts from login throttling", async () => {
+    await prisma.user.create({
+      data: {
+        email: "seeded-demo@demo.local",
+        displayName: "Seeded Demo",
+        isDemo: true,
+        credentialHash: await hashCredential("demopass123"),
+        roles: { create: { role: "learner" } },
+      },
+    });
+
+    // Well past both limits (5/min per IP, 10/hour per identifier) with a
+    // wrong password — every one is a plain 401, never a 429.
+    for (let i = 0; i < 14; i++) {
+      const res = await request()
+        .post("/auth/login")
+        .send({ identifier: "seeded-demo@demo.local", password: "wrongpassword" });
+      expect(res.status).toBe(401);
+    }
+
+    const ok = await request()
+      .post("/auth/login")
+      .send({ identifier: "seeded-demo@demo.local", password: "demopass123" });
+    expect(ok.status).toBe(200);
   });
 });
 

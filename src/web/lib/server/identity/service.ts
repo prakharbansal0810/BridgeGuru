@@ -135,6 +135,27 @@ export async function findUserByIdentifier(identifier: string) {
 }
 
 /**
+ * True if this login identifier (email / phone / child username) belongs
+ * to a seeded demo account (`isDemo`). The login route uses it to exempt
+ * the shared pilot logins from rate limiting — they have well-known
+ * credentials, so throttling them protects nothing and only locks the
+ * pilot group out (worse when a shared reverse-proxy IP collapses every
+ * caller into one per-IP bucket). See ADR-004 (pilot mode).
+ */
+export async function isSeededLoginIdentifier(identifier: string): Promise<boolean> {
+  const id = identifier.trim();
+  if (!id) return false;
+  const user = await prisma.user.findFirst({
+    where: {
+      isDemo: true,
+      OR: [{ email: id }, { phone: id }, { username: id.toLowerCase() }],
+    },
+    select: { id: true },
+  });
+  return user !== null;
+}
+
+/**
  * Verify credentials for an email, phone, or child-username identifier.
  *
  * Previously enumeration-safe (an unknown identifier and a wrong password
