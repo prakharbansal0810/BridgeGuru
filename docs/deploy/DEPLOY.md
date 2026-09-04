@@ -47,6 +47,19 @@ kubectl -n bridgeos get pods -o jsonpath='{.items[0].status.containerStatuses[0]
 kubectl -n bridgeos rollout restart deploy/bridgeos
 ```
 
+### Pilot switches
+
+| Variable | Effect |
+| --- | --- |
+| `PAYMENTS_MODE=simulated` | Forces the mock payment provider; no card is ever charged, even though live Razorpay credentials are present and verified (ADR-004). |
+| `RATE_LIMITS_DISABLED=true` | Makes every limiter in `lib/server/rateLimit.ts` a no-op. The auth limits are per-IP (signup 10/hour, login 5/minute), so invited testers behind one NAT trip them immediately. |
+
+**Both are meant for a closed pilot only** — leave them unset for a
+public launch; removing the entry from `components/bridgeos/deployment.yaml`
+turns the protection back on. Only the exact strings `simulated` and `true` take
+effect; any other value is ignored and leaves the protection on, so a typo
+cannot silently disable payments or rate limiting.
+
 Everything below describes standing up a **fresh, standalone VPS** instead —
 it is not how the homelab pilot is deployed.
 

@@ -22,6 +22,26 @@ class RateLimiter {
   ) {}
 
   check(key: string): { allowed: boolean; retryAfterSeconds: number } {
+    // Pilot kill switch. Checked here, in the shared class, so one variable
+    // covers every limiter below rather than needing a per-limiter exemption
+    // (there are two dozen, and a new one is added most weeks — an
+    // opt-in list would silently miss them).
+    //
+    // Set during the closed pilot so invited testers never hit a wall:
+    // signups are capped at 10/hour PER IP and logins at 5/minute PER IP, so
+    // a group behind one office NAT trips them almost immediately.
+    //
+    // Compared against the exact string, the same asymmetry as PAYMENTS_MODE:
+    // an unrecognised value leaves protection ON. These are the brute-force
+    // and signup-spam defences on a publicly reachable site, so a typo in a
+    // production manifest must be inert rather than silently disabling them.
+    //
+    // DELETE THE ENV VAR TO RESTORE. Read at call time, not module load, so
+    // it is also togglable in tests.
+    if (process.env.RATE_LIMITS_DISABLED === "true") {
+      return { allowed: true, retryAfterSeconds: 0 };
+    }
+
     const now = Date.now();
     let bucket = this.buckets.get(key);
     if (!bucket || bucket.resetAt <= now) {
