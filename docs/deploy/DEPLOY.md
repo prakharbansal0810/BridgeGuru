@@ -12,6 +12,44 @@ the two real Docker quirks already documented in the README's Deploy
 section (musl/OpenSSL, the `prisma` CLI trace gap); it hasn't been run
 against a live VPS.
 
+## 0. The homelab deploys itself (no server access needed)
+
+The live pilot at **https://bridgeguru.codeshare.co.in** runs on the
+`codeshare.co.in` homelab, and **deploys are automatic**: merge to `main` →
+CI cuts a `vX.Y.Z` release and publishes the GHCR image → Argo CD Image
+Updater sees the new tag and commits the bump into the `argocd-apps` repo →
+Argo CD's auto-sync rolls it out. Nobody needs SSH, `kubectl`, or the tailnet
+to ship.
+
+That was not always true, and the failure mode is worth knowing. Every
+Deployment used to pull a mutable `:latest` tag. Argo CD compares *manifests*,
+not registry digests — so the manifest never changed, Argo CD reported `Synced`
+and `Healthy` forever, and nothing ever rolled. The app silently ran **12
+releases behind for a week** while every dashboard looked green. Checking that
+the image digest had *changed* was not enough either: that proves an image is
+newer, not newest.
+
+So: **never reintroduce `:latest`** in `components/bridgeos/deployment.yaml`.
+The effective version lives in `.argocd-source-bridgeos.yaml`, written by Image
+Updater — that file is the record of what is actually live.
+
+To check what is deployed, or to fall back to a manual roll:
+
+```bash
+# what Image Updater last decided (READY/LAST CHECKED)
+kubectl -n argocd get imageupdater bridgeguru
+kubectl -n argocd logs deploy/argocd-image-updater-controller --tail=20
+
+# what is actually running
+kubectl -n bridgeos get pods -o jsonpath='{.items[0].status.containerStatuses[0].imageID}'
+
+# manual fallback, only if the automation is broken
+kubectl -n bridgeos rollout restart deploy/bridgeos
+```
+
+Everything below describes standing up a **fresh, standalone VPS** instead —
+it is not how the homelab pilot is deployed.
+
 ## 1. Pick a target
 
 **Recommended: a small VPS** — Hetzner CX22 (2 vCPU / 4GB, ~€4/mo),
