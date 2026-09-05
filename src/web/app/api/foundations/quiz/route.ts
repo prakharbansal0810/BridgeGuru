@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { withRoute } from "@/lib/server/http";
+import { HttpError, withRoute } from "@/lib/server/http";
 import { getSession } from "@/lib/server/session";
-import { answerFoundationQuiz } from "@/lib/server/content/foundationService";
+import { answerFoundationQuiz, isFoundationPreviewConcept } from "@/lib/server/content/foundationService";
 
 const bodySchema = z.object({
   conceptVersionId: z.string().min(1).max(120),
@@ -14,6 +14,9 @@ const bodySchema = z.object({
 export const POST = withRoute(async (req: NextRequest) => {
   const { conceptVersionId, answers } = bodySchema.parse(await req.json());
   const session = await getSession(req);
+  if (!session && !isFoundationPreviewConcept(conceptVersionId)) {
+    throw new HttpError(403, "Sign in to continue with all Bridge foundations");
+  }
   const learnerId = session?.user.roles.includes("learner") ? session.user.id : null;
   return NextResponse.json(await answerFoundationQuiz(learnerId, conceptVersionId, answers));
 });

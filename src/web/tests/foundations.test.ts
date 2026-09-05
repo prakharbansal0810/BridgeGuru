@@ -14,13 +14,22 @@ async function signup(email: string, role: "learner" | "instructor") {
 beforeEach(async () => { await resetDb(); signupIpLimiter.resetKey("direct"); });
 
 describe("reviewed foundations", () => {
-  it("serves one public reviewed corpus without exposing answer keys or instructor guidance", async () => {
+  it("serves a two-module anonymous preview without exposing answer keys or instructor guidance", async () => {
     const response = await request().get("/foundations");
     expect(response.status).toBe(200);
-    expect(response.body.concepts.length).toBeGreaterThanOrEqual(8);
+    expect(response.body.concepts).toHaveLength(2);
+    expect(response.body.access).toEqual({ preview: true, previewCount: 2, totalCount: REVIEWED_CONCEPTS.length });
     expect(response.body.concepts[0].versionId).toMatch(/-v1$/);
     expect(response.body.concepts[0]).not.toHaveProperty("instructorNote");
     expect(response.body.concepts[0].knowledgeCheck).not.toHaveProperty("correctIndex");
+  });
+
+  it("serves every reviewed foundation to any signed-in user", async () => {
+    const instructor = await signup("foundation-instructor@example.in", "instructor");
+    const response = await request().get("/foundations").set("Cookie", instructor.cookie);
+    expect(response.status).toBe(200);
+    expect(response.body.concepts).toHaveLength(REVIEWED_CONCEPTS.length);
+    expect(response.body.access.preview).toBe(false);
   });
 
   it("checks anonymous answers without creating learner progress", async () => {
@@ -40,7 +49,8 @@ describe("reviewed foundations", () => {
   });
 
   it("serves do-it interactions for first-session concepts, answer key stripped", async () => {
-    const { concepts } = (await request().get("/foundations")).body;
+    const instructor = await signup("foundation-interactions@example.in", "instructor");
+    const { concepts } = (await request().get("/foundations").set("Cookie", instructor.cookie)).body;
     const followSuit = concepts.find((c: { versionId: string }) => c.versionId === "tricks-following-v1");
     expect(followSuit.interaction.mode).toBe("pick_card");
     expect(followSuit.interaction.cards).toHaveLength(4);
@@ -52,15 +62,28 @@ describe("reviewed foundations", () => {
   });
 
   it("grades an interaction pick and bounds the index by the interaction's own options", async () => {
+    const instructor = await signup("foundation-grading@example.in", "instructor");
     // finesse: two cards, the queen (index 1) is right
-    const right = await request().post("/foundations").send({ conceptVersionId: "finesse-v1", selectedIndex: 1 });
+    const right = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "finesse-v1", selectedIndex: 1 });
     expect(right.body.correct).toBe(true);
     expect(right.body.explanation).toMatch(/queen/i);
-    const wrong = await request().post("/foundations").send({ conceptVersionId: "finesse-v1", selectedIndex: 0 });
+    const wrong = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "finesse-v1", selectedIndex: 0 });
     expect(wrong.body.correct).toBe(false);
     // index 2 is out of range for a 2-card interaction (the MCQ has 3 options)
-    const outOfRange = await request().post("/foundations").send({ conceptVersionId: "finesse-v1", selectedIndex: 2 });
+    const outOfRange = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "finesse-v1", selectedIndex: 2 });
     expect(outOfRange.status).toBe(400);
+  });
+
+  it("blocks anonymous grading outside the two-module preview", async () => {
+    const check = await request().post("/foundations").send({ conceptVersionId: "tricks-following-v1", selectedIndex: 1 });
+    expect(check.status).toBe(403);
+
+    const concept = REVIEWED_CONCEPTS.find((item) => item.versionId === "tricks-following-v1")!;
+    const quiz = await request().post("/foundations/quiz").send({
+      conceptVersionId: concept.versionId,
+      answers: concept.quiz!.map((question) => question.correctIndex),
+    });
+    expect(quiz.status).toBe(403);
   });
 });
 

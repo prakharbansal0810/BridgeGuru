@@ -175,6 +175,7 @@ function ConceptQuiz({ concept, onPassed }: { concept: FoundationConcept; onPass
 export default function FoundationsPage() {
   const { hasRole } = useSession();
   const [concepts, setConcepts] = useState<FoundationConcept[]>([]);
+  const [isPreview, setIsPreview] = useState(false);
   const [active, setActive] = useState(0);
   const [showGlossary, setShowGlossary] = useState(false);
   const [completed, setCompleted] = useState<string[]>([]);
@@ -183,11 +184,16 @@ export default function FoundationsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.foundations().then(({ concepts: loaded, progress }) => {
+    api.foundations().then(({ concepts: loaded, progress, access }) => {
       setConcepts(loaded);
+      setIsPreview(access.preview);
+      const loadedIds = new Set(loaded.map((concept) => concept.versionId));
       const saved = progress.filter((item) => item.completedAt).map((item) => item.conceptVersionId);
-      if (hasRole("learner")) setCompleted(saved);
-      else try { setCompleted(JSON.parse(localStorage.getItem("bridgeguru-foundations") || "[]")); } catch { setCompleted([]); }
+      if (hasRole("learner")) setCompleted(saved.filter((id) => loadedIds.has(id)));
+      else try {
+        const local = JSON.parse(localStorage.getItem("bridgeguru-foundations") || "[]") as string[];
+        setCompleted(local.filter((id) => loadedIds.has(id)));
+      } catch { setCompleted([]); }
     }).catch((reason) => setError(reason instanceof Error ? reason.message : "Unable to load foundations."));
   }, [hasRole]);
 
@@ -221,9 +227,15 @@ export default function FoundationsPage() {
       <div><span className="lab">Foundations</span><h1>Understand the game, one idea at a time</h1><p className="sub">The same reviewed content versions support your independent learning and your instructor&apos;s private teaching adaptations.</p></div>
       <div className="foundation-progress" aria-label={progressLabel}><span className="lab">{progressLabel}</span><div className="progress-track"><span style={{ width: `${progress}%` }} /></div><strong>{progress}%</strong></div>
     </div>
+    {isPreview && (
+      <div className="foundation-preview-note">
+        <div><span className="lab">Free preview · 2 essentials</span><p>Learn the table and the cards here. Create a free learner account to unlock every Foundation module and keep your progress.</p></div>
+        <div className="btn-row"><Link className="btn btn-p" href="/register/learner">Unlock all foundations</Link><Link className="btn btn-q" href="/auth">Sign in</Link></div>
+      </div>
+    )}
     <div className="foundations-layout">
       <nav className="foundation-nav" aria-label="Foundation modules">
-        <button className={showGlossary ? "foundation-nav-item active" : "foundation-nav-item"} onClick={openGlossary} aria-current={showGlossary ? "step" : undefined}><span className="foundation-index">00</span><span><b>Key terms</b><small>the words used in Bridge</small></span></button>
+        {!isPreview && <button className={showGlossary ? "foundation-nav-item active" : "foundation-nav-item"} onClick={openGlossary} aria-current={showGlossary ? "step" : undefined}><span className="foundation-index">00</span><span><b>Key terms</b><small>the words used in Bridge</small></span></button>}
         {concepts.map((item, index) => { const on = !showGlossary && index === active; return <button key={item.versionId} className={on ? "foundation-nav-item active" : "foundation-nav-item"} onClick={() => selectModule(index)} aria-current={on ? "step" : undefined}><span className="foundation-index">{completed.includes(item.versionId) ? "✓" : String(index + 1).padStart(2, "0")}</span><span><b>{item.title}</b><small>{item.durationMinutes} min · {item.level}</small></span></button>; })}
       </nav>
       {showGlossary ? <GlossaryPanel /> : (
@@ -255,7 +267,7 @@ export default function FoundationsPage() {
             ? <InteractionCheck interaction={lesson.interaction} chosen={choice} feedback={feedback} onPick={answer} />
             : <section className="knowledge-check"><span className="lab">Quick check</span><h3><Suited>{lesson.knowledgeCheck.question}</Suited></h3><div className="check-options">{lesson.knowledgeCheck.options.map((option, index) => <button key={option} className={choice === index ? (feedback?.correct ? "correct" : "incorrect") : ""} onClick={() => answer(index)}><Suited>{option}</Suited></button>)}</div>{feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}<Suited>{feedback.explanation}</Suited></p>}</section>}
         {error && <p className="feedback">{error}</p>}
-        <div className="foundation-actions"><button className="btn btn-q" disabled={active === 0} onClick={() => selectModule(active - 1)}>Previous</button>{lesson.nextConceptVersionIds.length ? <button className="btn btn-p" disabled={!isComplete} onClick={() => { const next=concepts.findIndex((concept)=>concept.versionId===lesson.nextConceptVersionIds[0]); if(next>=0)selectModule(next); }}>Next essential &rarr;</button> : <Link className="btn btn-p" href="/learner-quiz">Find my level &rarr;</Link>}</div>
+        <div className="foundation-actions"><button className="btn btn-q" disabled={active === 0} onClick={() => selectModule(active - 1)}>Previous</button>{isPreview && active === concepts.length - 1 ? <Link className="btn btn-p" href="/register/learner">Unlock all foundations &rarr;</Link> : lesson.nextConceptVersionIds.length ? <button className="btn btn-p" disabled={!isComplete} onClick={() => { const next=concepts.findIndex((concept)=>concept.versionId===lesson.nextConceptVersionIds[0]); if(next>=0)selectModule(next); }}>Next essential &rarr;</button> : <Link className="btn btn-p" href="/learner-quiz">Find my level &rarr;</Link>}</div>
       </div></article>
       )}
     </div>

@@ -569,7 +569,11 @@ export interface FoundationConcept {
   quiz?: FoundationQuizQuestion[];
 }
 export interface FoundationProgress { conceptVersionId: string; completedAt: string | null; updatedAt: string }
-export interface FoundationsResponse { concepts: FoundationConcept[]; progress: FoundationProgress[] }
+export interface FoundationsResponse {
+  concepts: FoundationConcept[];
+  progress: FoundationProgress[];
+  access: { preview: boolean; previewCount: number; totalCount: number };
+}
 export interface FoundationAnswerResult { correct: boolean; explanation: string; progress: FoundationProgress | null }
 export interface FoundationQuizResult {
   result: {

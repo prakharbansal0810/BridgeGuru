@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { BRAND_NAME } from "@/lib/brand";
+import { workspaceHref } from "@/lib/workspace";
 
 // Ported from src/frontend/screens/auth.html. The legacy page rebuilds the
 // whole panel's innerHTML per view (renderPasswordMode/renderCodeMode/...);
@@ -22,19 +23,19 @@ function errorMessage(err: unknown): string {
 
 export default function AuthPage() {
   const router = useRouter();
-  const { isSignedIn, refresh } = useSession();
+  const { user, isSignedIn, refresh } = useSession();
   const [view, setView] = useState<View>("password");
   const [showPanel, setShowPanel] = useState(false);
   const [identifier, setIdentifier] = useState(""); // shared across code/forgot flows once sent
 
   // Already signed in (e.g. followed a bookmark back here) — nothing to do.
   useEffect(() => {
-    if (isSignedIn) router.replace("/");
-  }, [isSignedIn, router]);
+    if (user) router.replace(workspaceHref(user));
+  }, [user, router]);
 
   async function afterAuth() {
-    await refresh();
-    router.push("/");
+    const signedInUser = await refresh();
+    if (signedInUser) router.replace(workspaceHref(signedInUser));
   }
 
   if (isSignedIn) return null;
