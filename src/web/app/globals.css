@@ -516,6 +516,30 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .result-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}.result-score{display:flex;align-items:baseline;gap:var(--s3);margin-top:var(--s4);padding-bottom:var(--s3);border-bottom:1px solid var(--rule)}
 .result-score strong{font:700 32px var(--mono)}.result-score span{color:var(--ink-3);font-size:var(--fs-small)}.learning-result{margin-top:var(--s4);font-weight:600}.concept-list{padding-left:18px;color:var(--ink-2);font-size:var(--fs-small);margin:var(--s3) 0 var(--s4)}
 
+/* Placement results lead with the learner's starting point and next two
+   actions. The full evidence remains available in compact disclosure rows,
+   without exposing internal content-version identifiers. */
+.placement-result-hero{padding:var(--s5);border-left:3px solid var(--accent);background:var(--accent-wash);margin-bottom:var(--s5)}
+.placement-result-hero h2{font-size:clamp(28px,5vw,44px);margin:var(--s2) 0}.placement-result-hero>p{max-width:680px}
+.placement-strength{display:flex;align-items:flex-start;gap:var(--s3);margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid color-mix(in srgb,var(--accent) 28%,transparent)}
+.placement-strength>span{color:var(--accent);font-weight:800}.placement-strength p{margin-top:3px}
+.placement-next-steps{margin-bottom:var(--s6)}
+.placement-next-step{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:var(--s3);padding:var(--s4) 0;border-bottom:1px solid var(--rule)}
+.placement-next-step>span{font:700 18px var(--mono);color:var(--accent)}.placement-next-step p{margin-top:4px}
+.placement-evidence{margin-top:var(--s5)}.placement-evidence-head{align-items:flex-end;margin-bottom:var(--s3)}
+.placement-evidence-counts{display:flex;flex-wrap:wrap;gap:var(--s2);font-size:var(--fs-small);color:var(--ink-3)}
+.placement-evidence-counts span+span::before{content:"·";margin-right:var(--s2)}
+.placement-evidence-list{border-top:1px solid var(--rule)}
+.placement-evidence-list details{border-bottom:1px solid var(--rule)}
+.placement-evidence-list summary,.placement-analysis>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);cursor:pointer;padding:var(--s3) 0;font-weight:700;list-style-position:inside}
+.placement-evidence-list summary>span:first-child{min-width:0}.placement-evidence-body{padding:0 var(--s4) var(--s4)}
+.placement-evidence-body p+p{margin-top:var(--s2)}.placement-method summary{color:var(--ink-3);font-weight:600}
+.placement-analysis{margin-top:var(--s4);border-bottom:1px solid var(--rule)}
+.placement-analysis>summary{justify-content:flex-start;font-size:var(--fs-h3)}
+.placement-analysis>.panel{margin-top:0!important;margin-bottom:var(--s4)}
+.placement-result-actions{margin-top:var(--s5)}
+@media(max-width:640px){.placement-result-hero{padding:var(--s4)}.placement-next-step{grid-template-columns:26px minmax(0,1fr)}.placement-next-step .btn{grid-column:2;justify-self:start}.placement-evidence-head{align-items:flex-start;flex-direction:column}.placement-evidence-counts{margin-top:var(--s2)}}
+
 /* Trick-by-trick double-dummy analysis — a real solve, so a visible
    loading state matters here in a way it doesn't for the rest of this
    app's near-instant requests. Presented as a replay (below), not a flat
