@@ -19,3 +19,4 @@ overlap with `docs/product/*` or `docs/decisions/*`, those govern.
 | `rail-redesign.html` | Left-navigation redesign — grouping the rail by the learning loop, refined labels, learner vs instructor rails. |
 | `bidding-layout-mockup.html` | Bidding-practice table — the N/E/S/W compass layout mockup. |
 | `ux-review.html` | UX review — logged-in experience walkthrough and findings. |
+| `text-density-review.html` | Text density review — all 55 screens scanned or read for the "too much text" feedback; where it's concentrated and concrete fixes. |

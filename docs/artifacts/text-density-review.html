@@ -1,0 +1,204 @@
+<title>BridgeGuru Text Density Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+  :root {
+    --bg: #f6f3ec; --surface: #ffffff; --surface-2: #efeade; --surface-3: #e7e1d3;
+    --ink: #221e17; --ink-2: #574f42; --ink-3: #8a8073;
+    --rule: #e3ddd0; --rule-strong: #cfc7b6;
+    --accent: #b23b32; --accent-wash: #f4e2df;
+    --good: #3f7d55; --good-wash: #e6efe6; --warn: #b9761f; --warn-wash: #f6ebda;
+    --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --display: "Bricolage Grotesque", var(--sans);
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --maxw: 980px; --r: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14120e; --surface: #1d1a15; --surface-2: #262119; --surface-3: #2f2820;
+      --ink: #ece6da; --ink-2: #b4ac9d; --ink-3: #857c6d;
+      --rule: #2e2a22; --rule-strong: #423c31;
+      --accent: #e0837a; --accent-wash: #33211f; --good: #6db487; --good-wash: #16241c;
+      --warn: #d69a52; --warn-wash: #2c2113;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14120e; --surface: #1d1a15; --surface-2: #262119; --surface-3: #2f2820;
+    --ink: #ece6da; --ink-2: #b4ac9d; --ink-3: #857c6d;
+    --rule: #2e2a22; --rule-strong: #423c31;
+    --accent: #e0837a; --accent-wash: #33211f; --good: #6db487; --good-wash: #16241c;
+    --warn: #d69a52; --warn-wash: #2c2113;
+  }
+  :root[data-theme="light"] {
+    --bg: #f6f3ec; --surface: #ffffff; --surface-2: #efeade; --surface-3: #e7e1d3;
+    --ink: #221e17; --ink-2: #574f42; --ink-3: #8a8073;
+    --rule: #e3ddd0; --rule-strong: #cfc7b6;
+    --accent: #b23b32; --accent-wash: #f4e2df; --good: #3f7d55; --good-wash: #e6efe6;
+    --warn: #b9761f; --warn-wash: #f6ebda;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.62; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: clamp(28px,6vw,72px) clamp(18px,5vw,46px) 120px; }
+
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
+  h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem,5.6vw,3rem); line-height: 1.06; letter-spacing: -.02em; text-wrap: balance; margin: 0 0 .4em; }
+  .lede { font-size: clamp(1.02rem,2.4vw,1.2rem); color: var(--ink-2); max-width: 66ch; margin: 0 0 8px; }
+  h2 { font-family: var(--display); font-weight: 700; font-size: clamp(1.35rem,3.6vw,1.8rem); letter-spacing: -.015em; margin: 3em 0 .3em; padding-bottom: .25em; border-bottom: 2px solid var(--rule-strong); }
+  h3 { font-family: var(--display); font-weight: 600; font-size: 1.1rem; margin: 1.6em 0 .3em; }
+  p { margin: .7em 0; }
+  a { color: var(--accent); }
+  strong, b { font-weight: 600; }
+  .muted { color: var(--ink-2); }
+  .small { font-size: .9rem; }
+  code { font-family: var(--mono); font-size: .85em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+
+  .callout { background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: var(--r); padding: clamp(15px,3vw,24px); margin: 20px 0; }
+  .callout h3 { margin-top: 0; }
+  .callout.good { border-left-color: var(--good); }
+
+  .toc { columns: 2; column-gap: 32px; font-size: .92rem; margin: 14px 0 0; padding: 0; list-style: none; }
+  @media (max-width: 560px) { .toc { columns: 1; } }
+  .toc li { margin: .25em 0; break-inside: avoid; }
+  .toc a { text-decoration: none; }
+
+  /* severity pills */
+  .sev { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid; }
+  .sev.high { color: var(--accent); border-color: var(--accent); background: var(--accent-wash); }
+  .sev.med { color: var(--warn); border-color: var(--warn); background: var(--warn-wash); }
+  .sev.fixed { color: var(--good); border-color: var(--good); background: var(--good-wash); }
+  .sev.lean { color: var(--ink-3); border-color: var(--rule-strong); background: var(--surface-2); }
+
+  /* finding card */
+  .finding { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); padding: clamp(16px,3vw,26px); margin: 18px 0; }
+  .finding-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .finding-head h3 { margin: 0; font-size: 1.2rem; }
+  .finding-path { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); background: var(--surface-2); padding: 2px 8px; border-radius: 4px; }
+  .finding-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 14px; }
+  @media (max-width: 640px) { .finding-cols { grid-template-columns: 1fr; } }
+  .finding-cols > div { background: var(--surface-2); border-radius: 8px; padding: 12px 15px; }
+  .finding-cols .lab { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+  .finding-cols .fix .lab { color: var(--good); }
+  .quote { font-style: italic; color: var(--ink-2); }
+
+  table.mini { width: 100%; border-collapse: collapse; font-size: .87rem; margin: 12px 0; }
+  table.mini th, table.mini td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.mini th { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); }
+  .tw { overflow-x: auto; }
+
+  ol.seq { padding-left: 1.3em; }
+  ol.seq li { margin: .5em 0; }
+
+  .foot { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--rule); font-size: .84rem; color: var(--ink-3); font-family: var(--mono); }
+</style>
+
+<div class="wrap">
+
+  <p class="eyebrow">UX pass · all 55 screens · 5 Sep 2026</p>
+  <h1>Text Density Review</h1>
+  <p class="lede">You said the general feedback is "too much text." I read every screen in the app to find out exactly where that's true and where it isn't — and it's concentrated, not universal. Four places carry almost all of it; the other ~50 screens already follow a lean pattern and don't need touching.</p>
+
+  <div class="callout good">
+    <h3>Headline finding</h3>
+    <p>Most of BridgeGuru already reads lean: a short label, a one-line heading, one sentence of context, then the actual thing to do. That pattern holds across every dashboard, every practice mode, messaging, puzzles, admin, and the marketplace screens. The complaint is real, but it traces to <strong>four specific places</strong>: the Foundations lesson content, the Lesson Builder's always-expanded editor, one animation-player gap already mostly closed this session, and a completed-practice screen that can stack up to four feedback boxes at once.</p>
+  </div>
+
+  <ul class="toc">
+    <li><a href="#f1">1 · Foundations — pure prose, almost no visuals</a></li>
+    <li><a href="#f2">2 · Lesson Builder — every field open, always</a></li>
+    <li><a href="#f3">3 · Deal walkthroughs — mostly already fixed</a></li>
+    <li><a href="#f4">4 · Completed practice — up to four stacked notes</a></li>
+    <li><a href="#lean">What's already lean (don't touch)</a></li>
+    <li><a href="#fixed">Already fixed this session</a></li>
+    <li><a href="#inventory">Full 55-screen inventory</a></li>
+    <li><a href="#sequence">Suggested order</a></li>
+  </ul>
+
+  <h2 id="f1">1 · Foundations <span class="sev high">high</span></h2>
+  <div class="finding">
+    <div class="finding-head"><h3>The single biggest source of "too much text"</h3><span class="finding-path">/foundations</span></div>
+    <p>This is the highest-traffic learning screen in the app, and it's the one place still built almost entirely out of stacked prose. Of the 25 concepts, only <strong>2</strong> — "Table, partnership and objective" and "Suits, ranks and the deal" — get any visual aid at all (a seating diagram, a suit strip). The other 23 run: a summary paragraph → one to three "snippet" sections (heading + one or more full paragraphs) → a worked-example paragraph → a misconception note → a 5-question quiz. Several of the longer concepts' explanations are 800–1,400 characters in a <em>single unbroken paragraph</em> — "How an auction runs," "Bidding systems and conventions," "Choosing the opening lead," "Dummy comes down" among them.</p>
+    <div class="finding-cols">
+      <div class="issue"><span class="lab">What's there now</span><p class="quote small">One long paragraph covering turn order, redeals, who's declarer, what a double means — five ideas run together with no line break, for a beginner meeting the auction for the first time.</p></div>
+      <div class="fix"><span class="lab">Concrete fix</span><p class="small">Split each long explanation at its natural rule → example → exception seams (most already have 2–3 implicit sub-ideas). Add a lightweight visual to another 3–4 high-traffic concepts — trump suit, the auction, dummy — reusing the <code>bridge-table</code>/<code>foundation-suits</code> pattern already built for the first two. For concepts with 3+ snippet sections, show only the first by default with a "show the rest" toggle.</p></div>
+    </div>
+  </div>
+
+  <h2 id="f2">2 · Lesson Builder <span class="sev high">high</span></h2>
+  <div class="finding">
+    <div class="finding-head"><h3>Every section's five fields, expanded, all at once</h3><span class="finding-path">/instructor-lessons</span></div>
+    <p>Each lesson section renders five open text fields — objective, core explanation, misconception, activity, instructor note (plus a "reusable note" pair of buttons) — for <em>every</em> section in the lesson simultaneously, on top of the agenda, checkpoints, follow-up list, practice-deal attachment, and animated-snippet picker below. An instructor opens a 3-section lesson to roughly 15 open textareas and a dozen buttons before they've touched anything.</p>
+    <div class="finding-cols">
+      <div class="issue"><span class="lab">What's there now</span><p class="quote small">All sections fully expanded on load — the instructor scrolls past two sections' worth of fields they have no intention of editing just to reach the third.</p></div>
+      <div class="fix"><span class="lab">Concrete fix</span><p class="small">Default each section to a closed summary card (title + one-line objective); an "Edit this section" toggle reveals its five fields — only the section actually being worked on stays open. Tuck the agenda / checkpoints / follow-up blocks behind their own disclosure, matching the card-palette pattern already used in the animation studio.</p></div>
+    </div>
+  </div>
+
+  <h2 id="f3">3 · Deal walkthroughs (animation player) <span class="sev fixed">mostly fixed</span></h2>
+  <div class="finding">
+    <div class="finding-head"><h3>Already had a real pass this session</h3><span class="finding-path">"With a coach" · /animation-studio</span></div>
+    <p>This was flagged earlier in this same session and reworked: the player is calmer, suit colours are back, and table scenes now show label/value notes instead of a paragraph. One thing worth a final spot-check — confirm no scene type still falls back to a raw paragraph where the <code>TableNotes</code> dt/dd pattern would read better, now that all 25 foundation concepts (not just the 7 with a bespoke visual) are flowing through it.</p>
+  </div>
+
+  <h2 id="f4">4 · Completed practice screen <span class="sev med">medium · situational</span></h2>
+  <div class="finding">
+    <div class="finding-head"><h3>Up to four separate feedback boxes for one deal</h3><span class="finding-path">/practice/[id]</span></div>
+    <p>When a learner finishes an assigned or generated deal, up to four independent bordered notes can stack: the outcome line in the page header, a drill-decision verdict ("best card" / "lost N tricks"), an instructor-review note, and — for a complete-hand journey — a bidding-evaluation note comparing the learner's contract to the reviewed one. They don't always all appear together, but when two or three do, it reads as several separate messages about the same five minutes of play rather than one result.</p>
+    <div class="finding-cols">
+      <div class="issue"><span class="lab">What's there now</span><p class="quote small">Header sentence, then a green/plain note box, then possibly another note box, then possibly a third — each with its own heading and border.</p></div>
+      <div class="fix"><span class="lab">Concrete fix</span><p class="small">Merge into one "Your result" panel with the applicable pieces as internal sections (a rule + a smaller heading each) instead of separately bordered boxes — one container, not three or four.</p></div>
+    </div>
+  </div>
+
+  <h2 id="lean">What's already lean — no action needed</h2>
+  <p>Every one of these follows the same tight pattern already: a short eyebrow label, a one-line heading, one sentence of context, then the actual control or content. Read in full or scanned for prose density; none of them are driving the complaint.</p>
+  <p class="small muted">Today · learner &amp; instructor dashboards · Daily review · Find my level · Deal of the day · Bidding practice (+ auction) · Defence · Counting drill · Speed drill · Analyse a deal · My partnership (+ practice) · Find a partner · Find an instructor · My progress · Weak spots (Improve) · Messages · Puzzles · Class notes · Class · Students (cockpit) · Instructor overview · Instructor earnings/profile · Account · Auth &amp; registration (all five flows) · Learner-quiz deal/history · Instructor-learner detail · Admin (verification, regions, reports, content review, analytics, users) · Host &amp; seeker dashboards/earnings/profiles · Home page.</p>
+
+  <h2 id="fixed">Already fixed this session — don't re-flag these</h2>
+  <div class="tw"><table class="mini">
+    <tr><th>Screen</th><th>What changed</th></tr>
+    <tr><td>My lessons</td><td>Paragraph spacing/rhythm restored, text now fills the panel width responsively, revision shows a short number instead of a raw UUID.</td></tr>
+    <tr><td>Animation player</td><td>Less crowded, suit colours restored, teaching point vs. explanation split into distinct fields.</td></tr>
+    <tr><td>Speed drill (Rush)</td><td>Recap consolidated to one full-deal view; situation context (hands, tricks so far, who won each) restored before and after the hand-off.</td></tr>
+    <tr><td>Instructor cockpit</td><td>Colour, contrast and alignment legibility pass; the placeholder box moved under its own left-aligned label.</td></tr>
+    <tr><td>Animation studio / Lesson builder toolbars</td><td>Title no longer slides under the button row on a narrow editor column.</td></tr>
+    <tr><td>Learner-only pages</td><td>No longer silently dead-end for a signed-in instructor/admin — a clear "this needs a learner account" panel instead.</td></tr>
+  </table></div>
+
+  <h2 id="inventory">Full 55-screen inventory</h2>
+  <p class="small muted">Every route under the app shell, so nothing was skipped. <span class="sev lean">lean</span> = matches the tight pattern, no change needed. <span class="sev high">high</span> / <span class="sev med">med</span> = detailed above. <span class="sev fixed">fixed</span> = addressed this session.</p>
+  <div class="tw"><table class="mini">
+    <tr><th>Area</th><th>Screens</th><th>Status</th></tr>
+    <tr><td>Learn</td><td>Foundations</td><td><span class="sev high">high</span></td></tr>
+    <tr><td>Learn</td><td>Daily review, Find my level (+ deal, + history)</td><td><span class="sev lean">lean</span></td></tr>
+    <tr><td>Practise</td><td>Deal of the day, Bidding (+auction), Defence, Counting drill, Analyse a deal</td><td><span class="sev lean">lean</span></td></tr>
+    <tr><td>Practise</td><td>Speed drill</td><td><span class="sev fixed">fixed</span></td></tr>
+    <tr><td>Practise</td><td>Practice deal result (assigned/generated)</td><td><span class="sev med">med</span></td></tr>
+    <tr><td>With a coach</td><td>My lessons</td><td><span class="sev fixed">fixed</span></td></tr>
+    <tr><td>With a coach</td><td>Find an instructor, Class notes, Instructor-practice review</td><td><span class="sev lean">lean</span></td></tr>
+    <tr><td>Partnership</td><td>My partnership (+ practice), Find a partner</td><td><span class="sev lean">lean</span></td></tr>
+    <tr><td>Progress</td><td>My progress, Weak spots</td><td><span class="sev lean">lean</span></td></tr>
+    <tr><td>Account</td><td>Account, Messages (+ thread), Auth, Register (learner/instructor/host/seeker/partner picker)</td><td><span class="sev lean">lean</span></td></tr>
+    <tr><td>Home</td><td>Marketing landing page</td><td><span class="sev lean">lean</span></td></tr>
+    <tr><td>Instructor</td><td>Overview, Students (cockpit), Earnings, Profile, Learner detail</td><td><span class="sev lean">lean</span> / <span class="sev fixed">fixed</span> (cockpit)</td></tr>
+    <tr><td>Instructor · Build</td><td>Lesson builder</td><td><span class="sev high">high</span></td></tr>
+    <tr><td>Instructor · Build</td><td>Deal walkthroughs (animation studio)</td><td><span class="sev fixed">fixed</span></td></tr>
+    <tr><td>Instructor</td><td>Puzzles, Class</td><td><span class="sev lean">lean</span></td></tr>
+    <tr><td>Admin</td><td>Verification queue, Regions, Reports, Content review, Analytics, Manage accounts</td><td><span class="sev lean">lean</span></td></tr>
+    <tr><td>Marketplace</td><td>Host dashboard/earnings/profile, Seeker dashboard</td><td><span class="sev lean">lean</span></td></tr>
+  </table></div>
+
+  <h2 id="sequence">Suggested order</h2>
+  <ol class="seq">
+    <li><strong>Foundations paragraph splits</strong> — cheapest, most visible win; no new components, just breaking existing long paragraphs at their natural seams for the ~10 densest concepts.</li>
+    <li><strong>Foundations: 3–4 more inline visuals</strong> — reuse the existing seating-diagram/suit-strip CSS for trump suit, the auction, and dummy-comes-down.</li>
+    <li><strong>Lesson Builder collapse-by-default sections</strong> — bigger change (new interaction pattern), but this is instructors' primary workspace and the single densest screen in the app by a wide margin.</li>
+    <li><strong>Completed-practice panel consolidation</strong> — small, and only matters on the (fairly common) deals where two or more feedback sources apply at once.</li>
+    <li><strong>Animation player spot-check</strong> — quick pass now that every concept (not just the 7 with a bespoke visual) flows through it.</li>
+  </ol>
+
+  <p class="foot">BridgeGuru text density review · every screen read or scanned · 5 Sep 2026</p>
+
+</div>
