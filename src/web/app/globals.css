@@ -794,6 +794,12 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .improve-bidding{list-style:none;margin:var(--s2) 0;padding:0;display:grid;gap:.4rem}
 .improve-bidding li{display:flex;justify-content:space-between;gap:var(--s2);border-bottom:1px solid var(--rule);padding-bottom:.4rem}
 .improve-bidding li:last-child{border-bottom:0}
+.improve-priority{border:2px solid var(--ink)}.improve-priority h2{margin:var(--s2) 0}.improve-priority>p{max-width:72ch;color:var(--ink-2)}.improve-priority>.btn{margin-top:var(--s3)}
+.improve-reminder{display:grid;gap:var(--s1);max-width:72ch;margin-top:var(--s3);padding:var(--s3);border-left:3px solid var(--good);background:var(--good-wash);font-size:var(--fs-small)}
+.improve-secondary>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3);margin-top:var(--s2)}
+.improve-pattern,.improve-detail{border:1px solid var(--rule);background:var(--surface)}.improve-pattern summary,.improve-detail summary{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);cursor:pointer;list-style:none;background:var(--surface-2)}.improve-pattern summary::-webkit-details-marker,.improve-detail summary::-webkit-details-marker{display:none}.improve-pattern summary span:first-child,.improve-detail summary span:first-child{display:grid;gap:2px}.improve-pattern summary small,.improve-detail summary small{color:var(--ink-3);font-weight:400}.improve-pattern summary span:last-child,.improve-detail summary span:last-child{font-size:24px;line-height:1;transition:transform .18s ease}.improve-pattern[open] summary span:last-child,.improve-detail[open] summary span:last-child{transform:rotate(45deg)}.improve-detail-body{display:grid;gap:var(--s4);padding:var(--s4);border-top:1px solid var(--rule)}
+.improve-source{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}.improve-source .improve-pending{flex:1 1 32rem}
+@media(max-width:700px){.improve-secondary>div{grid-template-columns:1fr}.improve-detail-body{padding:var(--s3)}.improve-headline{align-items:flex-start}}
 
 /* --- Solo defence trainer: /defence --- */
 .defence-ladder{list-style:none;margin:0;padding:0;display:grid;gap:var(--s4);counter-reset:none}
