@@ -13,6 +13,7 @@ import { usePollWhileFocused } from "@/lib/usePoll";
 import { useSession } from "@/lib/session";
 
 const POLL_MS = 20_000;
+const occurrenceKey = (occurrence: LearnerOccurrence) => `${occurrence.bookingId}|${occurrence.slotIndex}|${occurrence.date}`;
 
 // Ported from src/frontend/screens/learner-dashboard.html.
 export default function LearnerDashboardPage() {
@@ -23,6 +24,7 @@ export default function LearnerDashboardPage() {
   const [loop, setLoop] = useState<DailyLoop | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [selectedFeedbackKey, setSelectedFeedbackKey] = useState<string | null>(null);
 
   const load = useCallback(() => {
     Promise.all([api.learnerSessions(), api.learnerProgress()]).then(([loadedSessions, loadedProgress]) => { setSessions(loadedSessions); setProgress(loadedProgress); }, setError);
@@ -63,6 +65,7 @@ export default function LearnerDashboardPage() {
   }
 
   function feedbackSaved(occurrence: LearnerOccurrence, feedback: SessionFeedback) {
+    setSelectedFeedbackKey(occurrenceKey(occurrence));
     setSessions((current) => current?.map((item) =>
       item.bookingId === occurrence.bookingId && item.slotIndex === occurrence.slotIndex && item.date === occurrence.date
         ? { ...item, feedback }
@@ -82,13 +85,19 @@ export default function LearnerDashboardPage() {
       : `Your class with ${s.instructorName} starts at ${fmtHour(s.start)} today.`;
   }, [sessions]);
 
+  const upcomingSessions = useMemo(() => (sessions ?? [])
+    .filter((session) => session.status === "today" || session.status === "upcoming")
+    .sort((a, b) => a.date === b.date ? a.start - b.start : a.date.localeCompare(b.date)), [sessions]);
+  const completedSessions = useMemo(() => (sessions ?? []).filter((session) => session.status === "completed"), [sessions]);
+  const pendingFeedback = useMemo(() => completedSessions.filter((session) => session.feedbackEligible && !session.feedback), [completedSessions]);
+  const activeFeedback = selectedFeedbackKey
+    ? (sessions ?? []).find((session) => occurrenceKey(session) === selectedFeedbackKey) ?? null
+    : null;
+  const nextSession = upcomingSessions[0] ?? null;
+  const laterSessions = upcomingSessions.slice(1);
+
   if (!isSignedIn) return null;
   if (error) return <ErrorPanel error={error} />;
-
-  // One "Cancel booking" action per distinct bookingId, shown once — on
-  // that booking's first (earliest, since sessions are pre-sorted)
-  // occurrence row — rather than repeated on every dated row it produced.
-  const firstOccurrenceOfBooking = new Set<string>();
 
   return (
     <>
@@ -100,22 +109,35 @@ export default function LearnerDashboardPage() {
         )}
       </div>
       {reminder && <ReminderBanner message={reminder} />}
-      {loop && !loop.loopComplete && (
-        <Link href="/today" className="today-nudge">
-          <span className="lab">Your day</span>
-          <b>{loop.surfaces.filter((s) => !s.doneToday).length} of 3 left</b>
-          <span className="small">
-            {loop.loopStreak > 0 ? `${loop.loopStreak}-day streak — keep it going` : "Start a streak today"} →
-          </span>
-        </Link>
-      )}
       {progress && <section className="learning-next" style={{marginBottom:"var(--s4)"}}><div><span className="lab">Recommended now</span><h2>{progress.nextAction.title}</h2><p>{progress.nextAction.reason}</p></div><Link className="btn btn-p" href={progress.nextAction.href}>Continue →</Link></section>}
-      <div className="grid g-2" style={{ marginBottom: "var(--s4)" }}>
-        <Link href="/foundations" className="pick"><span className="lab">Learn</span><h3 style={{ marginTop: "var(--s2)" }}>Bridge foundations</h3><p className="small muted">Build or refresh the essential ideas behind every hand.</p></Link>
-        <Link href="/my-lessons" className="pick"><span className="lab">Instructor-guided</span><h3 style={{ marginTop: "var(--s2)" }}>My assigned lessons</h3><p className="small muted">Review the exact lesson revision your instructor prepared for you.</p></Link>
-        <Link href="/learner-quiz" className="pick"><span className="lab">Assess</span><h3 style={{ marginTop: "var(--s2)" }}>Find your level</h3><p className="small muted">Identify a suitable starting point for your next session.</p></Link>
-        <Link href="/progress" className="pick"><span className="lab">Review</span><h3 style={{ marginTop: "var(--s2)" }}>My progress and next steps</h3><p className="small muted">See the evidence behind your learning path—not just a single score.</p></Link>
-      </div>
+      {nextSession && (
+        <section className="learner-next-class">
+          <div className="learner-next-date"><span>{nextSession.day}</span><strong>{fmtDate(nextSession.date)}</strong></div>
+          <div><span className="lab">Next class</span><h2>{nextSession.instructorName}</h2><p>{fmtHour(nextSession.start)}&ndash;{fmtHour(nextSession.end)}</p></div>
+          <div className="btn-row learner-next-actions">
+            {nextSession.status === "today" && <button className="btn btn-p btn-sm" onClick={() => joinClass(nextSession.instructorId, nextSession.slotIndex, nextSession.date)}>Join class &rarr;</button>}
+            {nextSession.status === "today" && <a className="btn btn-q btn-sm" href={`/class-notes?instr=${nextSession.instructorId}&slot=${nextSession.slotIndex}&date=${nextSession.date}`}>Class notes</a>}
+            <button className="btn btn-q btn-sm" disabled={cancelling === nextSession.bookingId} onClick={() => cancelBooking(nextSession.bookingId)}>Cancel booking</button>
+          </div>
+        </section>
+      )}
+      {!!laterSessions.length && (
+        <details className="learner-schedule-details">
+          <summary>View {laterSessions.length} later class{laterSessions.length === 1 ? "" : "es"}</summary>
+          <div className="learner-schedule-list">
+            {laterSessions.map((session) => {
+              const isFirstForBooking = upcomingSessions.find((item) => item.bookingId === session.bookingId) === session;
+              return <div className="learner-schedule-row" key={occurrenceKey(session)}><span><b>{session.day} {fmtDate(session.date)}</b><small>{session.instructorName} · {fmtHour(session.start)}&ndash;{fmtHour(session.end)}</small></span>{isFirstForBooking && <button className="learner-row-action" disabled={cancelling === session.bookingId} onClick={() => cancelBooking(session.bookingId)}>Cancel booking</button>}</div>;
+            })}
+          </div>
+        </details>
+      )}
+      <nav className="learner-shortcuts" aria-label="Learning shortcuts">
+        <Link href="/today"><b>Today</b><span>{loop ? loop.loopComplete ? "Complete" : `${loop.surfaces.filter((surface) => !surface.doneToday).length} activities left` : "Daily practice"}</span></Link>
+        <Link href="/my-lessons"><b>My lessons</b><span>Instructor assignments</span></Link>
+        <Link href="/foundations"><b>Foundations</b><span>Build essential skills</span></Link>
+        <Link href="/progress"><b>Progress</b><span>Evidence and next steps</span></Link>
+      </nav>
       {user && !user.learnerLevel && (
         <div className="note" style={{ marginBottom: "var(--s4)" }}>
           <h4>Get a more relevant learning plan</h4>
@@ -136,51 +158,32 @@ export default function LearnerDashboardPage() {
             <a href="/find-instructor">Find an instructor</a> and book a slot.
           </p>
         </div>
-      ) : (
-        sessions.map((s, i) => {
-          const isFirst = !firstOccurrenceOfBooking.has(s.bookingId);
-          firstOccurrenceOfBooking.add(s.bookingId);
-          return (
-            <div className="panel" style={{ marginBottom: "var(--s3)" }} key={i}>
-              <div className="panel-b">
-                <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-                  <b>
-                    {s.instructorName} &middot; {s.day} {fmtDate(s.date)}
-                  </b>
-                  <span className="small dim">{s.status}</span>
-                </div>
-                <p className="small dim" style={{ marginTop: 4 }}>
-                  {fmtHour(s.start)}&ndash;{fmtHour(s.end)}
-                </p>
-                <div className="row" style={{ gap: "var(--s2)", marginTop: 6 }}>
-                  {s.status === "today" && (
-                    <button className="btn btn-p btn-sm" onClick={() => joinClass(s.instructorId, s.slotIndex, s.date)}>
-                      Join class &rarr;
-                    </button>
-                  )}
-                  {(s.status === "today" || s.status === "completed") && (
-                    <a className="btn btn-q btn-sm" href={`/class-notes?instr=${s.instructorId}&slot=${s.slotIndex}&date=${s.date}`}>
-                      Class notes
-                    </a>
-                  )}
-                  {isFirst && (
-                    <button
-                      className="btn btn-q btn-sm"
-                      disabled={cancelling === s.bookingId}
-                      onClick={() => cancelBooking(s.bookingId)}
-                    >
-                      Cancel booking
-                    </button>
-                  )}
-                </div>
-                {(s.feedback || (s.attendance !== false && (s.status === "completed" || (s.status === "today" && s.attendance === true)))) && (
-                  <SessionFeedbackForm occurrence={s} onSaved={(feedback) => feedbackSaved(s, feedback)} />
-                )}
-              </div>
-            </div>
-          );
-        })
-      )}
+      ) : <>
+        {activeFeedback ? (
+          <section className="learner-feedback-focus panel"><div className="panel-b">
+            <div className="spread"><div><span className="lab">Session feedback</span><h2>{activeFeedback.instructorName} · {fmtDate(activeFeedback.date)}</h2></div><button type="button" className="btn btn-q btn-sm" onClick={() => setSelectedFeedbackKey(null)}>Close</button></div>
+            <SessionFeedbackForm key={occurrenceKey(activeFeedback)} occurrence={activeFeedback} onSaved={(feedback) => feedbackSaved(activeFeedback, feedback)} />
+          </div></section>
+        ) : pendingFeedback[0] ? (
+          <section className="learner-feedback-prompt">
+            <div><span className="lab">Feedback due{pendingFeedback.length > 1 ? ` · 1 of ${pendingFeedback.length}` : ""}</span><h2>How was your class with {pendingFeedback[0].instructorName}?</h2><p>One short response helps your instructor plan what comes next.</p></div>
+            <button type="button" className="btn btn-p" onClick={() => setSelectedFeedbackKey(occurrenceKey(pendingFeedback[0]))}>Give feedback</button>
+          </section>
+        ) : null}
+
+        {!!completedSessions.length && <section className="learner-history">
+          <div className="learner-section-head"><div><span className="lab">Recent activity</span><h2>Completed classes</h2></div><span className="small dim">{completedSessions.length} total</span></div>
+          <div className="learner-history-list">
+            {completedSessions.slice(0, 6).map((session) => <div className="learner-history-row" key={occurrenceKey(session)}>
+              <time>{fmtDate(session.date)}</time>
+              <span><b>{session.instructorName}</b><small>{session.day} · {fmtHour(session.start)}&ndash;{fmtHour(session.end)}</small></span>
+              <span className="learner-history-state">{session.attendance === false ? "Absent" : session.feedback ? "Feedback saved" : session.feedbackEligible ? "Feedback due" : "Completed"}</span>
+              <span className="learner-history-actions"><a href={`/class-notes?instr=${session.instructorId}&slot=${session.slotIndex}&date=${session.date}`}>Class notes</a>{session.feedbackEligible && <button type="button" onClick={() => setSelectedFeedbackKey(occurrenceKey(session))}>{session.feedback ? "Edit feedback" : "Give feedback"}</button>}</span>
+            </div>)}
+          </div>
+          {completedSessions.length > 6 && <details className="learner-older-history"><summary>Show {completedSessions.length - 6} older classes</summary><div className="learner-history-list">{completedSessions.slice(6).map((session) => <div className="learner-history-row" key={occurrenceKey(session)}><time>{fmtDate(session.date)}</time><span><b>{session.instructorName}</b><small>{session.day} · {fmtHour(session.start)}&ndash;{fmtHour(session.end)}</small></span><span className="learner-history-state">{session.attendance === false ? "Absent" : session.feedback ? "Feedback saved" : session.feedbackEligible ? "Feedback due" : "Completed"}</span><span className="learner-history-actions"><a href={`/class-notes?instr=${session.instructorId}&slot=${session.slotIndex}&date=${session.date}`}>Class notes</a>{session.feedbackEligible && <button type="button" onClick={() => setSelectedFeedbackKey(occurrenceKey(session))}>{session.feedback ? "Edit feedback" : "Give feedback"}</button>}</span></div>)}</div></details>}
+        </section>}
+      </>}
     </>
   );
 }

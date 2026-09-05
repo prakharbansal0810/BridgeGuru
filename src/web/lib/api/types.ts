@@ -867,6 +867,8 @@ export interface LearnerOccurrence {
   instructorName: string;
   attendance: boolean | null;
   feedback: SessionFeedback | null;
+  /** Server-authoritative result of timing and attendance checks for feedback on this occurrence. */
+  feedbackEligible: boolean;
 }
 
 // getHostOccurrences reuses the same grouped-occurrence shape as
