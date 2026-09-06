@@ -140,6 +140,7 @@ export default function CurriculumPage() {
   }
 
   const s = data?.summary;
+  const currentStage = data?.stages.find((stage) => stage.known < stage.total) ?? data?.stages.at(-1);
   return (
     <>
       <div className="phead">
@@ -156,11 +157,9 @@ export default function CurriculumPage() {
         <p className="small dim">Loading…</p>
       ) : (
         <>
-          <section className="panel panel-b curriculum-summary">
-            <div className="curriculum-stat"><b>{s!.started}</b><span>/ {s!.total} started</span></div>
-            <div className="curriculum-stat"><b>{s!.known}</b><span>known</span></div>
-            <div className="curriculum-stat"><b>{s!.dueNow}</b><span>due now</span></div>
-            <div className="curriculum-stat"><b>{s!.reviewStreak}</b><span>day streak</span></div>
+          <section className="panel panel-b curriculum-summary curriculum-summary-focused">
+            <div><span className="lab">Today&rsquo;s review</span><h2>{s!.dueNow > 0 ? `${s!.dueNow} principles are ready` : s!.newAvailableToday > 0 ? `Learn ${s!.newAvailableToday} new principles` : "You are caught up"}</h2><p className="small muted">A short check now keeps the ideas available when you need them at the table.</p></div>
+            <div className="curriculum-review-rhythm"><strong>{s!.known}/{s!.total}</strong><span>known</span><strong>{s!.reviewStreak}</strong><span>day streak</span></div>
             <button
               className="btn btn-p"
               disabled={busy || (s!.dueNow === 0 && s!.newAvailableToday === 0)}
@@ -174,7 +173,8 @@ export default function CurriculumPage() {
             </button>
           </section>
 
-          <div className="curriculum-stages">
+          {currentStage && <section className="curriculum-current-stage"><div className="curriculum-stage-head"><div><span className="lab">Your current group</span><h2>{currentStage.title}</h2><p className="small dim">{currentStage.blurb}</p></div><span className="small dim">{currentStage.known}/{currentStage.total} known</span></div><ul className="curriculum-list">{currentStage.principles.map((p) => <li key={p.key} className={`curriculum-item is-${p.status}`}><span className="curriculum-dot" aria-hidden /><div><p>{p.statement}</p><span className="small dim">{STATUS_LABEL[p.status]}{p.reps > 0 && ` · seen ${p.reps}×`}{p.status !== "new" && p.intervalDays > 0 && ` · next in ${p.intervalDays}d`}{p.due && p.status !== "new" && " · due"}</span></div></li>)}</ul></section>}
+          <details className="curriculum-catalogue"><summary><span><strong>Browse all {s!.total} principles</strong><small>See every group, status and review date</small></span><span aria-hidden>+</span></summary><div className="curriculum-stages">
             {data.stages.map((stage) => (
               <section key={stage.key} className="curriculum-stage">
                 <div className="curriculum-stage-head">
@@ -202,7 +202,7 @@ export default function CurriculumPage() {
                 </ul>
               </section>
             ))}
-          </div>
+          </div></details>
         </>
       )}
     </>

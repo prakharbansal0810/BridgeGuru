@@ -8,6 +8,12 @@ import { Suited } from "@/components/Suited";
 import { FOUNDATION_GLOSSARY, GLOSSARY_TERM_COUNT } from "@/lib/foundationGlossary";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
+const FOUNDATION_GROUPS = [
+  { title: "Start here", blurb: "The table, cards and first principles", from: 0, to: 5 },
+  { title: "Learn bidding", blurb: "Build the auction one decision at a time", from: 5, to: 14 },
+  { title: "Improve your game", blurb: "Plan, count and defend with purpose", from: 14, to: 23 },
+  { title: "Competitive play", blurb: "Handle contested auctions", from: 23, to: 25 },
+];
 const cardFile = (card: { suit: string; rank: number }) =>
   `${card.rank === 14 ? "A" : card.rank === 13 ? "K" : card.rank === 12 ? "Q" : card.rank === 11 ? "J" : card.rank}${card.suit}`;
 
@@ -178,6 +184,7 @@ export default function FoundationsPage() {
   const [isPreview, setIsPreview] = useState(false);
   const [active, setActive] = useState(0);
   const [showGlossary, setShowGlossary] = useState(false);
+  const [openGroup, setOpenGroup] = useState(0);
   const [completed, setCompleted] = useState<string[]>([]);
   const [choice, setChoice] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{ correct: boolean; explanation: string } | null>(null);
@@ -203,7 +210,7 @@ export default function FoundationsPage() {
   const progress = concepts.length ? Math.round((completed.length / concepts.length) * 100) : 0;
   const progressLabel = useMemo(() => completed.length === concepts.length && concepts.length ? "Foundations complete" : `${completed.length} of ${concepts.length} essentials complete`, [completed, concepts.length]);
 
-  function selectModule(index: number) { setActive(index); setShowGlossary(false); setChoice(null); setFeedback(null); }
+  function selectModule(index: number) { setActive(index); setOpenGroup(Math.max(0, FOUNDATION_GROUPS.findIndex((group) => index >= group.from && index < group.to))); setShowGlossary(false); setChoice(null); setFeedback(null); }
   function openGlossary() { setShowGlossary(true); setChoice(null); setFeedback(null); }
   async function answer(index: number) {
     if (!lesson) return;
@@ -236,13 +243,14 @@ export default function FoundationsPage() {
     <div className="foundations-layout">
       <nav className="foundation-nav" aria-label="Foundation modules">
         {!isPreview && <button className={showGlossary ? "foundation-nav-item active" : "foundation-nav-item"} onClick={openGlossary} aria-current={showGlossary ? "step" : undefined}><span className="foundation-index">00</span><span><b>Key terms</b><small>the words used in Bridge</small></span></button>}
-        {concepts.map((item, index) => { const on = !showGlossary && index === active; return <button key={item.versionId} className={on ? "foundation-nav-item active" : "foundation-nav-item"} onClick={() => selectModule(index)} aria-current={on ? "step" : undefined}><span className="foundation-index">{completed.includes(item.versionId) ? "✓" : String(index + 1).padStart(2, "0")}</span><span><b>{item.title}</b><small>{item.durationMinutes} min · {item.level}</small></span></button>; })}
+        {FOUNDATION_GROUPS.map((group, groupIndex) => { const items = concepts.slice(group.from, Math.min(group.to, concepts.length)); if (!items.length) return null; const done = items.filter((item) => completed.includes(item.versionId)).length; const expanded = openGroup === groupIndex; return <section className="foundation-nav-group" key={group.title}><button className={expanded ? "foundation-group-toggle active" : "foundation-group-toggle"} onClick={() => setOpenGroup(groupIndex)} aria-expanded={expanded}><span><b>{group.title}</b><small>{group.blurb}</small></span><span>{done}/{items.length}</span></button>{expanded && items.map((item, offset) => { const index = group.from + offset; const on = !showGlossary && index === active; return <button key={item.versionId} className={on ? "foundation-nav-item active" : "foundation-nav-item"} onClick={() => selectModule(index)} aria-current={on ? "step" : undefined}><span className="foundation-index">{completed.includes(item.versionId) ? "✓" : String(index + 1).padStart(2, "0")}</span><span><b>{item.title}</b><small>{item.durationMinutes} min · {item.level}</small></span></button>; })}</section>; })}
       </nav>
       {showGlossary ? <GlossaryPanel /> : (
       <article className="foundation-lesson panel"><div className="panel-b">
-        <div className="spread"><span className="badge">Reviewed · {lesson.versionId}</span><span className="small dim">{lesson.durationMinutes} min</span></div>
+        <div className="spread"><span className="badge">Essential {active + 1} of {concepts.length}</span><span className="small dim">{lesson.durationMinutes} min</span></div>
         {!!prerequisiteTitles.length && <p className="small dim">Builds on: {prerequisiteTitles.join(", ")}</p>}
-        <h2>{lesson.title}</h2><p className="foundation-summary"><Suited>{lesson.explanation}</Suited></p>
+        <h2>{lesson.title}</h2><nav className="foundation-lesson-map" aria-label="Lesson sections"><span>Learn</span><span>Example</span><span>Check</span></nav><p className="foundation-summary"><Suited>{lesson.explanation}</Suited></p>
+        <details className="foundation-source"><summary>Content source and version</summary><p className="small dim">Reviewed source · {lesson.versionId}</p></details>
         {lesson.visual === "partnership_table" && <div className="bridge-table" aria-label="Bridge table seating diagram"><span className="seat north">N</span><span className="seat east">E</span><span className="seat south">S</span><span className="seat west">W</span><div><b>North–South</b><small>partners</small><b>East–West</b><small>partners</small></div></div>}
         {lesson.visual === "suits" && <div className="foundation-suits" aria-label="The four card suits"><span>♠<small>Spades</small></span><span className="red-suit">♥<small>Hearts</small></span><span className="red-suit">♦<small>Diamonds</small></span><span>♣<small>Clubs</small></span></div>}
         {!!lesson.snippets?.length && (
