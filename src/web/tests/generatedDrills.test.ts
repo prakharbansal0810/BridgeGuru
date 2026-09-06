@@ -94,7 +94,14 @@ describe("generated drills — self-serve declarer practice", () => {
     // Guided drill: pre-played to the decision, learner already on turn.
     expect(view.body.status).toBe("in_progress");
     expect(["N", "S"]).toContain(view.body.turn);
-    expect(view.body.tricks.length).toBeGreaterThanOrEqual(1); // some tricks already played
+    // Deliberately not `>= 1`. driveToDecision can find the graded decision
+    // inside the first trick — or on the opening lead — in which case no trick
+    // has *completed* yet and tricksSoFar is 0, which the drill supports (the
+    // instruction renders "You are 0 tricks in"). Asserting >= 1 made this test
+    // seed-dependent and it failed roughly one run in six. What actually
+    // distinguishes a guided drill from an unguided one is `status`, asserted
+    // above: only the guided branch sets it to in_progress with a play log.
+    expect(Array.isArray(view.body.tricks)).toBe(true);
 
     // One card — the decision — and the drill plays itself out and completes.
     const legal = new Set(view.body.legalCardKeys as string[]);

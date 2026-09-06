@@ -99,12 +99,12 @@ export async function notifyAdminsNewReport(reporterId: string, reportedId: stri
 }
 
 /**
- * A "come back and keep your streak" daily-loop reminder. Not wired to a
- * scheduler yet (the app has no cron/job runner) — a future scheduled task
- * would call this once a day per active learner. The /today page delivers
- * the same nudge in-app on the learner's next visit, so nothing is lost in
- * the meantime. No-op when the learner has already done everything today or
- * has no contact channel (child accounts).
+ * A "come back and keep your streak" daily-loop reminder. Called once a day
+ * per active learner by the `daily-reminders` cron job (../cron/jobs.ts),
+ * which the in-process scheduler runs — see ADR-013 and instrumentation.ts.
+ * The /today page delivers the same nudge in-app on the learner's next
+ * visit, so a missed send costs nothing. No-op when the learner has already
+ * done everything today or has no contact channel (child accounts).
  */
 export async function sendDailyLoopReminder(learnerId: string): Promise<void> {
   const { buildDailyLoopDigest } = await import("../habit/dailyLoop");
