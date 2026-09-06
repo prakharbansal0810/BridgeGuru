@@ -8,19 +8,45 @@ const byVersion = new Map(REVIEWED_CONCEPTS.map((concept) => [concept.versionId,
 export const FOUNDATION_PREVIEW_COUNT = 2;
 const previewVersionIds = new Set(REVIEWED_CONCEPTS.slice(0, FOUNDATION_PREVIEW_COUNT).map((concept) => concept.versionId));
 
-/** Drop the answer key from an interaction before it leaves the server (same as `correctIndex` on knowledgeCheck). */
-function publicInteraction(interaction: FoundationInteraction) {
-  const { correctIndex: _correctIndex, explanation: _explanation, ...rest } = interaction;
-  void _correctIndex; void _explanation;
-  return rest;
+/** The interaction with every answer key removed, before it leaves the server. */
+function publicInteraction(i: FoundationInteraction) {
+  switch (i.mode) {
+    case "pick_card": return { mode: i.mode, prompt: i.prompt, cards: i.cards };
+    case "pick_seat": return { mode: i.mode, prompt: i.prompt, you: i.you, options: i.options };
+    case "pick_target": return { mode: i.mode, prompt: i.prompt, label: i.label, targets: i.targets };
+    case "play_card": return { mode: i.mode, prompt: i.prompt, hand: i.hand, led: i.led, trump: i.trump ?? null };
+    case "trick_winner": return { mode: i.mode, prompt: i.prompt, trick: i.trick, trump: i.trump ?? null };
+  }
 }
 
-/** Where the answer for `conceptVersionId` actually lives — the interaction if it has one, otherwise the multiple-choice check. */
-function gradedCheck(concept: ReviewedConcept): { correctIndex: number; explanation: string; optionCount: number } {
-  if (concept.interaction) {
-    return { correctIndex: concept.interaction.correctIndex, explanation: concept.interaction.explanation, optionCount: interactionOptionCount(concept.interaction) };
+export interface CheckOutcome { correct: boolean; legal: boolean; explanation: string }
+
+/**
+ * Grade a submitted index against a concept's check. Every mode sends one
+ * index — into `hand` for `play_card`, into `trick` for `trick_winner`,
+ * into the option list otherwise. `play_card` is the only three-outcome
+ * check: an illegal play (didn't follow suit), a legal-but-not-taught play,
+ * and the taught play.
+ */
+function gradeCheck(concept: ReviewedConcept, selectedIndex: number): CheckOutcome {
+  const i = concept.interaction;
+  if (i?.mode === "play_card") {
+    if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= i.hand.length) {
+      throw new HttpError(400, "Play one of the cards in your hand");
+    }
+    const played = i.hand[selectedIndex];
+    const mustFollow = !!i.led && i.hand.some((c) => c.suit === i.led!.suit);
+    if (mustFollow && played.suit !== i.led!.suit) return { correct: false, legal: false, explanation: i.illegal };
+    if (i.correct.includes(selectedIndex)) return { correct: true, legal: true, explanation: i.explanation };
+    return { correct: false, legal: true, explanation: i.legalWrong };
   }
-  return { correctIndex: concept.knowledgeCheck.correctIndex, explanation: concept.knowledgeCheck.explanation, optionCount: concept.knowledgeCheck.options.length };
+  const key = i
+    ? { correctIndex: i.correctIndex, explanation: i.explanation, optionCount: interactionOptionCount(i) }
+    : { correctIndex: concept.knowledgeCheck.correctIndex, explanation: concept.knowledgeCheck.explanation, optionCount: concept.knowledgeCheck.options.length };
+  if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= key.optionCount) {
+    throw new HttpError(400, "Select one of the available answers");
+  }
+  return { correct: selectedIndex === key.correctIndex, legal: true, explanation: key.explanation };
 }
 
 export function publicConcepts(previewOnly = false) {
@@ -53,11 +79,7 @@ export async function listFoundationProgress(learnerId: string) {
 export async function answerFoundationCheck(learnerId: string, conceptVersionId: string, selectedIndex: number) {
   const concept = byVersion.get(conceptVersionId);
   if (!concept) throw new HttpError(404, "Reviewed foundation concept not found");
-  const check = gradedCheck(concept);
-  if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= check.optionCount) {
-    throw new HttpError(400, "Select one of the available answers");
-  }
-  const correct = selectedIndex === check.correctIndex;
+  const { correct, legal, explanation } = gradeCheck(concept, selectedIndex);
   const now = new Date();
   const progress = await prisma.foundationProgress.upsert({
     where: { learnerId_conceptVersionId: { learnerId, conceptVersionId } },
@@ -65,15 +87,14 @@ export async function answerFoundationCheck(learnerId: string, conceptVersionId:
     update: { completedAt: correct ? now : undefined, lastAnswer: { selectedIndex, correct } },
     select: { conceptVersionId: true, completedAt: true, updatedAt: true },
   });
-  return { correct, explanation: check.explanation, progress };
+  return { correct, legal, explanation, progress };
 }
 
 export function evaluateFoundationCheck(conceptVersionId: string, selectedIndex: number) {
   const concept = byVersion.get(conceptVersionId);
   if (!concept) throw new HttpError(404, "Reviewed foundation concept not found");
-  const check = gradedCheck(concept);
-  if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= check.optionCount) throw new HttpError(400, "Select one of the available answers");
-  return { correct: selectedIndex === check.correctIndex, explanation: check.explanation, progress: null };
+  const { correct, legal, explanation } = gradeCheck(concept, selectedIndex);
+  return { correct, legal, explanation, progress: null };
 }
 
 export interface FoundationQuizResult {

@@ -54,25 +54,43 @@ describe("reviewed foundations", () => {
     const instructor = await signup("foundation-interactions@example.in", "instructor");
     const { concepts } = (await request().get("/foundations").set("Cookie", instructor.cookie)).body;
     const followSuit = concepts.find((c: { versionId: string }) => c.versionId === "tricks-following-v1");
-    expect(followSuit.interaction.mode).toBe("pick_card");
-    expect(followSuit.interaction.cards).toHaveLength(4);
+    expect(followSuit.interaction.mode).toBe("trick_winner");
+    expect(followSuit.interaction.trick).toHaveLength(4);
     expect(followSuit.interaction).not.toHaveProperty("correctIndex");
     expect(followSuit.interaction).not.toHaveProperty("explanation");
     const finesse = concepts.find((c: { versionId: string }) => c.versionId === "finesse-v1");
-    expect(finesse.interaction.mode).toBe("pick_card");
-    expect(finesse.interaction.cards).toHaveLength(2);
+    expect(finesse.interaction.mode).toBe("play_card");
+    expect(finesse.interaction.hand).toHaveLength(3);
+    expect(finesse.interaction).not.toHaveProperty("correct");
+    expect(finesse.interaction).not.toHaveProperty("legalWrong");
+    expect(finesse.interaction).not.toHaveProperty("illegal");
   });
 
-  it("grades an interaction pick and bounds the index by the interaction's own options", async () => {
-    const instructor = await signup("foundation-grading@example.in", "instructor");
-    // finesse: two cards, the queen (index 1) is right
-    const right = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "finesse-v1", selectedIndex: 1 });
+  it("grades a trick_winner pick by index and bounds it", async () => {
+    const instructor = await signup("foundation-grading-tw@example.in", "instructor");
+    // tricks-following: the ♥K (index 1) wins a no-trump heart trick
+    const right = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "tricks-following-v1", selectedIndex: 1 });
     expect(right.body.correct).toBe(true);
-    expect(right.body.explanation).toMatch(/queen/i);
-    const wrong = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "finesse-v1", selectedIndex: 0 });
+    const wrong = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "tricks-following-v1", selectedIndex: 2 });
     expect(wrong.body.correct).toBe(false);
-    // index 2 is out of range for a 2-card interaction (the MCQ has 3 options)
-    const outOfRange = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "finesse-v1", selectedIndex: 2 });
+    const outOfRange = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "tricks-following-v1", selectedIndex: 4 });
+    expect(outOfRange.status).toBe(400);
+  });
+
+  it("grades a play_card check with three outcomes: taught, legal-but-wrong, illegal", async () => {
+    const instructor = await signup("foundation-grading-pc@example.in", "instructor");
+    // finesse hand is [♠A, ♠Q, ♠3]; the queen (index 1) is the finesse
+    const taught = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "finesse-v1", selectedIndex: 1 });
+    expect(taught.body).toMatchObject({ correct: true, legal: true });
+    const legalWrong = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "finesse-v1", selectedIndex: 0 });
+    expect(legalWrong.body).toMatchObject({ correct: false, legal: true });
+    // trumps hand is [♠2, ♥A, ♦K], a club is led; playing a non-trump while void is legal, ♠2 (index 0) is taught
+    const ruff = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "trumps-v1", selectedIndex: 0 });
+    expect(ruff.body).toMatchObject({ correct: true, legal: true });
+    // opening-leads has no led card — any of the four diamonds is legal, the ♦Q (index 0) is taught
+    const wrongLead = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "opening-leads-v1", selectedIndex: 3 });
+    expect(wrongLead.body).toMatchObject({ correct: false, legal: true });
+    const outOfRange = await request().post("/foundations").set("Cookie", instructor.cookie).send({ conceptVersionId: "finesse-v1", selectedIndex: 3 });
     expect(outOfRange.status).toBe(400);
   });
 

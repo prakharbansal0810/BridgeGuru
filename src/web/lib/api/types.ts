@@ -551,10 +551,13 @@ export interface CountingLanding {
   recent: Array<{ id: string; mode: CountingMode; score: number; total: number; completedAt: string }>;
 }
 
+type FoundationCard = { suit: "S" | "H" | "D" | "C"; rank: number };
 export type FoundationInteraction =
-  | { mode: "pick_card"; prompt: string; cards: { suit: "S" | "H" | "D" | "C"; rank: number }[] }
+  | { mode: "pick_card"; prompt: string; cards: FoundationCard[] }
   | { mode: "pick_seat"; prompt: string; you: "N" | "E" | "S" | "W"; options: readonly ("North" | "East" | "South" | "West")[] }
-  | { mode: "pick_target"; prompt: string; label: string; targets: readonly number[] };
+  | { mode: "pick_target"; prompt: string; label: string; targets: readonly number[] }
+  | { mode: "play_card"; prompt: string; hand: FoundationCard[]; led?: FoundationCard; trump: "S" | "H" | "D" | "C" | null }
+  | { mode: "trick_winner"; prompt: string; trick: { seat: "N" | "E" | "S" | "W"; card: FoundationCard }[]; trump: "S" | "H" | "D" | "C" | null };
 
 export interface FoundationSnippet { id: string; heading: string; body: string }
 export interface FoundationQuizQuestion { question: string; options: readonly string[] }
@@ -578,7 +581,7 @@ export interface FoundationsResponse {
   progress: FoundationProgress[];
   access: { preview: boolean; previewCount: number; totalCount: number };
 }
-export interface FoundationAnswerResult { correct: boolean; explanation: string; progress: FoundationProgress | null }
+export interface FoundationAnswerResult { correct: boolean; legal: boolean; explanation: string; progress: FoundationProgress | null }
 export interface FoundationQuizResult {
   result: {
     results: Array<{ correct: boolean; correctIndex: number; explanation: string }>;

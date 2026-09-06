@@ -282,6 +282,29 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .interaction-seat:hover,.interaction-target:hover{border-color:var(--accent)}
 .interaction-seat.correct,.interaction-target.correct{border-color:var(--good); background:var(--good-wash); color:var(--good)}
 .interaction-seat.incorrect,.interaction-target.incorrect{border-color:var(--accent); background:var(--accent-wash); color:var(--accent)}
+/* play_card / trick_winner: a small real table for the do-it check */
+.foundation-mini-table{position:relative;margin-top:var(--s4);padding:clamp(14px,3vw,22px) clamp(12px,3vw,20px);border:6px solid #49352a;border-radius:12px;background:#164f37;color:#fff}
+.foundation-mini-table .mini-trump{position:absolute;top:8px;right:12px;font:600 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#cfe0d6;border:1px solid rgba(255,255,255,.3);border-radius:3px;padding:3px 7px}
+.mini-seat{display:block;font:600 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#a9c3b6;margin-bottom:6px}
+.foundation-card-face{padding:0;border:2px solid transparent;border-radius:8px;background:none;line-height:0;display:inline-block}
+button.foundation-card-face{cursor:pointer}
+.foundation-card-face img{width:clamp(48px,8vw,66px);aspect-ratio:5/7;border-radius:6px;display:block;box-shadow:1px 2px 3px rgba(0,0,0,.3)}
+button.foundation-card-face:hover{border-color:#ffe08a}
+.foundation-card-face.is-right{border-color:var(--good);box-shadow:0 0 0 3px var(--good)}
+.foundation-card-face.is-wrong{border-color:var(--warn);box-shadow:0 0 0 3px var(--warn)}
+.foundation-card-face.is-illegal{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent);opacity:.75}
+.mini-led,.mini-onlead{display:flex;align-items:flex-end;gap:8px;justify-content:center;min-height:1px}
+.mini-onlead{font:600 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#cfe0d6;padding:10px 0;align-items:center}
+.mini-hand{margin-top:var(--s4);text-align:center}
+.mini-hand-cards{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.mini-trick{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px;max-width:280px;margin:6px auto 0;justify-items:center}
+.mini-play{text-align:center}
+@media(min-width:520px){.mini-trick{grid-template-columns:repeat(4,auto)}}
+.foundation-more-quiz{margin-top:var(--s5);border-top:1px solid var(--rule);padding-top:var(--s3)}
+.foundation-more-quiz > summary{cursor:pointer;font:600 13px var(--sans);color:var(--ink-2);list-style:none}
+.foundation-more-quiz > summary::-webkit-details-marker{display:none}
+.foundation-more-quiz > summary::before{content:"+ ";color:var(--ink-3)}
+.foundation-more-quiz[open] > summary::before{content:"– "}
 .foundation-actions{display:flex; justify-content:space-between; gap:var(--s3); margin-top:var(--s5)}
 .foundation-suits{display:grid; grid-template-columns:repeat(4,1fr); margin-top:var(--s5); border:1px solid var(--rule)}
 .foundation-suits > span{font-size:42px; text-align:center; padding:var(--s3)}.foundation-suits > span + span{border-left:1px solid var(--rule)}

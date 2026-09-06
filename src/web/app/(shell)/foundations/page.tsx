@@ -14,30 +14,54 @@ const FOUNDATION_GROUPS = [
   { title: "Improve your game", blurb: "Plan, count and defend with purpose", from: 14, to: 23 },
   { title: "Competitive play", blurb: "Handle contested auctions", from: 23, to: 25 },
 ];
-const cardFile = (card: { suit: string; rank: number }) =>
-  `${card.rank === 14 ? "A" : card.rank === 13 ? "K" : card.rank === 12 ? "Q" : card.rank === 11 ? "J" : card.rank}${card.suit}`;
+const RANK_LABEL = (rank: number) =>
+  rank === 14 ? "A" : rank === 13 ? "K" : rank === 12 ? "Q" : rank === 11 ? "J" : String(rank);
+const cardFile = (card: { suit: string; rank: number }) => `${RANK_LABEL(card.rank)}${card.suit}`;
+
+type CheckFeedback = { correct: boolean; legal: boolean; explanation: string } | null;
+
+function CardFace({ card, onClick, state }: {
+  card: { suit: string; rank: number };
+  onClick?: () => void;
+  state?: "" | "right" | "wrong" | "illegal";
+}) {
+  const label = `${SUIT_SYMBOL[card.suit]} ${RANK_LABEL(card.rank)}`;
+  const cls = `foundation-card-face${state ? ` is-${state}` : ""}`;
+  const img = <img src={`/cards/${cardFile(card)}.svg`} alt="" draggable={false} />;
+  return onClick
+    ? <button type="button" className={cls} onClick={onClick} aria-label={label}>{img}</button>
+    : <span className={cls} role="img" aria-label={label}>{img}</span>;
+}
 
 function InteractionCheck({ interaction, chosen, feedback, onPick }: {
   interaction: FoundationInteraction;
   chosen: number | null;
-  feedback: { correct: boolean; explanation: string } | null;
+  feedback: CheckFeedback;
   onPick: (index: number) => void;
 }) {
+  // Style a picked option after grading: the illegal / not-taught / taught outcome.
+  const state = (index: number): "" | "right" | "wrong" | "illegal" => {
+    if (chosen !== index || !feedback) return "";
+    return feedback.correct ? "right" : feedback.legal === false ? "illegal" : "wrong";
+  };
   const cls = (index: number) => (chosen === index ? (feedback?.correct ? "correct" : "incorrect") : "");
+  const trumpLabel = (t: "S" | "H" | "D" | "C" | null) => (t ? `${SUIT_SYMBOL[t]} trump` : "No trump");
   return (
     <section className="knowledge-check foundation-interaction">
       <span className="lab">Try it</span>
       <h3><Suited>{interaction.prompt}</Suited></h3>
+
       {interaction.mode === "pick_card" && (
         <div className="interaction-cards">
           {interaction.cards.map((card, index) => (
             <button key={cardFile(card)} type="button" className={`interaction-card ${cls(index)}`} onClick={() => onPick(index)}
-              aria-label={`${SUIT_SYMBOL[card.suit]} ${card.rank === 14 ? "A" : card.rank === 13 ? "K" : card.rank === 12 ? "Q" : card.rank === 11 ? "J" : card.rank}`}>
+              aria-label={`${SUIT_SYMBOL[card.suit]} ${RANK_LABEL(card.rank)}`}>
               <img src={`/cards/${cardFile(card)}.svg`} alt="" draggable={false} />
             </button>
           ))}
         </div>
       )}
+
       {interaction.mode === "pick_seat" && (
         <div className="interaction-seats">
           <span className="interaction-you">You: {interaction.you}</span>
@@ -46,6 +70,7 @@ function InteractionCheck({ interaction, chosen, feedback, onPick }: {
           ))}
         </div>
       )}
+
       {interaction.mode === "pick_target" && (
         <div className="interaction-targets">
           <span className="badge badge-k"><Suited>{interaction.label}</Suited></span>
@@ -54,7 +79,46 @@ function InteractionCheck({ interaction, chosen, feedback, onPick }: {
           ))}
         </div>
       )}
-      {feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}<Suited>{feedback.explanation}</Suited></p>}
+
+      {interaction.mode === "trick_winner" && (
+        <div className="foundation-mini-table" aria-label="A trick on the table">
+          <span className="mini-trump">{trumpLabel(interaction.trump)}</span>
+          <div className="mini-trick">
+            {interaction.trick.map((play, index) => (
+              <div key={index} className={`mini-play seat-${play.seat}`}>
+                <span className="mini-seat">{play.seat}</span>
+                <CardFace card={play.card} onClick={() => onPick(index)} state={state(index)} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {interaction.mode === "play_card" && (
+        <div className="foundation-mini-table" aria-label="Your hand and the card led">
+          <span className="mini-trump">{trumpLabel(interaction.trump)}</span>
+          <div className="mini-led">
+            {interaction.led
+              ? <><span className="mini-seat">Led</span><CardFace card={interaction.led} /></>
+              : <span className="mini-onlead">You are on lead</span>}
+          </div>
+          <div className="mini-hand">
+            <span className="mini-seat">Your hand</span>
+            <div className="mini-hand-cards">
+              {interaction.hand.map((card, index) => (
+                <CardFace key={cardFile(card)} card={card} onClick={() => onPick(index)} state={state(index)} />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {feedback && (
+        <p className={feedback.correct ? "feedback good" : "feedback"}>
+          {feedback.correct ? "Correct. " : feedback.legal === false ? "Not legal. " : "Not quite. "}
+          <Suited>{feedback.explanation}</Suited>
+        </p>
+      )}
     </section>
   );
 }
@@ -188,7 +252,7 @@ export default function FoundationsPage() {
   const [lessonStage, setLessonStage] = useState<"watch" | "read" | "check">("watch");
   const [completed, setCompleted] = useState<string[]>([]);
   const [choice, setChoice] = useState<number | null>(null);
-  const [feedback, setFeedback] = useState<{ correct: boolean; explanation: string } | null>(null);
+  const [feedback, setFeedback] = useState<CheckFeedback>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -221,17 +285,20 @@ export default function FoundationsPage() {
     }
     document.getElementById(`foundation-${stage}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+  function markConceptComplete(versionId: string) {
+    setCompleted((old) => {
+      const next = old.includes(versionId) ? old : [...old, versionId];
+      if (!hasRole("learner")) localStorage.setItem("bridgeguru-foundations", JSON.stringify(next));
+      return next;
+    });
+  }
   async function answer(index: number) {
     if (!lesson) return;
     setChoice(index); setError(null);
     try {
       const result = await api.answerFoundation(lesson.versionId, index);
-      setFeedback({ correct: result.correct, explanation: result.explanation });
-      if (result.correct) setCompleted((old) => {
-        const next = old.includes(lesson.versionId) ? old : [...old, lesson.versionId];
-        if (!hasRole("learner")) localStorage.setItem("bridgeguru-foundations", JSON.stringify(next));
-        return next;
-      });
+      setFeedback({ correct: result.correct, legal: result.legal, explanation: result.explanation });
+      if (result.correct) markConceptComplete(lesson.versionId);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to save that answer."); }
   }
 
@@ -310,15 +377,19 @@ export default function FoundationsPage() {
           </div>
         </details>
         <div id="foundation-check" onFocusCapture={() => setLessonStage("check")}>
-        {lesson.quiz?.length
-          ? <ConceptQuiz key={lesson.versionId} concept={lesson} onPassed={() => setCompleted((old) => {
-              const next = old.includes(lesson.versionId) ? old : [...old, lesson.versionId];
-              if (!hasRole("learner")) localStorage.setItem("bridgeguru-foundations", JSON.stringify(next));
-              return next;
-            })} />
-          : lesson.interaction
-            ? <InteractionCheck interaction={lesson.interaction} chosen={choice} feedback={feedback} onPick={answer} />
-            : <section className="knowledge-check"><span className="lab">Quick check</span><h3><Suited>{lesson.knowledgeCheck.question}</Suited></h3><div className="check-options">{lesson.knowledgeCheck.options.map((option, index) => <button key={option} className={choice === index ? (feedback?.correct ? "correct" : "incorrect") : ""} onClick={() => answer(index)}><Suited>{option}</Suited></button>)}</div>{feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}<Suited>{feedback.explanation}</Suited></p>}</section>}
+        {lesson.interaction ? (
+          <>
+            <InteractionCheck interaction={lesson.interaction} chosen={choice} feedback={feedback} onPick={answer} />
+            {!!lesson.quiz?.length && (
+              <details className="foundation-more-quiz">
+                <summary>Test yourself with {lesson.quiz.length} more questions</summary>
+                <ConceptQuiz key={lesson.versionId} concept={lesson} onPassed={() => markConceptComplete(lesson.versionId)} />
+              </details>
+            )}
+          </>
+        ) : lesson.quiz?.length
+          ? <ConceptQuiz key={lesson.versionId} concept={lesson} onPassed={() => markConceptComplete(lesson.versionId)} />
+          : <section className="knowledge-check"><span className="lab">Quick check</span><h3><Suited>{lesson.knowledgeCheck.question}</Suited></h3><div className="check-options">{lesson.knowledgeCheck.options.map((option, index) => <button key={option} className={choice === index ? (feedback?.correct ? "correct" : "incorrect") : ""} onClick={() => answer(index)}><Suited>{option}</Suited></button>)}</div>{feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}<Suited>{feedback.explanation}</Suited></p>}</section>}
         </div>
         {error && <p className="feedback">{error}</p>}
         <div className="foundation-actions"><button className="btn btn-q" disabled={active === 0} onClick={() => selectModule(active - 1)}>Previous</button>{isPreview && active === concepts.length - 1 ? <Link className="btn btn-p" href="/register/learner">Unlock all foundations &rarr;</Link> : lesson.nextConceptVersionIds.length ? <button className="btn btn-p" disabled={!isComplete} onClick={() => { const next=concepts.findIndex((concept)=>concept.versionId===lesson.nextConceptVersionIds[0]); if(next>=0)selectModule(next); }}>Next essential &rarr;</button> : <Link className="btn btn-p" href="/learner-quiz">Find my level &rarr;</Link>}</div>
