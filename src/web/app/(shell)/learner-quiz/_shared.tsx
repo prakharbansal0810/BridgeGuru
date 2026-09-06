@@ -326,25 +326,47 @@ function SideRail({ seat, side, active, remaining, label }: { seat: BridgeSeat; 
   );
 }
 
-/** A seat whose cards the viewer *can* see but that sits at a side position —
- *  i.e. the dummy when you're defending (true-compass: dummy is on declarer's
- *  left, not opposite you). Read-only: you never play these from here. Cards
- *  overlap vertically, high card of each suit on top. */
-function SideHand({ seat, side, cards, active, label }: { seat: BridgeSeat; side: "left" | "right"; active: boolean; cards: BridgeCard[]; label: string }) {
-  const sorted = sortForDisplay(cards);
+/**
+ * The dummy, laid out the way every bridge client shows it: four suit
+ * columns (S H C D), high card on top of each, cards overlapping downward.
+ * Used at the top position when you're declarer (you play from it — pass
+ * `onPlay`) and at a side position when you're defending (`side` set,
+ * read-only). Independent of the Fan/Stack toggle — dummy is always columns.
+ */
+function DummyHand({ seat, cards, side, label, active, onPlay, legalCardKeys, busy, activeSeat }: {
+  seat: BridgeSeat; cards: BridgeCard[];
+  side?: "left" | "right"; label?: string; active?: boolean;
+  onPlay?: (seat: BridgeSeat, card: BridgeCard) => void;
+  legalCardKeys?: Set<string>; busy?: boolean; activeSeat?: BridgeSeat | null;
+}) {
+  const columns = (["S", "H", "C", "D"] as BridgeCard["suit"][]).map((suit) => ({
+    suit,
+    cards: cards.filter((c) => c.suit === suit).sort((a, b) => b.rank - a.rank),
+  }));
+  const grid = (
+    <div className="dummy-hand">
+      {columns.map(({ suit, cards: col }) => (
+        <div className={`dummy-col${suit === "H" || suit === "D" ? " red-suit" : ""}`} key={suit}>
+          {col.length === 0
+            ? <span className="dummy-void" aria-label={`void in ${SUIT_SYMBOL[suit]}`}>{SUIT_SYMBOL[suit]}</span>
+            : col.map((card) => {
+                const key = cardKey(card);
+                return onPlay
+                  ? <CardButton key={key} card={card} enabled={!busy && activeSeat === seat && !!legalCardKeys?.has(key)} onClick={() => onPlay(seat, card)} />
+                  : <span key={key} className="playing-card static"><img src={cardImageSrc(card)} alt={`${SUIT_SYMBOL[suit]} ${RANK[card.rank] || card.rank}`} draggable={false} /></span>;
+              })}
+        </div>
+      ))}
+    </div>
+  );
+  if (!side) return grid;
   return (
-    <div className={`side-hand side-${side}`}>
+    <div className={`side-hand side-${side} side-hand-dummy`}>
       <div className="side-id">
-        <SeatAvatar seat={seat} active={active} />
+        <SeatAvatar seat={seat} active={!!active} />
         <span className="side-label">{label}</span>
       </div>
-      <div className="side-hand-cards">
-        {sorted.map((card, i) => (
-          <span key={cardKey(card)} data-suit-start={i > 0 && card.suit !== sorted[i - 1].suit ? "" : undefined} className="playing-card static">
-            <img src={cardImageSrc(card)} alt={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`} draggable={false} />
-          </span>
-        ))}
-      </div>
+      {grid}
     </div>
   );
 }
@@ -409,24 +431,29 @@ export function DealTable({ view, onPlay, interactiveSeats, legalCardKeys, busy,
   const mineIsNS = myPair === "S";
   const collectSide = view.collecting ? (view.collecting === myPair ? "mine" : "theirs") : null;
 
+  const seatOnPlay = (seat: BridgeSeat) => (!interactiveSeats || interactiveSeats.includes(seat) ? onPlay : undefined);
+  // Your own hand (bottom) — a fanned/stacked row per the Fan/Stack toggle.
   const handSlot = (seat: BridgeSeat) => {
     const cards = view.hands[seat];
-    const rowOnPlay = !interactiveSeats || interactiveSeats.includes(seat) ? onPlay : undefined;
     return cards
-      ? <HandRow seat={seat} cards={cards} onPlay={rowOnPlay} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} view={cardView} />
+      ? <HandRow seat={seat} cards={cards} onPlay={seatOnPlay(seat)} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} view={cardView} />
       : <FaceDownHand count={remainingOf(seat)} />;
   };
-  const sideSlot = (seat: BridgeSeat, side: "left" | "right") =>
-    view.hands[seat]
-      ? <SideHand seat={seat} side={side} cards={view.hands[seat]!} active={view.activeSeat === seat} label={seatLabels[seat]} />
-      : <SideRail seat={seat} side={side} active={view.activeSeat === seat} remaining={remainingOf(seat)} label={seatLabels[seat]} />;
+  // Any hand you can see that isn't your own is the dummy — always four suit columns.
+  const dummySlot = (seat: BridgeSeat, side?: "left" | "right") => {
+    const cards = view.hands[seat];
+    if (cards) return <DummyHand seat={seat} cards={cards} side={side} label={seatLabels[seat]} active={view.activeSeat === seat} onPlay={seatOnPlay(seat)} legalCardKeys={legalCardKeys} busy={busy} activeSeat={view.activeSeat} />;
+    return side
+      ? <SideRail seat={seat} side={side} active={view.activeSeat === seat} remaining={remainingOf(seat)} label={seatLabels[seat]} />
+      : <FaceDownHand count={remainingOf(seat)} />;
+  };
 
   return (
     <div className={`deal-table cardview-${cardView}`}>
       <SeatHeadingRow seat={top} pos="top" active={view.activeSeat === top} label={seatLabels[top]} />
-      {handSlot(top)}
+      {dummySlot(top)}
       <div className="table-mid">
-        {sideSlot(leftSeat, "left")}
+        {dummySlot(leftSeat, "left")}
         <div className="arena-column">
           <div className={`trick-arena${collectSide ? ` collecting-${collectSide}` : ""}`}>
             {SEATS_CW.map((seat) => (
@@ -440,7 +467,7 @@ export function DealTable({ view, onPlay, interactiveSeats, legalCardKeys, busy,
             <TrickPile side={mineIsNS ? "theirs" : "mine"} label="E/W" count={view.ewWon} />
           </div>
         </div>
-        {sideSlot(rightSeat, "right")}
+        {dummySlot(rightSeat, "right")}
       </div>
       {handSlot(bottom)}
       <SeatHeadingRow seat={bottom} pos="bottom" active={view.activeSeat === bottom} label={seatLabels[bottom]} />

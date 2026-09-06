@@ -411,17 +411,19 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .side-hand.side-left{flex-direction:row}
 .side-hand.side-right{flex-direction:row-reverse}
 .side-hand.side-right .side-id{flex-direction:row-reverse}
-/* A side seat's cards run *perpendicular* to the rail — rotated a quarter turn,
-   like a hand held facing the middle of the table (BBO / RealBridge convention).
-   The layout box stays portrait (W wide x 1.4W tall); the rotated card is W
-   tall on screen, so the column overlaps by (1.4W - showN) to leave `showN`px
-   of each visible, a little more at a suit change. */
-.side-hand-cards{--sc:clamp(38px,4.6vw,52px);display:flex;flex-direction:column;align-items:center}
-.side-hand-cards .playing-card{width:var(--sc);margin-top:calc(-1.4 * var(--sc) + 30px)}
-.side-hand-cards .playing-card:first-child{margin-top:calc(-0.2 * var(--sc))}
-.side-hand-cards .playing-card[data-suit-start]{margin-top:calc(-1.4 * var(--sc) + 44px)}
-.side-hand.side-left .side-hand-cards .playing-card{transform:rotate(90deg)}
-.side-hand.side-right .side-hand-cards .playing-card{transform:rotate(-90deg)}
+/* Dummy — four suit columns (S H C D), high card foremost, cards overlapping
+   downward so each rank+suit index stays visible. The layout every bridge
+   client uses; independent of the Fan/Stack toggle. Used opposite you when
+   you declare (clickable) and at a side rail when you defend (read-only). */
+.dummy-hand{--dc:clamp(42px,5.6vw,66px);display:flex;align-items:flex-start;justify-content:center;gap:clamp(4px,1vw,12px)}
+.dummy-col{display:flex;flex-direction:column;align-items:center;width:var(--dc)}
+.dummy-col .playing-card{width:100%}
+.dummy-col .playing-card + .playing-card{margin-top:calc(var(--dc) * -1.4 + 27px)}
+.dummy-col .dummy-void{font:600 15px/1 var(--sans);color:var(--ink-3);opacity:.55;padding:8px 0 4px}
+.dummy-col.red-suit .dummy-void{color:var(--suit-red,#c0392b)}
+/* At a side rail the dummy stays upright, just smaller, inside the rail's flex row. */
+.side-hand-dummy .dummy-hand{--dc:clamp(32px,3.8vw,44px)}
+@media(max-width:560px){.dummy-hand{--dc:clamp(38px,11vw,50px)}}
 
 /* The badge sits beside its label rather than stacked with it — West:
    badge left, label right; East: label left, badge right (outermost,
