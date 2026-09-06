@@ -39,6 +39,10 @@ test("learner feedback reaches only the booked instructor dashboard", async ({ p
   await page.goto("/learner-dashboard");
   await expect(page.getByRole("heading", { name: "Your learning journey" })).toBeVisible();
   await expect(page.getByText(E2E_INSTRUCTOR_NAME).first()).toBeVisible();
+  // The feedback form is progressive disclosure, not shown eagerly (see
+  // feat(web): streamline learner dashboard feedback) — the learner opens it
+  // for a specific session rather than it appearing unprompted on load.
+  await page.getByRole("button", { name: "Give feedback" }).first().click();
   await expect(page.getByText("After this session")).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
