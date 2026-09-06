@@ -74,6 +74,12 @@ describe("GET /messages/threads", () => {
 
     await request().post("/messages").set("Cookie", a.cookie).send({ recipientId: b.userId, body: "Hi Bob" });
     await request().post("/messages").set("Cookie", a.cookie).send({ recipientId: c.userId, body: "Hi Carol" });
+    // messages.createdAt is TIMESTAMP(3) (millisecond) and listThreads sorts
+    // by it with no tiebreaker, so two POSTs this close together can land in
+    // the same millisecond under load and make the assertion below flaky —
+    // this is the message whose relative order the test actually depends on
+    // (it must sort after "Hi Carol" for Bob's thread to rank first).
+    await new Promise((resolve) => setTimeout(resolve, 5));
     await request().post("/messages").set("Cookie", b.cookie).send({ recipientId: a.userId, body: "Hey Alice" });
 
     const threads = await request().get("/messages/threads").set("Cookie", a.cookie);
