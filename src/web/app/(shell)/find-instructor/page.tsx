@@ -114,7 +114,7 @@ export default function FindInstructorPage() {
                 onChange={(e) => setQ(e.target.value)}
               />
             </label>
-            <div className="grid g-3">
+            <details className="directory-filters" open={hasActiveFilters}><summary><span><strong>More filters</strong><small>Level, lesson mode, price and schedule</small></span><span aria-hidden>+</span></summary><div className="grid g-3">
               <div>
                 <span className="lab" style={{ display: "block", marginBottom: "var(--s2)" }}>
                   Level
@@ -175,7 +175,7 @@ export default function FindInstructorPage() {
               <button className="btn btn-q btn-sm" style={{ marginTop: "var(--s3)" }} onClick={clearFilters}>
                 Clear filters
               </button>
-            )}
+            )}</details>
           </div>
         </div>
       )}

@@ -573,7 +573,11 @@ export interface FoundationConcept {
   video?: string;
 }
 export interface FoundationProgress { conceptVersionId: string; completedAt: string | null; updatedAt: string }
-export interface FoundationsResponse { concepts: FoundationConcept[]; progress: FoundationProgress[] }
+export interface FoundationsResponse {
+  concepts: FoundationConcept[];
+  progress: FoundationProgress[];
+  access: { preview: boolean; previewCount: number; totalCount: number };
+}
 export interface FoundationAnswerResult { correct: boolean; explanation: string; progress: FoundationProgress | null }
 export interface FoundationQuizResult {
   result: {
@@ -867,6 +871,8 @@ export interface LearnerOccurrence {
   instructorName: string;
   attendance: boolean | null;
   feedback: SessionFeedback | null;
+  /** Server-authoritative result of timing and attendance checks for feedback on this occurrence. */
+  feedbackEligible: boolean;
 }
 
 // getHostOccurrences reuses the same grouped-occurrence shape as

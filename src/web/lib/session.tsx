@@ -30,7 +30,7 @@ interface SessionContextValue {
    */
   isVerified: boolean;
   myPersonas: Persona[];
-  refresh: () => Promise<void>;
+  refresh: () => Promise<PublicUser | null>;
   logout: () => Promise<void>;
 }
 
@@ -64,9 +64,12 @@ export function BridgeProvider({ children }: { children: React.ReactNode }) {
 
   const loadSession = useCallback(async () => {
     try {
-      setUser(await api.me());
+      const currentUser = await api.me();
+      setUser(currentUser);
+      return currentUser;
     } catch {
       setUser(null); // 401 (not signed in) is expected, not an error to surface
+      return null;
     } finally {
       setLoading(false);
     }

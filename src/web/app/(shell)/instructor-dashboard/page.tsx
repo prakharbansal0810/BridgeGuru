@@ -105,6 +105,11 @@ export default function InstructorDashboardPage() {
     }
   }
 
+  function occurrenceCard(o: InstructorOccurrence, i: number) {
+    const rosterHTML = o.roster.map((r) => `${r.learnerName} (${r.learnerLevel ? LEVEL[r.learnerLevel] || r.learnerLevel : "not yet assessed"})`).join(", ");
+    return <div className="panel instructor-occurrence" key={`${o.date}-${o.slotIndex}-${i}`}><div className="panel-b"><div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}><b>{o.day} {fmtDate(o.date)} &middot; {fmtHour(o.start)}&ndash;{fmtHour(o.end)}</b><span className="small dim">{o.status}</span></div><p className="small dim" style={{ marginTop: 4 }}>{rosterHTML}</p><div className="btn-row" style={{marginTop:"var(--s2)"}}>{o.roster.map((r)=><Link className="btn btn-q btn-sm" href={`/instructor-learners/${encodeURIComponent(r.learnerId)}`} key={r.learnerId}>{r.learnerName} · learning context</Link>)}</div><div className="btn-row" style={{ marginTop: 6 }}>{o.status === "today" && <button className="btn btn-p btn-sm" onClick={() => joinClass(o.slotIndex, o.date)}>Join class &rarr;</button>}{o.status !== "upcoming" && user && <a className="btn btn-q btn-sm" href={`/class-notes?instr=${user.id}&slot=${o.slotIndex}&date=${o.date}`}>Class notes</a>}</div>{o.status !== "upcoming" && o.roster.map((r) => { const key = r.bookingId + o.slotIndex + o.date; const state = marked[key]; return <div className="row" style={{ gap: 6, alignItems: "center", marginTop: 4 }} key={r.bookingId}><span className="small">{r.learnerName}:</span>{state ? <span className="small">{state === "present" ? "Marked present ✓" : "Marked absent ✓"}</span> : <><button className="btn btn-q btn-sm" onClick={() => markAttendance(r.bookingId, o.slotIndex, o.date, true)}>Present</button><button className="btn btn-q btn-sm" onClick={() => markAttendance(r.bookingId, o.slotIndex, o.date, false)}>Absent</button></>}</div>; })}{o.roster.filter((entry) => entry.feedback).map((entry) => { const feedback = entry.feedback!; return <div className="note note-k" style={{marginTop:"var(--s3)"}} key={`feedback-${entry.bookingId}`}><span className="lab">Learner feedback · {entry.learnerName}</span><h4>{feedback.rating}/5 · {FEEDBACK_LABELS[feedback.confidenceChange]}</h4><p className="small muted">{FEEDBACK_LABELS[feedback.pace]} · {FEEDBACK_LABELS[feedback.renewalIntent]}</p>{feedback.note&&<p className="small" style={{marginTop:"var(--s2)"}}>{feedback.note}</p>}</div>; })}</div></div>;
+  }
+
   if (!isInstructor) return null;
   if (error) return <ErrorPanel error={error} />;
 
@@ -125,73 +130,7 @@ export default function InstructorDashboardPage() {
             <p className="small dim">
               No classes booked yet{status === "verified" ? " — share your profile link once someone books you." : "."}
             </p>
-          ) : (
-            occurrences.map((o, i) => {
-              const rosterHTML = o.roster
-                .map((r) => `${r.learnerName} (${r.learnerLevel ? LEVEL[r.learnerLevel] || r.learnerLevel : "not yet assessed"})`)
-                .join(", ");
-              return (
-                <div className="panel" style={{ marginBottom: "var(--s3)" }} key={i}>
-                  <div className="panel-b">
-                    <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-                      <b>
-                        {o.day} {fmtDate(o.date)} &middot; {fmtHour(o.start)}&ndash;{fmtHour(o.end)}
-                      </b>
-                      <span className="small dim">{o.status}</span>
-                    </div>
-                    <p className="small dim" style={{ marginTop: 4 }}>
-                      {rosterHTML}
-                    </p>
-                    <div className="btn-row" style={{marginTop:"var(--s2)"}}>{o.roster.map((r)=><Link className="btn btn-q btn-sm" href={`/instructor-learners/${encodeURIComponent(r.learnerId)}`} key={r.learnerId}>{r.learnerName} · learning context</Link>)}</div>
-                    <div className="btn-row" style={{ marginTop: 6 }}>
-                      {o.status === "today" && (
-                        <button className="btn btn-p btn-sm" onClick={() => joinClass(o.slotIndex, o.date)}>
-                          Join class &rarr;
-                        </button>
-                      )}
-                      {o.status !== "upcoming" && user && (
-                        <a className="btn btn-q btn-sm" href={`/class-notes?instr=${user.id}&slot=${o.slotIndex}&date=${o.date}`}>
-                          Class notes
-                        </a>
-                      )}
-                    </div>
-                    {o.status !== "upcoming" &&
-                      o.roster.map((r) => {
-                        const key = r.bookingId + o.slotIndex + o.date;
-                        const state = marked[key];
-                        return (
-                          <div className="row" style={{ gap: 6, alignItems: "center", marginTop: 4 }} key={r.bookingId}>
-                            <span className="small">{r.learnerName}:</span>
-                            {state ? (
-                              <span className="small">{state === "present" ? "Marked present ✓" : "Marked absent ✓"}</span>
-                            ) : (
-                              <>
-                                <button
-                                  className="btn btn-q btn-sm"
-                                  onClick={() => markAttendance(r.bookingId, o.slotIndex, o.date, true)}
-                                >
-                                  Present
-                                </button>
-                                <button
-                                  className="btn btn-q btn-sm"
-                                  onClick={() => markAttendance(r.bookingId, o.slotIndex, o.date, false)}
-                                >
-                                  Absent
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        );
-                      })}
-                    {o.roster.filter((entry) => entry.feedback).map((entry) => {
-                      const feedback = entry.feedback!;
-                      return <div className="note note-k" style={{marginTop:"var(--s3)"}} key={`feedback-${entry.bookingId}`}><span className="lab">Learner feedback · {entry.learnerName}</span><h4>{feedback.rating}/5 · {FEEDBACK_LABELS[feedback.confidenceChange]}</h4><p className="small muted">{FEEDBACK_LABELS[feedback.pace]} · {FEEDBACK_LABELS[feedback.renewalIntent]}</p>{feedback.note&&<p className="small" style={{marginTop:"var(--s2)"}}>{feedback.note}</p>}</div>;
-                    })}
-                  </div>
-                </div>
-              );
-            })
-          )}
+          ) : <><section className="instructor-next-class"><span className="lab">Next class</span>{occurrenceCard(occurrences[0], 0)}</section>{occurrences.length > 1 && <details className="instructor-later-classes"><summary><span><strong>{occurrences.length - 1} later class{occurrences.length === 2 ? "" : "es"}</strong><small>View the full upcoming schedule</small></span><span aria-hidden>+</span></summary><div className="instructor-later-list">{occurrences.slice(1).map(occurrenceCard)}</div></details>}</>}
         </>
       )}
     </>

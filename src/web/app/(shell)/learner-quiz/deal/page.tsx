@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, type AuctionCall, type BridgeCard, type BridgeSeat, type PlacementState } from "@/lib/api";
-import { LEVEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { AnalysisPanel, DealTable, PlacementDimensions, ResultSummary, SeatLegend, type DealTableView, delay, pairOf } from "../_shared";
 import { BiddingBox, BiddingTable, biddingCallLabel } from "../../bidding-practice/_shared";
@@ -182,15 +181,15 @@ function DealStage({ state, onUpdate }: { state: PlacementState; onUpdate: (next
 }
 
 function ResultStage({ state }: { state: PlacementState }) {
-  return <><div className="phead"><span className="lab">Placement complete</span><h1>Your indicative level is {LEVEL[state.resultLevel || ""] || state.resultLevel}</h1><p className="sub">This result reflects observed play in a freshly generated deal. Your instructor can refine it through further observation.</p></div>
-    <PlacementDimensions state={state} />
+  return <><div className="phead"><span className="lab">Placement complete</span><h1>Your placement result</h1><p className="sub">A focused starting plan based on the bidding and card-play decisions you just made.</p></div>
     <ResultSummary state={state} />
+    <PlacementDimensions state={state} />
     {/* Once completed, PlacementState.hands always carries all four seats (see toPublicState) — the type stays Partial because it's also used mid-deal, when only N/S are known. */}
-    {state.tricks && <AnalysisPanel tricks={state.tricks} load={api.dealAnalysis} contract={state.contract} hands={state.hands as Record<BridgeSeat, BridgeCard[]>} assessmentId={state.assessmentId} />}
-    <div className="btn-row" style={{ marginTop: "var(--s4)" }}>
-      <Link href="/learner-dashboard" className="btn btn-q">Back to my learning</Link>
+    {state.tricks && <details className="placement-analysis"><summary>Replay and analyse the full deal</summary><AnalysisPanel tricks={state.tricks} load={api.dealAnalysis} contract={state.contract} hands={state.hands as Record<BridgeSeat, BridgeCard[]>} assessmentId={state.assessmentId} /></details>}
+    <div className="btn-row placement-result-actions">
+      <Link href="/learner-dashboard" className="btn btn-p">Continue my learning →</Link>
       <Link href="/learner-quiz/history" className="btn btn-q">View past assessments</Link>
-      <Link href="/learner-quiz" className="btn btn-p">Start a new assessment</Link>
+      <Link href="/learner-quiz" className="btn btn-q">Start a new assessment</Link>
     </div></>;
 }
 

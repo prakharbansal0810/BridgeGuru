@@ -81,6 +81,7 @@ describe("POST learner session feedback", () => {
     const learnerView = await request().get("/learners/me/sessions").set("Cookie", learner.cookie);
     const learnerOccurrence = learnerView.body.sessions.find((item: { date: string }) => item.date === "2020-01-06");
     expect(learnerOccurrence.feedback).toMatchObject({ rating: 4, renewalIntent: "maybe" });
+    expect(learnerOccurrence.feedbackEligible).toBe(true);
 
     const instructorView = await request().get("/instructors/me/occurrences").set("Cookie", instructor.cookie);
     const instructorOccurrence = instructorView.body.occurrences.find((item: { date: string }) => item.date === "2020-01-06");
@@ -136,6 +137,9 @@ describe("POST learner session feedback", () => {
       date: "2020-01-06",
       present: false,
     });
+    const learnerView = await request().get("/learners/me/sessions").set("Cookie", learner.cookie);
+    const absentOccurrence = learnerView.body.sessions.find((item: { date: string }) => item.date === "2020-01-06");
+    expect(absentOccurrence.feedbackEligible).toBe(false);
     const absent = await request()
       .post(`/learners/me/sessions/${bookingId}/0/2020-01-06/feedback`)
       .set("Cookie", learner.cookie)

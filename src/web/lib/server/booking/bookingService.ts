@@ -24,7 +24,7 @@ import {
   learnerOccurrences as computeLearnerOccurrences,
   occurrencesForBooking,
 } from "./occurrences";
-import { toSessionFeedbackView, type SessionFeedbackView } from "./sessionFeedback";
+import { canSubmitSessionFeedback, toSessionFeedbackView, type SessionFeedbackView } from "./sessionFeedback";
 
 export interface CreateBookingInput {
   slotIndices: number[];
@@ -214,6 +214,7 @@ export async function getLearnerOccurrences(
 ): Promise<(LearnerOccurrence & {
   attendance: boolean | null;
   feedback: SessionFeedbackView | null;
+  feedbackEligible: boolean;
 })[]> {
   const bookings = await prisma.booking.findMany({
     where: { learnerId, status: "active" },
@@ -251,6 +252,10 @@ export async function getLearnerOccurrences(
     ...occurrence,
     feedback: feedbackByKey.get(`${occurrence.bookingId}|${occurrence.slotIndex}|${occurrence.date}`) ?? null,
     attendance: attendanceByKey.get(`${occurrence.bookingId}|${occurrence.slotIndex}|${occurrence.date}`) ?? null,
+    feedbackEligible: canSubmitSessionFeedback(
+      occurrence.status,
+      attendanceByKey.get(`${occurrence.bookingId}|${occurrence.slotIndex}|${occurrence.date}`) ?? null,
+    ),
   }));
 }
 

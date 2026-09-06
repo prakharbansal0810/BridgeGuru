@@ -5,6 +5,8 @@ import { HttpError } from "../http";
 import { REVIEWED_CONCEPTS, interactionOptionCount, foundationQuizPassMark, type FoundationInteraction, type ReviewedConcept } from "./foundations";
 
 const byVersion = new Map(REVIEWED_CONCEPTS.map((concept) => [concept.versionId, concept]));
+export const FOUNDATION_PREVIEW_COUNT = 2;
+const previewVersionIds = new Set(REVIEWED_CONCEPTS.slice(0, FOUNDATION_PREVIEW_COUNT).map((concept) => concept.versionId));
 
 /** Drop the answer key from an interaction before it leaves the server (same as `correctIndex` on knowledgeCheck). */
 function publicInteraction(interaction: FoundationInteraction) {
@@ -21,8 +23,9 @@ function gradedCheck(concept: ReviewedConcept): { correctIndex: number; explanat
   return { correctIndex: concept.knowledgeCheck.correctIndex, explanation: concept.knowledgeCheck.explanation, optionCount: concept.knowledgeCheck.options.length };
 }
 
-export function publicConcepts() {
-  return REVIEWED_CONCEPTS.map(({ instructorNote, knowledgeCheck, interaction, quiz, ...concept }) => {
+export function publicConcepts(previewOnly = false) {
+  const concepts = previewOnly ? REVIEWED_CONCEPTS.slice(0, FOUNDATION_PREVIEW_COUNT) : REVIEWED_CONCEPTS;
+  return concepts.map(({ instructorNote, knowledgeCheck, interaction, quiz, ...concept }) => {
     void instructorNote;
     return {
       ...concept,
@@ -33,6 +36,10 @@ export function publicConcepts() {
       quiz: quiz?.map((q) => ({ question: q.question, options: q.options })),
     };
   });
+}
+
+export function isFoundationPreviewConcept(conceptVersionId: string) {
+  return previewVersionIds.has(conceptVersionId);
 }
 
 export async function listFoundationProgress(learnerId: string) {

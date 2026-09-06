@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { api } from "@/lib/api";
 import type { AuctionCall, BridgeCard, BridgeSeat, DealAnalysis, PlacementRetryState, PlacementState, RetryMove, TrickPlayAnalysis } from "@/lib/api";
 import { useCardView, type CardView } from "@/lib/cardView";
+import { LEVEL } from "@/lib/format";
 
 export const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -166,25 +167,30 @@ function callLabel(call: AuctionCall) {
 
 export function PlacementDimensions({ state }: { state: PlacementState }) {
   if (!state.dimensions) return null;
-  return <>
-    <div className="history-stats" style={{ marginBottom: "var(--s4)" }}>
-      <div className="stat-card"><span className="stat-value">{state.dimensions.bidding.preferred + state.dimensions.bidding.acceptable}/{state.dimensions.bidding.total}</span><span className="stat-label">Descriptive bidding choices</span></div>
-      <div className="stat-card"><span className="stat-value">{state.dimensions.cardPlay.declarerTricksWon}</span><span className="stat-label">Declarer tricks</span></div>
-      <div className="stat-card" style={{ gridColumn: "span 2" }}><span className="stat-value" style={{ fontSize: "1rem" }}>{state.dimensions.bidding.interpretation}</span><span className="stat-label">Bidding dimension · {state.dimensions.bidding.systemVersionId}</span></div>
+  const accepted = state.dimensions.bidding.preferred + state.dimensions.bidding.acceptable;
+  return <section className="placement-evidence">
+    <div className="spread placement-evidence-head">
+      <div><span className="lab">Your evidence</span><h2>Review the detail when you need it</h2></div>
+      <div className="placement-evidence-counts" aria-label={`${accepted} accepted bidding choices, ${state.dimensions.bidding.review} to review, ${state.dimensions.cardPlay.declarerTricksWon} declarer tricks`}>
+        <span>{accepted} accepted</span><span>{state.dimensions.bidding.review} review</span><span>{state.dimensions.cardPlay.declarerTricksWon} tricks</span>
+      </div>
     </div>
-    {!!state.biddingReview?.length && <section className="panel" style={{ marginBottom: "var(--s4)" }}><div className="panel-b">
-      <span className="lab">Bidding decision review</span>
-      <h2>What each call communicated</h2>
-      <p className="small muted">Calls are reviewed against the stated pilot agreement. An instructor may teach and annotate a different partnership agreement.</p>
-      <div className="lesson-sections">{state.biddingReview.map((decision, index) => <article key={decision.itemVersionId} className="lesson-section">
-        <div className="spread"><strong>{index + 1}. {decision.title}</strong><span className="badge">{decision.result}</span></div>
-        <p className="small">{decision.prompt}</p>
-        <p><b>Your call:</b> {callLabel(decision.selectedCall)} · <b>Pilot preference:</b> {callLabel(decision.preferredCall)}</p>
-        <p className="small muted">{decision.feedback}</p>
-        <p className="small dim">Reviewed explanation · {decision.explanationVersionId}</p>
-      </article>)}</div>
-    </div></section>}
-  </>;
+    {!!state.biddingReview?.length && <div className="placement-evidence-list">
+      {state.biddingReview.map((decision, index) => <details key={decision.itemVersionId}>
+        <summary><span>{index + 1}. {decision.title}</span><span className={`badge ${decision.result === "review" ? "badge-a" : "badge-g"}`}>{decision.result === "review" ? "Review" : decision.result === "preferred" ? "Preferred" : "Accepted"}</span></summary>
+        <div className="placement-evidence-body">
+          <p className="small muted">{decision.prompt}</p>
+          <p><b>Your call:</b> {callLabel(decision.selectedCall)} · <b>Suggested call:</b> {callLabel(decision.preferredCall)}</p>
+          <p className="small">{decision.feedback}</p>
+        </div>
+      </details>)}
+      <details>
+        <summary><span>Card play · building extra tricks</span><span className={`badge ${state.dimensions.cardPlay.decisionPointStatus === "correct" ? "badge-g" : "badge-a"}`}>{state.dimensions.cardPlay.decisionPointStatus === "correct" ? "Demonstrated" : "Review"}</span></summary>
+        <div className="placement-evidence-body"><p>You made <b>{state.dimensions.cardPlay.declarerTricksWon} declarer tricks</b>.</p><p className="small muted">Open the full deal replay below to examine each card-play decision.</p></div>
+      </details>
+      <details className="placement-method"><summary>How the bidding review works</summary><div className="placement-evidence-body"><p className="small muted">Calls are interpreted using the beginner pilot agreement. Your instructor can teach and annotate a different partnership agreement.</p></div></details>
+    </div>}
+  </section>;
 }
 
 export type ArenaTrickCard = { seat: BridgeSeat; card: BridgeCard };
@@ -444,21 +450,32 @@ export function DealTable({ view, onPlay, interactiveSeats, legalCardKeys, busy,
 
 /** The "how did it go" summary panel — assessment score, key-decision outcome, and the recommended next step. Shared by the just-finished result screen and the history detail page, which show the same information for a completed assessment either way. */
 export function ResultSummary({ state }: { state: PlacementState }) {
-  const outcome = state.decisionPointStatus === "correct" ? "You recognised and took the key finesse." : state.decisionPointStatus === "not_reached" ? "The key declarer-play decision was not reached in this deal." : "The deal contained a finesse opportunity that was missed this time.";
+  const level = LEVEL[state.resultLevel || ""] || state.resultLevel || "Starting level";
+  const positiveBid = state.biddingReview?.find((decision) => decision.result !== "review");
+  const strength = positiveBid
+    ? `You made the preferred call for “${positiveBid.title}”.`
+    : state.decisionPointStatus === "correct"
+      ? "You recognised and handled the key card-play decision."
+      : "You completed both bidding and card play, giving your learning plan useful evidence.";
+  const reviewBid = state.biddingReview?.find((decision) => decision.result === "review");
+  const firstConcept = state.recommendation?.concepts[0] || "bridge foundations";
+  const secondConcept = state.recommendation?.concepts[1] || "declarer planning";
+  const firstStep = reviewBid?.title || `Build confidence with ${firstConcept.toLowerCase()}`;
+  const secondStep = state.decisionPointStatus === "correct" ? `Keep ${secondConcept.toLowerCase()} active` : "Plan where your extra tricks will come from";
   return (
-    <div className="result-grid">
-      <div className="panel"><div className="panel-b">
-        <span className="lab">Assessment summary</span>
-        <div className="result-score"><strong>{state.declarerTricksWon}</strong><span>Declarer tricks</span></div>
-        <p className="learning-result">{outcome}</p>
-      </div></div>
-      <div className="panel"><div className="panel-b">
-        <span className="lab">Recommended starting point</span>
-        <h2>{state.recommendation?.title}</h2>
-        <ul className="concept-list">{state.recommendation?.concepts.map((concept) => <li key={concept}>{concept}</li>)}</ul>
-        <Link href="/find-instructor" className="btn btn-p">Find the right instructor →</Link>
-      </div></div>
-    </div>
+    <>
+      <section className="placement-result-hero">
+        <span className="lab">Your placement result</span>
+        <h2>{level}</h2>
+        <p>You have a clear starting point. Build the next few habits before your next full assessment.</p>
+        <div className="placement-strength"><span aria-hidden="true">✓</span><div><b>Your strength</b><p className="small muted">{strength}</p></div></div>
+      </section>
+      <section className="placement-next-steps">
+        <span className="lab">Your next two steps</span>
+        <div className="placement-next-step"><span>1</span><div><b>{firstStep}</b><p className="small muted">{state.dimensions?.bidding.interpretation || `Start with ${firstConcept.toLowerCase()} and practise one decision at a time.`}</p></div><Link href="/foundations" className="btn btn-p btn-sm">Start foundations →</Link></div>
+        <div className="placement-next-step"><span>2</span><div><b>{secondStep}</b><p className="small muted">{state.decisionPointStatus === "correct" ? "A short guided hand will reinforce what you demonstrated." : "Use a guided hand to practise developing winners before cashing them."}</p></div><Link href="/daily" className="btn btn-q btn-sm">Try a guided hand</Link></div>
+      </section>
+    </>
   );
 }
 
