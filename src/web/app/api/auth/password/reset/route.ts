@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resetPasswordSchema } from "@/lib/server/identity/validation";
 import { withRoute } from "@/lib/server/http";
-import { clientIp, loginIpLimiter, rateLimitResponse, verifyLimiter } from "@/lib/server/rateLimit";
+import { clientIp, loginIpLimiter, rateLimitResponse, verifyIdentifierLimiter, verifyLimiter } from "@/lib/server/rateLimit";
 import { resetPassword } from "@/lib/server/identity/authCode";
 
 // POST /api/auth/password/reset — consumes the code from password/forgot
@@ -16,7 +16,14 @@ export const POST = withRoute(async (req: NextRequest) => {
   if (!codeLimit.allowed)
     return rateLimitResponse("too many verification attempts from this network", codeLimit.retryAfterSeconds);
 
-  const input = resetPasswordSchema.parse(await req.json());
+  const body = await req.json();
+  // See the same guard in /login/verify-code: the per-account bound on guessing
+  // a reset code, unaffected by a pilot cohort sharing one NAT.
+  const identifierKey = (typeof body?.identifier === "string" ? body.identifier.trim().toLowerCase() : "") || "unknown";
+  const idLimit = verifyIdentifierLimiter.check(identifierKey);
+  if (!idLimit.allowed) return rateLimitResponse("too many code attempts on this account", idLimit.retryAfterSeconds);
+
+  const input = resetPasswordSchema.parse(body);
   await resetPassword(input.identifier, input.code, input.newPassword);
   return new NextResponse(null, { status: 204 });
 });

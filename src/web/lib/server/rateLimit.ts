@@ -61,10 +61,30 @@ class RateLimiter {
   }
 }
 
-export const loginIpLimiter = new RateLimiter(60 * 1000, 5); // 1 minute, 5 attempts
-export const loginIdentifierLimiter = new RateLimiter(60 * 60 * 1000, 10); // 1 hour, 10 attempts
-export const signupIpLimiter = new RateLimiter(60 * 60 * 1000, 10); // 1 hour, 10 signups
-export const verifyLimiter = new RateLimiter(15 * 60 * 1000, 20); // 15 minutes, 20 attempts
+// The IP-keyed limits below are deliberately loose. A pilot cohort behind one
+// office NAT shares a single bucket, which is what RATE_LIMITS_DISABLED was
+// introduced to work around (ADR-004) — and disabling every limiter to solve a
+// shared-IP problem traded a real defence for a convenience. These are sized so
+// a group can sign up and sign in together without tripping anything, and the
+// per-account defences below (which a shared IP does not affect) are what
+// actually bound an attack.
+export const loginIpLimiter = new RateLimiter(60 * 1000, 40); // 1 minute, 40 attempts per network
+export const signupIpLimiter = new RateLimiter(60 * 60 * 1000, 60); // 1 hour, 60 signups per network
+export const verifyLimiter = new RateLimiter(15 * 60 * 1000, 60); // 15 minutes, 60 attempts per network
+
+// Keyed by the identifier being attempted, so one shared NAT cannot exhaust it
+// for everyone and a distributed attack on one account cannot escape it. This
+// is the limiter that does the security work on /login, /request-code and
+// /password/forgot.
+export const loginIdentifierLimiter = new RateLimiter(60 * 60 * 1000, 10); // 1 hour, 10 attempts per account
+
+// Keyed by identifier. The code-consuming endpoints (/login/verify-code,
+// /password/reset) previously had only IP-keyed limiters, which made the IP
+// bucket the sole bound on guessing a 6-digit code for a known account —
+// escapable by distributing across IPs, and loosened further by the NAT relief
+// above. 10 attempts per 15 minutes against a 1,000,000 code space, with codes
+// expiring in 10-15 minutes, keeps a targeted guess to ~1e-5 per code.
+export const verifyIdentifierLimiter = new RateLimiter(15 * 60 * 1000, 10); // 15 minutes, 10 code attempts per account
 // Keyed by userId (this endpoint requires auth), not IP — the thing worth
 // throttling is one account re-triggering email/SMS sends, not a shared
 // network. Tighter than verifyLimiter since each hit sends real mail/SMS.

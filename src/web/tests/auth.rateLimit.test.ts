@@ -13,7 +13,13 @@ import { hashCredential } from "@/lib/server/identity/password";
 // "direct" bucket key instead of a real per-socket loopback address —
 // there's only one key to reset now, not the three loopback spellings
 // supertest's real socket used to produce.
-import { loginIdentifierLimiter, loginIpLimiter, signupIpLimiter, verifyLimiter } from "@/lib/server/rateLimit";
+import {
+  loginIdentifierLimiter,
+  loginIpLimiter,
+  signupIpLimiter,
+  verifyIdentifierLimiter,
+  verifyLimiter,
+} from "@/lib/server/rateLimit";
 
 beforeEach(async () => {
   await resetDb();
@@ -21,24 +27,46 @@ beforeEach(async () => {
   loginIdentifierLimiter.resetKey("ratelimit@example.in");
   signupIpLimiter.resetKey("direct");
   verifyLimiter.resetKey("direct");
+  verifyIdentifierLimiter.resetKey("codeguess@example.in");
 });
 
 describe("login rate limiting", () => {
-  it("allows 5 attempts per minute per IP, then 429s with a clear message", async () => {
-    for (let i = 0; i < 5; i++) {
+  // Each attempt uses a *different* identifier on purpose: the per-IP limit
+  // (40/min) is now looser than the per-identifier one (10/hour), so reusing a
+  // single identifier would trip the identifier limiter first and this test
+  // would no longer be exercising the IP bucket it names.
+  it("allows 40 attempts per minute per IP, then 429s with a clear message", async () => {
+    for (let i = 0; i < 40; i++) {
       const res = await request()
         .post("/auth/login")
-        .send({ identifier: "ratelimit@example.in", password: "wrongpassword" });
+        .send({ identifier: `ratelimit${i}@example.in`, password: "wrongpassword" });
       expect(res.status).toBe(404); // account doesn't exist, but that's not what we're testing here
     }
 
-    const sixth = await request()
+    const fortyFirst = await request()
+      .post("/auth/login")
+      .send({ identifier: "ratelimit40@example.in", password: "wrongpassword" });
+
+    expect(fortyFirst.status).toBe(429);
+    expect(fortyFirst.body.error).toMatch(/Too many attempts/);
+    expect(fortyFirst.body.retryAfterSeconds).toBeGreaterThan(0);
+  });
+
+  // The security-carrying limit: unaffected by a pilot cohort sharing one NAT,
+  // and tighter than the per-IP bucket above by design.
+  it("allows 10 attempts per hour on one identifier, then 429s", async () => {
+    for (let i = 0; i < 10; i++) {
+      const res = await request()
+        .post("/auth/login")
+        .send({ identifier: "ratelimit@example.in", password: "wrongpassword" });
+      expect(res.status).toBe(404);
+    }
+
+    const eleventh = await request()
       .post("/auth/login")
       .send({ identifier: "ratelimit@example.in", password: "wrongpassword" });
-
-    expect(sixth.status).toBe(429);
-    expect(sixth.body.error).toMatch(/Too many attempts/);
-    expect(sixth.body.retryAfterSeconds).toBeGreaterThan(0);
+    expect(eleventh.status).toBe(429);
+    expect(eleventh.body.error).toMatch(/on this account/);
   });
 
   it("exempts seeded demo accounts from login throttling", async () => {
@@ -69,8 +97,8 @@ describe("login rate limiting", () => {
 });
 
 describe("signup rate limiting", () => {
-  it("allows 10 signups per hour per IP, then 429s", async () => {
-    for (let i = 0; i < 10; i++) {
+  it("allows 60 signups per hour per IP, then 429s", async () => {
+    for (let i = 0; i < 60; i++) {
       const res = await request()
         .post("/auth/signup")
         .send({
@@ -82,26 +110,45 @@ describe("signup rate limiting", () => {
       expect(res.status).toBe(201);
     }
 
-    const eleventh = await request().post("/auth/signup").send({
-      email: "bulk11@example.in",
+    const past = await request().post("/auth/signup").send({
+      email: "bulk60@example.in",
       password: "password1",
-      displayName: "Bulk 11",
+      displayName: "Bulk 60",
       role: "learner",
     });
 
-    expect(eleventh.status).toBe(429);
+    expect(past.status).toBe(429);
   });
 });
 
 describe("verify rate limiting", () => {
-  it("allows 20 attempts per 15 minutes per IP, then 429s", async () => {
-    for (let i = 0; i < 20; i++) {
+  it("allows 60 attempts per 15 minutes per IP, then 429s", async () => {
+    for (let i = 0; i < 60; i++) {
       const res = await request().get("/auth/verify").query({ token: "guess" + i });
       expect(res.status).toBe(400); // invalid token, but that's not what we're testing here
     }
 
-    const twentyFirst = await request().get("/auth/verify").query({ token: "guess20" });
-    expect(twentyFirst.status).toBe(429);
+    const sixtyFirst = await request().get("/auth/verify").query({ token: "guess60" });
+    expect(sixtyFirst.status).toBe(429);
+  });
+
+  // The per-IP buckets above are sized for a shared NAT and so cannot be what
+  // bounds guessing a 6-digit code for a known account — this per-identifier
+  // limit is. Without it, /login/verify-code and /password/reset were guarded
+  // only by an IP bucket, which a distributed attacker simply steps around.
+  it("allows 10 code attempts per identifier on verify-code, then 429s", async () => {
+    for (let i = 0; i < 10; i++) {
+      const res = await request()
+        .post("/auth/login/verify-code")
+        .send({ identifier: "codeguess@example.in", code: String(100000 + i) });
+      expect(res.status).toBe(400); // invalid code — deliberately indistinguishable from "no such user"
+    }
+
+    const eleventh = await request()
+      .post("/auth/login/verify-code")
+      .send({ identifier: "codeguess@example.in", code: "999999" });
+    expect(eleventh.status).toBe(429);
+    expect(eleventh.body.error).toMatch(/on this account/);
   });
 });
 
