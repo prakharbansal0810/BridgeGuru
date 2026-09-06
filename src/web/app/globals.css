@@ -1031,18 +1031,26 @@ button.foundation-card-face:hover{border-color:#ffe08a}
 .count-board{border:1px solid var(--rule);border-radius:var(--r2);padding:var(--s3);margin:var(--s3) 0;background:var(--surface-2)}
 .count-board-hands{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
 @media(max-width:640px){.count-board-hands{grid-template-columns:1fr}}
-.count-hand{display:grid;gap:3px;margin-top:.35rem}
-.count-hand-suit{display:flex;gap:.5rem;font:600 15px var(--mono);align-items:baseline}
-.count-hand-suit b{width:1.1rem;color:var(--suit-black)}
-.count-hand-suit.red b,.count-hand-suit.red span{color:var(--suit-red)}
+.count-hand{display:grid;gap:8px;margin-top:.35rem}
+.count-hand-suit{display:flex;gap:.55rem;align-items:center;min-height:clamp(40px,9vw,54px)}
+.count-hand-suit b{width:1.1rem;font:600 15px var(--mono);color:var(--suit-black)}
+.count-hand-suit.red b{color:var(--suit-red)}
+.count-void{color:var(--ink-3);font:600 15px var(--mono)}
+.count-face{display:inline-block}
+.count-face img{height:clamp(40px,9vw,54px);width:auto;aspect-ratio:5/7;display:block;border-radius:3px;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.count-faces{display:flex}
+.count-faces .count-face+.count-face{margin-left:calc(-1 * clamp(40px,9vw,54px) * 5 / 7 + 15px)}
+
 .count-tricks{margin-top:var(--s3)}
-.count-tricks ol{list-style:none;margin:.35rem 0 0;padding:0;display:grid;gap:3px}
-.count-tricks li{display:flex;align-items:center;gap:.4rem;font:600 13px var(--mono)}
-.count-trick-no{width:1.3rem;color:var(--ink-3);text-align:right}
-.count-trick-card{min-width:2.1rem;padding:1px 4px;border:1px solid var(--rule);border-radius:3px;background:var(--surface);text-align:center;color:var(--suit-black)}
-.count-trick-card.red{color:var(--suit-red)}
-.count-trick-card.won{border-color:var(--good);background:var(--good-wash)}
-.count-trick-won{color:var(--ink-3);font-weight:500;margin-left:.2rem}
+.count-tricklist{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.4rem}
+.count-trick{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;border:1px solid var(--rule);border-radius:var(--r2);background:var(--surface)}
+.count-trick-no{font:600 12px var(--mono);color:var(--ink-3)}
+.count-trick-cards{display:flex;gap:3px}
+.count-trick-slot{display:flex;flex-direction:column;align-items:center;gap:2px}
+.count-trick-slot em{font:600 10px var(--mono);font-style:normal;color:var(--ink-3)}
+.count-trick-slot .count-face img{height:clamp(26px,4vw,34px);box-shadow:none}
+.count-trick-slot.won .count-face img{outline:2px solid var(--good);outline-offset:1px}
+.count-trick-won{font:500 11px var(--mono);color:var(--ink-3)}
 
 .count-question h2{margin:0 0 var(--s3)}
 .count-question .note{margin-bottom:var(--s3)}
@@ -1379,6 +1387,16 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .curriculum-options .btn.is-on{border-color:var(--accent);background:var(--accent-wash)}
 .curriculum-options .btn.is-right{border-color:var(--good);background:var(--good-wash);color:var(--good)}
 .curriculum-options .btn.is-wrong{border-color:var(--accent);background:var(--accent-wash);color:var(--accent)}
+.review-scene{border:1px solid var(--rule);border-radius:var(--r2);background:var(--surface-2);padding:var(--s3);display:grid;gap:6px}
+.review-hand-suit,.review-holding-row{display:flex;gap:.55rem;align-items:center;min-height:clamp(40px,9vw,54px)}
+.review-hand-suit b,.review-faces b{width:1.1rem;font:600 15px var(--mono);color:var(--suit-black)}
+.review-hand-suit.red b,.review-faces.red b{color:var(--suit-red)}
+.review-void{color:var(--ink-3);font:600 13px var(--mono)}
+.review-holding-row .lab{min-width:7.5rem}
+.review-faces{display:flex;align-items:center;gap:.4rem}
+.review-faces img{height:clamp(40px,9vw,54px);width:auto;aspect-ratio:5/7;display:block;border-radius:3px;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.review-faces img+img{margin-left:calc(-1 * clamp(40px,9vw,54px) * 5 / 7 + 15px)}
+.review-faces b+img{margin-left:0}
 .today-points{margin-top:var(--s3);border-top:1px solid var(--rule);padding-top:var(--s3)}.today-points summary{cursor:pointer;font-weight:700;font-size:var(--fs-small)}
 .directory-filters{margin-top:var(--s3);border:1px solid var(--rule)}.directory-filters>.grid{padding:var(--s4);border-top:1px solid var(--rule)}.directory-filters>.chk,.directory-filters>.btn{margin-left:var(--s4);margin-bottom:var(--s3)}
 .instructor-next-class>.lab{display:block;margin-bottom:var(--s2)}.instructor-occurrence{margin-bottom:var(--s3)}.instructor-later-classes{border:1px solid var(--rule);margin-top:var(--s3)}.instructor-later-list{padding:var(--s3);border-top:1px solid var(--rule)}

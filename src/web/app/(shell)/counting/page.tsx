@@ -7,13 +7,21 @@ import { ErrorPanel } from "@/components/ErrorPanel";
 import { api, type BridgeCard, type BridgeSeat, type CountingBoard, type CountingLanding, type CountingMode, type CountingSessionState } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { RoleNotice } from "@/components/RoleNotice";
-import { DealTable, SeatLegend, pairOf, type DealTableView } from "../learner-quiz/_shared";
+import { DealTable, SeatLegend, cardImageSrc, pairOf, type DealTableView } from "../learner-quiz/_shared";
 
 const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const RANK: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
 const SEAT_NAME: Record<BridgeSeat, string> = { N: "North", E: "East", S: "South", W: "West" };
 const card = (c: BridgeCard) => `${SUIT_SYMBOL[c.suit]}${RANK[c.rank] ?? c.rank}`;
 const CARD_MS = 2000;
+
+function CardFace({ c, className }: { c: BridgeCard; className?: string }) {
+  return (
+    <span className={`count-face${className ? ` ${className}` : ""}`}>
+      <img src={cardImageSrc(c)} alt={card(c)} draggable={false} />
+    </span>
+  );
+}
 
 function HandRows({ cards }: { cards: BridgeCard[] }) {
   return (
@@ -23,7 +31,9 @@ function HandRows({ cards }: { cards: BridgeCard[] }) {
         return (
           <div key={suit} className={`count-hand-suit${suit === "H" || suit === "D" ? " red" : ""}`}>
             <b>{SUIT_SYMBOL[suit]}</b>
-            <span>{ranks.length ? ranks.map((r) => RANK[r.rank] ?? r.rank).join(" ") : "—"}</span>
+            {ranks.length
+              ? <span className="count-faces">{ranks.map((c) => <CardFace key={c.rank} c={c} />)}</span>
+              : <span className="count-void">—</span>}
           </div>
         );
       })}
@@ -33,19 +43,22 @@ function HandRows({ cards }: { cards: BridgeCard[] }) {
 
 function TrickList({ tricks, withSeats }: { tricks: CountingBoard["tricks"]; withSeats?: boolean }) {
   return (
-    <ol>
+    <div className="count-tricklist">
       {tricks.map((t, i) => (
-        <li key={i}>
+        <div key={i} className="count-trick">
           <span className="count-trick-no">{i + 1}</span>
-          {t.cards.map((p, j) => (
-            <span key={j} className={`count-trick-card${p.card.suit === "H" || p.card.suit === "D" ? " red" : ""}${p.seat === t.winner ? " won" : ""}`}>
-              {withSeats ? `${p.seat} ` : ""}{card(p.card)}
-            </span>
-          ))}
+          <div className="count-trick-cards">
+            {t.cards.map((p, j) => (
+              <span key={j} className={`count-trick-slot${p.seat === t.winner ? " won" : ""}`}>
+                {withSeats && <em>{p.seat}</em>}
+                <CardFace c={p.card} />
+              </span>
+            ))}
+          </div>
           <span className="count-trick-won">{t.winner ? SEAT_NAME[t.winner] : ""}</span>
-        </li>
+        </div>
       ))}
-    </ol>
+    </div>
   );
 }
 

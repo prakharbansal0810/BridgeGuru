@@ -1266,12 +1266,16 @@ export interface CurriculumOverview {
   };
 }
 
+export type PrincipleScene =
+  | { kind: "hand"; cards: string }
+  | { kind: "holdings"; suit: "S" | "H" | "D" | "C"; rows: { label: string; ranks: string }[] };
+
 export interface ReviewCard {
   key: string;
   stage: string;
   statement: string;
   why: string;
-  check: { question: string; options: string[]; correctIndex: number; explanation: string };
+  check: { question: string; options: string[]; correctIndex: number; explanation: string; scene?: PrincipleScene };
   kind: "new" | "due";
 }
 export interface ReviewQueue {

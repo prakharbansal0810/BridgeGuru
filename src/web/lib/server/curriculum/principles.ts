@@ -9,6 +9,18 @@ import "server-only";
 // They are NOT yet instructor-reviewed — they carry a `reviewed` flag and
 // appear in /admin/content-review like the rest of the launch corpus.
 
+/**
+ * Optional card layout shown above a check as real card faces, so the learner
+ * reads a hand instead of parsing "♠K J 7 5 ♥A Q 9 8 4 2 …" from a sentence.
+ * `hand` is a full 13-card hand as four space-separated groups in S H D C order
+ * ("KJ75 AQ98432 3 K6", "-" for a void). `holdings` is one or more named
+ * part-suit holdings in a single suit (declarer opposite dummy, partner's lead
+ * and your cards, …). Ranks use A K Q J T 9…2.
+ */
+export type PrincipleScene =
+  | { kind: "hand"; cards: string }
+  | { kind: "holdings"; suit: "S" | "H" | "D" | "C"; rows: { label: string; ranks: string }[] };
+
 export interface Principle {
   key: string;
   stage: string;
@@ -16,7 +28,7 @@ export interface Principle {
   statement: string;
   /** One or two sentences on why it holds and when to bend it. */
   why: string;
-  check: { question: string; options: string[]; correctIndex: number; explanation: string };
+  check: { question: string; options: string[]; correctIndex: number; explanation: string; scene?: PrincipleScene };
 }
 
 export interface CurriculumStage {
@@ -42,10 +54,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "Open your longest suit — with two of equal length, the higher-ranking (except two five-card suits: bid the higher first anyway).",
     why: "The first bid starts a description. Naming length where you have it gives partner the most useful picture and the most room to reply.",
     check: {
-      question: "You hold ♠K J 7 5 ♥A Q 9 8 4 2 ♦3 ♣K 6. What do you open?",
+      question: "With this hand, what do you open?",
       options: ["1♠", "1♥", "1NT"],
       correctIndex: 1,
       explanation: "Six hearts is your longest suit — open 1♥ and show the spades later if there's room.",
+      scene: { kind: "hand", cards: "KJ75 AQ98432 3 K6" },
     },
   },
   {
@@ -54,10 +67,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "A 1NT opening is a picture bid: balanced, in your agreed range, in one call.",
     why: "It shows shape and strength together, so partner can place the contract immediately. Bidding a suit first and notrump later shows a different, unbalanced hand.",
     check: {
-      question: "Playing a 15–17 1NT, you hold ♠A Q 4 ♥K J 5 ♦Q 9 7 2 ♣K 3 (16 HCP, balanced). Best opening?",
+      question: "Playing a 15–17 1NT, you hold this (16 HCP, balanced). Best opening?",
       options: ["1♦ then rebid notrump", "1NT", "1♣"],
       correctIndex: 1,
       explanation: "Balanced and 15–17: open 1NT and the whole hand is described in one bid.",
+      scene: { kind: "hand", cards: "AQ4 KJ5 Q972 K3" },
     },
   },
   {
@@ -66,10 +80,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "Rule of 20: open a borderline hand if HCP plus the lengths of your two longest suits reaches 20.",
     why: "It rewards shape. A 11-count with 5-5 plays far better than a flat 11-count, and the rule lets the shapely hand in.",
     check: {
-      question: "♠A Q 10 6 4 ♥K J 9 7 3 ♦5 ♣8 2 — 10 HCP. Rule of 20?",
+      question: "This hand is 10 HCP. Does the Rule of 20 let you open?",
       options: ["10 + 5 + 5 = 20 — open", "10 is not enough — pass", "Open only if vulnerable"],
       correctIndex: 0,
       explanation: "10 HCP plus 5 + 5 in the long suits makes 20 — open 1♠, planning to bid hearts next.",
+      scene: { kind: "hand", cards: "AQT64 KJ973 5 82" },
     },
   },
   {
@@ -91,10 +106,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "Support partner's major with support: eight trumps is a fit, and a fit is worth bidding.",
     why: "An eight-card fit usually gives control of the hand and an extra trick from ruffing. Showing it early sets the right level fast.",
     check: {
-      question: "Partner opens 1♠. You hold ♠K 9 7 4 ♥A 8 3 ♦Q 10 6 2 ♣5 4. Best call?",
+      question: "Partner opens 1♠. With this hand, best call?",
       options: ["1NT", "2♦", "2♠"],
       correctIndex: 2,
       explanation: "Four-card support and about 8 points — raise to 2♠ and tell partner the fit exists.",
+      scene: { kind: "hand", cards: "K974 A83 QT62 54" },
     },
   },
   {
@@ -115,10 +131,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "A simple raise shows a limit, not a lust: about 6–9 support points, no more.",
     why: "Partner needs to know how high to go. Overstating a raise pushes the partnership past a making part-score into a failing game.",
     check: {
-      question: "Partner opens 1♥. You hold ♠5 ♥K Q 8 4 ♦A J 9 7 ♣K 10 6 3 (13 HCP, 4 trumps). Best call?",
+      question: "Partner opens 1♥. With this hand (13 HCP, 4 trumps), best call?",
       options: ["2♥", "A forcing raise / 2NT+ showing game values", "4♥ at once"],
       correctIndex: 1,
       explanation: "This is game-forcing values with a fit — start with a forcing raise, not a limp 2♥.",
+      scene: { kind: "hand", cards: "5 KQ84 AJ97 KT63" },
     },
   },
   {
@@ -152,10 +169,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "Don't cash a winner you'll need as an entry later.",
     why: "A trick taken at the wrong moment strands the tricks it should have unlocked. Establish the long suit while the entry to it is still there.",
     check: {
-      question: "Dummy has ♦A K Q 5 4 and no other entry; your hand has ♦7 3. To make full use of the diamonds you should…",
+      question: "Dummy has no other entry. To make full use of the diamonds you should…",
       options: ["Cash ♦A K, then hope", "Duck the first diamond, keeping ♦A K as the entry and the length", "Cash all your other winners first"],
       correctIndex: 1,
       explanation: "Duck once so the suit is set up while dummy's ♦A K still provide the entry to the long cards.",
+      scene: { kind: "holdings", suit: "D", rows: [{ label: "Dummy", ranks: "AKQ54" }, { label: "You", ranks: "73" }] },
     },
   },
   {
@@ -176,10 +194,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "Eight ever, nine never: with eight cards missing the queen, finesse; with nine, play for the drop.",
     why: "A rule of thumb from the odds. It's close, and other clues (a preempt, a count) override it — but with no information, follow it.",
     check: {
-      question: "You hold ♠A K 9 4 opposite ♠J 8 7 3 2 (nine cards) missing the ♠Q, no other clues. Best line?",
+      question: "Nine spades, missing the ♠Q, no other clues. Best line?",
       options: ["Cash the ace and king — play for the drop", "Finesse East for the queen", "Duck a round first"],
       correctIndex: 0,
       explanation: "Nine cards missing the queen: 'nine never' — cash the top cards and hope the queen falls.",
+      scene: { kind: "holdings", suit: "S", rows: [{ label: "You", ranks: "AK94" }, { label: "Dummy", ranks: "J8732" }] },
     },
   },
   // --- Opening leads ---
@@ -189,10 +208,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "Against notrump, lead fourth-best of your longest and strongest suit.",
     why: "Length wins the race in notrump. Keeping your honours guarded while attacking your long suit develops tricks without giving any away.",
     check: {
-      question: "Against 3NT, no clue from the auction, you hold ♣K J 8 6 3. Lead?",
+      question: "Against 3NT, no clue from the auction. Which club do you lead?",
       options: ["♣K", "♣6", "♣3"],
       correctIndex: 2,
       explanation: "Fourth-best of your longest, strongest suit is the ♣3.",
+      scene: { kind: "holdings", suit: "C", rows: [{ label: "You", ranks: "KJ863" }] },
     },
   },
   {
@@ -201,10 +221,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "From a touching honour sequence, lead the top card.",
     why: "It can't cost — the cards are equals — and it tells partner you hold the ones just below it, so they can read the suit.",
     check: {
-      question: "You hold ♦Q J 10 4 against 3NT. Lead?",
+      question: "Against 3NT, which diamond do you lead?",
       options: ["♦4", "♦Q", "♦10"],
       correctIndex: 1,
       explanation: "Top of the Q-J-10 sequence: lead the queen.",
+      scene: { kind: "holdings", suit: "D", rows: [{ label: "You", ranks: "QJT4" }] },
     },
   },
   {
@@ -213,10 +234,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "Lead through strength, up to weakness.",
     why: "A card led through dummy's honours lets partner's cards sit over them; a card led toward dummy's weakness keeps declarer guessing.",
     check: {
-      question: "Dummy (on your left) has ♠K Q 5. Leading a spade now is generally…",
+      question: "Dummy is on your left. Leading a spade now is generally…",
       options: ["Good — you lead through dummy's strength toward partner", "Bad — never lead a suit dummy has honours in", "Only right if you hold the ace"],
       correctIndex: 0,
       explanation: "Leading through dummy's K-Q means partner's cards play last — the classic 'through strength'.",
+      scene: { kind: "holdings", suit: "S", rows: [{ label: "Dummy (left)", ranks: "KQ5" }] },
     },
   },
   {
@@ -238,10 +260,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "Second hand low, third hand high.",
     why: "Playing low in second seat makes declarer commit first; playing high in third seat stops declarer winning cheaply and promotes partner's cards.",
     check: {
-      question: "Declarer leads a low card from dummy toward their hand. You are next to play (second hand) with K 6 3. Normally…",
+      question: "Declarer leads a low spade from dummy toward their hand. You are next to play (second hand). Normally…",
       options: ["Play the king", "Play low", "Play the 6 then the king"],
       correctIndex: 1,
       explanation: "Second hand low — don't spend the king on air; make declarer guess.",
+      scene: { kind: "holdings", suit: "S", rows: [{ label: "You (2nd hand)", ranks: "K63" }] },
     },
   },
   {
@@ -262,10 +285,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "Cover an honour with an honour — when it can promote a card.",
     why: "Covering the second of two touching honours, or covering when you have nothing to promote, just helps declarer. Cover the honour that could promote your side's spot cards.",
     check: {
-      question: "Dummy leads the ♦J and you hold ♦Q 7 2. Covering with the queen…",
+      question: "Dummy leads the ♦J. Covering with your queen…",
       options: ["Promotes a possible ♦10 or ♦9 in partner's hand", "Is always wrong", "Only helps if you also hold the king"],
       correctIndex: 0,
       explanation: "Covering the jack with the queen can set up a spot card for partner — the reason to cover.",
+      scene: { kind: "holdings", suit: "D", rows: [{ label: "Dummy leads", ranks: "J" }, { label: "You", ranks: "Q72" }] },
     },
   },
   {
@@ -274,10 +298,11 @@ export const PRINCIPLES: readonly Principle[] = [
     statement: "On partner's lead, your first duty is attitude: high = I like it, low = I don't.",
     why: "Partner needs to know whether to keep leading the suit. Count and suit-preference come later; attitude is the first message.",
     check: {
-      question: "Partner leads the ♠A; you hold ♠9 4 and want them to continue spades. You play the…",
+      question: "Partner leads the ♠A and you want them to continue spades. You play the…",
       options: ["♠4", "♠9", "either — it doesn't matter"],
       correctIndex: 1,
       explanation: "A high spot card (the ♠9) encourages — 'keep leading spades'.",
+      scene: { kind: "holdings", suit: "S", rows: [{ label: "Partner leads", ranks: "A" }, { label: "You", ranks: "94" }] },
     },
   },
   // --- Counting the deal ---

@@ -49,6 +49,8 @@ const eslintConfig = defineConfig([
       "app/(shell)/foundations/page.tsx",
       "app/(shell)/learner-quiz/_shared.tsx",
       "app/(shell)/bidding-practice/_shared.tsx",
+      "app/(shell)/counting/page.tsx",
+      "app/(shell)/review/page.tsx",
       "components/AnimationPlayer.tsx",
     ],
     rules: {

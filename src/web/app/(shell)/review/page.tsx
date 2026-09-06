@@ -3,11 +3,51 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
-import { api, type CurriculumOverview, type PrincipleGrade, type ReviewCard } from "@/lib/api";
+import { api, type CurriculumOverview, type PrincipleGrade, type PrincipleScene, type ReviewCard } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { RoleNotice } from "@/components/RoleNotice";
 
 const STATUS_LABEL: Record<string, string> = { new: "not started", learning: "learning", review: "in rotation", known: "known" };
+const SUIT_SYMBOL: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
+const REVIEW_SUIT_ORDER = ["S", "H", "D", "C"] as const;
+const cardSrc = (suit: string, rank: string) => `/cards/${rank === "T" ? "10" : rank}${suit}.svg`;
+
+/** Render a principle's optional card layout as real card faces. */
+function SceneView({ scene }: { scene: PrincipleScene }) {
+  if (scene.kind === "hand") {
+    const groups = scene.cards.trim().split(/\s+/);
+    return (
+      <div className="review-scene review-hand">
+        {REVIEW_SUIT_ORDER.map((suit, i) => {
+          const ranks = groups[i] && groups[i] !== "-" ? groups[i].split("") : [];
+          const red = suit === "H" || suit === "D";
+          return (
+            <div key={suit} className={`review-hand-suit${red ? " red" : ""}`}>
+              <b>{SUIT_SYMBOL[suit]}</b>
+              {ranks.length
+                ? <span className="review-faces">{ranks.map((r, j) => <img key={j} src={cardSrc(suit, r)} alt={`${SUIT_SYMBOL[suit]}${r === "T" ? "10" : r}`} draggable={false} />)}</span>
+                : <span className="review-void">void</span>}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+  const red = scene.suit === "H" || scene.suit === "D";
+  return (
+    <div className="review-scene review-holdings">
+      {scene.rows.map((row, ri) => (
+        <div key={ri} className="review-holding-row">
+          <span className="lab">{row.label}</span>
+          <span className={`review-faces${red ? " red" : ""}`}>
+            <b>{SUIT_SYMBOL[scene.suit]}</b>
+            {row.ranks.split("").map((r, j) => <img key={j} src={cardSrc(scene.suit, r)} alt={`${SUIT_SYMBOL[scene.suit]}${r === "T" ? "10" : r}`} draggable={false} />)}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
 const GRADES: { grade: PrincipleGrade; label: string; hint: string }[] = [
   { grade: "again", label: "Again", hint: "missed it" },
   { grade: "hard", label: "Hard", hint: "slow / unsure" },
@@ -57,6 +97,7 @@ function ReviewSession({ cards, onGraded, onDone }: {
       <h2 className="curriculum-statement">{card.statement}</h2>
       {revealed && <p className="small dim">{card.why}</p>}
 
+      {card.check.scene && <SceneView scene={card.check.scene} />}
       <p className="small"><strong>{card.check.question}</strong></p>
       <div className="curriculum-options">
         {card.check.options.map((opt, i) => (
