@@ -105,13 +105,13 @@ export async function runJobOnce(
   if (!runKey) return { ran: false, runKey: null };
 
   if (!opts.force) {
-    try {
-      await prisma.cronRun.create({ data: { job, runKey } });
-    } catch (e) {
-      // P2002 unique violation → someone already has this period.
-      if ((e as { code?: string }).code === "P2002") return { ran: false, runKey };
-      throw e;
-    }
+    // skipDuplicates rather than catching P2002: the claim losing a race is
+    // the normal path (every tick after the first in a period), and letting
+    // it throw made Prisma log `prisma:error` on each one — ~288 lines/day of
+    // noise that buries real errors in `kubectl logs`. count === 0 means
+    // another replica/tick already holds this period.
+    const { count } = await prisma.cronRun.createMany({ data: [{ job, runKey }], skipDuplicates: true });
+    if (count === 0) return { ran: false, runKey };
   } else {
     await prisma.cronRun.upsert({ where: { job_runKey: { job, runKey } }, create: { job, runKey }, update: { startedAt: new Date(), finishedAt: null, ok: false } });
   }
