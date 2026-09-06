@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { HttpError } from "../http";
 import { placementDealLimiter, placementRetryLimiter } from "../rateLimit";
-import { buildPlacementDeal } from "../bridge/dealBuilder";
+import { buildMakeablePlacementDeal } from "../bridge/dealBuilder";
 import { applyPlay, IllegalPlayError, initPlayState, isHandComplete, legalMoves, type PlayState } from "../bridge/playEngine";
 import { chooseDefenseCard } from "../bridge/defenseBot";
 import { evaluateDecisionPoint, type DecisionStatus } from "../bridge/decisionPoint";
@@ -32,7 +32,7 @@ export async function startAssessment(userId: string) {
   if (!limit.allowed) throw new HttpError(429, `Too many placement attempts. Try again in ${limit.retryAfterSeconds} seconds.`);
   const difficulty = nextDifficulty(user.learnerLevel);
   const seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
-  const deal = buildPlacementDeal(difficulty);
+  const deal = await buildMakeablePlacementDeal(difficulty);
   const biddingItemVersionIds = selectPlacementBiddingItems(difficulty, seed);
   const state = initPlayState(deal);
   applyPlay(state, deal, "W", chooseDefenseCard("W", deal, state));

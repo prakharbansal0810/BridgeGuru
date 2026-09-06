@@ -42,6 +42,22 @@ describe("deal of the day", () => {
     expect(a.contract.declarer).toBe("S");
   });
 
+  it("picks a contract North/South's strength can plausibly attempt", () => {
+    const HCP: Record<number, number> = { 14: 4, 13: 3, 12: 2, 11: 1 };
+    const seen = new Set<string>();
+    for (let d = 1; d <= 45; d++) {
+      const deal = dealForDate(`2026-10-${String(d).padStart(2, "0")}`);
+      const combined = [...deal.hands.N, ...deal.hands.S].reduce((n, c) => n + (HCP[c.rank] ?? 0), 0);
+      const target = 6 + deal.contract.level;
+      expect(deal.contract.level).toBeLessThanOrEqual(6);
+      // No game bid on a weak pack, no slam bid without real values.
+      if (target >= 10) expect(combined).toBeGreaterThanOrEqual(20);
+      if (target >= 12) expect(combined).toBeGreaterThanOrEqual(28);
+      seen.add(`${deal.contract.level}${deal.contract.strain}`);
+    }
+    expect(seen.size).toBeGreaterThan(2); // the heuristic still varies day to day
+  });
+
   it("plays through, scores vs par, and builds a shareable result + streak", async () => {
     const learner = await signup("daily-run@example.in");
     dailyDealLimiter.resetKey(learner.userId);

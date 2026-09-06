@@ -1,5 +1,6 @@
 import type { Card, Contract, Deal, DecisionPoint, Rank, Seat, Suit } from "./types";
 import { cardKey, makeDeck, SEATS, SUITS } from "./types";
+import { solveBoard } from "./doubleDummy";
 
 function shuffle<T>(values: T[], random: () => number): T[] {
   for (let i = values.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [values[i], values[j]] = [values[j], values[i]]; }
@@ -91,6 +92,41 @@ export function buildPlacementDeal(difficulty: PlacementDealDifficulty = "develo
     return buildEstablishmentDeal(suit, Math.random);
   }
   return buildFinesseDeal(suit, Math.random);
+}
+
+/** Double-dummy tricks the declaring side can take with the opening leader on lead. */
+async function declarerDoubleDummyTricks(deal: Deal): Promise<number> {
+  const candidates = await solveBoard(deal.hands, deal.contract.strain, deal.openingLeader, []);
+  // `tricksRemaining` here = tricks the opening leader's side (the defenders) take.
+  return 13 - Math.max(...candidates.map((c) => c.tricksRemaining));
+}
+
+/**
+ * `buildPlacementDeal` forces a teaching skeleton but does not verify the
+ * *whole* deal is winnable — the randomly-dealt filler suits can occasionally
+ * hand the defenders enough fast tricks to defeat 3NT before declarer ever
+ * gets going. This wrapper re-rolls until the contract is sound:
+ *
+ *  - `foundation` (count-and-establish): must make 3NT double-dummy exactly
+ *    or better — the establishment line always works, so a defeated deal is
+ *    pure bad luck in the fillers and there is no reason to keep it.
+ *  - `developing` / `advanced` (finesse): allowed to be one trick light
+ *    double-dummy, because a correctly-taken finesse that loses to an
+ *    offside king is a legitimate result the learner should still meet.
+ *
+ * Bounded; falls through to the last attempt rather than spinning forever.
+ */
+export async function buildMakeablePlacementDeal(
+  difficulty: PlacementDealDifficulty = "developing",
+): Promise<Deal> {
+  const allowedShortfall = difficulty === "foundation" ? 0 : 1;
+  let deal = buildPlacementDeal(difficulty);
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const target = 6 + deal.contract.level;
+    if ((await declarerDoubleDummyTricks(deal)) >= target - allowedShortfall) return deal;
+    deal = buildPlacementDeal(difficulty);
+  }
+  return deal;
 }
 
 function seededRandom(seed: number): () => number {

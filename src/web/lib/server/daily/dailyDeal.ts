@@ -43,7 +43,37 @@ const hashKey = (s: string): number => {
   return h >>> 0;
 };
 
-const STRAIN_POOL: Array<Suit | "NT"> = ["NT", "NT", "NT", "S", "H", "D", "C"];
+const HCP_BY_RANK: Record<number, number> = { 14: 4, 13: 3, 12: 2, 11: 1 };
+const handHcp = (cards: Card[]): number => cards.reduce((n, c) => n + (HCP_BY_RANK[c.rank] ?? 0), 0);
+
+/**
+ * Pick a contract that this random North/South hand can plausibly attempt,
+ * so the daily deal is "make it if you can", not "you were set four before
+ * the first card". South always declares. This is a strength heuristic, not
+ * a double-dummy guarantee — the odd misfit still slips through, and par
+ * scoring covers it.
+ */
+function chooseNSContract(hands: Record<Seat, Card[]>): Contract {
+  const ns = [...hands.N, ...hands.S];
+  const combined = handHcp(hands.N) + handHcp(hands.S);
+  const lenOf = (s: Suit): number => ns.filter((c) => c.suit === s).length;
+
+  // Strongest 8+ card N/S fit, majors first; otherwise no-trumps.
+  const fit = SUITS.filter((s) => lenOf(s) >= 8).sort((a, b) => {
+    const major = (s: Suit) => (s === "S" || s === "H" ? 1 : 0);
+    return major(b) - major(a) || lenOf(b) - lenOf(a);
+  })[0];
+  const minorFit = fit === "C" || fit === "D";
+  // A weak minor fit still plays better in no-trumps for a game try.
+  const strain: Suit | "NT" = fit && !(minorFit && combined < 27) ? fit : "NT";
+
+  let level: Contract["level"];
+  if (strain === "NT") level = combined >= 33 ? 6 : combined >= 25 ? 3 : combined >= 21 ? 2 : 1;
+  else if (strain === "S" || strain === "H") level = combined >= 30 ? 6 : combined >= 24 ? 4 : combined >= 20 ? 3 : 2;
+  else level = combined >= 29 ? 6 : combined >= 24 ? 5 : combined >= 20 ? 4 : 3;
+
+  return { level, strain, declarer: "S" };
+}
 
 /** The deterministic Deal for a given YYYY-MM-DD, South always declaring. */
 export function dealForDate(dateKey: string): Deal {
@@ -53,14 +83,13 @@ export function dealForDate(dateKey: string): Deal {
   SEATS.forEach((seat, i) => {
     hands[seat] = deck.slice(i * 13, i * 13 + 13).sort((a, b) => SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit) || b.rank - a.rank);
   });
-  const strain = STRAIN_POOL[Math.floor(rand() * STRAIN_POOL.length)];
-  const level = (strain === "NT" ? 3 : strain === "S" || strain === "H" ? 4 : 5) as Contract["level"];
+  const contract = chooseNSContract(hands);
   return {
     hands,
-    contract: { level, strain, declarer: "S" },
+    contract,
     dummy: "N",
     openingLeader: "W",
-    decisionPoint: { type: "finesse", suit: strain === "NT" ? "S" : strain },
+    decisionPoint: { type: "finesse", suit: contract.strain === "NT" ? "S" : contract.strain },
   };
 }
 

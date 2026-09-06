@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildPlacementDeal } from "@/lib/server/bridge/dealBuilder";
+import { buildPlacementDeal, buildMakeablePlacementDeal } from "@/lib/server/bridge/dealBuilder";
+import { solveBoard } from "@/lib/server/bridge/doubleDummy";
 import { selectPlacementBiddingItems, biddingItemByVersion } from "@/lib/server/bidding/items";
 import { cardKey, SEATS, SUITS, type Seat, type Suit } from "@/lib/server/bridge/types";
 
@@ -48,6 +49,19 @@ describe("placement deal variety", () => {
       }
     }
   });
+
+  it("buildMakeablePlacementDeal returns a deal the contract can actually make", async () => {
+    for (const difficulty of ["foundation", "developing", "advanced"] as const) {
+      const allowedShortfall = difficulty === "foundation" ? 0 : 1;
+      for (let i = 0; i < 4; i++) {
+        const deal = await buildMakeablePlacementDeal(difficulty);
+        const cands = await solveBoard(deal.hands, deal.contract.strain, deal.openingLeader, []);
+        const declarerTricks = 13 - Math.max(...cands.map((c) => c.tricksRemaining));
+        const target = 6 + deal.contract.level;
+        expect(declarerTricks).toBeGreaterThanOrEqual(target - allowedShortfall);
+      }
+    }
+  }, 60_000);
 });
 
 describe("placement bidding rotation", () => {
