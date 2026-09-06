@@ -185,6 +185,7 @@ export default function FoundationsPage() {
   const [active, setActive] = useState(0);
   const [showGlossary, setShowGlossary] = useState(false);
   const [openGroup, setOpenGroup] = useState(0);
+  const [lessonStage, setLessonStage] = useState<"watch" | "read" | "check">("watch");
   const [completed, setCompleted] = useState<string[]>([]);
   const [choice, setChoice] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{ correct: boolean; explanation: string } | null>(null);
@@ -210,8 +211,16 @@ export default function FoundationsPage() {
   const progress = concepts.length ? Math.round((completed.length / concepts.length) * 100) : 0;
   const progressLabel = useMemo(() => completed.length === concepts.length && concepts.length ? "Foundations complete" : `${completed.length} of ${concepts.length} essentials complete`, [completed, concepts.length]);
 
-  function selectModule(index: number) { setActive(index); setOpenGroup(Math.max(0, FOUNDATION_GROUPS.findIndex((group) => index >= group.from && index < group.to))); setShowGlossary(false); setChoice(null); setFeedback(null); }
+  function selectModule(index: number) { setActive(index); setOpenGroup(Math.max(0, FOUNDATION_GROUPS.findIndex((group) => index >= group.from && index < group.to))); setLessonStage("watch"); setShowGlossary(false); setChoice(null); setFeedback(null); }
   function openGlossary() { setShowGlossary(true); setChoice(null); setFeedback(null); }
+  function goToStage(stage: "watch" | "read" | "check") {
+    setLessonStage(stage);
+    if (stage === "read") {
+      const written = document.getElementById("foundation-read") as HTMLDetailsElement | null;
+      if (written) written.open = true;
+    }
+    document.getElementById(`foundation-${stage}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   async function answer(index: number) {
     if (!lesson) return;
     setChoice(index); setError(null);
@@ -250,9 +259,9 @@ export default function FoundationsPage() {
         <div className="spread"><span className="badge">Essential {active + 1} of {concepts.length}</span><span className="small dim">{lesson.durationMinutes} min</span></div>
         {!!prerequisiteTitles.length && <p className="small dim">Builds on: {prerequisiteTitles.join(", ")}</p>}
         <h2>{lesson.title}</h2>
-        <nav className="foundation-lesson-map" aria-label="Lesson sections"><span>Watch</span><span>Read</span><span>Check</span></nav>
+        <nav className="foundation-lesson-map" aria-label="Lesson sections">{(["watch", "read", "check"] as const).map((stage) => <button type="button" key={stage} className={lessonStage === stage ? "active" : ""} aria-current={lessonStage === stage ? "step" : undefined} onClick={() => goToStage(stage)}>{stage}</button>)}</nav>
         {lesson.video && (
-          <figure className="foundation-video">
+          <figure className="foundation-video" id="foundation-watch">
             {/* key forces React to tear down and rebuild the element when the
                 learner switches concept — without it the browser keeps the
                 previous concept's buffered media and the new lesson opens on
@@ -262,6 +271,8 @@ export default function FoundationsPage() {
               controls
               preload="metadata"
               playsInline
+              onPlay={() => setLessonStage("watch")}
+              onFocus={() => setLessonStage("watch")}
               poster={`/foundations/${lesson.video}.jpg`}
               aria-label={`Video lesson: ${lesson.title}`}
             >
@@ -277,7 +288,7 @@ export default function FoundationsPage() {
             default when there is none, so a concept without video reads
             exactly as it did before. Native <details> so it is keyboard
             accessible and findable by in-page search with no JS. */}
-        <details className="foundation-text" open={!lesson.video}>
+        <details className="foundation-text" id="foundation-read" open={!lesson.video} onToggle={(event) => { if (event.currentTarget.open) setLessonStage("read"); }}>
           <summary>{lesson.video ? "Read the written lesson" : "Written lesson"}</summary>
           <div className="foundation-text-body">
           <p className="foundation-summary"><Suited>{lesson.explanation}</Suited></p>
@@ -298,6 +309,7 @@ export default function FoundationsPage() {
         <details className="foundation-source"><summary>Content source and version</summary><p className="small dim">Reviewed source · {lesson.versionId}</p></details>
           </div>
         </details>
+        <div id="foundation-check" onFocusCapture={() => setLessonStage("check")}>
         {lesson.quiz?.length
           ? <ConceptQuiz key={lesson.versionId} concept={lesson} onPassed={() => setCompleted((old) => {
               const next = old.includes(lesson.versionId) ? old : [...old, lesson.versionId];
@@ -307,6 +319,7 @@ export default function FoundationsPage() {
           : lesson.interaction
             ? <InteractionCheck interaction={lesson.interaction} chosen={choice} feedback={feedback} onPick={answer} />
             : <section className="knowledge-check"><span className="lab">Quick check</span><h3><Suited>{lesson.knowledgeCheck.question}</Suited></h3><div className="check-options">{lesson.knowledgeCheck.options.map((option, index) => <button key={option} className={choice === index ? (feedback?.correct ? "correct" : "incorrect") : ""} onClick={() => answer(index)}><Suited>{option}</Suited></button>)}</div>{feedback && <p className={feedback.correct ? "feedback good" : "feedback"}>{feedback.correct ? "Correct. " : ""}<Suited>{feedback.explanation}</Suited></p>}</section>}
+        </div>
         {error && <p className="feedback">{error}</p>}
         <div className="foundation-actions"><button className="btn btn-q" disabled={active === 0} onClick={() => selectModule(active - 1)}>Previous</button>{isPreview && active === concepts.length - 1 ? <Link className="btn btn-p" href="/register/learner">Unlock all foundations &rarr;</Link> : lesson.nextConceptVersionIds.length ? <button className="btn btn-p" disabled={!isComplete} onClick={() => { const next=concepts.findIndex((concept)=>concept.versionId===lesson.nextConceptVersionIds[0]); if(next>=0)selectModule(next); }}>Next essential &rarr;</button> : <Link className="btn btn-p" href="/learner-quiz">Find my level &rarr;</Link>}</div>
       </div></article>
