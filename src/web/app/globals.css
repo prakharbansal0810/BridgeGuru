@@ -356,12 +356,17 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .bt-history .auction-grid{margin-top:6px;border-color:rgba(255,255,255,.18)}
 .bt-history .auction-head,.bt-history .auction-row>*{border-color:rgba(255,255,255,.14)}
 .bt-history .auction-head{background:rgba(255,255,255,.06);color:#cfe0d6}
-.bidtable-hand{max-width:520px;margin:16px auto 0;background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:10px 14px;display:grid;gap:3px}
-.bidtable-hand .bt-hl{font:600 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#a9c3b6;margin-bottom:4px}
-.bt-suit{display:flex;gap:6px;align-items:baseline;font:700 17px/1.5 var(--mono)}
-.bt-suit>b{width:1.1rem;text-align:center}
-.bt-suit.red-suit,.bt-suit.red-suit>b{color:#ff5964}
-.bt-suit.black-suit,.bt-suit.black-suit>b{color:#fff}
+.bidtable-hand{max-width:520px;margin:16px auto 0;background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:12px 14px;display:grid;gap:8px}
+.bidtable-hand .bt-hl{font:600 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#a9c3b6;margin-bottom:2px}
+.bt-suit{display:flex;gap:8px;align-items:center;font:700 17px/1 var(--mono)}
+.bt-suit>b{width:1.1rem;text-align:center;flex:none}
+.bt-suit.red-suit>b{color:#ff5964}
+.bt-suit.black-suit>b{color:#fff}
+/* Your hand shown as real overlapping card faces, high card first. */
+.bt-faces{display:flex}
+.bt-faces img{width:clamp(28px,4.8vw,36px);aspect-ratio:5/7;border-radius:3px;border:1px solid #d8d5d0;background:#fff;box-shadow:1px 1px 1px rgba(0,0,0,.25)}
+.bt-faces img + img{margin-left:-15px}
+.bt-void{font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#a9c3b6;opacity:.7}
 .bidtable-below{max-width:520px;margin:14px auto 0}
 .bidtable-below h2{font-size:1.05rem;text-align:center;margin:0 0 var(--s3)}
 .bidtable-below .bidding-box{background:rgba(255,255,255,.96);border-radius:8px;padding:10px;margin-top:0}

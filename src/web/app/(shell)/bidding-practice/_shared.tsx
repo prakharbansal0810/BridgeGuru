@@ -11,6 +11,24 @@ export const BIDDING_SUITS: Array<{ key: BridgeSuit; symbol: string }> = [
  *  space-separated so it can't be misread as two cards. */
 export const holdingLabel = (holding: string): string =>
   holding ? holding.split("").map((c) => (c === "T" ? "10" : c)).join(" ") : "—";
+
+/** Card-file rank: the ten's SVG is "10", everything else is its own char. */
+const rankFile = (ch: string): string => (ch === "T" ? "10" : ch);
+
+/** One suit of your hand as actual overlapping card faces (high card first). */
+function SuitFaces({ symbol, suit, holding }: { symbol: string; suit: BridgeSuit; holding: string }) {
+  const red = suit === "H" || suit === "D";
+  return (
+    <div className={`bt-suit ${red ? "red-suit" : "black-suit"}`}>
+      <b>{symbol}</b>
+      {holding
+        ? <span className="bt-faces">{holding.split("").map((ch, i) => (
+            <img key={i} src={`/cards/${rankFile(ch)}${suit}.svg`} alt={`${symbol}${rankFile(ch)}`} draggable={false} />
+          ))}</span>
+        : <span className="bt-void">void</span>}
+    </div>
+  );
+}
 const STRAINS: Array<{ key: "C" | "D" | "H" | "S" | "NT"; label: string }> = [
   { key: "C", label: "♣" }, { key: "D", label: "♦" }, { key: "H", label: "♥" }, { key: "S", label: "♠" }, { key: "NT", label: "NT" },
 ];
@@ -141,9 +159,7 @@ export function BiddingTable({ learnerSeat, dealer, vulnerability = "none", auct
         <div className="bidtable-hand">
           <span className="bt-hl">Your hand</span>
           {BIDDING_SUITS.map((s) => (
-            <div key={s.key} className={`bt-suit ${s.key === "H" || s.key === "D" ? "red-suit" : "black-suit"}`}>
-              <b>{s.symbol}</b><span>{holdingLabel(hand[s.key])}</span>
-            </div>
+            <SuitFaces key={s.key} symbol={s.symbol} suit={s.key} holding={hand[s.key]} />
           ))}
         </div>
       )}
