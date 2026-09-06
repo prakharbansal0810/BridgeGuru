@@ -230,7 +230,37 @@ export default function FoundationsPage() {
       <article className="foundation-lesson panel"><div className="panel-b">
         <div className="spread"><span className="badge">Reviewed · {lesson.versionId}</span><span className="small dim">{lesson.durationMinutes} min</span></div>
         {!!prerequisiteTitles.length && <p className="small dim">Builds on: {prerequisiteTitles.join(", ")}</p>}
-        <h2>{lesson.title}</h2><p className="foundation-summary"><Suited>{lesson.explanation}</Suited></p>
+        <h2>{lesson.title}</h2>
+        {lesson.video && (
+          <figure className="foundation-video">
+            {/* key forces React to tear down and rebuild the element when the
+                learner switches concept — without it the browser keeps the
+                previous concept's buffered media and the new lesson opens on
+                the wrong video, still playing. */}
+            <video
+              key={lesson.video}
+              controls
+              preload="metadata"
+              playsInline
+              poster={`/foundations/${lesson.video}.jpg`}
+              aria-label={`Video lesson: ${lesson.title}`}
+            >
+              <source src={`/foundations/${lesson.video}.mp4`} type="video/mp4" />
+              {/* Reached only if the browser cannot play MP4 at all; the text
+                  version below carries the same teaching. */}
+              Your browser can&apos;t play this video — the written version below covers the same ground.
+            </video>
+          </figure>
+        )}
+        {/* The written lesson. Collapsed by default when a video exists, since
+            the video is then the primary route through the concept; open by
+            default when there is none, so a concept without video reads
+            exactly as it did before. Native <details> so it is keyboard
+            accessible and findable by in-page search with no JS. */}
+        <details className="foundation-text" open={!lesson.video}>
+          <summary>{lesson.video ? "Read the text version" : "The lesson"}</summary>
+          <div className="foundation-text-body">
+          <p className="foundation-summary"><Suited>{lesson.explanation}</Suited></p>
         {lesson.visual === "partnership_table" && <div className="bridge-table" aria-label="Bridge table seating diagram"><span className="seat north">N</span><span className="seat east">E</span><span className="seat south">S</span><span className="seat west">W</span><div><b>North–South</b><small>partners</small><b>East–West</b><small>partners</small></div></div>}
         {lesson.visual === "suits" && <div className="foundation-suits" aria-label="The four card suits"><span>♠<small>Spades</small></span><span className="red-suit">♥<small>Hearts</small></span><span className="red-suit">♦<small>Diamonds</small></span><span>♣<small>Clubs</small></span></div>}
         {!!lesson.snippets?.length && (
@@ -245,6 +275,8 @@ export default function FoundationsPage() {
         )}
         <div className="learning-cue"><span className="lab">Worked example</span><p><Suited>{lesson.example}</Suited></p></div>
         <div className="note"><h4>Common misconception</h4><p className="small"><Suited>{lesson.misconception}</Suited></p></div>
+          </div>
+        </details>
         {lesson.quiz?.length
           ? <ConceptQuiz key={lesson.versionId} concept={lesson} onPassed={() => setCompleted((old) => {
               const next = old.includes(lesson.versionId) ? old : [...old, lesson.versionId];

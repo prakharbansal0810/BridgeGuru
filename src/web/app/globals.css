@@ -200,6 +200,29 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
 .check-options button:hover{border-color:var(--accent)}.check-options button.correct{border-color:var(--good); background:var(--good-wash); color:var(--good)}
 .check-options button.incorrect{border-color:var(--accent); background:var(--accent-wash); color:var(--accent)}
 .check-options button.chosen{border-color:var(--ink); background:var(--surface-2); box-shadow:inset 0 0 0 1px var(--ink)}
+/* Video lesson. Sits directly under the concept title, above the written
+   version, because the video is the primary route through a concept now. */
+.foundation-video{margin:var(--s4) 0 0; padding:0}
+.foundation-video video{width:100%; max-width:900px; aspect-ratio:16/9; display:block;
+  border:1px solid var(--rule); border-radius:8px; background:#000}
+
+/* The written lesson, collapsed beneath the video. Styled as a real control
+   rather than a bare disclosure triangle so it reads as a deliberate choice
+   ("read instead") and not as hidden overflow. */
+.foundation-text{margin-top:var(--s4)}
+.foundation-text>summary{cursor:pointer; display:inline-flex; align-items:center; gap:var(--s2);
+  font-weight:600; font-size:15px; color:var(--ink-2); padding:var(--s2) var(--s3);
+  border:1px solid var(--rule); border-radius:6px; list-style:none; user-select:none}
+.foundation-text>summary::-webkit-details-marker{display:none}
+.foundation-text>summary::before{content:"▸"; font-size:12px; transition:transform .15s ease}
+.foundation-text[open]>summary::before{transform:rotate(90deg)}
+.foundation-text>summary:hover{border-color:var(--rule-strong); color:var(--ink)}
+.foundation-text>summary:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+/* No top margin on the first child: the summary already provides the gap. */
+.foundation-text-body>*:first-child{margin-top:var(--s3)}
+
+/* A concept with no video renders the lesson expanded, so the toggle would be
+   noise — the [open] state on load still shows it, but flush with the text. */
 .foundation-snippets{margin-top:var(--s5); display:grid; gap:var(--s4)}
 .foundation-snippet{border-left:3px solid var(--rule-strong); padding-left:var(--s4)}
 .foundation-snippet h3{font-size:16px; margin:0 0 var(--s2)}

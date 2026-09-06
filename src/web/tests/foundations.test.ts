@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/server/db";
 import { signupIpLimiter } from "@/lib/server/rateLimit";
@@ -141,5 +143,51 @@ describe("private instructor concept annotations", () => {
     expect(secondView.body.annotations).toHaveLength(1);
     expect(firstView.body.annotations[0].note).toContain("staircase");
     expect(secondView.body.annotations[0].note).toContain("target-trick");
+  });
+});
+
+// The concept→video pairing is the one thing here that can break silently:
+// a wrong-but-plausible video plays under the wrong title and nothing errors.
+// These assertions make that a CI failure instead.
+describe("foundation videos", () => {
+  const videoDir = path.resolve(__dirname, "../public/foundations");
+
+  it("gives every concept a video whose file actually exists", () => {
+    for (const concept of REVIEWED_CONCEPTS) {
+      expect(concept.video, `${concept.id} has no video`).toBeTruthy();
+      const file = path.join(videoDir, `${concept.video}.mp4`);
+      expect(fs.existsSync(file), `${concept.id} → ${concept.video}.mp4 is missing`).toBe(true);
+    }
+  });
+
+  it("pairs each concept with a distinct video", () => {
+    const used = REVIEWED_CONCEPTS.map((c) => c.video);
+    expect(new Set(used).size, "two concepts share one video").toBe(used.length);
+  });
+
+  // Guards the ordering that made the mapping correct in the first place. If
+  // the arc is reordered without updating `video`, this fails loudly rather
+  // than quietly showing chapter 7 under concept 9.
+  it("keeps videos in arc order — concept N maps to chapter-N", () => {
+    REVIEWED_CONCEPTS.forEach((concept, index) => {
+      expect(concept.video, `${concept.id} is at position ${index + 1}`).toBe(
+        `chapter-${String(index + 1).padStart(2, "0")}`
+      );
+    });
+  });
+
+  // The <video poster> attribute points at these; a missing one is a silent
+  // 404 and a black box before playback rather than a visible error.
+  it("has a poster frame for every video", () => {
+    for (const concept of REVIEWED_CONCEPTS) {
+      const poster = path.join(videoDir, `${concept.video}.jpg`);
+      expect(fs.existsSync(poster), `${concept.id} → ${concept.video}.jpg is missing`).toBe(true);
+    }
+  });
+
+  it("ships no video file that no concept references", () => {
+    const onDisk = fs.readdirSync(videoDir).filter((f) => f.endsWith(".mp4")).map((f) => f.replace(/\.mp4$/, ""));
+    const referenced = new Set(REVIEWED_CONCEPTS.map((c) => c.video));
+    expect(onDisk.filter((f) => !referenced.has(f)), "orphaned video files").toEqual([]);
   });
 });

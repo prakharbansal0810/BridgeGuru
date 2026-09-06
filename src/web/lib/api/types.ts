@@ -567,6 +567,10 @@ export interface FoundationConcept {
   interaction?: FoundationInteraction;
   snippets?: FoundationSnippet[];
   quiz?: FoundationQuizQuestion[];
+  /** Basename of this concept's narrated video in /foundations (no extension).
+   *  Absent for concepts with no video — the page then shows the written
+   *  lesson expanded instead of collapsed. */
+  video?: string;
 }
 export interface FoundationProgress { conceptVersionId: string; completedAt: string | null; updatedAt: string }
 export interface FoundationsResponse { concepts: FoundationConcept[]; progress: FoundationProgress[] }
