@@ -7,25 +7,15 @@ import "server-only";
 // Confirmed with the user: fall back to the AI model for richer, more specific
 // pedagogical explanations, same "optional credential, real behaviour
 // when set, graceful no-op otherwise" shape this app already uses for
-// Razorpay/SendGrid/Twilio/JaaS (see e.g. lib/server/payments/razorpay.ts,
-// which this file's plain-fetch style mirrors — no SDK dependency needed
-// for a REST API this simple).
+// Razorpay/SendGrid/Twilio/JaaS. The API call itself (and the model choice)
+// lives in lib/server/llm.ts.
 import { logger } from "../logger";
+import { completeText, llmConfigured } from "../llm";
 import { applyPlay, initPlayState, type PlayState } from "./playEngine";
 import type { Card, Deal, Rank, Seat, Suit, Trick } from "./types";
 import { SEATS } from "./types";
 import type { TrickPlayAnalysis } from "./analysis";
 
-const API_URL = "https://api.anthropic.com/v1/messages";
-// Haiku, not Sonnet: this task is turning already-computed structured
-// facts into a few short paragraphs, not open-ended reasoning — it
-// doesn't need the frontier tier. Confirmed live: Sonnet 5 spent its
-// entire token budget on an internal "thinking" block before ever
-// emitting the answer (stop_reason "max_tokens", zero usable text) even
-// at max_tokens 16000, making a single deal's analysis take 50s+; Haiku
-// is the latency/cost-optimized tier and doesn't exhibit the same
-// runaway-thinking behaviour for a task this constrained.
-const MODEL = "claude-haiku-4-5-20251001";
 const SUIT_SYMBOL = { S: "♠", H: "♥", D: "♦", C: "♣" } as const;
 const RANK_NAME: Record<number, string> = { 14: "A", 13: "K", 12: "Q", 11: "J", 10: "10" };
 const SEAT_FULL: Record<Seat, string> = { N: "North", E: "East", S: "South", W: "West" };
@@ -150,40 +140,19 @@ function parseResponse(text: string): { trickNumber: number; seat: string; comme
  * degrade to the existing rule-based commentary, not break the analysis.
  */
 export async function enrichWithLlmCommentary(deal: Deal, tricks: Trick[], plays: TrickPlayAnalysis[]): Promise<void> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return;
+  if (!llmConfigured()) return;
   const mistakes = plays.filter((p) => !p.wasOptimal);
   if (!mistakes.length) return;
 
   try {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({
-        model: MODEL,
-        // Generous relative to the actual output (a JSON array of short
-        // paragraphs, well under 2000 tokens even for a deal with every
-        // trick suboptimal) — see the MODEL comment above for why this
-        // still matters even on the faster tier.
-        max_tokens: 8000,
-        messages: [{ role: "user", content: buildPrompt(deal, tricks, mistakes) }],
-      }),
-    });
-    if (!res.ok) {
-      logger.warn({ status: res.status }, "LLM commentary request failed — keeping rule-based commentary");
-      return;
-    }
-    const body = await res.json();
-    // Don't assume content[0] is the text block — a "thinking" block (or
-    // any other content type) can legitimately come first; find the
-    // first block that actually has text instead of indexing blindly.
-    const blocks: { type?: string; text?: string }[] = Array.isArray(body?.content) ? body.content : [];
-    const text = blocks.find((b) => typeof b?.text === "string")?.text;
-    if (typeof text !== "string") {
-      logger.warn({ blockTypes: blocks.map((b) => b?.type), stopReason: body?.stop_reason }, "LLM commentary response had no text content — keeping rule-based commentary");
-      return;
-    }
-    const parsed = parseResponse(text);
+    // Generous relative to the actual output (a JSON array of short
+    // paragraphs, well under 2000 tokens even for a deal with every trick
+    // suboptimal) — see the LLM_MODEL comment in llm.ts for why this still
+    // matters even on the faster tier. A failed call is already logged
+    // there; here it just means keeping the rule-based commentary.
+    const result = await completeText("deal-commentary", buildPrompt(deal, tricks, mistakes), 8000);
+    if (!result.ok) return;
+    const parsed = parseResponse(result.text);
     if (!parsed) {
       logger.warn("LLM commentary response was not valid JSON — keeping rule-based commentary");
       return;

@@ -50,6 +50,22 @@ describe("animation AI polish", () => {
     expect(res.status).toBe(503);
   });
 
+  it.each([
+    ["the service is unreachable", async () => { throw new Error("network down"); }, "Couldn't reach the AI service"],
+    ["the service returns an error", async () => ({ ok: false, status: 529, json: async () => ({}) }), "returned an error"],
+    ["the reply has no text", async () => ({ ok: true, json: async () => ({ content: [{ type: "thinking" }], stop_reason: "max_tokens" }) }), "response was empty"],
+  ])("502s with a clear message, draft unchanged, when %s", async (_case, fetchImpl, message) => {
+    process.env.ANTHROPIC_API_KEY = "test-key";
+    vi.stubGlobal("fetch", vi.fn(fetchImpl));
+    const { cookie } = await instructor("ai-fail@example.in", true);
+    const anim = await makeAnimation(cookie);
+    const res = await request().post(`/animation-studio/${anim.id}/polish`).set("Cookie", cookie).send({ brief: "Make the wording warmer and more concrete for improvers." });
+    expect(res.status).toBe(502);
+    expect(res.body.error).toContain(message);
+    expect(await prisma.animationRevision.count({ where: { animationDraftId: anim.id } })).toBe(1);
+    expect(await prisma.aiContentUsage.count()).toBe(0);
+  });
+
   it("403s for an instructor without AI access", async () => {
     process.env.ANTHROPIC_API_KEY = "test-key";
     const { cookie } = await instructor("ai-noaccess@example.in", false);

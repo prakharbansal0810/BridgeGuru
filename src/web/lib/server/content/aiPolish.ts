@@ -10,27 +10,22 @@ import "server-only";
 // and the instructor reviews every scene/section before "Mark ready".
 //
 // Same "optional credential, real behaviour when set" shape as
-// bridge/llmCommentary.ts (plain fetch to the Anthropic REST API, no SDK) —
-// but this is button-initiated, so it throws on failure instead of silently
+// bridge/llmCommentary.ts, through the same client (lib/server/llm.ts) — but
+// this is button-initiated, so it throws on failure instead of silently
 // no-op'ing.
 import { isDeepStrictEqual } from "node:util";
 import { prisma } from "../db";
 import { HttpError } from "../http";
-import { logger } from "../logger";
+import { completeText, type LlmFailure, type LlmUsage } from "../llm";
 import { REVIEWED_CONCEPTS, type ReviewedConcept } from "./foundations";
 import type { AnimationDocument, AnimationScene } from "./animationStudio";
 import type { LessonDocument } from "./lessonBuilder";
-
-const API_URL = "https://api.anthropic.com/v1/messages";
-// Same tier as llmCommentary — Haiku, not Sonnet: a constrained "rewrite these
-// prose fields to this brief, keep the facts" task, not open-ended reasoning.
-const MODEL = "claude-haiku-4-5-20251001";
 
 export const reviewedConceptByVersion = new Map<string, ReviewedConcept>(
   REVIEWED_CONCEPTS.map((concept) => [concept.versionId, concept]),
 );
 
-export interface PolishUsage { model: string; inputTokens: number; outputTokens: number }
+export type PolishUsage = LlmUsage;
 
 /** Whether an admin has switched the LLM tools on for this instructor. */
 export async function instructorAiEnabled(instructorId: string): Promise<boolean> {
@@ -50,40 +45,17 @@ export async function assertAiContentAccess(instructorId: string): Promise<void>
 
 // ---- the Anthropic call -------------------------------------------------------
 
-async function callModel(prompt: string, maxTokens: number): Promise<{ text: string; usage: PolishUsage }> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new HttpError(503, "AI generation isn't configured on this deployment.");
+const POLISH_FAILURES: Record<LlmFailure, [status: number, message: string]> = {
+  not_configured: [503, "AI generation isn't configured on this deployment."],
+  unreachable: [502, "Couldn't reach the AI service. Your draft is unchanged — try again in a moment."],
+  http_error: [502, "The AI service returned an error. Your draft is unchanged — try again in a moment."],
+  empty: [502, "The AI response was empty. Your draft is unchanged — try again in a moment."],
+};
 
-  let res: Response;
-  try {
-    res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, messages: [{ role: "user", content: prompt }] }),
-    });
-  } catch (err) {
-    logger.warn({ err }, "AI polish request errored");
-    throw new HttpError(502, "Couldn't reach the AI service. Your draft is unchanged — try again in a moment.");
-  }
-  if (!res.ok) {
-    logger.warn({ status: res.status }, "AI polish request failed");
-    throw new HttpError(502, "The AI service returned an error. Your draft is unchanged — try again in a moment.");
-  }
-  const body = await res.json().catch(() => null);
-  const blocks: { type?: string; text?: string }[] = Array.isArray(body?.content) ? body.content : [];
-  const text = blocks.find((b) => typeof b?.text === "string")?.text;
-  if (typeof text !== "string" || !text.trim()) {
-    logger.warn({ stopReason: body?.stop_reason, blockTypes: blocks.map((b) => b?.type) }, "AI polish response had no text");
-    throw new HttpError(502, "The AI response was empty. Your draft is unchanged — try again in a moment.");
-  }
-  return {
-    text,
-    usage: {
-      model: MODEL,
-      inputTokens: Number(body?.usage?.input_tokens) || 0,
-      outputTokens: Number(body?.usage?.output_tokens) || 0,
-    },
-  };
+async function callModel(prompt: string, maxTokens: number): Promise<{ text: string; usage: PolishUsage }> {
+  const result = await completeText("content-polish", prompt, maxTokens);
+  if (!result.ok) throw new HttpError(...POLISH_FAILURES[result.failure]);
+  return { text: result.text, usage: result.usage };
 }
 
 /** First `{` to last `}`, JSON.parse, tolerating prose around it. */
