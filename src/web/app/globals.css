@@ -2,6 +2,12 @@
   --paper:#F5F3F0; --surface:#FFFFFF; --surface-2:#EFEDE9;
   --ink:#17120E; --ink-2:#5C544D; --ink-3:#746A5F;
   --rule:#DFD9D2; --rule-strong:#BDB5AC;
+  /* The bidding/auction styles were written against --line and the
+     practice-screen styles against --r2, neither of which was ever
+     defined — so every declaration using them was dropped (no border,
+     square corners). Aliases, not new values: --line follows --rule in
+     every theme, --r2 is the house 3px panel radius. */
+  --line:var(--rule); --r2:3px;
   --accent:#C42127; --accent-hover:#A31B20; --accent-wash:#FAEBEA;
   --good:#2E6B4E; --good-wash:#E7F0EA;
   --warn:#8C6110; --warn-wash:#F6EEDC;
