@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { ReminderBanner } from "@/components/ReminderBanner";
 import { SessionFeedbackForm } from "@/components/SessionFeedbackForm";
-import { api, type DailyLoop, type LearnerOccurrence, type LearnerProgress, type SessionFeedback } from "@/lib/api";
+import { api, type LearnerOccurrence, type LearnerProgress, type SessionFeedback } from "@/lib/api";
 import { isInProgress, isReminderWorthy } from "@/lib/bookingReminders";
 import { fmtDate, fmtHour, LEVEL } from "@/lib/format";
 import { usePollWhileFocused } from "@/lib/usePoll";
@@ -21,14 +21,12 @@ export default function LearnerDashboardPage() {
   const { isSignedIn, isChild, user, loading: sessionLoading } = useSession();
   const [sessions, setSessions] = useState<LearnerOccurrence[] | null>(null);
   const [progress, setProgress] = useState<LearnerProgress | null>(null);
-  const [loop, setLoop] = useState<DailyLoop | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [selectedFeedbackKey, setSelectedFeedbackKey] = useState<string | null>(null);
 
   const load = useCallback(() => {
     Promise.all([api.learnerSessions(), api.learnerProgress()]).then(([loadedSessions, loadedProgress]) => { setSessions(loadedSessions); setProgress(loadedProgress); }, setError);
-    api.today().then(setLoop, () => {});
   }, []);
 
   useEffect(() => {
@@ -132,12 +130,6 @@ export default function LearnerDashboardPage() {
           </div>
         </details>
       )}
-      <nav className="learner-shortcuts" aria-label="Learning shortcuts">
-        <Link href="/today"><b>Today</b><span>{loop ? loop.loopComplete ? "Complete" : `${loop.surfaces.filter((surface) => !surface.doneToday).length} activities left` : "Daily practice"}</span></Link>
-        <Link href="/my-lessons"><b>My lessons</b><span>Instructor assignments</span></Link>
-        <Link href="/foundations"><b>Foundations</b><span>Build essential skills</span></Link>
-        <Link href="/progress"><b>Progress</b><span>Evidence and next steps</span></Link>
-      </nav>
       {user && !user.learnerLevel && (
         <div className="note" style={{ marginBottom: "var(--s4)" }}>
           <h4>Get a more relevant learning plan</h4>

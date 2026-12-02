@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandMark } from "./BrandMark";
+import { LearnerShell } from "./LearnerShell";
 import { UserMenu } from "./UserMenu";
 import { api } from "@/lib/api";
 import { NAV, type NavRoleKey } from "@/lib/nav";
@@ -100,6 +101,24 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
   // rather than flashing an empty shell.
   const role = roleOverride ?? primaryRole(isChild, hasRole);
   const def = NAV[role] ?? NAV.visitor;
+
+  // Learners (and child accounts) get the sidebar-free chrome. Every other
+  // role keeps the rail below.
+  if (isSignedIn && (role === "learner" || role === "child")) {
+    return (
+      <LearnerShell
+        unreadCount={unreadCount}
+        theme={theme}
+        onTheme={() => {
+          const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
+          setTheme(next);
+          localStorage.setItem(THEME_KEY, next);
+        }}
+      >
+        {loading ? <p className="small dim">Loading&hellip;</p> : children}
+      </LearnerShell>
+    );
+  }
 
   const others = isSignedIn ? myPersonas.filter((p) => p.key !== role) : [];
   const addLinks: [string, string][] = [];

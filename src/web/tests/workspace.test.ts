@@ -21,7 +21,7 @@ function user(roles: Role[], child = false): PublicUser {
 
 describe("workspaceHref", () => {
   it.each([
-    [["learner"], "/learner-dashboard"],
+    [["learner"], "/home"],
     [["seeker"], "/seeker-dashboard"],
     [["instructor"], "/instructor-dashboard"],
     [["host"], "/host-dashboard"],
@@ -31,7 +31,7 @@ describe("workspaceHref", () => {
   });
 
   it("routes child accounts to the learner workspace", () => {
-    expect(workspaceHref(user(["learner"], true))).toBe("/learner-dashboard");
+    expect(workspaceHref(user(["learner"], true))).toBe("/home");
   });
 
   it("uses the navigation's role priority for multi-role accounts", () => {

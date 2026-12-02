@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
 import { BridgeProvider } from "@/lib/session";
 import { BRAND_NAME } from "@/lib/brand";
 import "./globals.css";
+import "./learner.css";
 
 // Self-hosted via next/font: no external request at runtime, no layout
 // shift, works offline. Inter for body text (a genuinely crisper, more
@@ -21,6 +22,13 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+// Display face for the learner app: titles on Home, the rooms and each page.
+const fraunces = Fraunces({
+  variable: "--font-display",
+  subsets: ["latin"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: BRAND_NAME,
   description: "Get better at Bridge. Find your weaknesses. Practise what matters. Play smarter.",
@@ -30,7 +38,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} ${fraunces.variable}`}>
       <body>
         <BridgeProvider>{children}</BridgeProvider>
       </body>

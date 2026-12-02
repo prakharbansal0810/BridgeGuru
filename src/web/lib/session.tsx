@@ -47,7 +47,7 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 const RegionsContext = createContext<RegionsContextValue | null>(null);
 
 const PERSONA_DEFS: { role: Role; label: string; href: string }[] = [
-  { role: "learner", label: "Learner", href: "/learner-dashboard" },
+  { role: "learner", label: "Learner", href: "/home" },
   { role: "instructor", label: "Instructor", href: "/instructor-dashboard" },
   { role: "host", label: "Partner host", href: "/host-dashboard" },
   { role: "seeker", label: "Partner seeker", href: "/seeker-dashboard" },

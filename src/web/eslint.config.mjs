@@ -51,6 +51,7 @@ const eslintConfig = defineConfig([
       "app/(shell)/bidding-practice/_shared.tsx",
       "app/(shell)/counting/page.tsx",
       "app/(shell)/review/page.tsx",
+      "components/CardFan.tsx",
       "components/AnimationPlayer.tsx",
     ],
     rules: {

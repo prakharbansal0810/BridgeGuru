@@ -6,8 +6,8 @@ import type { PublicUser } from "./api";
  * describe the same active workspace for multi-role accounts.
  */
 export function workspaceHref(user: PublicUser): string {
-  if (user.guardian) return "/learner-dashboard";
-  if (user.roles.includes("learner")) return "/learner-dashboard";
+  if (user.guardian) return "/home";
+  if (user.roles.includes("learner")) return "/home";
   if (user.roles.includes("seeker")) return "/seeker-dashboard";
   if (user.roles.includes("instructor")) return "/instructor-dashboard";
   if (user.roles.includes("host")) return "/host-dashboard";
