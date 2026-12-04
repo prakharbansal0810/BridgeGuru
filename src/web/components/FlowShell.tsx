@@ -18,7 +18,7 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
   const { user } = useSession();
   const pathname = usePathname();
   return (
-    <div id="app" className="lx lx-flow" data-surface="plain">
+    <div id="app" className="lx lx-flow" data-surface="table">
       <header className="lx-topbar">
         <Link className="lx-logo" href="/" aria-label="BridgeGuru home"><BrandMark size={34} /></Link>
         <Link className="lx-back" href={user ? workspaceHref(user) : "/"}>

@@ -222,13 +222,11 @@ span.lx-chip{color:var(--brass); border-color:rgba(227,182,94,.5)}
 
 /* ---------- Front door (signed out) ---------- */
 .lx-visitor .lx-topbar,.lx-flow .lx-topbar{display:flex; justify-content:space-between}
-.lx-flow .lx-stage.is-bare{max-width:none; padding:0}
-.lx-flow .lx-stage:not(.is-bare){max-width:1040px; padding-top:var(--s3)}
+.lx-legacy{max-width:1040px; margin:0 auto; padding:var(--s3) clamp(16px,4vw,48px) var(--s7)}
 .lx-legacy .phead{border-bottom:0; padding-bottom:0; margin-bottom:var(--s4)}
 .lx-legacy .phead h1{font-size:clamp(34px,4.6vw,56px); letter-spacing:-.03em}
-.lx-legacy .panel{border:1px solid var(--rule); border-radius:22px; box-shadow:0 28px 44px -30px rgba(0,0,0,.45)}
 .lx-legacy .panel-b{padding:clamp(18px,3vw,32px)}
-.lx-legacy .note{border-left-width:0; border-radius:16px; background:var(--surface-2)}
+.lx-legacy .note{border:1px solid var(--rule); border-radius:16px; background:rgba(0,0,0,.18)}
 .lx-legacy .note a{color:var(--ink); font-weight:700; text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:3px}
 .lx-flow .lx-topbar{background:transparent; border-bottom-color:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; position:relative}
 .lx-visitor-nav{display:flex; align-items:center; gap:4px}
@@ -314,8 +312,17 @@ span.lx-chip{color:var(--brass); border-color:rgba(227,182,94,.5)}
 .lx-auth-form{display:grid; align-content:center; justify-items:center; padding:clamp(28px,5vw,72px) clamp(20px,4vw,56px)}
 
 /* The sheet: one calm column used by log in and the sign up forms. */
-.lx-sheet{width:min(100%,400px)}
-.lx-sheet.is-wide{width:min(100%,520px)}
+.lx-sheet,.lx-legacy .panel{
+  --ink:#14201A; --ink-2:#4A5A50; --ink-3:#5F6F65; --paper:#EEE8D8; --surface:#FFFEFA; --surface-2:#EFE8D2;
+  --rule:#D8D0BA; --rule-strong:#B3A98F; --accent:#C42127; --accent-hover:#A31B20; --accent-wash:#F8E7E1;
+  --good:#1F6B47; --good-wash:#E1EEDF; --warn:#8C6110; --warn-wash:#F4EAD0;
+  color:var(--ink); border-radius:clamp(18px,2vw,26px);
+  background:linear-gradient(165deg,#FFFCF2 0%,var(--ivory) 55%,var(--ivory-2) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.6), 0 0 0 1px rgba(20,16,10,.2), 0 30px 44px -22px rgba(0,0,0,.6);
+}
+.lx-sheet{width:min(100%,440px); padding:clamp(24px,4vw,40px)}
+.lx-sheet.is-wide{width:min(100%,560px)}
+.lx-legacy .panel{border:0}
 .lx-sheet h1{margin:0 0 24px; font:600 clamp(36px,4.4vw,52px)/1.02 var(--display); letter-spacing:-.03em; color:var(--ink); text-wrap:balance}
 .lx-sheet .field,.lx-legacy .field{margin-bottom:18px}
 .lx-sheet .field>.lab,.lx-legacy .field>.lab{margin-bottom:6px; font:600 13px/1.3 var(--sans); letter-spacing:0; text-transform:none; color:var(--ink-2)}
@@ -342,7 +349,6 @@ span.lx-chip{color:var(--brass); border-color:rgba(227,182,94,.5)}
 .lx-sheet-ok h4{margin:0 0 4px; font:600 16px var(--sans); color:var(--good)}
 .lx-sheet-ok p{margin:2px 0}
 .lx-form{min-height:calc(100dvh - 64px); display:grid; justify-items:center; align-content:start; padding:clamp(4px,2vh,24px) clamp(16px,4vw,48px) 72px}
-.lx-form .lx-sheet{padding:clamp(22px,4vw,40px); border:1px solid var(--rule); border-radius:22px; background:var(--surface); box-shadow:0 28px 44px -30px rgba(0,0,0,.45)}
 
 /* ---------- Sign up: the four suit tiles from the logo ---------- */
 .lx-pick{
