@@ -140,7 +140,7 @@ export default function RegisterInstructorPage() {
               >
                 <h4>Pending review</h4>
                 <p className="small" style={{ marginTop: "var(--s2)" }}>
-                  An admin will approve or reject it — check status any time on your{" "}
+                  An admin will approve or reject it. Check status any time on your{" "}
                   <Link href="/instructor-dashboard">instructor dashboard</Link>.
                 </p>
               </div>
@@ -149,7 +149,7 @@ export default function RegisterInstructorPage() {
                 region={REGION}
                 defaultAmount={providerFee[REGION] ?? 500}
                 buttonLabel="Pay & continue"
-                noteText="Payments aren't live for this region yet — this records the fee for real, without moving actual money."
+                noteText="Payments are not live for this region yet. This records the fee without moving money."
                 nextHref="/instructor-dashboard"
                 nextLabel="Go to my dashboard"
               />
@@ -158,7 +158,7 @@ export default function RegisterInstructorPage() {
           <div className="note note-k">
             <h4>10% commission</h4>
             <p className="small" style={{ marginTop: "var(--s2)" }}>
-              Same as every host &mdash; {BRAND_NAME} takes 10% of each booked class.
+              Same as every host. {BRAND_NAME} takes 10% of each booked class.
             </p>
           </div>
         </div>
@@ -172,7 +172,7 @@ export default function RegisterInstructorPage() {
         <div className="phead">
           <span className="lab">Register &middot; instructor &middot; step 2 of 3</span>
           <h1>Your profile &amp; schedule</h1>
-          <p className="sub">This becomes your application — a {BRAND_NAME} admin reviews it before you appear in the directory.</p>
+          <p className="sub">This becomes your application. A {BRAND_NAME} admin reviews it before you appear in the directory.</p>
         </div>
         <Steps now={2} labels={LABELS} />
         <div className="grid g-side">
@@ -219,7 +219,7 @@ export default function RegisterInstructorPage() {
                 <input value={langs} onChange={(e) => setLangs(e.target.value)} />
               </label>
               <label className="field">
-                <span className="lab">Credential (federation, master points — optional)</span>
+                <span className="lab">Credential (federation, master points, optional)</span>
                 <input
                   value={credential}
                   onChange={(e) => setCredential(e.target.value)}
@@ -260,7 +260,7 @@ export default function RegisterInstructorPage() {
                     In-person locations<span className="req">*</span>
                   </span>
                   <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
-                    Cities or areas you can teach in-person &mdash; message a learner to agree on an exact venue
+                    Cities or areas you can teach in-person. Message a learner to agree on an exact venue
                     before class.
                   </p>
                   <LocationListBuilder value={offlineLocations} onChange={setOfflineLocations} />
@@ -288,7 +288,7 @@ export default function RegisterInstructorPage() {
                 Holidays &amp; breaks
               </span>
               <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
-                Classes won&rsquo;t run on these dates — booked learners keep their remaining sessions, the term
+                Classes won&rsquo;t run on these dates. Booked learners keep their remaining sessions, the term
                 isn&rsquo;t extended to make up for a skipped date.
               </p>
               <HolidayBuilder value={holidays} onChange={setHolidays} />
@@ -296,7 +296,7 @@ export default function RegisterInstructorPage() {
                 Accomplishments &amp; experience
               </span>
               <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
-                Titles, master points, years teaching, notable results &mdash; shown on your public profile and seen
+                Titles, master points, years teaching, notable results. Shown on your public profile and seen
                 by the admin reviewing your application.
               </p>
               <AccomplishmentListBuilder value={accomplishments} onChange={setAccomplishments} />
@@ -304,7 +304,7 @@ export default function RegisterInstructorPage() {
                 Rates by region<span className="req">*</span>
               </span>
               <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
-                An hourly 1:1 rate and an hourly group rate, per region &mdash; a learner sees whichever region&rsquo;s
+                An hourly 1:1 rate and an hourly group rate, per region. A learner sees whichever region&rsquo;s
                 rate matches their own account.
               </p>
               <RateBuilder
@@ -335,7 +335,7 @@ export default function RegisterInstructorPage() {
           <div className="note">
             <h4>What review checks</h4>
             <p className="small" style={{ marginTop: "var(--s2)" }}>
-              An admin reads your evidence and approves or rejects — see the verification ribbon meaning on the
+              An admin reads your evidence and approves or rejects. See the verification ribbon meaning on the
               directory pages.
             </p>
           </div>
@@ -380,7 +380,7 @@ export default function RegisterInstructorPage() {
         <div className="note">
           <h4>Already have an account?</h4>
           <p className="small" style={{ marginTop: "var(--s2)" }}>
-            <Link href="/auth">Sign in</Link> first, then come back here to add the instructor role.
+            <Link href="/auth">Log in</Link> first, then come back here to add the instructor role.
           </p>
         </div>
       </div>

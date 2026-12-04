@@ -1,34 +1,39 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { BRAND_NAME } from "@/lib/brand";
 import { workspaceHref } from "@/lib/workspace";
 
-// Ported from src/frontend/screens/auth.html. The legacy page rebuilds the
-// whole panel's innerHTML per view (renderPasswordMode/renderCodeMode/...);
-// here that's a `view` state variable driving which panel renders, same
-// idea as ordinary React state instead of DOM string rebuilding.
+// One screen, several views: a `view` state variable drives which form shows
+// (password, one time code, then the two forgot steps).
 
-type View = "picker" | "password" | "code" | "codeVerify" | "forgot1" | "forgot2";
+type View = "password" | "code" | "codeVerify" | "forgot1" | "forgot2";
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError || err instanceof Error) return err.message;
   return "Something went wrong.";
 }
 
+const TITLES: Record<View, string> = {
+  password: "Log in",
+  code: "Log in",
+  codeVerify: "Enter the code",
+  forgot1: "Reset it",
+  forgot2: "New password",
+};
+
 export default function AuthPage() {
   const router = useRouter();
   const { user, isSignedIn, refresh } = useSession();
   const [view, setView] = useState<View>("password");
-  const [showPanel, setShowPanel] = useState(false);
   const [identifier, setIdentifier] = useState(""); // shared across code/forgot flows once sent
 
-  // Already signed in (e.g. followed a bookmark back here) — nothing to do.
+  // Already signed in (e.g. followed a bookmark back here): nothing to do.
   useEffect(() => {
     if (user) router.replace(workspaceHref(user));
   }, [user, router]);
@@ -41,92 +46,48 @@ export default function AuthPage() {
   if (isSignedIn) return null;
 
   return (
-    <>
-      <div className="phead">
-        <span className="lab">Welcome to {BRAND_NAME}</span>
-        <h1>Continue your Bridge journey</h1>
-        <p className="sub">Sign in to access your learning, sessions and conversations, or create an account to get started.</p>
-      </div>
-      <div className="grid g-side">
-        <div className="stack">
-          <div className="grid g-2" style={{ maxWidth: 640 }}>
-            <button className="pick" onClick={() => setShowPanel(true)}>
-              <span className="lab">Returning</span>
-              <h3 style={{ marginTop: "var(--s2)" }}>Sign in</h3>
-              <p className="small muted" style={{ marginTop: "var(--s2)" }}>
-                Continue to your account and personalised dashboard.
-              </p>
-            </button>
-            <Link className="pick" href="/register">
-              <span className="lab">New here</span>
-              <h3 style={{ marginTop: "var(--s2)" }}>Create an account</h3>
-              <p className="small muted" style={{ marginTop: "var(--s2)" }}>
-                Choose how you would like to use {BRAND_NAME}.
-              </p>
-            </Link>
-          </div>
-          {showPanel && (
-            <div style={{ maxWidth: 420 }}>
-              <div className="panel">
-                <div className="panel-b">
-                  {(view === "password" || view === "code") && (
-                    <div className="seg" style={{ marginBottom: "var(--s4)" }}>
-                      <label>
-                        <input
-                          type="radio"
-                          name="mode"
-                          checked={view === "password"}
-                          onChange={() => setView("password")}
-                        />
-                        <span>Password / PIN</span>
-                      </label>
-                      <label>
-                        <input type="radio" name="mode" checked={view === "code"} onChange={() => setView("code")} />
-                        <span>One-time code</span>
-                      </label>
-                    </div>
-                  )}
-                  {view === "password" && <PasswordMode onSignedIn={afterAuth} onForgot={() => setView("forgot1")} />}
-                  {view === "code" && (
-                    <CodeMode
-                      onCodeSent={(id) => {
-                        setIdentifier(id);
-                        setView("codeVerify");
-                      }}
-                    />
-                  )}
-                  {view === "codeVerify" && <CodeVerify identifier={identifier} onSignedIn={afterAuth} />}
-                  {view === "forgot1" && (
-                    <ForgotStep1
-                      onBack={() => setView("password")}
-                      onSent={(id) => {
-                        setIdentifier(id);
-                        setView("forgot2");
-                      }}
-                    />
-                  )}
-                  {view === "forgot2" && <ForgotStep2 identifier={identifier} onSignedIn={afterAuth} />}
-                </div>
-              </div>
+    <div className="lx-auth">
+      <aside className="lx-auth-art" aria-hidden>
+        <span className="lx-auth-plate">
+          <Image src="/brand/bridgeguru-icon.png" width={240} height={237} alt="" priority />
+        </span>
+        <span className="lx-auth-welcome">Welcome back</span>
+      </aside>
+      <section className="lx-auth-form">
+        <div className="lx-sheet">
+          <h1>{TITLES[view]}</h1>
+          {(view === "password" || view === "code") && (
+            <div className="lx-tabs" role="tablist" aria-label="How to log in">
+              <button type="button" role="tab" aria-selected={view === "password"} onClick={() => setView("password")}>Password</button>
+              <button type="button" role="tab" aria-selected={view === "code"} onClick={() => setView("code")}>One time code</button>
             </div>
           )}
+          {view === "password" && <PasswordMode onSignedIn={afterAuth} onForgot={() => setView("forgot1")} />}
+          {view === "code" && (
+            <CodeMode
+              onCodeSent={(id) => {
+                setIdentifier(id);
+                setView("codeVerify");
+              }}
+            />
+          )}
+          {view === "codeVerify" && <CodeVerify identifier={identifier} onSignedIn={afterAuth} />}
+          {view === "forgot1" && (
+            <ForgotStep1
+              onBack={() => setView("password")}
+              onSent={(id) => {
+                setIdentifier(id);
+                setView("forgot2");
+              }}
+            />
+          )}
+          {view === "forgot2" && <ForgotStep2 identifier={identifier} onSignedIn={afterAuth} />}
+          <p className="lx-sheet-foot">
+            New here? <Link href="/register">Sign up</Link>
+          </p>
         </div>
-        <div className="stack">
-          <div className="note">
-            <h4>Your progress, in one place</h4>
-            <p className="small" style={{ marginTop: "var(--s2)" }}>
-              Keep track of your level, upcoming sessions and the next step in your learning journey.
-            </p>
-          </div>
-          <div className="note note-k">
-            <h4>One account, flexible roles</h4>
-            <p className="small" style={{ marginTop: "var(--s2)" }}>
-              Learn, teach or make yourself available as a playing partner without maintaining separate accounts.
-            </p>
-          </div>
-        </div>
-      </div>
-    </>
+      </section>
+    </div>
   );
 }
 
@@ -162,22 +123,22 @@ function PasswordMode({ onSignedIn, onForgot }: { onSignedIn: () => void; onForg
     <>
       <label className="field">
         <span className="lab">
-          Email, phone, or child username<span className="req">*</span>
+          Email, phone or username
         </span>
         <input value={id} onChange={(e) => setId(e.target.value)} placeholder="you@example.com" />
       </label>
       <label className="field">
         <span className="lab">
-          Password or PIN<span className="req">*</span>
+          Password or PIN
         </span>
         <input type="password" maxLength={128} value={pw} onChange={(e) => setPw(e.target.value)} />
       </label>
       <ErrorText message={error} />
       <button className="btn btn-p" style={{ width: "100%" }} disabled={busy} onClick={submit}>
-        Sign in &rarr;
+        Log in
       </button>
-      <button className="btn btn-q btn-sm" style={{ width: "100%", marginTop: "var(--s2)" }} onClick={onForgot}>
-        Forgotten your password or PIN?
+      <button type="button" className="lx-textbtn" onClick={onForgot}>
+        Forgot your password?
       </button>
     </>
   );
@@ -210,17 +171,16 @@ function CodeMode({ onCodeSent }: { onCodeSent: (identifier: string) => void }) 
     <>
       <label className="field">
         <span className="lab">
-          Email or phone<span className="req">*</span>
+          Email or phone
         </span>
         <input value={id} onChange={(e) => setId(e.target.value)} placeholder="you@example.com" />
       </label>
       <p className="small dim" style={{ marginBottom: "var(--s3)" }}>
-        We&rsquo;ll send a 6-digit code — child accounts (username + PIN) don&rsquo;t have an email or phone to send
-        one to, so they sign in with the PIN instead.
+        We send a 6 digit code. Child accounts use their PIN instead.
       </p>
       <ErrorText message={error} />
       <button className="btn btn-p" style={{ width: "100%" }} disabled={busy} onClick={submit}>
-        Send code &rarr;
+        Send code
       </button>
     </>
   );
@@ -246,21 +206,16 @@ function CodeVerify({ identifier, onSignedIn }: { identifier: string; onSignedIn
 
   return (
     <>
-      <div className="note" style={{ borderLeftColor: "var(--good)", background: "var(--good-wash)", marginBottom: "var(--s4)" }}>
-        <h4>Code sent</h4>
-        <p className="small" style={{ marginTop: "var(--s2)" }}>
-          Check {identifier} — if an account exists for it, a 6-digit code just arrived. Valid for 10 minutes.
-        </p>
-      </div>
+      <p className="lx-sheet-note">If {identifier} has an account, a 6 digit code is on its way. It lasts 10 minutes.</p>
       <label className="field">
         <span className="lab">
-          6-digit code<span className="req">*</span>
+          6 digit code
         </span>
         <input className="mono" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value)} />
       </label>
       <ErrorText message={error} />
       <button className="btn btn-p" style={{ width: "100%" }} disabled={busy} onClick={submit}>
-        Verify &amp; sign in &rarr;
+        Log in
       </button>
     </>
   );
@@ -291,19 +246,18 @@ function ForgotStep1({ onBack, onSent }: { onBack: () => void; onSent: (identifi
 
   return (
     <>
-      <h3 style={{ marginBottom: "var(--s3)" }}>Reset your password or PIN</h3>
       <label className="field">
         <span className="lab">
-          Email or phone<span className="req">*</span>
+          Email or phone
         </span>
         <input value={id} onChange={(e) => setId(e.target.value)} placeholder="you@example.com" />
       </label>
       <ErrorText message={error} />
       <button className="btn btn-p" style={{ width: "100%" }} disabled={busy} onClick={submit}>
-        Send reset code &rarr;
+        Send reset code
       </button>
-      <button className="btn btn-q btn-sm" style={{ width: "100%", marginTop: "var(--s2)" }} onClick={onBack}>
-        &larr; Back to sign in
+      <button type="button" className="lx-textbtn" onClick={onBack}>
+        Back to log in
       </button>
     </>
   );
@@ -331,21 +285,16 @@ function ForgotStep2({ identifier, onSignedIn }: { identifier: string; onSignedI
 
   return (
     <>
-      <div className="note" style={{ borderLeftColor: "var(--good)", background: "var(--good-wash)", marginBottom: "var(--s4)" }}>
-        <h4>Code sent</h4>
-        <p className="small" style={{ marginTop: "var(--s2)" }}>
-          Check {identifier} — if an account exists for it, a 6-digit code just arrived. Valid for 15 minutes.
-        </p>
-      </div>
+      <p className="lx-sheet-note">If {identifier} has an account, a 6 digit code is on its way. It lasts 15 minutes.</p>
       <label className="field">
         <span className="lab">
-          6-digit code<span className="req">*</span>
+          6 digit code
         </span>
         <input className="mono" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value)} />
       </label>
       <label className="field">
         <span className="lab">
-          New password or PIN<span className="req">*</span>
+          New password or PIN
         </span>
         <input
           type="password"
@@ -357,7 +306,7 @@ function ForgotStep2({ identifier, onSignedIn }: { identifier: string; onSignedI
       </label>
       <ErrorText message={error} />
       <button className="btn btn-p" style={{ width: "100%" }} disabled={busy} onClick={submit}>
-        Reset &amp; sign in &rarr;
+        Save and log in
       </button>
     </>
   );

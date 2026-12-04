@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandMark } from "./BrandMark";
+import { FlowShell } from "./FlowShell";
 import { LearnerShell } from "./LearnerShell";
 import { UserMenu } from "./UserMenu";
 import { VisitorShell } from "./VisitorShell";
@@ -102,6 +103,12 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
   // rather than flashing an empty shell.
   const role = roleOverride ?? primaryRole(isChild, hasRole);
   const def = NAV[role] ?? NAV.visitor;
+
+  // Sign in and sign up share one bare shell, signed in or not, so the page
+  // keeps its state when a form finishes and the session flips.
+  if ((pathname === "/auth" || pathname.startsWith("/register")) && !roleOverride) {
+    return <FlowShell>{loading ? null : children}</FlowShell>;
+  }
 
   // Learners (and child accounts) get the sidebar-free chrome. Every other
   // role keeps the rail below.

@@ -130,7 +130,7 @@ export default function RegisterHostPage() {
                 region={REGION}
                 defaultAmount={providerFee[REGION] ?? 500}
                 buttonLabel="Pay & continue"
-                noteText="Payments aren't live for this region yet — this records the fee for real, without moving actual money."
+                noteText="Payments are not live for this region yet. This records the fee without moving money."
                 nextHref="/host-dashboard"
                 nextLabel="Go to my dashboard"
               />
@@ -139,7 +139,7 @@ export default function RegisterHostPage() {
           <div className="note note-k">
             <h4>10% commission</h4>
             <p className="small" style={{ marginTop: "var(--s2)" }}>
-              Same as instructors &mdash; {BRAND_NAME} takes 10% of each booked session.
+              Same as instructors. {BRAND_NAME} takes 10% of each booked session.
             </p>
           </div>
         </div>
@@ -153,7 +153,7 @@ export default function RegisterHostPage() {
         <div className="phead">
           <span className="lab">Register &middot; host &middot; step 2 of 3</span>
           <h1>Your profile &amp; schedule</h1>
-          <p className="sub">This becomes your application — a {BRAND_NAME} admin reviews it before you appear in the directory.</p>
+          <p className="sub">This becomes your application. A {BRAND_NAME} admin reviews it before you appear in the directory.</p>
         </div>
         <Steps now={2} labels={LABELS} />
         <div className="grid g-side">
@@ -229,7 +229,7 @@ export default function RegisterHostPage() {
               </span>
               {modes.includes("inperson") && (
                 <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
-                  In-person seekers will see your city and country above as your base — message a seeker to agree on
+                  In-person seekers will see your city and country above as your base. Message a seeker to agree on
                   an exact meeting spot before you play.
                 </p>
               )}
@@ -263,7 +263,7 @@ export default function RegisterHostPage() {
                 Holidays &amp; breaks
               </span>
               <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
-                Sessions won&rsquo;t run on these dates — booked seekers keep their remaining sessions, the term
+                Sessions won&rsquo;t run on these dates. Booked seekers keep their remaining sessions, the term
                 isn&rsquo;t extended to make up for a skipped date.
               </p>
               <HolidayBuilder value={holidays} onChange={setHolidays} />
@@ -271,7 +271,7 @@ export default function RegisterHostPage() {
                 Accomplishments &amp; experience
               </span>
               <p className="small dim" style={{ marginBottom: "var(--s2)" }}>
-                Titles, master points, years playing, notable results &mdash; shown on your public profile and seen
+                Titles, master points, years playing, notable results. Shown on your public profile and seen
                 by the admin reviewing your application.
               </p>
               <AccomplishmentListBuilder value={accomplishments} onChange={setAccomplishments} />
@@ -350,7 +350,7 @@ export default function RegisterHostPage() {
         <div className="note">
           <h4>Already have an account?</h4>
           <p className="small" style={{ marginTop: "var(--s2)" }}>
-            <Link href="/auth">Sign in</Link> first, then come back here to add the host role.
+            <Link href="/auth">Log in</Link> first, then come back here to add the host role.
           </p>
         </div>
       </div>

@@ -64,12 +64,12 @@ export function FeeStep({
       } else if (outcome.status === "failed") {
         setError(outcome.reason ?? "The payment did not go through. You have not been charged.");
       } else if (outcome.status === "dismissed") {
-        setError("Payment window closed — your account isn't active yet. You can try again whenever you're ready.");
+        setError("Payment window closed. Your account isn't active yet. You can try again whenever you're ready.");
       } else {
         // Neither confirmed nor failed yet. Never claim the account is
         // active on a payment we haven't seen clear.
         setError(
-          "Your payment is still being confirmed by the bank. Refresh this page in a moment — and don't pay again."
+          "Your payment is still being confirmed by the bank. Refresh this page in a moment. And don't pay again."
         );
       }
     } catch (err) {
@@ -90,7 +90,7 @@ export function FeeStep({
           </p>
         </div>
         <Link className="btn btn-p" style={{ marginTop: "var(--s3)", display: "inline-block" }} href={nextHref}>
-          {nextLabel} &rarr;
+          {nextLabel}
         </Link>
       </>
     );
@@ -127,7 +127,7 @@ export function FeeStep({
         </p>
       )}
       <button className="btn btn-p" style={{ marginTop: "var(--s2)" }} disabled={busy} onClick={pay}>
-        {buttonLabel} &rarr;
+        {buttonLabel}
       </button>
       <p className="small muted" style={{ marginTop: "var(--s3)" }}>
         {paymentsLive

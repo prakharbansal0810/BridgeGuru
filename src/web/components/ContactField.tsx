@@ -61,12 +61,12 @@ export function ContactField({ value, onChange }: { value: ContactValue; onChang
           />
           <span className="hint">Include the country code, e.g. +91 for India.</span>
           {/* Phone verification isn't automatic yet (no DLT-registered SMS
-              route for India) — an admin has to vouch for the account by
+              route for India). An admin has to vouch for the account by
               hand. Email verifies itself immediately, so it's the better
               default; this only shows once someone has actively chosen
               phone, not as a blanket warning up front. */}
           <span className="hint">
-            Email is recommended — it verifies itself right away. A phone number needs an admin to verify it by hand,
+            Email is recommended. It verifies itself right away. A phone number needs an admin to verify it by hand,
             so there may be a short wait before you can book.
           </span>
         </label>

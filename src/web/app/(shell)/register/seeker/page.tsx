@@ -40,7 +40,7 @@ export default function RegisterSeekerPage() {
       <>
         <div className="phead">
           <span className="lab">Register &middot; partner seeker &middot; step 2 of 2</span>
-          <h1>Last step &mdash; the annual registration fee</h1>
+          <h1>Last step: the annual fee</h1>
         </div>
         <Steps now={2} labels={LABELS} />
         <div className="grid g-side">
@@ -51,7 +51,7 @@ export default function RegisterSeekerPage() {
                 region={REGION}
                 defaultAmount={seekerFee[REGION] ?? 250}
                 buttonLabel="Pay & activate"
-                noteText="Payments aren't live for this region yet — this records the fee for real and activates your account, without moving actual money."
+                noteText="Payments are not live for this region yet. This records the fee and activates your account without moving money."
                 nextHref="/find-partner"
                 nextLabel="Find a partner"
               />
@@ -74,7 +74,7 @@ export default function RegisterSeekerPage() {
         <span className="lab">Register &middot; partner seeker &middot; step 1 of 2</span>
         <h1>About you</h1>
         <p className="sub">
-          You will not be listed anywhere &mdash; this only unlocks browsing and booking hosts. Adults 18+.
+          You will not be listed anywhere. This only unlocks browsing and booking hosts. Adults 18+.
         </p>
       </div>
       <Steps now={1} labels={LABELS} />

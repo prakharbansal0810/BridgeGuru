@@ -12,10 +12,9 @@ const prisma = new PrismaClient();
 
 async function login(page: Page, email: string): Promise<void> {
   await page.goto("/auth");
-  await page.getByRole("button", { name: /Returning Sign in/ }).click();
-  await page.getByLabel(/Email, phone, or child username/).fill(email);
+  await page.getByLabel(/Email, phone or username/).fill(email);
   await page.getByLabel(/Password or PIN/).fill(E2E_PASSWORD);
-  await page.getByRole("button", { name: /Sign in/ }).last().click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.getByRole("button", { name: "Account menu" })).toBeVisible();
 }
 
@@ -58,7 +57,7 @@ test("learner feedback reaches only the booked instructor dashboard", async ({ p
 
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("button", { name: "Log out" }).click();
-  await expect(page.getByRole("heading", { name: "Continue your Bridge journey" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Log in", exact: true })).toBeVisible();
 
   await login(page, E2E_INSTRUCTOR_EMAIL);
   await page.goto("/instructor-dashboard");

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { api, type ChildAccount } from "@/lib/api";
@@ -54,111 +55,59 @@ function RegisterLearnerInner() {
 
   if (step === 2) {
     return (
-      <>
-        <div className="phead">
-          <span className="lab">Register &middot; step 2 of 2</span>
-          <h1>Last step &mdash; the annual registration fee</h1>
-        </div>
-        <Steps now={2} labels={["About you", "Annual fee"]} />
-        <div className="grid g-side">
-          <div className="panel">
-            <div className="panel-b">
-              {child && (
-                <div
-                  className="note"
-                  style={{ borderLeftColor: "var(--good)", background: "var(--good-wash)", marginBottom: "var(--s4)" }}
-                >
-                  <h4>Child account created</h4>
-                  <p className="small" style={{ marginTop: "var(--s2)" }}>
-                    Username: <b className="mono">{child.username}</b> &middot; PIN: <b className="mono">{child.pin}</b>
-                  </p>
-                  <p className="small" style={{ marginTop: "var(--s2)" }}>
-                    Save these now &mdash; the PIN is only ever shown this once. Your child signs in with these on{" "}
-                    <a href="/auth">the sign-in page</a>.
-                  </p>
-                </div>
-              )}
-              <span className="lab">Annual registration fee</span>
-              <FeeStep
-                region={REGION}
-                defaultAmount={seekerFee[REGION] ?? 250}
-                buttonLabel="Pay & activate"
-                noteText="Payments aren't live for this region yet — this records the fee for real and activates your account, without moving actual money."
-                nextHref="/find-instructor"
-                nextLabel="Find an instructor"
-              />
+      <div className="lx-form">
+        <div className="lx-sheet is-wide">
+          <Steps now={2} labels={["About you", "Annual fee"]} />
+          <h1>Last step: the annual fee</h1>
+          {child && (
+            <div className="lx-sheet-ok">
+              <h4>Child account ready</h4>
+              <p>Username <b className="mono">{child.username}</b>, PIN <b className="mono">{child.pin}</b></p>
+              <p className="small">Save these now. The PIN is shown once. Your child logs in with them on <a href="/auth">the log in page</a>.</p>
             </div>
-          </div>
-          <div className="note note-k">
-            <h4>What&rsquo;s next</h4>
-            <p className="small" style={{ marginTop: "var(--s2)" }}>
-              Browse instructors, book a real open slot, then check your <a href="/learner-dashboard">dashboard</a>{" "}
-              for the class link.
-            </p>
-          </div>
+          )}
+          <FeeStep
+            region={REGION}
+            defaultAmount={seekerFee[REGION] ?? 250}
+            buttonLabel="Pay and activate"
+            noteText="Payments are not live for this region yet. This records the fee and activates your account without moving money."
+            nextHref="/find-instructor"
+            nextLabel="Find an instructor"
+          />
         </div>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
-      <div className="phead">
-        <span className="lab">Register &middot; {isGuardian ? "guardian" : "learner"} &middot; step 1 of 2</span>
-        <h1>{isGuardian ? "About you (the guardian)" : "About you"}</h1>
+    <div className="lx-form">
+      <div className="lx-sheet is-wide">
+        <Steps now={1} labels={["About you", "Annual fee"]} />
+        <h1>{isGuardian ? "About you, the guardian" : "About you"}</h1>
+        {isGuardian && <p className="lx-sheet-note">Your child gets their own username and PIN once this is done.</p>}
+        {error && <p className="small" style={{ color: "var(--warn)", marginBottom: "var(--s3)" }}>{error}</p>}
+        <label className="field">
+          <span className="lab">Your name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" />
+        </label>
+        <ContactField value={contact} onChange={setContact} />
+        <label className="field">
+          <span className="lab">Password</span>
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
+        </label>
         {isGuardian && (
-          <p className="sub">
-            You hold this account and pay the fee. Your child gets a separate username + PIN once this step is done.
-          </p>
+          <label className="field">
+            <span className="lab">Child&rsquo;s name</span>
+            <input value={childName} onChange={(e) => setChildName(e.target.value)} placeholder="Child’s full name" />
+          </label>
         )}
+        <button className="btn btn-p" style={{ width: "100%" }} disabled={busy} onClick={continueStep1}>
+          Continue
+        </button>
+        <p className="lx-sheet-foot">
+          Have an account? <Link href="/auth">Log in</Link>
+        </p>
       </div>
-      <Steps now={1} labels={["About you", "Annual fee"]} />
-      <div className="grid g-side">
-        <div className="panel">
-          <div className="panel-b" style={{ maxWidth: 560 }}>
-            {error && (
-              <p className="small" style={{ color: "var(--warn)", marginBottom: "var(--s3)" }}>
-                {error}
-              </p>
-            )}
-            <label className="field">
-              <span className="lab">
-                Your name<span className="req">*</span>
-              </span>
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" />
-            </label>
-            <ContactField value={contact} onChange={setContact} />
-            <label className="field">
-              <span className="lab">
-                Password<span className="req">*</span>
-              </span>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 8 characters"
-              />
-            </label>
-            {isGuardian && (
-              <label className="field">
-                <span className="lab">
-                  Child&rsquo;s name<span className="req">*</span>
-                </span>
-                <input value={childName} onChange={(e) => setChildName(e.target.value)} placeholder="Child’s full name" />
-              </label>
-            )}
-            <button className="btn btn-p" disabled={busy} onClick={continueStep1}>
-              Continue &rarr;
-            </button>
-          </div>
-        </div>
-        <div className="note">
-          <h4>You will not be listed</h4>
-          <p className="small" style={{ marginTop: "var(--s2)" }}>
-            Only instructors and hosts appear in a directory.
-          </p>
-        </div>
-      </div>
-    </>
+    </div>
   );
 }

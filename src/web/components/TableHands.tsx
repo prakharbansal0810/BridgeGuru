@@ -15,7 +15,7 @@ export function TableHands() {
     <div className="lx-hands" aria-hidden>
       {(["west", "east"] as const).map((seat) => (
         <span key={seat} className={`lx-hand is-${seat}`}>
-          {spread(SIDE).map((style, n) => <i key={n} className="lx-back" style={style} />)}
+          {spread(SIDE).map((style, n) => <i key={n} className="lx-cardback" style={style} />)}
         </span>
       ))}
       <span className="lx-hand is-south">
