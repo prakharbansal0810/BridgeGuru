@@ -52,6 +52,7 @@ const eslintConfig = defineConfig([
       "app/(shell)/counting/page.tsx",
       "app/(shell)/review/page.tsx",
       "components/CardFan.tsx",
+      "components/TableHands.tsx",
       "components/AnimationPlayer.tsx",
     ],
     rules: {

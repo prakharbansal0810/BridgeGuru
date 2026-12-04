@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { BrandMark } from "./BrandMark";
 import { LearnerShell } from "./LearnerShell";
 import { UserMenu } from "./UserMenu";
+import { VisitorShell } from "./VisitorShell";
 import { api } from "@/lib/api";
 import { NAV, type NavRoleKey } from "@/lib/nav";
 import { usePollWhileFocused } from "@/lib/usePoll";
@@ -118,6 +119,13 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
         {loading ? <p className="small dim">Loading&hellip;</p> : children}
       </LearnerShell>
     );
+  }
+
+  // The front door for signed-out visitors: a chrome-free table, no rail. While
+  // the session is still loading it stays empty so a signed-in visitor never
+  // sees the landing flash before the redirect.
+  if (!isSignedIn && pathname === "/" && !roleOverride) {
+    return <VisitorShell>{loading ? null : children}</VisitorShell>;
   }
 
   const others = isSignedIn ? myPersonas.filter((p) => p.key !== role) : [];
