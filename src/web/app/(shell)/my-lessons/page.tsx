@@ -46,7 +46,7 @@ export default function MyLessonsPage() {
   if (!assignments) return <p className="small dim">Loading your assigned lessons…</p>;
 
   return <>
-    <div className="phead"><span className="lab">My learning</span><h1>Lessons from your instructor</h1><p className="sub">Review the key ideas, practise the assigned hand, and open the full teaching detail whenever you need it.</p></div>
+    <div className="phead"><span className="lab">My learning</span><h1>Lessons from your instructor</h1><p className="sub">Key ideas and practice hands from your coach.</p></div>
     {!assignments.length ? <div className="note"><h4>No lessons assigned yet</h4><p className="small">Your instructor can attach a tailored lesson to one of your booked classes.</p></div> : assignments.map((assignment) => <section className="panel lesson-assignment" style={{ marginBottom: "var(--s4)" }} key={assignment.id}><div className="panel-b">
       <div className="spread"><div><span className="lab">{fmtDate(assignment.occurrenceDate)} · {assignment.instructorName}</span><h2>{assignment.lesson.document.title}</h2></div><span className={assignment.status === "completed" ? "badge badge-k" : "badge"}>{assignment.status}</span></div>
       <div className="lesson-goal"><span className="lab">What you should be able to do</span><p><Suited>{assignment.lesson.document.objective}</Suited></p></div>

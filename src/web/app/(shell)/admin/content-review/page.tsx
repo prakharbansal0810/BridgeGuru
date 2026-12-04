@@ -63,7 +63,7 @@ export default function ContentReviewPage() {
         <span className="lab">Content review</span>
         <h1>Launch sign-off checklist</h1>
         <p className="sub">
-          Every reviewable content item — foundations, the mistake taxonomy, the deal skeletons, the defence
+          Every reviewable content item, foundations, the mistake taxonomy, the deal skeletons, the defence
           corpus, the bidding bank. Two trusted players walk this list before the pilot. Card-play correctness
           is the launch gate (<code>release-audit.md</code>).
         </p>
@@ -74,7 +74,7 @@ export default function ContentReviewPage() {
         {summary.flagged > 0 && <div className="cr-summary-num cr-flagged"><b>{summary.flagged}</b><span>flagged</span></div>}
         <p className="small">
           {summary.launchReady
-            ? "✓ Every launch-critical item is reviewed and nothing is flagged — the content gate is clear."
+            ? "✓ Every launch-critical item is reviewed and nothing is flagged, the content gate is clear."
             : `${summary.launchCriticalRemaining} launch-critical item${summary.launchCriticalRemaining === 1 ? "" : "s"} still to review${summary.flagged ? `, ${summary.flagged} flagged` : ""}.`}
         </p>
       </section>

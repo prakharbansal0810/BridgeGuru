@@ -16,7 +16,7 @@ export function ReportButton({ reportedId }: { reportedId: string }) {
   const [sent, setSent] = useState(false);
 
   if (sent) {
-    return <p className="small dim">Reported — an admin will review this.</p>;
+    return <p className="small dim">Reported, an admin will review this.</p>;
   }
 
   if (!open) {
@@ -49,7 +49,7 @@ export function ReportButton({ reportedId }: { reportedId: string }) {
       <div className="panel-b">
         <span className="lab">Report this conversation</span>
         <p className="small dim" style={{ margin: "var(--s2) 0" }}>
-          Tell us what happened — an admin will review it.
+          Tell us what happened, an admin will review it.
         </p>
         <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What happened?" />
         {error && (

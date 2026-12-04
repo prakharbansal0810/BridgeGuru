@@ -136,7 +136,7 @@ export default function InstructorCockpitPage() {
         <h1>Your students, at a glance</h1>
         <p className="sub">
           Review progress, principles due, speed-drill best and last activity for every active student. Open one
-          for the full weakness profile — pick a weakness, add a note, and a fresh targeted hand lands in their game.
+          for the full weakness profile, pick a weakness, add a note, and a fresh targeted hand lands in their game.
         </p>
         <Link className="btn btn-q btn-sm" href="/instructor-dashboard" style={{ marginTop: "var(--s3)" }}>← Overview</Link>
       </div>

@@ -16,7 +16,7 @@ export function VerifyNotice({ action }: { action: string }) {
     >
       <h4>&#128274; Verify your account to {action}</h4>
       <p>
-        Confirm your email or phone number first — it only takes a minute.{" "}
+        Confirm your email or phone number first, it only takes a minute.{" "}
         <Link href="/account">Go to my account</Link>
       </p>
     </div>

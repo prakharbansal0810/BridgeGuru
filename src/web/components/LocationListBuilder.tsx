@@ -22,7 +22,7 @@ export function LocationListBuilder({ value, onChange }: { value: string[]; onCh
             <input
               value={l}
               onChange={(e) => update(i, e.target.value)}
-              placeholder="e.g. Mumbai — Bandra Bridge Club"
+              placeholder="e.g. Mumbai, Bandra Bridge Club"
               style={{ flex: 1 }}
             />
             <button className="rm" title="Remove" onClick={() => remove(i)} type="button">

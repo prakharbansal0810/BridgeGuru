@@ -92,7 +92,7 @@ function MakePuzzlePanel({ a }: { a: HandAnalysis }) {
       <section className="panel panel-b">
         <span className="lab">Puzzle made</span>
         <p className="small">
-          {made.assignedName ? `Assigned to ${made.assignedName} — it's in their instructor lessons.` : "Ready to share."}
+          {made.assignedName ? `Assigned to ${made.assignedName}, it's in their instructor lessons.` : "Ready to share."}
         </p>
         <div className="puzcreate-copyrow">
           <input className="field" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
@@ -106,14 +106,14 @@ function MakePuzzlePanel({ a }: { a: HandAnalysis }) {
     <section className="panel panel-b">
       <span className="lab">Make a puzzle from this deal</span>
       <p className="small dim">
-        One decision, one link — {SEAT_NAME[decision.seat]} to play at trick {decision.trickNumber}
+        One decision, one link, {SEAT_NAME[decision.seat]} to play at trick {decision.trickNumber}
         {decision.wasOptimal ? "" : " (the card that cost tricks here)"}.
       </p>
       {isInstructor && students.length > 0 && (
         <label className="field" style={{ maxWidth: 320 }}>
           <span className="lab">Assign to a student (optional)</span>
           <select value={assignTo} onChange={(e) => setAssignTo(e.target.value)}>
-            <option value="">Don&rsquo;t assign — just a link</option>
+            <option value="">Don&rsquo;t assign, just a link</option>
             {students.map((s) => <option key={s.learnerId} value={s.learnerId}>{s.name}</option>)}
           </select>
         </label>
@@ -233,11 +233,8 @@ export default function AnalysePage() {
     <>
       <div className="phead">
         <span className="lab">Analyse a deal</span>
-        <h1>Paste a deal, see where the tricks went</h1>
-        <p className="sub">
-          A BBO / RealBridge board (LIN), a PBN, or type the four hands. Include the card play and every
-          declarer or defender card is scored against double-dummy — the same breakdown the drills use.
-        </p>
+        <h1>Where did the tricks go?</h1>
+        <p className="sub">Paste a board or type the hands. Every card is scored against double-dummy.</p>
       </div>
 
       <div className="analyse-modes">

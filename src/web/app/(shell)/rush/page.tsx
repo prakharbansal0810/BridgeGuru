@@ -105,7 +105,7 @@ function RushBoard({ deal, reveal, pending, onPlay, busy }: {
       ? "Resolving the trick…"
       : mine
         ? twoHands
-          ? `Your turn — ${turn === deal.dummySeat ? "play from dummy" : "play your hand"}`
+          ? `Your turn, ${turn === deal.dummySeat ? "play from dummy" : "play your hand"}`
           : "Your turn"
         : `${SEAT_FULL[turn]} to play…`;
   return (
@@ -127,15 +127,15 @@ function RushBoard({ deal, reveal, pending, onPlay, busy }: {
 function verdict(r: RushDealResult): string {
   const diff = r.tricksWon - r.parTricks;
   if (!r.decisions.some((d) => d.mattered)) {
-    return "Every card from here was forced or made no difference — nothing to get wrong.";
+    return "Every card from here was forced or made no difference, nothing to get wrong.";
   }
   const real = r.decisions.filter((d) => d.mattered);
   const clean = real.every((d) => d.lostTricks === 0);
-  if (diff > 0) return `${r.tricksWon} tricks — ${diff} more than par. ${clean ? "Every real choice was right." : ""}`.trim();
+  if (diff > 0) return `${r.tricksWon} tricks, ${diff} more than par. ${clean ? "Every real choice was right." : ""}`.trim();
   if (diff === 0) return clean
-    ? `${r.tricksWon} tricks — matched par, and you found every card.`
-    : `${r.tricksWon} tricks — matched par overall, but a card or two was loose.`;
-  return `${r.tricksWon} tricks — ${-diff} short of par (${r.parTricks}). The ✗ tricks below are where it went.`;
+    ? `${r.tricksWon} tricks, matched par, and you found every card.`
+    : `${r.tricksWon} tricks, matched par overall, but a card or two was loose.`;
+  return `${r.tricksWon} tricks, ${-diff} short of par (${r.parTricks}). The ✗ tricks below are where it went.`;
 }
 
 function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop }: {
@@ -184,7 +184,7 @@ function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop
 
         {allTricks.length > 0 ? (
           <div className="rush-review">
-            <span className="rush-recap-lab">Every trick — before you came in, and after</span>
+            <span className="rush-recap-lab">Every trick, before you came in, and after</span>
             {allTricks.map(({ t, n }) => {
               const ds = decisionsByTrick.get(n) ?? [];
               // If any of your cards this trick was a real choice, show those;
@@ -239,10 +239,10 @@ function DealResultView({ result, mode, score, dealsPlayed, busy, onNext, onStop
                 <span className="rush-trick-cards">{SEAT_FULL[d.seat]}&nbsp;{cardLabel(d.cardKey)}</span>
                 <span className="rush-trick-mark">
                   {!d.mattered
-                    ? "any card — same result"
+                    ? "any card, same result"
                     : d.lostTricks === 0
                       ? "✓ best card"
-                      : `✗ best ${d.bestCardKeys.map(cardLabel).join(" / ")} — cost ${d.lostTricks} trick${d.lostTricks === 1 ? "" : "s"}`}
+                      : `✗ best ${d.bestCardKeys.map(cardLabel).join(" / ")}, cost ${d.lostTricks} trick${d.lostTricks === 1 ? "" : "s"}`}
                 </span>
               </div>
             ))}
@@ -403,7 +403,7 @@ export default function RushPage() {
         </div>
 
         {/* Keyed by deal number: a brand-new deal fully remounts this panel
-            (fresh entrance animation, no stale state) — a new drill is
+            (fresh entrance animation, no stale state), a new drill is
             unmistakably a new drill, not a continuation. */}
         <section key={`deal-${deal.dealNumber}`} className="panel panel-b rush-board rush-deal-in">
           <div className="spread">
@@ -422,11 +422,8 @@ export default function RushPage() {
     <>
       <div className="phead">
         <span className="lab">Speed drill</span>
-        <h1>Jump into a deal already underway.</h1>
-        <p className="sub">
-          Take over a hand somewhere past the middle — the 7th to 12th trick — and play it out. We&rsquo;ll show you
-          right or wrong, and the best card, once the deal&rsquo;s done. Declarer or defence, deal after deal.
-        </p>
+        <h1>Jump into a deal</h1>
+        <p className="sub">Take over a hand between tricks 7 and 12 and play it out.</p>
       </div>
 
       {error != null && <ErrorPanel error={error} />}
@@ -452,7 +449,7 @@ export default function RushPage() {
                 <button className="btn btn-p" disabled={busy} onClick={() => start(mode)}>
                   {startBusy ? "Dealing…" : "Start rush"}
                 </button>
-                {pool < 4 && <p className="small dim">Deals warm up as you play — the first run may take a moment to set up.</p>}
+                {pool < 4 && <p className="small dim">Deals warm up as you play, the first run may take a moment to set up.</p>}
               </section>
             );
           })}

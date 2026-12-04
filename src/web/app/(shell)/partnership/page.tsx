@@ -37,9 +37,9 @@ function PracticeSection({ partnerName }: { partnerName: string }) {
         </div>
       </div>
       <p className="sub">
-        <b>Deal a new hand</b> — each of you plays it alone as declarer, then compare your lines.
-        <b> Drill a shared weakness</b> — same, built around a card-play mistake you both make.
-        <b> Defend / Declare together</b> — one deal, live: you and your partner hold a seat each and take turns, the bot plays the other side.
+        <b>Deal a new hand</b>, each of you plays it alone as declarer, then compare your lines.
+        <b> Drill a shared weakness</b>, same, built around a card-play mistake you both make.
+        <b> Defend / Declare together</b>, one deal, live: you and your partner hold a seat each and take turns, the bot plays the other side.
       </p>
       {error != null && <ErrorPanel error={error} />}
       {!list ? (
@@ -164,7 +164,7 @@ function ActiveCard({ p, reload }: { p: PartnershipView; reload: (next: Partners
       <section className="panel panel-b">
         <span className="lab">Partnership with {p.them.name}</span>
         <p className="sub">
-          Each of you answers on your own. Where your answers don&apos;t match, the row turns amber — that&apos;s a
+          Each of you answers on your own. Where your answers don&apos;t match, the row turns amber, that&apos;s a
           conversation to have before you next sit down. Pin the outcome in the <b>Agreed</b> column.
         </p>
         <div className="pcard-summary">
@@ -223,7 +223,7 @@ function PendingReceived({ p, reload }: { p: PartnershipView; reload: (next: Par
       <span className="lab">Partnership invitation</span>
       <p><b>{p.them.name}</b> has invited you to be their bridge partner on BridgeGuru.</p>
       <p className="sub">
-        Accepting opens a shared system card — the set of agreements a real partnership needs to have made,
+        Accepting opens a shared system card, the set of agreements a real partnership needs to have made,
         each answered by both of you.
       </p>
       {error != null && <ErrorPanel error={error} />}
@@ -308,10 +308,7 @@ export default function PartnershipPage() {
       <div className="phead">
         <span className="lab">My partnership</span>
         <h1>The agreements, written down</h1>
-        <p className="sub">
-          A bridge partnership is a set of shared agreements. Here you both fill in the same system card
-          on your own, and BridgeGuru shows you exactly where you think you agree but don&apos;t.
-        </p>
+        <p className="sub">Fill in the same system card on your own. We show where you think you agree but do not.</p>
       </div>
 
       {error != null && <ErrorPanel error={error} />}

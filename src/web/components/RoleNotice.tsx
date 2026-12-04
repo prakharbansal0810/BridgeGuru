@@ -24,7 +24,7 @@ export function RoleNotice({ feature }: { feature: string }) {
         <span className="lab">Learner account needed</span>
         <h1>{feature} is for learner accounts</h1>
         <p className="sub">
-          You&rsquo;re signed in{asRole ? ` as ${asRole}` : ""}. This is a learner activity &mdash; add a learner
+          You&rsquo;re signed in{asRole ? ` as ${asRole}` : ""}. This is a learner activity, add a learner
           account to try it, or head back to your workspace.
         </p>
       </div>

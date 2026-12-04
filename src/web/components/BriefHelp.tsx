@@ -12,7 +12,7 @@ export function BriefHelp({ sample }: { sample: string }) {
       <summary>How to write your brief</summary>
       <ul className="brief-fields">
         {BRIEF_FIELDS.map((f) => (
-          <li key={f.label}><b>{f.label}</b> — <span className="small dim">{f.hint}</span></li>
+          <li key={f.label}><b>{f.label}</b>, <span className="small dim">{f.hint}</span></li>
         ))}
       </ul>
       <div className="brief-sample">

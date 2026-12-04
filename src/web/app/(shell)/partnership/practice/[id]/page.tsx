@@ -132,7 +132,7 @@ export default function PartnershipPracticePage() {
             legalCardKeys={legal}
             busy={busy}
           />
-          {!complete && !co.turnIsYou && !rev && <p className="small dim">Live — {co.turnLabel.toLowerCase()}.</p>}
+          {!complete && !co.turnIsYou && !rev && <p className="small dim">Live, {co.turnLabel.toLowerCase()}.</p>}
           {error != null && <ErrorPanel error={error} />}
           {complete && co.result && (
             <div className={co.result.made ? "note note-k" : "note"}>
@@ -200,7 +200,7 @@ export default function PartnershipPracticePage() {
             {(a.youOnly + a.partnerOnly + a.neither) > 0 && ` · ${a.youOnly + a.partnerOnly + a.neither} where you diverged`}.
           </p>
           {c.rows.length === 0 ? (
-            <p className="small dim">No divergence — you played the deal the same, optimal way.</p>
+            <p className="small dim">No divergence, you played the deal the same, optimal way.</p>
           ) : (
             <ol className="ptprac-diff">
               {c.rows.map((r, i) => (
@@ -275,7 +275,7 @@ export default function PartnershipPracticePage() {
         {complete && (
           <div className="note note-k">
             <span className="lab">Your line is in</span>
-            <p>You made {p.tricksMade} ({p.beatContract ? "contract made" : "one short"}), par {p.parTricks}. Your partner plays the same deal — you&rsquo;ll compare once they finish.</p>
+            <p>You made {p.tricksMade} ({p.beatContract ? "contract made" : "one short"}), par {p.parTricks}. Your partner plays the same deal, you&rsquo;ll compare once they finish.</p>
           </div>
         )}
       </section>

@@ -21,7 +21,7 @@ function StatusBanner({ status }: { status: ApplicantStatus }) {
       <div className="note note-k" style={{ marginBottom: "var(--s4)" }}>
         <h4>Application pending</h4>
         <p className="small" style={{ marginTop: "var(--s2)" }}>
-          A {BRAND_NAME} admin hasn&rsquo;t decided yet — check back soon.
+          A {BRAND_NAME} admin hasn&rsquo;t decided yet, check back soon.
         </p>
       </div>
     );
@@ -128,7 +128,7 @@ export default function InstructorDashboardPage() {
           <StatusBanner status={status} />
           {occurrences.length === 0 ? (
             <p className="small dim">
-              No classes booked yet{status === "verified" ? " — share your profile link once someone books you." : "."}
+              No classes booked yet{status === "verified" ? ", share your profile link once someone books you." : "."}
             </p>
           ) : <><section className="instructor-next-class"><span className="lab">Next class</span>{occurrenceCard(occurrences[0], 0)}</section>{occurrences.length > 1 && <details className="instructor-later-classes"><summary><span><strong>{occurrences.length - 1} later class{occurrences.length === 2 ? "" : "es"}</strong><small>View the full upcoming schedule</small></span><span aria-hidden>+</span></summary><div className="instructor-later-list">{occurrences.slice(1).map(occurrenceCard)}</div></details>}</>}
         </>

@@ -139,7 +139,7 @@ function DealPlayback({ deal }: { deal: AnimationDeal }) {
           </div>
         )}
         {safeIndex === tricks.length - 1 && (
-          <p className="dealwalk-outcome">Declarer made <b>{deal.ddDeclarerTricks}</b> — {deal.level}<Strain strain={deal.strain} /> {verdict} (double-dummy).</p>
+          <p className="dealwalk-outcome">Declarer made <b>{deal.ddDeclarerTricks}</b>, {deal.level}<Strain strain={deal.strain} /> {verdict} (double-dummy).</p>
         )}
       </div>
       <div className="animation-controls">

@@ -148,7 +148,7 @@ function SegmentBoard({ start, tricks, fromTrickNo, onDone }: {
   return (
     <div className="count-segment" aria-live="polite">
       <div className="spread">
-        <span className="lab">Watch — trick{tricks.length === 1 ? "" : "s"} {fromTrickNo}{tricks.length > 1 ? `–${fromTrickNo + tricks.length - 1}` : ""}</span>
+        <span className="lab">Watch, trick{tricks.length === 1 ? "" : "s"} {fromTrickNo}{tricks.length > 1 ? `–${fromTrickNo + tricks.length - 1}` : ""}</span>
         {!reduced && shownStep < totalCards && <span className="small dim">{shownStep} / {totalCards} cards</span>}
       </div>
       <SeatLegend />
@@ -193,7 +193,7 @@ function NumberPad({ onPick, disabled }: { onPick: (n: number) => void; disabled
 }
 
 const MODE_BLURB: Record<CountingMode, string> = {
-  review: "Every played trick stays on screen — tally from the record.",
+  review: "Every played trick stays on screen, tally from the record.",
   memory: "The new tricks play out once, then vanish. Answer from memory. It ramps as you improve.",
 };
 
@@ -267,10 +267,7 @@ export default function CountingPage() {
         <div className="phead">
           <span className="lab">Counting drill</span>
           <h1>Count the hand</h1>
-          <p className="sub">
-            Eight quick questions on one deal — how many spades West has left, how many tricks you are winning.
-            The skill every strong player has and almost nobody drills. About three minutes.
-          </p>
+          <p className="sub">Eight quick questions on one deal. About three minutes.</p>
         </div>
         {error ? <ErrorPanel error={error} /> : null}
         {!landing ? <p className="small dim">Loading…</p> : (
@@ -299,7 +296,7 @@ export default function CountingPage() {
               <button className="btn btn-p" disabled={busy} onClick={() => start(landing.active ? "review" : mode)}>
                 {busy ? "Dealing…" : landing.active ? "Resume drill →" : "Start drill →"}
               </button>
-              {landing.active && <p className="small dim">You have a drill in progress — resume it first.</p>}
+              {landing.active && <p className="small dim">You have a drill in progress, resume it first.</p>}
             </section>
             {landing.recent.length > 0 && (
               <section className="panel panel-b">
@@ -327,7 +324,7 @@ export default function CountingPage() {
         <div className="phead">
           <span className="lab">Counting drill complete{session.mode === "memory" ? " · from memory" : ""}</span>
           <h1>{session.score} / {session.total}</h1>
-          <p className="sub">{session.score === session.total ? "Every count spot on. That's the hard part of card play." : "Keep at it daily — counting is a habit, not a talent."}</p>
+          <p className="sub">{session.score === session.total ? "Every count spot on. That's the hard part of card play." : "Keep at it daily, counting is a habit, not a talent."}</p>
         </div>
         <section className="panel panel-b">
           <span className="lab">By skill</span>
@@ -408,7 +405,7 @@ export default function CountingPage() {
         {justAnswered ? (
           <>
             <div className={`note ${justAnswered.correct ? "note-k" : ""}`}>
-              <h4>{justAnswered.correct ? "✓ Correct" : `Not quite — the answer is ${justAnswered.correctAnswer}`}</h4>
+              <h4>{justAnswered.correct ? "✓ Correct" : `Not quite, the answer is ${justAnswered.correctAnswer}`}</h4>
               <p className="small">{justAnswered.explanation}</p>
             </div>
             {session.mode === "memory" && view.board.tricks.length > 0 && (
@@ -427,7 +424,7 @@ export default function CountingPage() {
       </section>
 
       <p className="small dim">
-        <Link href="#" onClick={(e) => { e.preventDefault(); finish(); }}>Leave this drill</Link> — your streak counts finished drills only.
+        <Link href="#" onClick={(e) => { e.preventDefault(); finish(); }}>Leave this drill</Link>, your streak counts finished drills only.
       </p>
     </>
   );

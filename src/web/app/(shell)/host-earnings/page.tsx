@@ -30,7 +30,7 @@ export default function HostEarningsPage() {
         <h1>What you&rsquo;ve earned, and from what</h1>
         <p className="sub">
           {BRAND_NAME} takes 10% of what a seeker pays per session. Every figure below counts only payments that have
-          actually <b>cleared</b> — reserved-but-unpaid bookings are never included. Payments in regions the gateway
+          actually <b>cleared</b>, reserved-but-unpaid bookings are never included. Payments in regions the gateway
           isn&rsquo;t live for are still simulated, and there is no payout/bank-transfer step built yet either: this is
           a ledger of what has been earned, not of what has been paid out.
         </p>
@@ -50,7 +50,7 @@ export default function HostEarningsPage() {
         </div>
       </div>
       {earnings.payments.length === 0 ? (
-        <p className="small dim">No sessions paid for yet — once a seeker books and pays to play with you, it shows up here.</p>
+        <p className="small dim">No sessions paid for yet, once a seeker books and pays to play with you, it shows up here.</p>
       ) : (
         <div className="tablewrap">
           <table>

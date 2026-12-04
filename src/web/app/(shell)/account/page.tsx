@@ -267,7 +267,7 @@ export default function AccountPage() {
             <div className="note" style={{ borderLeftColor: "var(--warn)", marginTop: "var(--s5)" }}>
               <h4>Deactivate account</h4>
               <p className="small" style={{ marginTop: "var(--s2)" }}>
-                This signs you out everywhere and blocks future logins — your profile, bookings, and payment history
+                This signs you out everywhere and blocks future logins, your profile, bookings, and payment history
                 stay in place, they&rsquo;re just no longer accessible. If you&rsquo;re a guardian, you&rsquo;ll need
                 to remove or reassign your children&rsquo;s accounts first.
               </p>
@@ -300,7 +300,7 @@ export default function AccountPage() {
         <div className="note">
           <h4>Changed your mind?</h4>
           <p className="small" style={{ marginTop: "var(--s2)" }}>
-            There&rsquo;s no self-service way back in — a deactivated account can only be reactivated by an admin,
+            There&rsquo;s no self-service way back in, a deactivated account can only be reactivated by an admin,
             not by signing up again or logging back in.
           </p>
         </div>

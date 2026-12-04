@@ -135,7 +135,7 @@ function Inner() {
       <div className="phead">
         <span className="lab">Class notes</span>
         <h1>{note?.subject ?? "Class notes"}</h1>
-        {note && <p className="sub">{note.canEdit ? "What was covered, the takeaways, and what to do before next time." : "Your instructor's notes from this class — refer back any time."}</p>}
+        {note && <p className="sub">{note.canEdit ? "What was covered, the takeaways, and what to do before next time." : "Your instructor's notes from this class, refer back any time."}</p>}
       </div>
       {error != null && <ErrorPanel error={error} />}
       {!note ? <p className="small dim">Loading…</p> : note.canEdit ? <Editor note={note} onSaved={setNote} /> : <ReadView note={note} />}

@@ -39,11 +39,11 @@ export function RibbonLegend() {
     <div className="legend-row">
       <span className="legend-item">
         <RibbonSVG ok />
-        <span>Verified &mdash; approved by a {BRAND_NAME} admin</span>
+        <span>Verified, approved by a {BRAND_NAME} admin</span>
       </span>
       <span className="legend-item">
         <RibbonSVG ok={false} />
-        <span>Being checked &mdash; a person is reviewing their application</span>
+        <span>Being checked, a person is reviewing their application</span>
       </span>
     </div>
   );

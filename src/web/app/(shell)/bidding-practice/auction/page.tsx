@@ -109,12 +109,11 @@ export default function AuctionDrillsPage() {
   return (
     <>
       <div className="phead">
-        <span className="lab">Auction drills · {system.versionId}</span>
-        <h1>Bid a whole auction, not just one call</h1>
+        <span className="lab">Bidding</span>
+        <h1>Bid the whole auction</h1>
         <p className="sub">
-          You take one seat and bid every round. A deterministic pilot bot fills the other three, then the finished
-          contract is compared with par. {" "}
-          <Link href="/bidding-practice">Single-decision practice →</Link>
+          You take one seat. A bot fills the other three.{" "}
+          <Link href="/bidding-practice">Single calls →</Link>
         </p>
       </div>
 
@@ -195,7 +194,7 @@ export default function AuctionDrillsPage() {
                 <ul className="small">
                   {run.learnerReview.map((entry, index) => (
                     <li key={index}>
-                      <strong>{entry.call}</strong> — {RESULT_LABEL[entry.result]}
+                      <strong>{entry.call}</strong>, {RESULT_LABEL[entry.result]}
                       {entry.result !== "preferred" && <> (pilot: {entry.systemCall})</>}
                       <br /><span className="dim">{entry.note}</span>
                     </li>
@@ -209,7 +208,7 @@ export default function AuctionDrillsPage() {
                 <span className="lab">What the bot did</span>
                 <ul className="small dim">
                   {run.botCalls.map((entry, index) => (
-                    <li key={index}>{entry.seat} {entry.call} — {entry.rationale}</li>
+                    <li key={index}>{entry.seat} {entry.call}, {entry.rationale}</li>
                   ))}
                 </ul>
               </>

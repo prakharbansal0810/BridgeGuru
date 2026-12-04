@@ -130,7 +130,7 @@ export default function AdminUsersPage() {
                 <div className="row" style={{ gap: 6, marginTop: 6 }}>
                   {/* Outbound email is a console stub on this deployment, so a
                       tester never receives their link and stays blocked from
-                      booking. This vouches for them directly — see ADR-004. */}
+                      booking. This vouches for them directly, see ADR-004. */}
                   <button className="btn btn-q btn-sm" disabled={rowBusy[u.id]} onClick={() => verifyUser(u)}>
                     Mark verified
                   </button>

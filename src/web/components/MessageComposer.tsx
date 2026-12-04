@@ -90,7 +90,7 @@ export function MessageComposer({
         >
           <h4>Can&rsquo;t send that as written</h4>
           <p className="small" style={{ marginTop: "var(--s2)" }}>
-            Sharing {violation.violations.join(" or ")} isn&rsquo;t allowed here — keep the conversation on {BRAND_NAME} so
+            Sharing {violation.violations.join(" or ")} isn&rsquo;t allowed here, keep the conversation on {BRAND_NAME} so
             it stays covered by verification and reporting. Here&rsquo;s your message with that part removed:
           </p>
           <p

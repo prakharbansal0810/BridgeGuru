@@ -15,9 +15,9 @@ const RATING_TREND: Record<"improving" | "holding" | "slipping" | "new", string>
 };
 
 const THEME_TREND_LABEL: Record<"improving" | "holding" | "slipping" | "too_new", string> = {
-  improving: "Improving — fewer tricks lost to this lately",
+  improving: "Improving, fewer tricks lost to this lately",
   holding: "Not shifting yet",
-  slipping: "Getting worse — losing more to this lately",
+  slipping: "Getting worse, losing more to this lately",
   too_new: "Too new to call",
 };
 
@@ -71,9 +71,9 @@ export default function ImprovePage() {
   const { cardPlay, bidding, focus, drills, trend, generatedDrill, coachDrills } = profile;
   const pendingCoachDrills = (coachDrills ?? []).filter((d) => d.status !== "completed");
   const TREND_LABEL: Record<typeof trend.direction, string> = {
-    improving: "Trending down — you're bleeding fewer tricks lately.",
+    improving: "Trending down, you're bleeding fewer tricks lately.",
     holding: "Holding steady.",
-    slipping: "Trending up — more tricks bled in recent deals.",
+    slipping: "Trending up, more tricks bled in recent deals.",
     not_enough_data: "Play a few more deals to see a trend.",
   };
   const trendMax = Math.max(1, ...trend.recent.map((r) => r.tricksBled));
@@ -88,8 +88,7 @@ export default function ImprovePage() {
         <span className="lab">My game</span>
         <h1>What to practise next</h1>
         <p className="sub">
-          Start with one priority from your recent play. See why it matters, practise the decision, and open the
-          detailed evidence when you want it. Your instructor lessons and guided path remain in <Link href="/progress">My progress</Link>.
+          Start with one priority from your recent play. Your lessons and guided path are in <Link href="/progress">My progress</Link>.
         </p>
       </div>
 
@@ -123,7 +122,7 @@ export default function ImprovePage() {
           </div></details>
 
           <details className="improve-detail"><summary><span><b>Detailed evidence and rating</b><small>Every measurement, replay and recommendation used for this guidance</small></span><span aria-hidden="true">+</span></summary><div className="improve-detail-body">
-          <section className="improve-source"><button className="btn btn-q btn-sm" disabled={busy} onClick={refresh}>{busy ? "Refreshing…" : "Refresh analysis"}</button><p className="small dim improve-pending">From {cardPlay.bySource.placement} placement · {cardPlay.bySource.defence} defence · {cardPlay.bySource.practice} practice deal{cardPlay.bySource.placement + cardPlay.bySource.defence + cardPlay.bySource.practice === 1 ? "" : "s"}.{cardPlay.dealsPending > 0 && ` ${cardPlay.dealsPending} older deal${cardPlay.dealsPending === 1 ? "" : "s"} not analysed yet — refresh to work through them.`}</p></section>
+          <section className="improve-source"><button className="btn btn-q btn-sm" disabled={busy} onClick={refresh}>{busy ? "Refreshing…" : "Refresh analysis"}</button><p className="small dim improve-pending">From {cardPlay.bySource.placement} placement · {cardPlay.bySource.defence} defence · {cardPlay.bySource.practice} practice deal{cardPlay.bySource.placement + cardPlay.bySource.defence + cardPlay.bySource.practice === 1 ? "" : "s"}.{cardPlay.dealsPending > 0 && ` ${cardPlay.dealsPending} older deal${cardPlay.dealsPending === 1 ? "" : "s"} not analysed yet, refresh to work through them.`}</p></section>
 
           {rating && rating.overall !== null && <section className="panel panel-b rating-card"><div className="rating-headline"><div><span className="rating-value">{rating.overall}</span><span className="rating-band">{rating.band}</span></div><p className="small dim">{rating.basis}</p></div><ul className="rating-pillars">{rating.pillars.map((p) => <li key={p.key}><div className="rating-pillar-head"><strong>{p.label}</strong><span className="rating-pillar-value">{p.value}</span><span className={`small rating-trend t-${p.trend}`}>{RATING_TREND[p.trend]}</span></div><p className="small dim">{p.note}</p></li>)}</ul></section>}
 
@@ -153,8 +152,8 @@ export default function ImprovePage() {
               </p>
               <p className="small dim">
                 Difficulty <strong>{generatedDrill.difficulty.band}</strong> ({generatedDrill.difficulty.score}/5)
-                {generatedDrill.difficulty.factors.length > 0 && <> — {generatedDrill.difficulty.factors.slice(0, 3).join(", ")}</>}.
-                {" "}Generated just for you and it changes as this weakness does — never a replay of an old hand.
+                {generatedDrill.difficulty.factors.length > 0 && <>, {generatedDrill.difficulty.factors.slice(0, 3).join(", ")}</>}.
+                {" "}Generated just for you and it changes as this weakness does, never a replay of an old hand.
               </p>
               <button
                 className="btn btn-p btn-sm"
@@ -168,13 +167,13 @@ export default function ImprovePage() {
 
           {drills.length > 0 && (
             <section className="improve-drills">
-              <span className="lab">Drill your weak spots — replay the exact hands you slipped on</span>
+              <span className="lab">Drill your weak spots, replay the exact hands you slipped on</span>
               {drills.map((drill, index) => (
                 <div key={index} className="panel panel-b improve-drill">
                   <h3>{drill.label}</h3>
                   <p className="small">
                     Trick {drill.trickNumber}: you played {drill.cardPlayed}
-                    {drill.betterCards ? <>, {drill.betterCards} was the play</> : null} — {drill.tricksLost} trick{drill.tricksLost === 1 ? "" : "s"}.
+                    {drill.betterCards ? <>, {drill.betterCards} was the play</> : null}, {drill.tricksLost} trick{drill.tricksLost === 1 ? "" : "s"}.
                   </p>
                   <p className="small dim">{drill.coaching}</p>
                   <Link className="btn btn-p btn-sm" href={drill.href}>{drill.actionLabel} →</Link>
@@ -229,7 +228,7 @@ export default function ImprovePage() {
               </ul>
               {cardPlay.untaggedMistakes > 0 && (
                 <p className="small dim">
-                  {cardPlay.untaggedMistakes} other sub-optimal card{cardPlay.untaggedMistakes === 1 ? "" : "s"} did not fit a named theme — see the trick-by-trick replay on each deal result.
+                  {cardPlay.untaggedMistakes} other sub-optimal card{cardPlay.untaggedMistakes === 1 ? "" : "s"} did not fit a named theme, see the trick-by-trick replay on each deal result.
                 </p>
               )}
             </section>

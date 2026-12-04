@@ -4,9 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorPanel } from "@/components/ErrorPanel";
+import { SuitIcon, isRedSuit } from "@/components/SuitIcon";
+import type { Suit } from "@/lib/learnerNav";
 import { api, type DailyLoop } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { RoleNotice } from "@/components/RoleNotice";
+
+const SUIT_FOR: Record<string, Suit> = { daily: "S", curriculum: "D", rush: "C" };
 
 function resetsIn(iso: string): string {
   const ms = new Date(iso).getTime() - Date.now();
@@ -35,8 +39,8 @@ export default function TodayPage() {
     <>
       <div className="phead">
         <span className="lab">Today</span>
-        <h1>{loop?.loopComplete ? "Loop complete — nice." : "Your five-minute Bridge loop"}</h1>
-        <p className="sub">Play a deal, review what is due and sharpen one quick decision. A caught-up activity already counts.</p>
+        <h1>{loop?.loopComplete ? "Loop complete, nice." : "Your five-minute Bridge loop"}</h1>
+        <p className="sub">A deal, a review and a quick decision.</p>
       </div>
 
       {error != null && <ErrorPanel error={error} />}
@@ -44,35 +48,35 @@ export default function TodayPage() {
         <p className="small dim">Loading…</p>
       ) : (
         <>
-          <section className="panel panel-b today-summary">
-            <div className="today-stat"><b>{done}/3</b><span>done today</span></div>
-            <div className="today-stat"><b>{loop.loopStreak}</b><span>day loop streak</span></div>
-            <div className="today-stat"><b>{loop.seasonPoints}</b><span>ladder points</span></div>
-            {loop.ladder.rank && (
-              <div className="today-stat"><b>#{loop.ladder.rank}</b><span>of {loop.ladder.total} this week</span></div>
-            )}
+          <section className="lx-score" aria-label="Your numbers">
+            <div><b>{done}/3</b><span>done today</span></div>
+            <div><b>{loop.loopStreak}</b><span>day streak</span></div>
+            <div><b>{loop.seasonPoints}</b><span>points</span></div>
+            {loop.ladder.rank && <div><b>#{loop.ladder.rank}</b><span>of {loop.ladder.total}</span></div>}
           </section>
 
-          <div className="today-surfaces">
-            {loop.surfaces.map((s) => (
-              <section key={s.key} className={`panel panel-b today-card${s.doneToday ? " is-done" : ""}`}>
-                <div className="today-card-head">
-                  <span className="today-check" aria-hidden>{s.doneToday ? "✓" : ""}</span>
-                  <span className="lab">{s.label}</span>
-                </div>
-                <p className="small">{s.detail}</p>
-                <Link className={`btn btn-sm ${s.doneToday ? "btn-q" : "btn-p"}`} href={s.href}>{s.cta}</Link>
-              </section>
-            ))}
+          <div className="lx-hand-cards">
+            {loop.surfaces.map((s, n) => {
+              const suit = SUIT_FOR[s.key] ?? "S";
+              return (
+                <article key={s.key} className={`lx-play-card${isRedSuit(suit) ? " is-red" : ""}${s.doneToday ? " is-done" : ""}`} style={{ ["--n" as string]: n }}>
+                  <SuitIcon suit={suit} className="lx-play-index" />
+                  <SuitIcon suit={suit} className="lx-play-pip" />
+                  <h3>{s.label}</h3>
+                  <p>{s.detail}</p>
+                  <Link className={`btn btn-sm ${s.doneToday ? "btn-q" : "btn-p"}`} href={s.href}>{s.doneToday ? "Done" : s.cta}</Link>
+                </article>
+              );
+            })}
           </div>
 
-          <section className="panel panel-b">
+          <section className="lx-board">
             <div className="spread">
-              <span className="lab">This week&rsquo;s ladder</span>
+              <h3>This week</h3>
               <span className="small dim">resets in {resetsIn(loop.ladder.resetsOn)}</span>
             </div>
             {loop.ladder.top.length === 0 ? (
-              <p className="small dim">No one has scored yet this week. Do your loop and you&rsquo;ll be first.</p>
+              <p className="small dim">No scores yet. Be the first.</p>
             ) : (
               <ol className="today-ladder">
                 {loop.ladder.top.map((e) => (
@@ -91,7 +95,7 @@ export default function TodayPage() {
                 )}
               </ol>
             )}
-            <details className="today-points"><summary>How ladder points work</summary><p className="small dim today-ladder-note">Deal of the day 12 (+4 beating par) · each principle reviewed 2 · speed drill 1 per 25. Adult learners are listed; younger players see their own rank privately.</p></details>
+            <details className="today-points"><summary>How points work</summary><p className="small dim today-ladder-note">Deal of the day 12, plus 4 for beating par. Each principle reviewed 2. Speed drill 1 per 25.</p></details>
           </section>
         </>
       )}

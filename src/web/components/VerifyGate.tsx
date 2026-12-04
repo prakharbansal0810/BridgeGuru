@@ -45,7 +45,7 @@ export function VerifyGate({ action }: { action: string }) {
       <h4>&#128274; Verify your account to {action}</h4>
       <p className="small" style={{ marginTop: "var(--s2)" }}>
         Check your email or phone for the verification link/code, then come back and tap &ldquo;I&rsquo;ve
-        verified&rdquo; below &mdash; your progress on this page won&rsquo;t be lost.
+        verified&rdquo; below, your progress on this page won&rsquo;t be lost.
       </p>
       {resendMessage && (
         <p className="small" style={{ color: "var(--good)", marginTop: "var(--s2)" }}>
@@ -62,7 +62,7 @@ export function VerifyGate({ action }: { action: string }) {
           Resend verification
         </button>
         <button type="button" className="btn btn-p btn-sm" disabled={refreshBusy} onClick={recheck}>
-          I&rsquo;ve verified &mdash; check again
+          I&rsquo;ve verified, check again
         </button>
       </div>
     </div>

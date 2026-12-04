@@ -36,9 +36,10 @@ export function LearnerShell({ children, unreadCount, theme, onTheme }: {
 }) {
   const pathname = usePathname();
   const table = isTablePage(pathname);
+  const room = hubFor(pathname)?.key ?? "none";
 
   return (
-    <div id="app" className="lx" data-surface={table ? "table" : "plain"}>
+    <div id="app" className="lx" data-surface={table ? "table" : "plain"} data-room={room}>
       <header className="lx-topbar">
         <div className="lx-topbar-left"><BackLink pathname={pathname} /></div>
         <Link className="lx-logo" href="/home" aria-label="BridgeGuru home"><BrandMark size={34} /></Link>

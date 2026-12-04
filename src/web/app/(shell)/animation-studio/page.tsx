@@ -57,7 +57,7 @@ function DealSceneEditor({ deal, onChange }: { deal: AnimationDeal; onChange: (d
     try {
       const result = await api.buildDealPlay({ hands: deal.hands, level: deal.level, strain: deal.strain, declarer: deal.declarer });
       onChange({ ...deal, play: result.play, ddDeclarerTricks: result.ddDeclarerTricks, openingLeader: result.openingLeader });
-      setMessage(`Double-dummy: ${deal.level}${deal.strain === "NT" ? "NT" : SUIT_GLYPH[deal.strain]} by ${deal.declarer} — ${result.verdict} (${result.ddDeclarerTricks} tricks). Play-through ready.`);
+      setMessage(`Double-dummy: ${deal.level}${deal.strain === "NT" ? "NT" : SUIT_GLYPH[deal.strain]} by ${deal.declarer}, ${result.verdict} (${result.ddDeclarerTricks} tricks). Play-through ready.`);
     } catch (err) { setError(err instanceof Error ? err.message : "Could not build the play-through."); }
     finally { setBusy(false); }
   };
@@ -78,7 +78,7 @@ function DealSceneEditor({ deal, onChange }: { deal: AnimationDeal; onChange: (d
       <div className="deal-editor-hands">
         {SEATS.map((s) => (
           <div className={`deal-editor-hand${deal.hands[s].length === 13 ? " ok" : ""}`} key={s}>
-            <span className="lab">{s} — {deal.hands[s].length}/13</span>
+            <span className="lab">{s}, {deal.hands[s].length}/13</span>
             <div className="deal-editor-chips">
               {deal.hands[s].map((token) => <button key={token} type="button" className="deal-editor-chip" onClick={() => removeCard(s, token)} aria-label={`Remove ${token} from ${s}`}>{token} ✕</button>)}
             </div>
@@ -203,7 +203,7 @@ export default function AnimationStudioPage() {
       const saved = await api.polishAnimation(selected.id, polishBrief.trim());
       setSelected(saved); setDocument(saved.revision.document); await load();
       setShowPolish(false); setPolishBrief("");
-      setMessage(`AI polish applied as revision ${saved.revision.revisionNumber} — review every scene before marking it ready.`);
+      setMessage(`AI polish applied as revision ${saved.revision.revisionNumber}, review every scene before marking it ready.`);
     } catch (error) { setMessage(error instanceof Error ? error.message : "AI polish failed. Your draft is unchanged."); }
     finally { setBusy(false); }
   }
@@ -213,7 +213,7 @@ export default function AnimationStudioPage() {
       const parsed = JSON.parse(await file.text());
       const draft = await api.importAnimation(parsed);
       setSelected(draft); setDocument(draft.revision.document); await load();
-      setMessage("Imported as a new draft — review it and mark it ready when it's right.");
+      setMessage("Imported as a new draft, review it and mark it ready when it's right.");
     } catch (error) {
       setMessage(error instanceof SyntaxError ? "That file isn't valid JSON." : error instanceof Error ? error.message : "Couldn't import that file.");
     } finally { setBusy(false); }
@@ -238,7 +238,7 @@ export default function AnimationStudioPage() {
     <div className="phead"><span className="lab">Instructor workspace</span><h1>Animation studio</h1><p className="sub">Turn reviewed Bridge foundations into short, editable scene sequences. Your teaching angle, annotations and revisions belong only to you until you attach a ready revision to a learner lesson.</p></div>
     <div className="animation-studio">
       <aside className="lesson-sidebar">
-        <section className="panel"><div className="panel-b"><span className="lab">Generate a starting point</span><label className="field"><span className="lab">Reviewed concept</span><select value={conceptVersionId} onChange={(event) => setConceptVersionId(event.target.value)}>{concepts.map((concept) => <option value={concept.versionId} key={concept.versionId}>{concept.title} · {concept.level}</option>)}</select></label><label className="field"><span className="lab">My teaching angle</span><textarea rows={5} value={teachingAngle} maxLength={500} onChange={(event) => setTeachingAngle(event.target.value)} /></label><button className="btn btn-p" disabled={busy || teachingAngle.trim().length < 3} onClick={create}>{busy ? "Working…" : "Generate editable animation →"}</button><p className="small dim" style={{ marginTop: "var(--s3)" }}>Generation is deterministic and grounded — structured scenes, not an opaque video, so you can change every word and callout.{aiEnabled ? " Once you have a draft, “Polish with AI” reshapes the wording to your brief; the bridge facts and card data stay put." : ""}</p>{aiEnabled && <BriefHelp sample={SAMPLE_ANIMATION_BRIEF} />}</div></section>
+        <section className="panel"><div className="panel-b"><span className="lab">Generate a starting point</span><label className="field"><span className="lab">Reviewed concept</span><select value={conceptVersionId} onChange={(event) => setConceptVersionId(event.target.value)}>{concepts.map((concept) => <option value={concept.versionId} key={concept.versionId}>{concept.title} · {concept.level}</option>)}</select></label><label className="field"><span className="lab">My teaching angle</span><textarea rows={5} value={teachingAngle} maxLength={500} onChange={(event) => setTeachingAngle(event.target.value)} /></label><button className="btn btn-p" disabled={busy || teachingAngle.trim().length < 3} onClick={create}>{busy ? "Working…" : "Generate editable animation →"}</button><p className="small dim" style={{ marginTop: "var(--s3)" }}>Generation is deterministic and grounded, structured scenes, not an opaque video, so you can change every word and callout.{aiEnabled ? " Once you have a draft, “Polish with AI” reshapes the wording to your brief; the bridge facts and card data stay put." : ""}</p>{aiEnabled && <BriefHelp sample={SAMPLE_ANIMATION_BRIEF} />}</div></section>
         <section className="draft-list"><span className="lab">My animations</span>{drafts === null ? <p className="small dim">Loading…</p> : drafts.length === 0 ? <p className="small dim">Your private animation drafts will appear here.</p> : drafts.map((draft) => <button className={selected?.id === draft.id ? "draft-row active" : "draft-row"} key={draft.id} onClick={() => open(draft)}><b>{draft.title}</b><span>revision {draft.revision.revisionNumber} · {draft.conceptVersionId}</span><small>{draft.status}</small></button>)}</section>
       </aside>
       <main>{!selected || !document ? <div className="lesson-empty"><span className="lab">Instructor-authored, source-grounded</span><h2>Create a teaching snippet you can make your own</h2><p className="muted">Start from one reviewed concept. BridgeGuru supplies a safe scene structure; you decide the analogy, emphasis, pacing and learner prompts.</p></div> : <div className="animation-editor">
@@ -252,7 +252,7 @@ export default function AnimationStudioPage() {
         <input ref={fileInputRef} type="file" accept="application/json,.json" style={{ display: "none" }} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importJson(f); }} />
         {showPolish && aiEnabled && (
           <div className="note note-k polish-box">
-            <label className="lab" htmlFor="polish-brief">Your brief — the LLM reshapes the wording to fit it</label>
+            <label className="lab" htmlFor="polish-brief">Your brief, the LLM reshapes the wording to fit it</label>
             <textarea id="polish-brief" className="field" rows={6} maxLength={2000} value={polishBrief} placeholder={SAMPLE_ANIMATION_BRIEF} onChange={(e) => setPolishBrief(e.target.value)} />
             <button className="btn btn-p btn-sm" disabled={busy || polishBrief.trim().length < 20} onClick={polish}>{busy ? "Polishing…" : "Polish with AI →"}</button>
           </div>
@@ -280,7 +280,7 @@ export default function AnimationStudioPage() {
               {showItems && <label className="wide">
                 <span className="lab">
                   {scene.type === "auction" ? "Auction calls · one per line" : "Visual items · one per line"}
-                  <span className="dim small"> — {scene.type === "auction" ? "e.g. 1NT, then Pass, 2♣, 2♥…" : "cards render as faces; type ♠K or hk"}</span>
+                  <span className="dim small">, {scene.type === "auction" ? "e.g. 1NT, then Pass, 2♣, 2♥…" : "cards render as faces; type ♠K or hk"}</span>
                 </span>
                 <textarea
                   value={scene.items.join("\n")}

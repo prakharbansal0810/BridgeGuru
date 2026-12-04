@@ -588,7 +588,7 @@ export function ReplayAnalysis({ tricks, analysis, contract, hands, assessmentId
           the idiomatic React way to do this, rather than an effect calling
           setState synchronously to reset state on every prop change. */}
       <ReplayTrick key={trickIndex} trick={trick} trickIndex={trickIndex} tricks={tricks} hands={hands} nsWon={ns} ewWon={ew} />
-      {playsThisTrick.length === 0 && <p className="small dim" style={{ textAlign: "center" }}>Neither North nor South was on play this trick — the defense led and won it outright.</p>}
+      {playsThisTrick.length === 0 && <p className="small dim" style={{ textAlign: "center" }}>Neither North nor South was on play this trick, the defense led and won it outright.</p>}
       {playsThisTrick.map((play) => <TrickMistake key={play.seat} play={play} />)}
       {assessmentId && mistakeTrickNumbers.has(trickNumber) && retryFrom !== trickNumber && (
         <div className="btn-row" style={{ marginTop: "var(--s3)" }}>
@@ -684,10 +684,10 @@ function RewindRetry({ assessmentId, fromTrick, original, onExit }: {
     const b = branch.branch;
     const delta = original.totalTricksLost - b.totalTricksLost;
     const verdict =
-      b.totalTricksLost === 0 ? "That line is double-dummy perfect — nothing left on the table."
-      : delta > 0 ? `Better line — ${delta} trick${delta === 1 ? "" : "s"} closer to optimal than you played it.`
-      : delta === 0 ? "Same distance from optimal — the tricks were given up elsewhere in the hand."
-      : `That line gave up ${-delta} more — the original was closer.`;
+      b.totalTricksLost === 0 ? "That line is double-dummy perfect, nothing left on the table."
+      : delta > 0 ? `Better line, ${delta} trick${delta === 1 ? "" : "s"} closer to optimal than you played it.`
+      : delta === 0 ? "Same distance from optimal, the tricks were given up elsewhere in the hand."
+      : `That line gave up ${-delta} more, the original was closer.`;
     return wrap(
       <>
         <div className="retry-compare" style={{ display: "flex", gap: "var(--s4)", marginTop: "var(--s3)", flexWrap: "wrap" }}>
@@ -734,7 +734,7 @@ function RewindRetry({ assessmentId, fromTrick, original, onExit }: {
         <span className="small muted">N/S {nsWon} · E/W {ewWon} · {branch.tricks.length} of 13</span>
         <span className="small"><b>{busy ? "Defenders are playing…" : branch.turn === "N" ? "Your turn from dummy" : branch.turn === "S" ? "Your turn from South" : "Defenders are playing…"}</b></span>
       </div>
-      <p className="small dim" style={{ marginTop: "var(--s1)" }}>Play the rest of the hand your way — the defenders will respond.</p>
+      <p className="small dim" style={{ marginTop: "var(--s1)" }}>Play the rest of the hand your way, the defenders will respond.</p>
       <DealTable view={view} onPlay={play} legalCardKeys={legal} busy={busy} />
       <div className="btn-row" style={{ marginTop: "var(--s2)" }}>
         <button className="btn btn-q btn-sm" onClick={() => restart([])} disabled={busy || moves.length === 0}>Start over</button>
@@ -814,7 +814,7 @@ function TrickMistake({ play }: { play: TrickPlayAnalysis }) {
         <span className="small muted">{SEAT_LABEL[play.seat]} played</span>
         <img src={cardImageSrc(play.cardPlayed)} alt={cardName(play.cardPlayed)} />
         <span className="analysis-better small muted">
-          — best was{" "}
+         , best was{" "}
           {play.betterCards.map((c) => (
             <img key={cardKey(c)} src={cardImageSrc(c)} alt={cardName(c)} />
           ))}

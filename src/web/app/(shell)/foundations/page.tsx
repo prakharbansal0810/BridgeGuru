@@ -130,7 +130,7 @@ function GlossaryPanel() {
     <article className="foundation-lesson panel"><div className="panel-b foundation-glossary">
       <div className="spread"><span className="badge">Reference</span><span className="small dim">{GLOSSARY_TERM_COUNT} terms</span></div>
       <h2>Key terms</h2>
-      <p className="foundation-summary">Every word you will meet across the essentials, in plain language. Skim it now, then come back whenever a term is unfamiliar — nothing here is tested.</p>
+      <p className="foundation-summary">Every word you will meet across the essentials, in plain language. Skim it now, then come back whenever a term is unfamiliar, nothing here is tested.</p>
       {FOUNDATION_GLOSSARY.map((grp) => (
         <section key={grp.group} className="glossary-group">
           <h3>{grp.group}</h3>
@@ -222,13 +222,13 @@ function ConceptQuiz({ concept, onPassed }: { concept: FoundationConcept; onPass
       {err && <p className="feedback">{err}</p>}
       {result ? (
         <div className={result.passed ? "note note-k" : "note"}>
-          <h4>{result.passed ? "Passed" : "Not yet"} — {result.score} / {result.total}</h4>
+          <h4>{result.passed ? "Passed" : "Not yet"}, {result.score} / {result.total}</h4>
           <p className="small">
             {result.passed
               ? "This concept is marked complete. Review any you missed above."
               : `You need ${result.passMark} of ${result.total}. Re-read the sections above and try again.`}
           </p>
-          {!result.passed && <button className="btn btn-q btn-sm" onClick={retry}>Try again — keeps your correct answers</button>}
+          {!result.passed && <button className="btn btn-q btn-sm" onClick={retry}>Try again, keeps your correct answers</button>}
         </div>
       ) : (
         <>
@@ -307,7 +307,7 @@ export default function FoundationsPage() {
 
   return <>
     <div className="phead foundations-head">
-      <div><span className="lab">Foundations</span><h1>Understand the game, one idea at a time</h1><p className="sub">The same reviewed content versions support your independent learning and your instructor&apos;s private teaching adaptations.</p></div>
+      <div><span className="lab">Foundations</span><h1>One idea at a time</h1><p className="sub">Start here, and go at your own pace.</p></div>
       <div className="foundation-progress" aria-label={progressLabel}><span className="lab">{progressLabel}</span><div className="progress-track"><span style={{ width: `${progress}%` }} /></div><strong>{progress}%</strong></div>
     </div>
     {isPreview && (
@@ -330,7 +330,7 @@ export default function FoundationsPage() {
         {lesson.video && (
           <figure className="foundation-video" id="foundation-watch">
             {/* key forces React to tear down and rebuild the element when the
-                learner switches concept — without it the browser keeps the
+                learner switches concept, without it the browser keeps the
                 previous concept's buffered media and the new lesson opens on
                 the wrong video, still playing. */}
             <video
@@ -346,7 +346,7 @@ export default function FoundationsPage() {
               <source src={`/foundations/${lesson.video}.mp4`} type="video/mp4" />
               {/* Reached only if the browser cannot play MP4 at all; the text
                   version below carries the same teaching. */}
-              Your browser can&apos;t play this video — the written version below covers the same ground.
+              Your browser can&apos;t play this video, the written version below covers the same ground.
             </video>
           </figure>
         )}

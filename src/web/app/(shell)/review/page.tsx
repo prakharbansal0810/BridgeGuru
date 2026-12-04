@@ -156,7 +156,7 @@ export default function CurriculumPage() {
     setBusy(true);
     setError(null);
     api.reviewQueue().then((q) => {
-      if (q.cards.length === 0) { setError(new Error("Nothing due right now — well done. Come back later.")); return; }
+      if (q.cards.length === 0) { setError(new Error("Nothing due right now, well done. Come back later.")); return; }
       setSession(q.cards);
     }, setError).finally(() => setBusy(false));
   }, []);
@@ -186,11 +186,8 @@ export default function CurriculumPage() {
     <>
       <div className="phead">
         <span className="lab">Daily review</span>
-        <h1>Keep what you&rsquo;ve learned fresh</h1>
-        <p className="sub">
-          A few minutes a day on the durable rules of thumb — one line each, with a quick check. Spaced
-          repetition brings each one back just before you&rsquo;d forget it, so what you learn stays learned.
-        </p>
+        <h1>Keep it fresh</h1>
+        <p className="sub">A few minutes a day. Each rule returns just before you would forget it.</p>
       </div>
 
       {error != null && <ErrorPanel error={error} />}

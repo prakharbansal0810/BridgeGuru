@@ -84,9 +84,9 @@ export default function BiddingPracticePage() {
 
   return <>
     <div className="phead">
-      <span className="lab">Bidding practice · {system.versionId}</span>
-      <h1>Think in partnership before the cards are played</h1>
-      <p className="sub">{system.summary}</p>
+      <span className="lab">Bidding</span>
+      <h1>Make the call</h1>
+      <p className="sub">Bid the hand your partner needs.</p>
       <p className="small" style={{ marginTop: "var(--s2)" }}><b>Single decisions</b> &nbsp;·&nbsp; <Link href="/bidding-practice/auction">Full auctions →</Link></p>
     </div>
     <div className="bidding-layout">
@@ -108,7 +108,7 @@ export default function BiddingPracticePage() {
             <h3>{biddingCallLabel(result.preferredCall)}</h3>
             <p>{result.feedback}</p>
             {!result.retry && (
-              <p className="small dim">Bid again to compare — retries aren&rsquo;t counted toward your progress.</p>
+              <p className="small dim">Bid again to compare, retries aren&rsquo;t counted toward your progress.</p>
             )}
             <div className="btn-row">
               {undoLeft > 0 && (

@@ -28,7 +28,7 @@ export function HolidayBuilder({ value, onChange }: { value: string[]; onChange:
             </button>
           </div>
         ))}
-        {!value.length && <p className="small dim">No holidays declared — classes run every scheduled week.</p>}
+        {!value.length && <p className="small dim">No holidays declared, classes run every scheduled week.</p>}
       </div>
       <button className="btn btn-q btn-sm" style={{ margin: "var(--s2) 0 var(--s4)" }} onClick={add} type="button">
         + Add a holiday/break date

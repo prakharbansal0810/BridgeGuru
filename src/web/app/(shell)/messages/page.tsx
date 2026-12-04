@@ -50,7 +50,7 @@ export default function MessagesPage() {
         <div className="note">
           <h4>No messages yet</h4>
           <p className="small" style={{ marginTop: "var(--s2)" }}>
-            Message an instructor or host from their profile page to start a conversation — e.g. to agree on a
+            Message an instructor or host from their profile page to start a conversation, e.g. to agree on a
             location for an in-person class or match.
           </p>
         </div>

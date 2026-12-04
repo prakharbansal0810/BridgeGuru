@@ -60,11 +60,7 @@ export default function PuzzlesPage() {
       <div className="phead">
         <span className="lab">Puzzle maker</span>
         <h1>Turn a deal into a shareable puzzle</h1>
-        <p className="sub">
-          One decision, one link. Send it to a partner or a student, or drop the embed into a page — anyone can
-          try it without an account, and you see how many got it. To build one from a deal you&rsquo;ve just
-          analysed, use <strong>Make a puzzle from this deal</strong> on the analysis.
-        </p>
+        <p className="sub">One decision, one link. Anyone can try it without an account.</p>
       </div>
 
       {error != null && <ErrorPanel error={error} />}
@@ -96,7 +92,7 @@ export default function PuzzlesPage() {
         </div>
         {fresh && (
           <div className="puzcreate-fresh">
-            <p><strong>{fresh.title}</strong> — {fresh.contract}. Ready to share.</p>
+            <p><strong>{fresh.title}</strong>, {fresh.contract}. Ready to share.</p>
             <ShareBlock slug={fresh.slug} />
           </div>
         )}

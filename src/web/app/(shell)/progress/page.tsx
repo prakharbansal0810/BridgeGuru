@@ -21,5 +21,5 @@ export default function ProgressPage() {
   if (!hasRole("learner")) return <RoleNotice feature="Your progress" />;
   if (error) return <ErrorPanel error={error} />;
   if (!progress) return <p className="small dim">Building your learning path…</p>;
-  return <><div className="phead"><span className="lab">My learning</span><h1>Progress and next steps</h1><p className="sub">Your guided path: foundations, instructor lessons, bidding decisions and placement evidence — what to learn next and why. For your card-play weaknesses and the drills that target them, see <Link href="/improve">My game</Link>.</p></div><LearningProgressView progress={progress}/></>;
+  return <><div className="phead"><span className="lab">My learning</span><h1>My progress</h1><p className="sub">What to learn next, and why. Card play weak spots are in <Link href="/improve">My game</Link>.</p></div><LearningProgressView progress={progress}/></>;
 }

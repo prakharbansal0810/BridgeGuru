@@ -154,8 +154,8 @@ export default function DefencePage() {
       <>
         <div className="phead">
           <span className="lab">Defence · Both-Sides</span>
-          <h1>{bothSides.title} — now make it</h1>
-          <p className="sub">Same deal, declarer&rsquo;s chair. You play {SEAT_NAME[decl]} and dummy ({SEAT_NAME[dum]}); the other two seats are the bot.</p>
+          <h1>{bothSides.title}, now make it</h1>
+          <p className="sub">Now from the declarer&rsquo;s chair. You play {SEAT_NAME[decl]} and {SEAT_NAME[dum]}.</p>
         </div>
         <div className="panel">
           <div className="panel-b">
@@ -179,7 +179,7 @@ export default function DefencePage() {
             {bsComplete && (
               <div className={bothSides.beatContract ? "note note-k" : "note"}>
                 <span className="lab">Result</span>
-                <h3>You made {bothSides.tricksMade} trick{bothSides.tricksMade === 1 ? "" : "s"} — {bothSides.beatContract ? "contract made." : "one short."}</h3>
+                <h3>You made {bothSides.tricksMade} trick{bothSides.tricksMade === 1 ? "" : "s"}, {bothSides.beatContract ? "contract made." : "one short."}</h3>
                 <p>Double-dummy par is {bothSides.parTricks}. {bothSides.keyIdea}</p>
                 <div className="spread">
                   <button className="btn btn-p" onClick={() => openBothSides(bothSides.dealVersionId)}>Play it again</button>
@@ -199,11 +199,8 @@ export default function DefencePage() {
       <>
         <div className="phead">
           <span className="lab">Defence</span>
-          <h1>Practise the hardest skill, on your own</h1>
-          <p className="sub">
-            You sit West and defend. Your partner signals, declarer plays double-dummy, and when the hand is over
-            every card you played is scored against the best defence.
-          </p>
+          <h1>Defend the deal</h1>
+          <p className="sub">You sit West. Every card you play is scored against the best defence.</p>
         </div>
         {error ? <ErrorPanel error={error} /> : null}
         {!deals ? <p className="small dim">Loading deals…</p> : (
@@ -351,7 +348,7 @@ export default function DefencePage() {
               <span className="small"><b>{dTurnLabel}</b></span>
             </div>
             {!state.dummyRevealed && (
-              <p className="small dim">Dummy is face down until you make the opening lead — a blind choice from the auction and your own hand.</p>
+              <p className="small dim">Dummy is face down until you make the opening lead, a blind choice from the auction and your own hand.</p>
             )}
             <SeatLegend />
             <DealTable
@@ -383,7 +380,7 @@ export default function DefencePage() {
                 <span className="lab">Result</span>
                 <h3>
                   Your side took {state.defenderTricks} trick{state.defenderTricks === 1 ? "" : "s"}
-                  {state.beatContract ? " — contract defeated." : " — contract made."}
+                  {state.beatContract ? ", contract defeated." : ", contract made."}
                 </h3>
                 <p>
                   Best defence takes {state.parDefenderTricks}. You played{" "}
@@ -434,7 +431,7 @@ export default function DefencePage() {
             </>
           )}
           {complete && yourMistakes.length === 0 && (
-            <p className="small">Clean defence — every West card matched the double-dummy best.</p>
+            <p className="small">Clean defence, every West card matched the double-dummy best.</p>
           )}
         </aside>
       </div>

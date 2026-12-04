@@ -57,7 +57,7 @@ export default function MessageThreadPage() {
           {messages === null ? (
             <p className="small dim">Loading&hellip;</p>
           ) : messages.length === 0 ? (
-            <p className="small dim">No messages yet — say hello below.</p>
+            <p className="small dim">No messages yet, say hello below.</p>
           ) : (
             <div className="stack-s" style={{ marginBottom: "var(--s3)", display: "flex", flexDirection: "column" }}>
               {messages.map((m) => {

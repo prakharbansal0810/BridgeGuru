@@ -109,7 +109,7 @@ function ResultCard({ r, onCopy, copied }: { r: DailyResult; onCopy: () => void;
   const atPar = r.tricksMade >= r.parTricks;
   const verdict =
     r.tricksMade === r.parTricks && r.parTricks >= r.target ? "Double-dummy perfect, contract made. Nobody plays it better than that."
-    : r.tricksMade >= r.parTricks ? (r.parTricks >= r.target ? "You made it — and matched the double-dummy best." : "You matched the double-dummy best. This contract can't be made against perfect defence.")
+    : r.tricksMade >= r.parTricks ? (r.parTricks >= r.target ? "You made it, and matched the double-dummy best." : "You matched the double-dummy best. This contract can't be made against perfect defence.")
     : r.tricksMade >= r.target ? "Contract made. A trick or two were still there against the defence."
     : "The par line is worth replaying in your head.";
   return (
@@ -118,10 +118,10 @@ function ResultCard({ r, onCopy, copied }: { r: DailyResult; onCopy: () => void;
         <span className="lab">Deal of the day · done</span>
         <h1>{r.outcome}</h1>
         <p className="sub">
-          {r.contract} — you needed {r.target} to make it.{" "}
+          {r.contract}, you needed {r.target} to make it.{" "}
           {r.beatPct !== null
             ? <>You beat <b>{r.beatPct}%</b> of the {r.playersToday} players who held your cards.</>
-            : <>You&apos;re first to finish today — check back later to see how you compare.</>}
+            : <>You&apos;re first to finish today, check back later to see how you compare.</>}
         </p>
       </div>
       <section className="panel panel-b daily-scorebar">
@@ -136,7 +136,7 @@ function ResultCard({ r, onCopy, copied }: { r: DailyResult; onCopy: () => void;
         <button className="btn btn-p btn-sm" onClick={onCopy}>{copied ? "Copied ✓" : "Copy result"}</button>
       </section>
       <p className="small dim">
-        {r.streak > 1 ? `🔥 ${r.streak}-day streak — ` : ""}A new deal drops every day at midnight UTC.
+        {r.streak > 1 ? `🔥 ${r.streak}-day streak, ` : ""}A new deal drops every day at midnight UTC.
       </p>
     </>
   );
@@ -150,7 +150,7 @@ function GuestResult({ s, onCopy, copied }: { s: GuestDailyState; onCopy: () => 
       <div className="phead">
         <span className="lab">Deal of the day · done</span>
         <h1>{s.outcome}</h1>
-        <p className="sub">{s.contract} — you needed {s.target} to make it.</p>
+        <p className="sub">{s.contract}, you needed {s.target} to make it.</p>
       </div>
       <section className="panel panel-b daily-scorebar">
         <ScoreBar made={made} par={s.parTricks} />
@@ -234,7 +234,7 @@ export default function DailyPage() {
       <>
         {error ? <ErrorPanel error={error} /> : null}
         <p className="small dim daily-guest-banner">
-          Playing as a guest — <Link href="/auth">sign in</Link> to save a streak and see how you compare.
+          Playing as a guest, <Link href="/auth">sign in</Link> to save a streak and see how you compare.
         </p>
         <PlayView state={guest} date={guest.date} busy={busy} onPlay={playGuest} reveal={paced.reveal} />
       </>
@@ -256,19 +256,29 @@ export default function DailyPage() {
         <div className="phead">
           <span className="lab">Deal of the day</span>
           <h1>One hand. Everyone. Today.</h1>
-          <p className="sub">
-            The same deal for every player today — {landing.contract}. Play it as declarer, then see how your
-            tricks stack up against double-dummy and against everyone who held your cards.
-          </p>
+          <p className="sub">The same deal for everyone. Play it as declarer and see how you compare.</p>
         </div>
         {error ? <ErrorPanel error={error} /> : null}
-        <section className="panel panel-b daily-landing">
-          <div className="daily-stat"><b>{landing.streak}</b><span>day streak</span></div>
-          <div className="daily-stat"><b>{landing.playersToday}</b><span>played today</span></div>
-          <div className="daily-stat daily-contract"><b>{landing.contract}</b><span>today&apos;s contract</span></div>
-          <button className="btn btn-p" disabled={busy} onClick={start}>{busy ? "Dealing…" : "Play today's deal →"}</button>
+        <section className="lx-daily">
+          <div className="lx-daily-table" aria-hidden>
+            <span className="lx-seat is-n">N</span>
+            <span className="lx-seat is-e">E</span>
+            <span className="lx-seat is-s">You</span>
+            <span className="lx-seat is-w">W</span>
+            <div className="lx-daily-contract">
+              <b>{landing.contract.split(" by ")[0]}</b>
+              <span>{landing.contract.includes(" by ") ? `by ${landing.contract.split(" by ")[1]}` : ""}</span>
+            </div>
+          </div>
+          <div className="lx-daily-side">
+            <div className="lx-score">
+              <div><b>{landing.streak}</b><span>day streak</span></div>
+              <div><b>{landing.playersToday}</b><span>played today</span></div>
+            </div>
+            <button className="btn btn-p lx-big" disabled={busy} onClick={start}>{busy ? "Dealing…" : "Play today's deal"}</button>
+            <p className="small dim">You sit South. One try a day.</p>
+          </div>
         </section>
-        <p className="small dim">You sit South and declare. East–West are played by the table bot. One attempt per day.</p>
       </>
     );
   }

@@ -287,7 +287,7 @@ function BookingPanel({
         setError(outcome.reason ?? "The payment did not go through. You have not been charged for this booking.");
       } else if (outcome.status === "dismissed") {
         setError(
-          `Payment window closed, so this booking isn't confirmed yet. Your slot is held for ${PAYMENT_HOLD_MINUTES} minutes — pay within that time or it goes back on sale.`
+          `Payment window closed, so this booking isn't confirmed yet. Your slot is held for ${PAYMENT_HOLD_MINUTES} minutes, pay within that time or it goes back on sale.`
         );
       } else {
         // Still pending after we stopped watching. Explicitly NOT an error:
@@ -312,7 +312,7 @@ function BookingPanel({
             <h4>Confirming your payment</h4>
             <p className="small" style={{ marginTop: "var(--s2)" }}>
               Your payment went through but we&apos;re still waiting for the bank to confirm it. Your slot is held. This
-              usually takes a moment — check your{" "}
+              usually takes a moment, check your{" "}
               <Link href="/learner-dashboard">learner dashboard</Link> shortly, and don&apos;t pay again.
             </p>
           </div>
@@ -418,7 +418,7 @@ function BookingPanel({
         <p className="small muted" style={{ marginTop: "var(--s2)" }}>
           {paymentsLive
             ? `Payment is taken securely by Razorpay. Your slot is held for ${PAYMENT_HOLD_MINUTES} minutes while you pay, and the booking is only confirmed once the payment clears.`
-            : "Payments aren't live for this region yet — this records the payment and books the slot without moving actual money."}
+            : "Payments aren't live for this region yet, this records the payment and books the slot without moving actual money."}
         </p>
       </div>
     </div>

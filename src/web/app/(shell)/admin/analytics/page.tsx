@@ -49,7 +49,7 @@ export default function AdminAnalyticsPage() {
       <div className="phead">
         <span className="lab">Admin</span>
         <h1>Analytics</h1>
-        <p className="sub">A live snapshot — every number below is computed from current data, not a stored report.</p>
+        <p className="sub">A live snapshot, every number below is computed from current data, not a stored report.</p>
       </div>
       {analytics === null ? (
         <p className="small dim">Loading&hellip;</p>
