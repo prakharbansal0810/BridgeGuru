@@ -4,13 +4,14 @@ import "server-only";
 // VerificationToken) and the same shape: a 6-digit code, delivered to the
 // email or phone already on the account, typed back in by the user.
 //
-// Deliberately enumeration-safe throughout, unlike login() in service.ts
-// (see that function's comment for why login itself was made to reveal
-// existence on direct user request). A "forgot password" or "send me a
-// sign-in code" form is a much more natural place for someone to probe
-// which identifiers have accounts — every request* function below always
-// returns success and only actually sends a code when a matching account
-// exists, so the response never leaks that.
+// Tells the person plainly what happened. These forms used to answer "a code
+// is on its way" even when no account matched or nothing could be sent, to
+// hide which emails and phones have accounts. That hid nothing: the password
+// form (login() in service.ts) already says "No account found", by deliberate
+// product choice. It did leave real people staring at an empty inbox. So each
+// request* function now says whether the account exists, which channel the
+// code went out on (masked, e.g. "p•••@gmail.com"), and when nothing could be
+// sent at all. Guessing the code itself is still bounded by the rate limiters.
 import crypto from "crypto";
 import { AuthCodePurpose, Prisma, VerificationChannel } from "@prisma/client";
 import { HttpError } from "../http";
@@ -19,7 +20,7 @@ import { logger } from "../logger";
 import { getEmailProvider } from "../notify/emailProvider";
 import { getSmsProvider } from "../notify/smsProvider";
 import { hashCredential } from "./password";
-import { findUserByIdentifier, toPublicUser } from "./service";
+import { findUserByIdentifier, normalizePhone, toPublicUser } from "./service";
 import { BRAND_NAME } from "@/lib/brand";
 
 const TTL_MS: Record<AuthCodePurpose, number> = {
@@ -47,11 +48,110 @@ async function deliverAuthCode(
   }
 }
 
-/** Which channel a resolved user should receive a code on — email if they have one, otherwise phone. */
-function channelFor(user: { email: string | null; phone: string | null }): { channel: VerificationChannel; recipient: string } | null {
-  if (user.email) return { channel: "email", recipient: user.email };
-  if (user.phone) return { channel: "phone", recipient: user.phone };
-  return null; // child accounts (username+PIN, no email/phone) can't receive a code at all — see the route handler's guard
+type DeliveryTarget = { channel: VerificationChannel; recipient: string };
+
+/** What the person is told after asking for a code: where it actually went. */
+export type CodeDelivery = {
+  /** The channel that worked: "email" or "phone". */
+  channel: VerificationChannel;
+  /** The address or number it went to, mostly hidden, e.g. "p•••@gmail.com" or "+91 •••••• 4866". */
+  sentTo: string;
+  /** True when the first choice failed and the code went to the other channel instead. */
+  fellBack: boolean;
+};
+
+/**
+ * Hides most of an email or phone number so the screen can say where the code
+ * went without displaying the whole thing to whoever typed the identifier.
+ * @param channel "email" or "phone"
+ * @param recipient the full address or number on the account
+ * @returns e.g. "p•••@gmail.com" or "+91 •••••• 4866"
+ */
+export function maskRecipient(channel: VerificationChannel, recipient: string): string {
+  if (channel === "email") {
+    const at = recipient.lastIndexOf("@");
+    // Not a normal address: show nothing of it rather than guess.
+    if (at < 1) return "your email";
+    return `${recipient[0]}•••${recipient.slice(at)}`;
+  }
+  const digits = recipient.replace(/\D/g, "");
+  // Indian numbers get their familiar "+91" shown; others just the last four digits.
+  const prefix = recipient.startsWith("+91") ? "+91 " : "";
+  return `${prefix}•••••• ${digits.slice(-4)}`;
+}
+
+/**
+ * The order in which to try a user's contact details when sending a code:
+ * the kind they typed first (a phone number → SMS, an email → email), then
+ * the other one as a backup, so a code still arrives when one service is down.
+ * @returns an empty list for child accounts (username + PIN, no email or
+ *   phone), which can't receive a code at all — see the route handler's guard.
+ */
+function deliveryTargets(user: { email: string | null; phone: string | null }, typedIdentifier: string): DeliveryTarget[] {
+  const targets: DeliveryTarget[] = [];
+  if (user.email) targets.push({ channel: "email", recipient: user.email });
+  if (user.phone) targets.push({ channel: "phone", recipient: user.phone });
+  // The person signed in with their phone number, so text them first.
+  if (normalizePhone(typedIdentifier) && targets.length === 2) targets.reverse();
+  return targets;
+}
+
+/**
+ * Creates one code and sends it, trying each of the user's contact channels in
+ * turn until one succeeds.
+ * @returns where the code actually went, so the screen can say so.
+ * @throws HttpError 400 for a child account (no email or phone to send to),
+ *   503 when every channel failed, so the person is told to use their
+ *   password instead of waiting for a code that will never come.
+ */
+async function issueAndDeliverCode(
+  user: { id: string; email: string | null; phone: string | null },
+  typedIdentifier: string,
+  purpose: AuthCodePurpose
+): Promise<CodeDelivery> {
+  const targets = deliveryTargets(user, typedIdentifier);
+  // No email or phone on the account (a child login): nothing to send to.
+  if (targets.length === 0) {
+    throw new HttpError(
+      400,
+      purpose === "login"
+        ? "This account signs in with a PIN. Use the Password tab."
+        : "Child accounts reset their PIN from the parent's account."
+    );
+  }
+
+  const code = await createAuthCode(user.id, targets[0].channel, purpose);
+  for (const target of targets) {
+    try {
+      await deliverAuthCode(target.channel, target.recipient, code, purpose);
+      const fellBack = target.channel !== targets[0].channel;
+      // Arrived by the backup channel: record where it actually went.
+      if (fellBack) {
+        await prisma.authCode.update({ where: { code }, data: { channel: target.channel } });
+      }
+      return { channel: target.channel, sentTo: maskRecipient(target.channel, target.recipient), fellBack };
+    } catch (err) {
+      logger.error({ err, userId: user.id, channel: target.channel, purpose }, "Auth code delivery failed on this channel");
+    }
+  }
+  logger.error({ userId: user.id, purpose, channelsTried: targets.map((t) => t.channel) }, "Auth code could not be delivered on any channel");
+  // Nothing went out, so the unused code is useless: remove it.
+  await prisma.authCode.deleteMany({ where: { code } });
+  throw new HttpError(
+    503,
+    purpose === "login"
+      ? "We couldn't send a code just now. Log in with your password, or try again in a few minutes."
+      : "We couldn't send a reset code just now. Please try again in a few minutes."
+  );
+}
+
+/** The reply when no account matches what was typed, worded for a real person. */
+function noAccount(): HttpError {
+  // A code only logs in to an account that already exists; it never creates one.
+  return new HttpError(
+    404,
+    `No ${BRAND_NAME} account uses that email or phone number. The one time code is for logging in to an existing account, so please sign up first.`
+  );
 }
 
 async function createAuthCode(userId: string, channel: VerificationChannel, purpose: AuthCodePurpose): Promise<string> {
@@ -74,23 +174,16 @@ async function createAuthCode(userId: string, channel: VerificationChannel, purp
 }
 
 /**
- * Request a one-time sign-in code for an identifier. Always succeeds from
- * the caller's point of view (enumeration-safe — see file header); silently
- * does nothing if the identifier doesn't match an account or belongs to a
- * child (no email/phone to send to).
+ * Sends a one-time sign-in code for an email or phone number.
+ * @returns where the code went (masked), so the screen can tell the person.
+ * @throws HttpError 404 if no account matches, 400 for a child account,
+ *   503 if no channel could deliver it (see issueAndDeliverCode).
  */
-export async function requestLoginCode(identifier: string): Promise<void> {
+export async function requestLoginCode(identifier: string): Promise<CodeDelivery> {
   const user = await findUserByIdentifier(identifier);
-  if (!user) return;
-  const target = channelFor(user);
-  if (!target) return;
-
-  const code = await createAuthCode(user.id, target.channel, "login");
-  try {
-    await deliverAuthCode(target.channel, target.recipient, code, "login");
-  } catch (err) {
-    logger.error({ err, userId: user.id, channel: target.channel }, "Login code delivery failed");
-  }
+  // Unknown identifier: say so plainly, so the person can fix a typo or sign up.
+  if (!user) throw noAccount();
+  return issueAndDeliverCode(user, identifier, "login");
 }
 
 /**
@@ -116,19 +209,17 @@ export async function verifyLoginCode(identifier: string, code: string) {
   return toPublicUser(user, user.roles.map((r) => r.role));
 }
 
-/** Request a password/PIN reset code. Enumeration-safe, same shape as requestLoginCode. */
-export async function requestPasswordReset(identifier: string): Promise<void> {
+/**
+ * Sends a password/PIN reset code. Same shape and replies as requestLoginCode.
+ * @returns where the code went (masked).
+ * @throws HttpError 404 if no account matches, 400 for a child account
+ *   (their PIN is reset from the parent's account), 503 if nothing could be sent.
+ */
+export async function requestPasswordReset(identifier: string): Promise<CodeDelivery> {
   const user = await findUserByIdentifier(identifier);
-  if (!user) return;
-  const target = channelFor(user);
-  if (!target) return; // child accounts reset their PIN through their guardian, not this flow — see the route handler's guard
-
-  const code = await createAuthCode(user.id, target.channel, "password_reset");
-  try {
-    await deliverAuthCode(target.channel, target.recipient, code, "password_reset");
-  } catch (err) {
-    logger.error({ err, userId: user.id, channel: target.channel }, "Password reset code delivery failed");
-  }
+  // Unknown identifier: say so plainly.
+  if (!user) throw noAccount();
+  return issueAndDeliverCode(user, identifier, "password_reset");
 }
 
 /**

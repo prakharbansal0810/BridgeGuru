@@ -20,7 +20,7 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
   return (
     <div id="app" className="lx lx-flow" data-surface="table">
       <header className="lx-topbar">
-        <Link className="lx-logo" href="/" aria-label="BridgeGuru home"><BrandMark size={34} /></Link>
+        <Link className="lx-logo" href="/" aria-label="BridgeGuru home"><BrandMark size={46} /></Link>
         <Link className="lx-back" href={user ? workspaceHref(user) : "/"}>
           <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden focusable="false"><path d="M12.500 4 6.500 10l6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           {user ? "Home" : "Back"}

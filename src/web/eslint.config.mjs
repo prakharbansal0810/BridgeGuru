@@ -54,6 +54,7 @@ const eslintConfig = defineConfig([
       "components/CardFan.tsx",
       "components/TableHands.tsx",
       "components/AnimationPlayer.tsx",
+      "components/CardZoom.tsx", // shows one of those same card SVGs, enlarged
     ],
     rules: {
       "@next/next/no-img-element": "off",

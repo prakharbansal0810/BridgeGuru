@@ -4,8 +4,8 @@ import { withRoute } from "@/lib/server/http";
 import { clientIp, loginIdentifierLimiter, loginIpLimiter, rateLimitResponse } from "@/lib/server/rateLimit";
 import { requestPasswordReset } from "@/lib/server/identity/authCode";
 
-// POST /api/auth/password/forgot — request a reset code. Always 204; see
-// requestPasswordReset's own comment for the enumeration-safety reasoning.
+// POST /api/auth/password/forgot — request a reset code. Replies with where
+// the code went, or a plain error; see requestPasswordReset's own comment.
 export const POST = withRoute(async (req: NextRequest) => {
   const ip = clientIp(req);
   const ipLimit = loginIpLimiter.check(ip);
@@ -17,6 +17,7 @@ export const POST = withRoute(async (req: NextRequest) => {
   if (!idLimit.allowed) return rateLimitResponse("too many attempts on this account", idLimit.retryAfterSeconds);
 
   const input = identifierSchema.parse(body);
-  await requestPasswordReset(input.identifier);
-  return new NextResponse(null, { status: 204 });
+  // Reply with where the code went (masked), so the screen can tell the person.
+  // No account, child account, or nothing sendable: an error with a plain message.
+  return NextResponse.json(await requestPasswordReset(input.identifier));
 });

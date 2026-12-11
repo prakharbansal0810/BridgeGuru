@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
 import { BridgeProvider } from "@/lib/session";
 import { BRAND_NAME } from "@/lib/brand";
+import { CardZoom } from "@/components/CardZoom";
 import "./globals.css";
 import "./learner.css";
 
@@ -41,6 +42,8 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} ${fraunces.variable}`}>
       <body>
         <BridgeProvider>{children}</BridgeProvider>
+        {/* Click any card on any screen to see it enlarged. */}
+        <CardZoom />
       </body>
     </html>
   );

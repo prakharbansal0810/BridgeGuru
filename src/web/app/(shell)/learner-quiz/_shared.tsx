@@ -216,9 +216,16 @@ export function remainingHandAt(originalHand: BridgeCard[], tricks: Tricks, upto
   return originalHand.filter((c) => !played.has(cardKey(c)));
 }
 
+/**
+ * One card in a hand during live play. A playable card plays when clicked.
+ * A card that can't be played right now is marked aria-disabled rather than
+ * truly disabled, because browsers swallow every click on a disabled button.
+ * That way a click on it still reaches the app-wide CardZoom, which shows
+ * the card enlarged instead of playing it.
+ */
 export function CardButton({ card, enabled, onClick, suitStart }: { card: BridgeCard; enabled: boolean; onClick: () => void; suitStart?: boolean }) {
   return (
-    <button className="playing-card" data-suit-start={suitStart ? "" : undefined} disabled={!enabled} onClick={onClick} aria-label={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`}>
+    <button type="button" className="playing-card" data-suit-start={suitStart ? "" : undefined} aria-disabled={!enabled} onClick={enabled ? onClick : undefined} aria-label={`${SUIT_SYMBOL[card.suit]} ${RANK[card.rank] || card.rank}`}>
       <img src={cardImageSrc(card)} alt="" draggable={false} />
     </button>
   );

@@ -42,7 +42,7 @@ export function LearnerShell({ children, unreadCount, theme, onTheme }: {
     <div id="app" className="lx" data-surface={table ? "table" : "plain"} data-room={room}>
       <header className="lx-topbar">
         <div className="lx-topbar-left"><BackLink pathname={pathname} /></div>
-        <Link className="lx-logo" href="/home" aria-label="BridgeGuru home"><BrandMark size={34} /></Link>
+        <Link className="lx-logo" href="/home" aria-label="BridgeGuru home"><BrandMark size={46} /></Link>
         <div className="lx-topbar-right">
           <Link className="lx-icon" href="/progress" aria-label="My progress" title="My progress" aria-current={pathname === "/progress" ? "page" : undefined}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false"><path d="M5 20V11M12 20V4M19 20v-6" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" /></svg>

@@ -26,6 +26,16 @@ export type Role = "learner" | "instructor" | "host" | "seeker" | "admin";
 // identityService.getUserWithRoles) — every other endpoint that hands back
 // a user (signup/login/verify-code) returns the bare toPublicUser shape
 // without those two, so they're optional here rather than on a separate type.
+/** Reply to "send me a code": where the sign-in or reset code actually went. */
+export interface CodeDelivery {
+  /** "email" or "phone" — the channel that worked. */
+  channel: "email" | "phone";
+  /** Mostly hidden address or number, e.g. "p•••@gmail.com" or "+91 •••••• 4866". */
+  sentTo: string;
+  /** True when the first choice failed and the other channel was used instead. */
+  fellBack: boolean;
+}
+
 export interface PublicUser {
   id: string;
   displayName: string;

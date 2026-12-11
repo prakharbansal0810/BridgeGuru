@@ -30,7 +30,9 @@ async function latestAuthCode(purpose: "login" | "password_reset") {
 describe("POST /auth/login/request-code + verify-code", () => {
   it("signs in with a valid code and no password", async () => {
     const reqRes = await request().post("/auth/login/request-code").send({ identifier: "otpuser@example.in" });
-    expect(reqRes.status).toBe(204);
+    expect(reqRes.status).toBe(200);
+    // The reply says where the code went, with most of the address hidden.
+    expect(reqRes.body).toEqual({ channel: "email", sentTo: "o•••@example.in", fellBack: false });
 
     const code = await latestAuthCode("login");
     const verifyRes = await request().post("/auth/login/verify-code").send({ identifier: "otpuser@example.in", code });
@@ -39,9 +41,10 @@ describe("POST /auth/login/request-code + verify-code", () => {
     expect(getSessionCookie(verifyRes)).toMatch(/bg_session=/);
   });
 
-  it("204s even for an unknown identifier (enumeration-safe)", async () => {
+  it("says plainly when no account matches, and sends nothing", async () => {
     const res = await request().post("/auth/login/request-code").send({ identifier: "nobody@example.in" });
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(404);
+    expect(res.body.error).toMatch(/No .* account uses that email or phone number/);
     expect(await prisma.authCode.count()).toBe(0); // nothing was even generated
   });
 
@@ -73,7 +76,8 @@ describe("POST /auth/login/request-code + verify-code", () => {
 describe("POST /auth/password/forgot + reset", () => {
   it("resets the password and the new one works", async () => {
     const reqRes = await request().post("/auth/password/forgot").send({ identifier: "otpuser@example.in" });
-    expect(reqRes.status).toBe(204);
+    expect(reqRes.status).toBe(200);
+    expect(reqRes.body.channel).toBe("email");
 
     const code = await latestAuthCode("password_reset");
     const resetRes = await request()
@@ -100,9 +104,9 @@ describe("POST /auth/password/forgot + reset", () => {
     expect(meRes.status).toBe(401);
   });
 
-  it("204s even for an unknown identifier (enumeration-safe)", async () => {
+  it("says plainly when no account matches, and sends nothing", async () => {
     const res = await request().post("/auth/password/forgot").send({ identifier: "nobody@example.in" });
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(404);
     expect(await prisma.authCode.count()).toBe(0);
   });
 

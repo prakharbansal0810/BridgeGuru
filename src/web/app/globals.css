@@ -81,12 +81,16 @@ a:hover{color:var(--accent-hover); text-decoration:underline}
   background:var(--surface); display:flex; flex-direction:column; position:sticky; top:0;
   height:100vh; overflow-y:auto; transition:width .16s var(--ease), flex-basis .16s var(--ease)}
 .rail-brand{padding:var(--s4) var(--s5) var(--s3); border-bottom:1px solid var(--rule); display:flex; gap:8px; align-items:center}
+/* Sidebar: the logo fills the width beside the collapse button, keeping its shape. */
+.rail-brand{padding-left:var(--s4); padding-right:var(--s4)}
+.rail-brand .brand-lockup{flex:1 1 auto}
+.rail-brand .brand-logo{width:100%; height:auto; max-height:var(--brand-logo-height)}
 .rail-brand .lab{margin-top:var(--s1); display:block; line-height:1.4}
 
 /* Complete vector lockup. Both assets have an identical viewBox; CSS only
    swaps the palette, so theme changes never alter geometry or sharpness. */
 .brand-lockup{display:inline-flex; align-items:center; flex:0 1 auto; min-width:0}
-.brand-logo{display:block; width:auto; height:var(--brand-logo-height); max-width:100%}
+.brand-logo{display:block; width:auto; height:var(--brand-logo-height); max-width:100%; object-fit:contain; object-position:left center} /* never stretched or squashed when space is tight */
 .brand-logo-dark{display:none}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]) .brand-logo-light{display:none}
@@ -303,7 +307,7 @@ button.foundation-card-face:hover{border-color:#ffe08a}
 /* Opaque, never see-through — a translucent card lets the one behind it
    bleed onto the top card's face. Dim non-playable cards with a filter. */
 .card-hand.is-stacked .playing-card{opacity:1}
-.card-hand.is-stacked .playing-card:disabled{opacity:1;filter:brightness(.93) saturate(.9)}
+.card-hand.is-stacked .playing-card[aria-disabled="true"]{opacity:1;filter:brightness(.93) saturate(.9)}
 .card-hand.is-stacked .playing-card:hover,.card-hand.is-stacked .playing-card:focus-visible{transform:translateY(-20px) scale(1.03);z-index:8;filter:none;box-shadow:0 8px 16px rgba(0,0,0,.35)}
 @media(prefers-reduced-motion:reduce){.card-hand.is-stacked .playing-card:hover{transform:none}}
 .card-hand{display:flex;justify-content:center;gap:var(--s2);flex-wrap:wrap;max-width:760px;margin:0 auto}
@@ -463,7 +467,10 @@ button.foundation-card-face:hover{border-color:#ffe08a}
 .playing-card img,.trick-card img{display:block;width:100%;height:100%;object-fit:cover}
 
 .playing-card{width:clamp(44px,6vw,74px);height:auto;aspect-ratio:5/7;border:1px solid #d8d5d0;cursor:pointer;padding:0}
-.playing-card:disabled{opacity:.48;cursor:not-allowed}.playing-card:not(:disabled):hover{transform:translateY(-5px);box-shadow:0 6px 6px rgba(0,0,0,.28)}
+/* A card that can't be played right now: dimmed but solid (not see-through),
+   so overlapping cards never show through each other. Clicking it zooms. */
+.playing-card[aria-disabled="true"]{opacity:1;filter:grayscale(.35) brightness(.8);cursor:zoom-in}
+.playing-card:not([aria-disabled="true"]):not(.static):hover{transform:translateY(-5px);box-shadow:0 6px 6px rgba(0,0,0,.28)}
 .trick-card{width:72px;height:103px;border:4px solid;display:block}
 .arena-slot.seat-n .trick-card{border-color:var(--seat-n)}.arena-slot.seat-e .trick-card{border-color:var(--seat-e)}
 .arena-slot.seat-s .trick-card{border-color:var(--seat-s)}.arena-slot.seat-w .trick-card{border-color:var(--seat-w)}
@@ -1260,7 +1267,7 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
   #app{flex-direction:column}
   .mobile-topbar{display:flex; align-items:center; gap:9px; padding:12px var(--s4); border-bottom:1px solid var(--rule);
     background:var(--surface); position:sticky; top:0; z-index:20; width:100%; flex:none}
-  .mobile-topbar .brand-lockup{max-width:min(58vw,210px)}
+  .mobile-topbar .brand-lockup{max-width:min(62vw,240px)}
   .rail-toggle{margin-left:auto; border:1px solid var(--rule-strong); background:var(--surface); border-radius:2px;
     padding:7px 12px; cursor:pointer; font-family:var(--sans); font-size:12.5px; font-weight:600; color:var(--ink)}
   /* Sits inside the sticky mobile topbar's own band, left of the Menu
@@ -1496,3 +1503,24 @@ td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:now
 .cnote-list li{line-height:1.5}
 .cnote-actions li{list-style:none;padding-left:1.3rem;position:relative}
 .cnote-actions li::before{content:"☐";position:absolute;left:0;color:var(--accent)}
+
+/* ---- Click-to-zoom for cards (components/CardZoom.tsx) ----------------- */
+/* Cards that only display (not playable right now) show a magnifier cursor. */
+.playing-card.static,.trick-card,.count-face,.dealwalk-card,.foundation-card-face:not(button){cursor:zoom-in}
+.card-zoom{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:rgba(12,20,16,.78);cursor:zoom-out;animation:card-zoom-fade .16s ease-out}
+.card-zoom-figure{margin:0;display:grid;justify-items:center;gap:12px}
+.card-zoom-figure img{display:block;width:min(86vw,51vh,400px);height:auto;aspect-ratio:5/7;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:card-zoom-in .2s ease-out}
+.card-zoom-caption{font:600 15px/1.2 var(--font-sans,system-ui);color:#fff;letter-spacing:.02em}
+.card-zoom-close{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;font:400 28px/1 var(--font-sans,system-ui);cursor:pointer}
+.card-zoom-close:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@keyframes card-zoom-fade{from{opacity:0}to{opacity:1}}
+@keyframes card-zoom-in{from{transform:scale(.85)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.card-zoom,.card-zoom-figure img{animation:none}}
+
+/* ---- Browser autofill ---------------------------------------------------- */
+/* Saved logins made Chrome/Safari paint fields grey with pale text. Keep the
+   site's own field colours instead (the inset shadow repaints the background). */
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{
+  -webkit-text-fill-color:var(--ink);caret-color:var(--ink);
+  -webkit-box-shadow:0 0 0 1000px var(--surface) inset;box-shadow:0 0 0 1000px var(--surface) inset;
+  transition:background-color 9999s ease-out 0s}

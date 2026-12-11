@@ -49,10 +49,53 @@ class SendGridSmtpEmailProvider implements EmailProvider {
   }
 }
 
+// Any standard mail server, configured by SMTP_* settings. Added so the app
+// can send through a free Gmail account (smtp.gmail.com with a Google "app
+// password", roughly 500 emails a day) once SendGrid's free credit ran out.
+// Sending from the Gmail account itself also lands in inboxes more reliably
+// than a @gmail.com sender relayed through SendGrid.
+class SmtpEmailProvider implements EmailProvider {
+  private transport: import("nodemailer").Transporter;
+  private from: string;
+
+  constructor(config: { host: string; port: number; user: string; pass: string; from: string }) {
+    this.transport = nodemailer.createTransport({
+      host: config.host,
+      port: config.port,
+      secure: config.port === 465, // 465 = encrypted from the start; 587 upgrades to encryption after connecting
+      auth: { user: config.user, pass: config.pass },
+    });
+    this.from = config.from;
+  }
+
+  async send(msg: EmailMessage): Promise<void> {
+    await this.transport.sendMail({ to: msg.to, from: this.from, subject: msg.subject, text: msg.text });
+  }
+}
+
+/**
+ * Reads the SMTP_* settings, if all the required ones are present.
+ * @returns the mail-server details, or null when SMTP isn't configured.
+ *   SMTP_FROM is optional: without it, mail is sent from the login address.
+ */
+function smtpConfigFromEnv(): { host: string; port: number; user: string; pass: string; from: string } | null {
+  const host = process.env.SMTP_HOST;
+  const user = process.env.SMTP_USER;
+  // Google shows app passwords in groups of four ("abcd efgh ..."); the spaces aren't part of it.
+  const pass = process.env.SMTP_PASS?.replace(/\s+/g, "");
+  if (!host || !user || !pass) return null;
+  const port = Number(process.env.SMTP_PORT) || 587;
+  return { host, port, user, pass, from: process.env.SMTP_FROM || user };
+}
+
 // The seam: everything else in the app calls getEmailProvider().send(...)
-// and never knows or cares whether it's SendGrid or the console stub.
-// Swapping providers later is a new class + a branch here, nothing else.
+// and never knows or cares which service sends it. Order of preference:
+// a configured mail server (SMTP_*), then SendGrid, then the console stub.
 export function getEmailProvider(): EmailProvider {
+  const smtp = smtpConfigFromEnv();
+  if (smtp) {
+    return new SmtpEmailProvider(smtp);
+  }
   const apiKey = process.env.SENDGRID_API_KEY;
   const from = process.env.SENDGRID_FROM_EMAIL;
   if (apiKey && from) {

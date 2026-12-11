@@ -150,7 +150,7 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
     <div id="app">
       <UserMenu />
       <div className="mobile-topbar">
-        <BrandMark size={34} />
+        <BrandMark size={40} />
         <button
           className="rail-toggle"
           aria-expanded={railOpen}
@@ -177,7 +177,7 @@ export function AppShell({ children, roleOverride }: { children: React.ReactNode
         className={[railOpen ? "rail-open" : "", collapsed ? "rail-collapsed" : ""].filter(Boolean).join(" ")}
       >
         <div className="rail-brand">
-          <BrandMark size={42} />
+          <BrandMark size={50} />
           <button
             className="rail-collapse-btn"
             onClick={() => setCollapsed(true)}

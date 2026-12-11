@@ -122,16 +122,48 @@ export async function signupAdult(input: AdultSignupInput) {
  * columns does this string match" logic lives in exactly one place.
  */
 export async function findUserByIdentifier(identifier: string) {
+  const typed = identifier.trim();
   return prisma.user.findFirst({
     where: {
       OR: [
-        { email: identifier },
-        { phone: identifier },
-        { username: identifier.trim().toLowerCase() },
+        // Email addresses are not case-sensitive in practice, so someone who
+        // signed up as "Asha@Example.com" can sign in as "asha@example.com".
+        { email: { equals: typed, mode: "insensitive" } },
+        // Phones are stored in full international form (+91…); accept the
+        // everyday ways people type them too ("98765 43210", "098765-43210").
+        { phone: normalizePhone(typed) ?? typed },
+        { username: typed.toLowerCase() },
       ],
     },
     include: { roles: true },
   });
+}
+
+/**
+ * Turns a phone number the way people actually type it into the
+ * international form accounts are stored with (e.g. "+919876543210"), so
+ * sign-in and one-time codes find the account either way.
+ * @param raw what the person typed — spaces, dashes, brackets and dots are ignored
+ * @returns the +E.164 number, or null if the text isn't a phone number at all
+ *   (an email or a username), in which case callers match it as typed.
+ */
+export function normalizePhone(raw: string): string | null {
+  const compact = raw.trim().replace(/[\s\-().]/g, "");
+  // Anything other than digits (with an optional leading +) is not a phone number.
+  if (!/^\+?\d+$/.test(compact)) return null;
+
+  let phone = compact;
+  if (phone.startsWith("00")) {
+    // "00" is the international dialling prefix typed in place of "+".
+    phone = "+" + phone.slice(2);
+  } else if (!phone.startsWith("+")) {
+    // No country code given: the platform serves India, so a 10-digit mobile
+    // number (optionally typed with a leading 0) or "91" + 10 digits is Indian.
+    if (/^0?\d{10}$/.test(phone)) phone = "+91" + phone.replace(/^0/, "");
+    else if (/^91\d{10}$/.test(phone)) phone = "+" + phone;
+    else return null;
+  }
+  return /^\+[1-9]\d{7,14}$/.test(phone) ? phone : null;
 }
 
 /**

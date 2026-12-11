@@ -1,5 +1,5 @@
 import { get, patch, post } from "./client";
-import type { ChildAccount, PublicUser } from "./types";
+import type { ChildAccount, CodeDelivery, PublicUser } from "./types";
 
 export interface UpdateProfileInput {
   displayName?: string;
@@ -22,10 +22,10 @@ export const identityApi = {
     post<{ user: PublicUser }>("/auth/login", { identifier, password }).then((r) => r.user),
   logout: () => post<null>("/auth/logout"),
   me: () => get<{ user: PublicUser }>("/auth/me").then((r) => r.user),
-  requestLoginCode: (identifier: string) => post<null>("/auth/login/request-code", { identifier }),
+  requestLoginCode: (identifier: string) => post<CodeDelivery>("/auth/login/request-code", { identifier }),
   verifyLoginCode: (identifier: string, code: string) =>
     post<{ user: PublicUser }>("/auth/login/verify-code", { identifier, code }).then((r) => r.user),
-  forgotPassword: (identifier: string) => post<null>("/auth/password/forgot", { identifier }),
+  forgotPassword: (identifier: string) => post<CodeDelivery>("/auth/password/forgot", { identifier }),
   resetPassword: (identifier: string, code: string, newPassword: string) =>
     post<null>("/auth/password/reset", { identifier, code, newPassword }),
   verify: (token: string) => get<{ verified: "email" | "phone" }>(`/auth/verify?token=${encodeURIComponent(token)}`),

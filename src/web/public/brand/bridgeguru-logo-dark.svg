@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1670" height="428" viewBox="0 0 1670 428" role="img" aria-labelledby="title desc">
   <title id="title">BridgeGuru — Think in Partnership</title>
   <desc id="desc">Dark-theme BridgeGuru compass logo with four card suits and a north-pointing learning path.</desc>
-  <defs><style>:root{--ink:#ffffff;--black-suit:#ffffff;--red:#d3131a;--gold:#b78318;--gold-dark:#8c6110}@font-face{font-family:BridgeRounded;src:local("Arial Rounded MT Bold")}.rounded{font-family:BridgeRounded,"Arial Rounded MT Bold","Arial Rounded Bold",Arial,sans-serif}</style></defs>
+  <defs><style>:root{--ink:#ffffff;--black-suit:#ffffff;--red:#f03a40;--gold:#b78318;--gold-dark:#8c6110}@font-face{font-family:BridgeRounded;src:local("Arial Rounded MT Bold")}.rounded{font-family:BridgeRounded,"Arial Rounded MT Bold","Arial Rounded Bold",Arial,sans-serif}</style></defs>
 
   <!-- Compass ring: a gold keyline beneath a pure-white face; no blur or shadow. -->
   <g fill="none" stroke-linecap="butt">
@@ -44,5 +44,6 @@
   <text class="rounded" x="1070" y="286" fill="var(--gold-dark)" font-size="190" font-weight="700">Guru</text>
   <text class="rounded" x="440" y="280" fill="var(--ink)" font-size="190" font-weight="700">Bridge</text>
   <text class="rounded" x="1070" y="280" fill="var(--red)" font-size="190" font-weight="700">Guru</text>
-  <text x="452" y="385" fill="var(--ink)" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="700" letter-spacing="11">THINK IN PARTNERSHIP</text>
+  <!-- Tagline: enlarged from 43 to 54 so it stays readable at header size. -->
+  <text x="452" y="394" fill="var(--ink)" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="700" letter-spacing="12">THINK IN PARTNERSHIP</text>
 </svg>
