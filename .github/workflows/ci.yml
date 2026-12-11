@@ -10,7 +10,9 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.57 cannot
+    # install browsers on. Revisit when Playwright is upgraded.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     services:
