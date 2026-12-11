@@ -7,7 +7,7 @@ import { listInstructorAnnotations, saveInstructorAnnotation } from "@/lib/serve
 const overlaySchema = z.object({
   sceneId: z.string().min(1).max(120),
   type: z.enum(["text", "arrow", "highlight", "pause", "prompt"]),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
 });
 const saveSchema = z.object({
   conceptVersionId: z.string().min(1).max(120),
