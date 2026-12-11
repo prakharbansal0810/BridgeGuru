@@ -1,16 +1,28 @@
-# Production deployment runbook
+# Production deployment guide
 
-A concrete, follow-along path to a real public URL — not the "several
-options" survey in the root [`README.md`](../README.md#deploy) (keep using
-that for local dev and a quick evaluation deploy). This assumes you're
-starting from nothing but a domain name and a credit card.
+## At a glance
 
-No infrastructure was provisioned as part of writing this — there's no
-account/server access to do that autonomously. Everything below has been
-checked against this repo's actual `Dockerfile`/`docker-compose.yml` and
-the two real Docker quirks already documented in the README's Deploy
-section (musl/OpenSSL, the `prisma` CLI trace gap); it hasn't been run
-against a live VPS.
+BridgeGuru ships as **one Docker image** (Next.js on Node 20) that talks to
+**one PostgreSQL 16 database**. Nothing else is required. Email, SMS, video,
+payments and AI are optional add-ons, each switched on by environment variables.
+
+| Piece | What it is |
+|---|---|
+| App | Docker image built by CI and published to GitHub Container Registry, tagged per release (`vX.Y.Z`) |
+| Database | PostgreSQL 16; migrations run automatically when the container starts |
+| Configuration | Environment variables (see the checklist in section 6) |
+| Scheduled jobs | Built in. A daily reminder and a weekly ladder sweep run inside the app (section 9) |
+| Releases | Every merge to `main` that passes CI becomes a new version and image |
+
+This guide covers two ways to run it:
+
+- **Section 0, the pilot setup:** a Kubernetes cluster where Argo CD rolls out
+  each new release automatically.
+- **Sections 1–9, a single server:** a fresh VPS with Docker Compose, Caddy for
+  HTTPS and nightly database backups, from an empty server to a live URL.
+
+For local development and a quick evaluation run, see
+[`src/web/README.md`](../../src/web/README.md#deploy).
 
 ## 0. The homelab deploys itself (no server access needed)
 
