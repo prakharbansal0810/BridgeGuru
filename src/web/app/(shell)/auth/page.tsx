@@ -196,6 +196,17 @@ function sentHint(delivery: CodeDelivery): string {
 }
 
 /**
+ * Codes go by email only for now (texts can't reach most numbers on the
+ * current SMS account; see smsCodesEnabled in authCode.ts). This checks the
+ * person typed an email address rather than a phone number or username.
+ * @param typed what was typed in the field, already trimmed
+ * @returns true when it looks like an email address
+ */
+function looksLikeEmail(typed: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed);
+}
+
+/**
  * A problem message in a red-tinted box with a warning mark, so it can't be
  * mistaken for the ordinary help text around it. Screen readers announce it
  * as soon as it appears.
@@ -233,7 +244,7 @@ function NoAccountCard({ typed, signUpHref, onTryAgain }: { typed: string; signU
             Sign up
           </Link>
           <button type="button" className="lx-textbtn" onClick={onTryAgain}>
-            Try a different email or phone
+            Try a different email
           </button>
         </div>
       </div>
@@ -323,7 +334,12 @@ function CodeMode({
     const identifier = id.trim();
     // Nothing typed yet: ask for it before calling the server.
     if (!identifier) {
-      setError("Enter your email or phone number first.");
+      setError("Enter your email address first.");
+      return;
+    }
+    // A phone number or username: codes only go by email for now.
+    if (!looksLikeEmail(identifier)) {
+      setError("For now we send one time codes by email only. Enter the email address on your account, or log in with your password.");
       return;
     }
     setBusy(true);
@@ -342,12 +358,14 @@ function CodeMode({
   return (
     <>
       {/* What this tab does, said up front, apart from any error below. */}
-      <p className="lx-sheet-intro">No password needed. We&apos;ll send a 6 digit code to the email or phone on your account.</p>
+      <p className="lx-sheet-intro">No password needed. We&apos;ll email a 6 digit code to the address on your account.</p>
       <label className="field">
         <span className="lab">
-          Email or phone
+          Email
         </span>
         <input
+          type="email"
+          autoComplete="email"
           value={id}
           aria-invalid={missing ? true : undefined}
           onChange={(e) => {
@@ -356,7 +374,7 @@ function CodeMode({
             setMissing(null);
             setError(null);
           }}
-          placeholder="you@example.com or 98765 43210"
+          placeholder="you@example.com"
         />
       </label>
       <ErrorText message={error} />
@@ -432,7 +450,7 @@ function CodeVerify({
         Log in
       </button>
       <button type="button" className="lx-textbtn" onClick={onChangeIdentifier}>
-        Use a different email or phone
+        Use a different email
       </button>
     </>
   );
@@ -447,7 +465,12 @@ function ForgotStep1({ onBack, onSent }: { onBack: () => void; onSent: (identifi
     setError(null);
     const identifier = id.trim();
     if (!identifier) {
-      setError("Enter an email or phone first.");
+      setError("Enter your email address first.");
+      return;
+    }
+    // A phone number or username: reset codes only go by email for now.
+    if (!looksLikeEmail(identifier)) {
+      setError("For now we send reset codes by email only. Enter the email address on your account.");
       return;
     }
     setBusy(true);
@@ -465,9 +488,9 @@ function ForgotStep1({ onBack, onSent }: { onBack: () => void; onSent: (identifi
     <>
       <label className="field">
         <span className="lab">
-          Email or phone
+          Email
         </span>
-        <input value={id} onChange={(e) => setId(e.target.value)} placeholder="you@example.com" />
+        <input type="email" autoComplete="email" value={id} onChange={(e) => setId(e.target.value)} placeholder="you@example.com" />
       </label>
       <ErrorText message={error} />
       <button className="btn btn-p" style={{ width: "100%" }} disabled={busy} onClick={submit}>

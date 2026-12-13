@@ -9,7 +9,7 @@
 //      where the code went, or why it could not be sent.
 // The email and SMS services are replaced with recorders that can be told to
 // fail, so no real message is ever sent.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { request } from "./helpers/testRequest";
 import { prisma } from "@/lib/server/db";
 import { loginIpLimiter, loginIdentifierLimiter } from "@/lib/server/rateLimit";
@@ -47,6 +47,9 @@ const EMAIL = "Asha.Rao@example.in";
 const PHONE = "+919876543210";
 
 beforeEach(async () => {
+  // Most tests here exercise texting, so switch texted codes on; the
+  // "texts switched off" block below turns them off again.
+  vi.stubEnv("AUTH_CODES_BY_SMS", "true");
   await resetDb();
   loginIpLimiter.resetKey("direct");
   sent.emails.length = 0;
@@ -57,6 +60,10 @@ beforeEach(async () => {
   await request().post("/auth/signup").send({ email: EMAIL, phone: PHONE, password: "originalpw1", displayName: "Asha", role: "learner" });
   sent.emails.length = 0; // forget the signup verification message
   sent.sms.length = 0;
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 /** The newest code of a kind, read from the database the way the user would read it from their inbox. */
@@ -173,5 +180,38 @@ describe("finding the account from what the person typed", () => {
     expect(res.body.error).toMatch(/No .* account uses that email or phone number/);
     expect(await prisma.authCode.count()).toBe(0);
     expect(sent.sms).toEqual([]);
+  });
+});
+
+describe("while texted codes are switched off (the default)", () => {
+  beforeEach(() => {
+    // Default production setting: the Twilio trial can't reach most numbers.
+    vi.stubEnv("AUTH_CODES_BY_SMS", "");
+  });
+
+  it("emails the code even when the person typed their phone number", async () => {
+    const res = await askForCode(PHONE);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ channel: "email", sentTo: "A•••@example.in", fellBack: false });
+    expect(sent.sms).toEqual([]);
+    expect(sent.emails).toHaveLength(1);
+  });
+
+  it("never texts, and says so, when the email service is down", async () => {
+    sent.emailDown = true;
+    const res = await askForCode(EMAIL);
+    expect(res.status).toBe(503);
+    expect(sent.sms).toEqual([]);
+  });
+
+  it("tells a phone-only account to use its password", async () => {
+    loginIpLimiter.resetKey("direct");
+    await request().post("/auth/signup").send({ phone: "+919123400000", password: "phoneonly1", displayName: "Ravi", role: "learner" });
+    sent.sms.length = 0;
+    const res = await askForCode("9123400000");
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/sent by email for now.*no email address.*password/);
+    expect(sent.sms).toEqual([]);
+    expect(await prisma.authCode.count()).toBe(0);
   });
 });

@@ -50,6 +50,16 @@ async function deliverAuthCode(
 
 type DeliveryTarget = { channel: VerificationChannel; recipient: string };
 
+/**
+ * Whether sign-in and reset codes may be sent by text message.
+ * Off by default; set AUTH_CODES_BY_SMS=true once the SMS provider can reach
+ * any number (a paid account), and codes will be texted again.
+ * @returns true only when the setting is exactly "true"
+ */
+export function smsCodesEnabled(): boolean {
+  return process.env.AUTH_CODES_BY_SMS === "true";
+}
+
 /** What the person is told after asking for a code: where it actually went. */
 export type CodeDelivery = {
   /** The channel that worked: "email" or "phone". */
@@ -84,13 +94,16 @@ export function maskRecipient(channel: VerificationChannel, recipient: string): 
  * The order in which to try a user's contact details when sending a code:
  * the kind they typed first (a phone number → SMS, an email → email), then
  * the other one as a backup, so a code still arrives when one service is down.
+ * While texts are switched off (smsCodesEnabled), only the email is used.
  * @returns an empty list for child accounts (username + PIN, no email or
  *   phone), which can't receive a code at all — see the route handler's guard.
  */
 function deliveryTargets(user: { email: string | null; phone: string | null }, typedIdentifier: string): DeliveryTarget[] {
   const targets: DeliveryTarget[] = [];
   if (user.email) targets.push({ channel: "email", recipient: user.email });
-  if (user.phone) targets.push({ channel: "phone", recipient: user.phone });
+  // Texts are off unless switched on: the SMS account (a Twilio trial) can only
+  // reach a few pre-approved numbers, so for everyone else a text never arrives.
+  if (user.phone && smsCodesEnabled()) targets.push({ channel: "phone", recipient: user.phone });
   // The person signed in with their phone number, so text them first.
   if (normalizePhone(typedIdentifier) && targets.length === 2) targets.reverse();
   return targets;
@@ -110,8 +123,17 @@ async function issueAndDeliverCode(
   purpose: AuthCodePurpose
 ): Promise<CodeDelivery> {
   const targets = deliveryTargets(user, typedIdentifier);
-  // No email or phone on the account (a child login): nothing to send to.
+  // Nothing to send to. Either a child login (no email or phone at all), or an
+  // account with only a phone number while texts are switched off.
   if (targets.length === 0) {
+    if (user.phone) {
+      throw new HttpError(
+        400,
+        purpose === "login"
+          ? "Codes are sent by email for now, and this account has no email address. Log in with your password instead."
+          : "Reset codes are sent by email for now, and this account has no email address. Please ask the BridgeGuru team to reset it for you."
+      );
+    }
     throw new HttpError(
       400,
       purpose === "login"
